@@ -8,7 +8,7 @@ import { fmtUSD } from "@/lib/format";
 import { countryFlagEmoji, countryName } from "@/lib/countries";
 import RegistrationsChart, { type SignupPoint } from "@/components/charts/RegistrationsChart";
 import TopViewedListings, { type ViewedRow } from "@/components/admin/TopViewedListings";
-import SalesRevenue, { type RevenueMetrics, type RevenueMonth, type RevenuePeriod } from "@/components/admin/SalesRevenue";
+import SalesRevenue, { type RevenueOrder, type RevenuePayout } from "@/components/admin/SalesRevenue";
 import { computeSuccessFee } from "@/lib/fees";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { statusLabel, statusDotClass } from "@/components/ui/Badge";
@@ -41,20 +41,9 @@ export default async function AdminOverview() {
   const renderedAt = requestTime();
   let gmv = 0;
   let pendingCount = 0;
-  // Nov 28, 2026: Sales & revenue card (see SalesRevenue.tsx for what each
-  // figure means). Periods use UTC calendar boundaries.
-  const emptyMetrics = (): RevenueMetrics => ({
-    salesUsd: 0,
-    salesCount: 0,
-    commissionUsd: 0,
-    completedCount: 0,
-    pendingCommissionUsd: 0,
-    pendingCount: 0,
-    paidOutUsd: 0,
-    paidOutCount: 0,
-  });
-  const revenue: Record<RevenuePeriod, RevenueMetrics> = { month: emptyMetrics(), "30d": emptyMetrics(), year: emptyMetrics(), all: emptyMetrics() };
-  const revenueMonths: RevenueMonth[] = [];
+  // Nov 28, 2026: Sales & revenue card (see SalesRevenue.tsx).
+  const revenueOrders: RevenueOrder[] = [];
+  const revenuePayouts: RevenuePayout[] = [];
 
   if (admin) {
     const [{ data: listings }, { data: orders }, { count: profileCount }, { data: people }] = await Promise.all([
@@ -150,60 +139,22 @@ export default async function AdminOverview() {
     const orderIds = new Set((orders ?? []).map((o) => o.id as string));
     const backed = new Set((claimed ?? []).filter((c) => orderIds.has(c.order_id as string)).map((c) => c.withdrawal_id as string));
     const paidWithdrawals = (paidWithdrawalRows ?? []).filter((w) => backed.has(w.id as string));
-    const now = new Date(renderedAt);
-    const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
-    const yearStart = Date.UTC(now.getUTCFullYear(), 0, 1);
-    const since30 = renderedAt - 30 * day;
-    const inPeriod = (t: number): RevenuePeriod[] => {
-      const out: RevenuePeriod[] = ["all"];
-      if (t >= monthStart) out.push("month");
-      if (t >= since30) out.push("30d");
-      if (t >= yearStart) out.push("year");
-      return out;
-    };
-    for (let i = 11; i >= 0; i--) {
-      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
-      revenueMonths.push({
-        label: d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
-        salesUsd: 0,
-        commissionUsd: 0,
-      });
-    }
-    const monthIndex = (t: number) => {
-      const d = new Date(t);
-      const diff = (now.getUTCFullYear() - d.getUTCFullYear()) * 12 + (now.getUTCMonth() - d.getUTCMonth());
-      return diff >= 0 && diff < 12 ? 11 - diff : -1;
-    };
     const PAID = new Set(["in_durqo", "in_escrow", "completed"]);
     for (const o of orders ?? []) {
       if (!PAID.has(o.status)) continue;
       const amount = Number(o.amount);
-      const fee = computeSuccessFee(amount).feeCents / 100;
-      const t = new Date((o.completed_at as string | null) ?? (o.created_at as string)).getTime();
-      for (const p of inPeriod(t)) {
-        const m = revenue[p];
-        m.salesUsd += amount;
-        m.salesCount += 1;
-        if (o.status === "completed") {
-          m.commissionUsd += fee;
-          m.completedCount += 1;
-        } else {
-          m.pendingCommissionUsd += fee;
-          m.pendingCount += 1;
-        }
-      }
-      const idx = monthIndex(t);
-      if (idx >= 0) {
-        revenueMonths[idx].salesUsd += amount;
-        if (o.status === "completed") revenueMonths[idx].commissionUsd += fee;
-      }
+      revenueOrders.push({
+        t: new Date((o.completed_at as string | null) ?? (o.created_at as string)).getTime(),
+        amountUsd: amount,
+        feeUsd: computeSuccessFee(amount).feeCents / 100,
+        completed: o.status === "completed",
+      });
     }
     for (const w of paidWithdrawals) {
-      const t = new Date((w.paid_at as string | null) ?? (w.requested_at as string)).getTime();
-      for (const p of inPeriod(t)) {
-        revenue[p].paidOutUsd += Number(w.net_amount);
-        revenue[p].paidOutCount += 1;
-      }
+      revenuePayouts.push({
+        t: new Date((w.paid_at as string | null) ?? (w.requested_at as string)).getTime(),
+        netUsd: Number(w.net_amount),
+      });
     }
   }
 
@@ -287,7 +238,7 @@ export default async function AdminOverview() {
       </div>
 
       <div className="mb-6">
-        <SalesRevenue periods={revenue} months={revenueMonths} />
+        <SalesRevenue orders={revenueOrders} payouts={revenuePayouts} now={renderedAt} />
       </div>
 
       <div className="mb-6">

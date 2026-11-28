@@ -1,49 +1,124 @@
 "use client";
 
-import { useState } from "react";
-import { BadgeDollarSign, CircleDollarSign, Hourglass, HandCoins, TrendingUp } from "lucide-react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { BadgeDollarSign, CalendarDays, CircleDollarSign, Hourglass, HandCoins, TrendingUp } from "lucide-react";
 import { fmtUSD } from "@/lib/format";
 
 // Nov 28, 2026 ("Admin dashboard e koto taka sale holo amader commission
-// income koto hoto etc o thakbe"): sales and Durqo's own income, worked out
-// on the server from orders + withdrawal_requests (see the admin page).
+// income koto hoto etc o thakbe", then "Custom date o select kora jabe"):
+// sales and Durqo's own income for a chosen period, from rows the admin
+// page passes in (paid orders and paid seller withdrawals).
 //   Total sales        = paid orders (payment received, held, or released)
 //   Commission earned  = Success Fee on released (completed) sales
 //   Commission pending = Success Fee on paid sales still in transfer
 //   Paid to sellers    = withdrawals marked paid (net of the Success Fee)
-export type RevenuePeriod = "month" | "30d" | "year" | "all";
-
-export interface RevenueMetrics {
-  salesUsd: number;
-  salesCount: number;
-  commissionUsd: number;
-  completedCount: number;
-  pendingCommissionUsd: number;
-  pendingCount: number;
-  paidOutUsd: number;
-  paidOutCount: number;
+// Dates use the viewer's own time zone, so figures render in the browser
+// only (a placeholder fills the first paint) to avoid a hydration mismatch.
+export interface RevenueOrder {
+  t: number; // completed_at, or created_at while still in transfer
+  amountUsd: number;
+  feeUsd: number;
+  completed: boolean;
 }
 
-export interface RevenueMonth {
-  label: string;
-  salesUsd: number;
-  commissionUsd: number;
+export interface RevenuePayout {
+  t: number;
+  netUsd: number;
 }
 
-const PERIODS: { id: RevenuePeriod; label: string }[] = [
+type Period = "month" | "30d" | "year" | "all" | "custom";
+
+const PERIODS: { id: Period; label: string }[] = [
   { id: "month", label: "This Month" },
   { id: "30d", label: "Last 30 Days" },
   { id: "year", label: "This Year" },
   { id: "all", label: "All Time" },
+  { id: "custom", label: "Custom" },
 ];
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const toInput = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fromInput = (v: string) => {
+  const [y, m, d] = v.split("-").map(Number);
+  return y && m && d ? new Date(y, m - 1, d) : null;
+};
+
+function rangeFor(period: Period, now: number, from: string, to: string): { start: number; end: number } {
+  const today = startOfDay(new Date(now));
+  const end = addDays(today, 1).getTime();
+  switch (period) {
+    case "month":
+      return { start: new Date(today.getFullYear(), today.getMonth(), 1).getTime(), end };
+    case "30d":
+      return { start: addDays(today, -29).getTime(), end };
+    case "year":
+      return { start: new Date(today.getFullYear(), 0, 1).getTime(), end };
+    case "all":
+      return { start: -Infinity, end: Infinity };
+    case "custom": {
+      const f = fromInput(from) ?? addDays(today, -29);
+      const t = fromInput(to) ?? today;
+      const [a, b] = f <= t ? [f, t] : [t, f];
+      return { start: a.getTime(), end: addDays(b, 1).getTime() };
+    }
+  }
+}
 
 function money(n: number) {
   return n > 0 && n < 100 ? `$${n.toFixed(2)}` : fmtUSD(n);
 }
 
-export default function SalesRevenue({ periods, months }: { periods: Record<RevenuePeriod, RevenueMetrics>; months: RevenueMonth[] }) {
-  const [period, setPeriod] = useState<RevenuePeriod>("all");
-  const m = periods[period];
+export default function SalesRevenue({ orders, payouts, now }: { orders: RevenueOrder[]; payouts: RevenuePayout[]; now: number }) {
+  const [period, setPeriod] = useState<Period>("all");
+  const [from, setFrom] = useState(() => toInput(addDays(startOfDay(new Date(now)), -29)));
+  const [to, setTo] = useState(() => toInput(startOfDay(new Date(now))));
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  const m = useMemo(() => {
+    const { start, end } = rangeFor(period, now, from, to);
+    const inRange = (t: number) => t >= start && t < end;
+    const r = { salesUsd: 0, salesCount: 0, commissionUsd: 0, completedCount: 0, pendingCommissionUsd: 0, pendingCount: 0, paidOutUsd: 0, paidOutCount: 0 };
+    for (const o of orders) {
+      if (!inRange(o.t)) continue;
+      r.salesUsd += o.amountUsd;
+      r.salesCount += 1;
+      if (o.completed) {
+        r.commissionUsd += o.feeUsd;
+        r.completedCount += 1;
+      } else {
+        r.pendingCommissionUsd += o.feeUsd;
+        r.pendingCount += 1;
+      }
+    }
+    for (const p of payouts) {
+      if (!inRange(p.t)) continue;
+      r.paidOutUsd += p.netUsd;
+      r.paidOutCount += 1;
+    }
+    return r;
+  }, [orders, payouts, period, now, from, to]);
+
+  // Last 12 calendar months (viewer's time zone), sales vs commission.
+  const months = useMemo(() => {
+    const base = new Date(now);
+    const list = Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(base.getFullYear(), base.getMonth() - 11 + i, 1);
+      return { start: d.getTime(), end: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), label: d.toLocaleDateString("en-US", { month: "short", year: "numeric" }), salesUsd: 0, commissionUsd: 0 };
+    });
+    for (const o of orders) {
+      const b = list.find((x) => o.t >= x.start && o.t < x.end);
+      if (!b) continue;
+      b.salesUsd += o.amountUsd;
+      if (o.completed) b.commissionUsd += o.feeUsd;
+    }
+    return list;
+  }, [orders, now]);
   const max = Math.max(1, ...months.map((x) => x.salesUsd));
 
   const cards = [
@@ -90,22 +165,52 @@ export default function SalesRevenue({ periods, months }: { periods: Record<Reve
             <p className="text-xs text-ink-faint">Sales on Durqo and the Success Fee Durqo earns from them (USD)</p>
           </div>
         </div>
-        <div className="inline-flex shrink-0 gap-0.5 self-start overflow-x-auto rounded-xl border border-rule bg-paper-sunk p-1 sm:self-auto">
+        <div className="inline-flex max-w-full shrink-0 gap-0.5 self-start overflow-x-auto rounded-xl border border-rule bg-paper-sunk p-1 sm:self-auto">
           {PERIODS.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setPeriod(p.id)}
-              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
                 period === p.id ? "bg-paper-raised text-ink shadow-[0_1px_3px_rgba(11,19,36,0.12)] ring-1 ring-rule" : "text-ink-faint hover:text-ink"
               }`}
             >
+              {p.id === "custom" && <CalendarDays size={12} />}
               {p.label}
             </button>
           ))}
         </div>
       </div>
 
+      {period === "custom" && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-rule bg-paper px-5 py-3 text-sm">
+          <label className="flex items-center gap-2 text-ink-soft">
+            From
+            <input
+              type="date"
+              value={from}
+              max={to}
+              onChange={(e) => setFrom(e.target.value)}
+              className="rounded-lg border border-rule-strong bg-paper-raised px-2.5 py-1.5 text-ink"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-ink-soft">
+            To
+            <input
+              type="date"
+              value={to}
+              min={from}
+              onChange={(e) => setTo(e.target.value)}
+              className="rounded-lg border border-rule-strong bg-paper-raised px-2.5 py-1.5 text-ink"
+            />
+          </label>
+        </div>
+      )}
+
+      {!mounted ? (
+        <div className="m-5 h-[360px] animate-pulse rounded-xl bg-paper-sunk" />
+      ) : (
+      <>
       <div className="grid grid-cols-2 gap-2.5 p-4 sm:gap-3 sm:p-5 xl:grid-cols-4">
         {cards.map((c) => (
           <div
@@ -168,6 +273,8 @@ export default function SalesRevenue({ periods, months }: { periods: Record<Reve
           ))}
         </div>
       </div>
+      </>
+      )}
     </section>
   );
 }
