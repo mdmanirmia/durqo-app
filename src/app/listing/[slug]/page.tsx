@@ -6,6 +6,7 @@ import clsx from "clsx";
 import {
   ShieldCheck,
   ChevronRight,
+  CheckCircle2,
   UserRound,
   ExternalLink,
   Eye,
@@ -1246,8 +1247,15 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                       .toUpperCase()}
                   </span>
                   <div className="min-w-0">
-                    <Link href={`/seller/${listing.seller.id}`} className="block truncate font-semibold text-ink hover:text-brand-hover hover:underline">
-                      {listing.seller.name}
+                    {/* Nov 28, 2026 ("name er pashe link er moto thakbe jeno bujha
+                        jay ei name e click korle profile dekha jabe"). */}
+                    <Link
+                      href={`/seller/${listing.seller.id}`}
+                      title="View seller profile"
+                      className="group inline-flex max-w-full items-center gap-0.5 font-semibold text-brand-hover underline decoration-brand/40 decoration-2 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
+                    >
+                      <span className="truncate">{listing.seller.name}</span>
+                      <ChevronRight size={15} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
                     </Link>
                     {sellerCountryName && (
                       <div className="truncate text-sm text-ink-soft">
@@ -1307,22 +1315,32 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                     <div className="text-sm text-ink-faint">Email not yet verified</div>
                   )}
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-rule pt-3">
-                  <div className="text-center">
-                    <div className="mono text-lg font-bold text-ink">{listing.seller.activeListingsCount}</div>
-                    <div className="text-xs text-ink-faint">Active listing{listing.seller.activeListingsCount === 1 ? "" : "s"}</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="mono text-lg font-bold text-ink">{listing.seller.totalSales}</div>
-                    <div className="text-xs text-ink-faint">Completed sale{listing.seller.totalSales === 1 ? "" : "s"}</div>
-                  </div>
+                {/* Nov 28, 2026 ("ei part tar design aro sundor koro, color and
+                    others"): the seller's numbers as three small tiles, and a
+                    friendlier member-since line. Same data as before. */}
+                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-rule pt-4">
+                  {[
+                    { icon: Package, value: String(listing.seller.activeListingsCount), label: `Active listing${listing.seller.activeListingsCount === 1 ? "" : "s"}` },
+                    { icon: CheckCircle2, value: String(listing.seller.totalSales), label: `Completed sale${listing.seller.totalSales === 1 ? "" : "s"}` },
+                    { icon: TrendingUp, value: fmtUSD(listing.seller.lifetimeSalesAmount), label: "Lifetime sales" },
+                  ].map((t) => (
+                    <div key={t.label} className="flex min-w-0 flex-col items-center rounded-xl border border-rule bg-gradient-to-b from-paper-sunk/70 to-paper px-1.5 py-3 text-center">
+                      <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-soft text-brand-hover">
+                        <t.icon size={14} />
+                      </span>
+                      <span className="mt-1.5 max-w-full truncate text-lg font-bold leading-tight tabular-nums text-ink">{t.value}</span>
+                      <span className="mt-0.5 text-[0.68rem] leading-tight text-ink-faint">{t.label}</span>
+                    </div>
+                  ))}
                 </div>
-                {listing.seller.lifetimeSalesAmount > 0 && (
-                  <div className="mono mt-2 text-xs text-ink-soft">{fmtUSD(listing.seller.lifetimeSalesAmount)} lifetime sales</div>
-                )}
-                <div className="mt-3 flex items-center gap-1.5 border-t border-rule pt-3 text-xs text-ink-faint">
-                  <Calendar size={13} className="shrink-0" />
-                  Member since {listing.seller.memberSince}
+                <div className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-paper-sunk/60 px-3 py-2 text-xs text-ink-soft">
+                  <Calendar size={13} className="shrink-0 text-brand-hover" />
+                  Member since{" "}
+                  <span className="font-semibold text-ink">
+                    {listing.seller.memberSince
+                      ? new Date(`${listing.seller.memberSince}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
+                      : "-"}
+                  </span>
                 </div>
                 {/* Nov 28, 2026: public seller profile (src/app/seller/[id]). */}
                 {/* Nov 28, 2026 ("view seller profile er color and background
