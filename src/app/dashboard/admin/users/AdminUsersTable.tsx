@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { Trash2, UserPlus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -411,7 +412,7 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
                         />
                       </td>
                       <td className="max-w-[260px] px-4 py-3">
-                        <div className="truncate font-medium text-ink">{u.fullName}</div>
+                        <Link href={`/dashboard/admin/users/${u.id}`} className="block truncate font-medium text-ink hover:text-brand-hover hover:underline" title="View profile">{u.fullName}</Link>
                         <div className="flex min-w-0 items-center gap-1 text-xs text-ink-faint">
                         <span className="truncate">{u.email}</span>
                         {u.email !== "-" && <CopyButton value={u.email} label="email" />}
@@ -441,7 +442,7 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
                 <div key={u.id} className={`min-w-0 rounded-xl border border-rule bg-paper-raised p-4 ${!u.isActive ? "opacity-60" : ""}`}>
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="truncate font-medium text-ink">{u.fullName}</div>
+                      <Link href={`/dashboard/admin/users/${u.id}`} className="block truncate font-medium text-ink hover:text-brand-hover hover:underline" title="View profile">{u.fullName}</Link>
                       <div className="flex min-w-0 items-center gap-1 text-xs text-ink-faint">
                         <span className="truncate">{u.email}</span>
                         {u.email !== "-" && <CopyButton value={u.email} label="email" />}
@@ -514,7 +515,7 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
                       <input type="checkbox" checked={selectedIds.has(u.id)} onChange={() => toggleSelected(u.id)} className="h-4 w-4 rounded border-rule-strong" />
                     </td>
                     <td className="max-w-[260px] px-4 py-3">
-                      <div className="truncate font-medium text-ink">{u.fullName}</div>
+                      <Link href={`/dashboard/admin/users/${u.id}`} className="block truncate font-medium text-ink hover:text-brand-hover hover:underline" title="View profile">{u.fullName}</Link>
                       <div className="flex min-w-0 items-center gap-1 text-xs text-ink-faint">
                         <span className="truncate">{u.email}</span>
                         {u.email !== "-" && <CopyButton value={u.email} label="email" />}
@@ -534,7 +535,7 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
               <div key={u.id} className="min-w-0 rounded-xl border border-rule bg-paper-raised p-4">
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-ink">{u.fullName}</div>
+                    <Link href={`/dashboard/admin/users/${u.id}`} className="block truncate font-medium text-ink hover:text-brand-hover hover:underline" title="View profile">{u.fullName}</Link>
                     <div className="flex min-w-0 items-center gap-1 text-xs text-ink-faint">
                         <span className="truncate">{u.email}</span>
                         {u.email !== "-" && <CopyButton value={u.email} label="email" />}
