@@ -6,6 +6,7 @@ import clsx from "clsx";
 import {
   ShieldCheck,
   ChevronRight,
+  UserRound,
   ExternalLink,
   Eye,
   ThumbsUp,
@@ -1255,13 +1256,20 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                       </div>
                     )}
                     {listing.seller.reviewCount > 0 && listing.seller.avgRating !== null && (
-                      <div className="mt-0.5 flex items-center gap-1 text-sm text-ink-soft">
+                      // Nov 28, 2026 ("eikhane reviews gulo dekhar bebostha kore
+                      // dite paro"): the rating opens the reviews on the seller's
+                      // public profile.
+                      <Link
+                        href={`/seller/${listing.seller.id}#reviews`}
+                        className="mt-0.5 inline-flex items-center gap-1 text-sm text-ink-soft hover:text-brand-hover"
+                        title="Read buyer reviews"
+                      >
                         <Star size={13} className="fill-gold text-gold" />
                         <span className="mono font-semibold text-ink">{listing.seller.avgRating.toFixed(1)}</span>
-                        <span className="text-ink-faint">
+                        <span className="text-brand-hover underline decoration-brand/40 underline-offset-2">
                           ({listing.seller.reviewCount} review{listing.seller.reviewCount === 1 ? "" : "s"})
                         </span>
-                      </div>
+                      </Link>
                     )}
                   </div>
                 </div>
@@ -1317,11 +1325,15 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   Member since {listing.seller.memberSince}
                 </div>
                 {/* Nov 28, 2026: public seller profile (src/app/seller/[id]). */}
+                {/* Nov 28, 2026 ("view seller profile er color and background
+                    color sundor koro"): soft green button with icons. */}
                 <Link
                   href={`/seller/${listing.seller.id}`}
-                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-rule-strong px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand hover:bg-brand-soft/40"
+                  className="group mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-brand/30 bg-gradient-to-r from-brand-soft to-[#D1FAE5] px-4 py-2.5 text-sm font-semibold text-brand-hover shadow-[0_1px_2px_rgba(16,185,129,0.15)] transition-all hover:border-brand hover:from-brand hover:to-brand-hover hover:text-white hover:shadow-[0_6px_16px_-8px_rgba(16,185,129,0.8)] dark:to-brand-soft"
                 >
+                  <UserRound size={16} />
                   View seller profile
+                  <ChevronRight size={16} className="transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>

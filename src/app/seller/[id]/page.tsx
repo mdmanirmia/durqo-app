@@ -255,7 +255,7 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
         </div>
 
         {/* Reviews */}
-        <section className="mt-8">
+        <section id="reviews" className="mt-8 scroll-mt-24">
           <div className="mb-4 flex items-end justify-between gap-3">
             <h2 className="text-xl font-semibold tracking-[-0.015em] text-ink">Buyer reviews</h2>
             {seller.reviews.length > 0 && <span className="text-sm text-ink-faint">{seller.reviews.length} total</span>}
