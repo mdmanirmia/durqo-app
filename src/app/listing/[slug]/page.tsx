@@ -1245,7 +1245,9 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                       .toUpperCase()}
                   </span>
                   <div className="min-w-0">
-                    <div className="truncate font-semibold text-ink">{listing.seller.name}</div>
+                    <Link href={`/seller/${listing.seller.id}`} className="block truncate font-semibold text-ink hover:text-brand-hover hover:underline">
+                      {listing.seller.name}
+                    </Link>
                     {sellerCountryName && (
                       <div className="truncate text-sm text-ink-soft">
                         {sellerFlag && <span className="mr-1">{sellerFlag}</span>}
@@ -1314,6 +1316,13 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   <Calendar size={13} className="shrink-0" />
                   Member since {listing.seller.memberSince}
                 </div>
+                {/* Nov 28, 2026: public seller profile (src/app/seller/[id]). */}
+                <Link
+                  href={`/seller/${listing.seller.id}`}
+                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-rule-strong px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand hover:bg-brand-soft/40"
+                >
+                  View seller profile
+                </Link>
               </div>
             </div>
           </aside>

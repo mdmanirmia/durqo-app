@@ -607,3 +607,39 @@ export const getListingBySlug = cache(async function getListingBySlug(slug: stri
     return getMockListingBySlug(slug);
   }
 });
+
+// Nov 28, 2026 (public seller profile, /seller/[id]): one seller's listings
+// that are public on the marketplace (published or sold), newest first.
+// Same shape and mapping as getPublishedListings(), but never falls back to
+// mock data: an empty list is the honest answer for a seller with nothing
+// listed.
+export async function getSellerPublicListings(sellerId: string): Promise<Listing[]> {
+  try {
+    const supabase = await createClient();
+    if (!supabase) return [];
+    const { data: rows, error } = await supabase
+      .from("listings")
+      .select("*")
+      .eq("seller_id", sellerId)
+      .in("status", ["published", "sold"])
+      .order("created_at", { ascending: false });
+    if (error || !rows || rows.length === 0) return [];
+
+    const ids = rows.map((r) => r.id);
+    const [{ data: seller }, { data: monthlyStats }, { data: socialStats }] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", sellerId).maybeSingle(),
+      supabase.from("listing_monthly_stats").select("*").in("listing_id", ids),
+      supabase.from("listing_social_stats").select("*").in("listing_id", ids),
+    ]);
+    return rows.map((row) =>
+      mapListing(row, CATEGORY_MAP[row.category_id]?.quickStats ?? [], {
+        seller: seller ?? undefined,
+        monthlyStats: (monthlyStats ?? []).filter((m) => m.listing_id === row.id),
+        socialStats: (socialStats ?? []).filter((s) => s.listing_id === row.id),
+      })
+    );
+  } catch (err) {
+    console.warn("[listings] getSellerPublicListings failed:", err);
+    return [];
+  }
+}
