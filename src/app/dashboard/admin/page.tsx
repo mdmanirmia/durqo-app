@@ -8,6 +8,8 @@ import { fmtUSD } from "@/lib/format";
 import { countryFlagEmoji, countryName } from "@/lib/countries";
 import RegistrationsChart, { type SignupPoint } from "@/components/charts/RegistrationsChart";
 import TopViewedListings, { type ViewedRow } from "@/components/admin/TopViewedListings";
+import SalesRevenue, { type RevenueMetrics, type RevenueMonth, type RevenuePeriod } from "@/components/admin/SalesRevenue";
+import { computeSuccessFee } from "@/lib/fees";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { statusLabel, statusDotClass } from "@/components/ui/Badge";
 
@@ -39,11 +41,25 @@ export default async function AdminOverview() {
   const renderedAt = requestTime();
   let gmv = 0;
   let pendingCount = 0;
+  // Nov 28, 2026: Sales & revenue card (see SalesRevenue.tsx for what each
+  // figure means). Periods use UTC calendar boundaries.
+  const emptyMetrics = (): RevenueMetrics => ({
+    salesUsd: 0,
+    salesCount: 0,
+    commissionUsd: 0,
+    completedCount: 0,
+    pendingCommissionUsd: 0,
+    pendingCount: 0,
+    paidOutUsd: 0,
+    paidOutCount: 0,
+  });
+  const revenue: Record<RevenuePeriod, RevenueMetrics> = { month: emptyMetrics(), "30d": emptyMetrics(), year: emptyMetrics(), all: emptyMetrics() };
+  const revenueMonths: RevenueMonth[] = [];
 
   if (admin) {
     const [{ data: listings }, { data: orders }, { count: profileCount }, { data: people }] = await Promise.all([
       admin.from("listings").select("status"),
-      admin.from("orders").select("status, amount"),
+      admin.from("orders").select("id, status, amount, created_at, completed_at"),
       admin.from("profiles").select("id", { count: "exact", head: true }),
       admin.from("profiles").select("role, country, created_at").range(0, 49999),
     ]);
@@ -119,6 +135,76 @@ export default async function AdminOverview() {
     gmv = (orders ?? []).filter((o) => o.status === "completed").reduce((sum, o) => sum + Number(o.amount), 0);
 
     userCount = profileCount ?? 0;
+
+    // ---- Sales & revenue ----
+    const { data: paidWithdrawalRows } = await admin
+      .from("withdrawal_requests")
+      .select("id, net_amount, paid_at, requested_at")
+      .eq("status", "paid");
+    // Only payouts for orders that still exist: early test withdrawals whose
+    // test orders were deleted would otherwise show more paid out than sold.
+    const paidIds = (paidWithdrawalRows ?? []).map((w) => w.id as string);
+    const { data: claimed } = paidIds.length
+      ? await admin.from("withdrawal_request_orders").select("withdrawal_id, order_id").in("withdrawal_id", paidIds)
+      : { data: [] as { withdrawal_id: string; order_id: string }[] };
+    const orderIds = new Set((orders ?? []).map((o) => o.id as string));
+    const backed = new Set((claimed ?? []).filter((c) => orderIds.has(c.order_id as string)).map((c) => c.withdrawal_id as string));
+    const paidWithdrawals = (paidWithdrawalRows ?? []).filter((w) => backed.has(w.id as string));
+    const now = new Date(renderedAt);
+    const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const yearStart = Date.UTC(now.getUTCFullYear(), 0, 1);
+    const since30 = renderedAt - 30 * day;
+    const inPeriod = (t: number): RevenuePeriod[] => {
+      const out: RevenuePeriod[] = ["all"];
+      if (t >= monthStart) out.push("month");
+      if (t >= since30) out.push("30d");
+      if (t >= yearStart) out.push("year");
+      return out;
+    };
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      revenueMonths.push({
+        label: d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
+        salesUsd: 0,
+        commissionUsd: 0,
+      });
+    }
+    const monthIndex = (t: number) => {
+      const d = new Date(t);
+      const diff = (now.getUTCFullYear() - d.getUTCFullYear()) * 12 + (now.getUTCMonth() - d.getUTCMonth());
+      return diff >= 0 && diff < 12 ? 11 - diff : -1;
+    };
+    const PAID = new Set(["in_durqo", "in_escrow", "completed"]);
+    for (const o of orders ?? []) {
+      if (!PAID.has(o.status)) continue;
+      const amount = Number(o.amount);
+      const fee = computeSuccessFee(amount).feeCents / 100;
+      const t = new Date((o.completed_at as string | null) ?? (o.created_at as string)).getTime();
+      for (const p of inPeriod(t)) {
+        const m = revenue[p];
+        m.salesUsd += amount;
+        m.salesCount += 1;
+        if (o.status === "completed") {
+          m.commissionUsd += fee;
+          m.completedCount += 1;
+        } else {
+          m.pendingCommissionUsd += fee;
+          m.pendingCount += 1;
+        }
+      }
+      const idx = monthIndex(t);
+      if (idx >= 0) {
+        revenueMonths[idx].salesUsd += amount;
+        if (o.status === "completed") revenueMonths[idx].commissionUsd += fee;
+      }
+    }
+    for (const w of paidWithdrawals) {
+      const t = new Date((w.paid_at as string | null) ?? (w.requested_at as string)).getTime();
+      for (const p of inPeriod(t)) {
+        revenue[p].paidOutUsd += Number(w.net_amount);
+        revenue[p].paidOutCount += 1;
+      }
+    }
   }
 
   return (
@@ -198,6 +284,10 @@ export default async function AdminOverview() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="mb-6">
+        <SalesRevenue periods={revenue} months={revenueMonths} />
       </div>
 
       <div className="mb-6">
