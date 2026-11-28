@@ -9,13 +9,19 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
-  FileText,
   Pencil,
   Check,
   X,
   Loader2,
   ShieldAlert,
   Wallet,
+  Package,
+  LifeBuoy,
+  MessagesSquare,
+  History,
+  ArrowRight,
+  Hourglass,
+  Receipt,
 } from "lucide-react";
 import { fmtUSD } from "@/lib/format";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
@@ -215,7 +221,7 @@ function formatDate(iso: string): string {
 }
 
 const inputCls =
-  "rounded-md border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-brand-strong focus:outline-none";
+  "rounded-xl border border-rule-strong bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10";
 
 export default function TransferRoomView({ data }: { data: TransferRoomData }) {
   const { room } = data;
@@ -457,141 +463,257 @@ export default function TransferRoomView({ data }: { data: TransferRoomData }) {
   }, [room, liveMessages, readUpdates]);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 pb-28 md:py-10 md:pb-10">
-      <Link href={backHref} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-brand-strong">
-        <ArrowLeft size={15} /> Back to Orders
-      </Link>
+    <main className="dash-bg min-h-screen">
+      <div className="mx-auto max-w-6xl px-4 py-6 pb-28 md:py-10 md:pb-16">
+        <Link
+          href={backHref}
+          className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-rule bg-paper-raised px-3.5 py-1.5 text-xs font-semibold text-ink-soft shadow-[var(--shadow-card)] transition-colors hover:border-brand hover:text-ink"
+        >
+          <ArrowLeft size={14} /> Back to Orders
+        </Link>
 
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="mono text-xs uppercase tracking-wider text-ink-faint">Transfer Room · Order {data.orderId.slice(0, 8)}</p>
-          <h1 className="mt-1 truncate text-2xl md:text-3xl">{data.listingTitle}</h1>
-        </div>
-        {room && <StageChip stage={room.stage} />}
-      </div>
+        <RoomHero data={data} />
 
-      {actionError && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-danger/40 bg-danger-soft p-3 text-sm text-danger">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          <span>{actionError}</span>
-        </div>
-      )}
+        {actionError && (
+          <div className="mt-5 flex items-start gap-2 rounded-xl border border-danger/40 bg-danger-soft p-3.5 text-sm text-danger">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+        )}
 
-      {!room ? (
-        <NoRoomState data={data} />
-      ) : (
-        <>
-          {/* ---------- Mobile flow ---------- */}
-          <div className="flex flex-col gap-5 md:hidden">
-            <PaymentStrip data={data} />
-            <MobileTimeline stage={room.stage} />
-            <NextActionCard data={data} room={room} inspectionLabel={inspectionLabel} inspectionExpired={inspectionExpired} busyKey={busyKey} handlers={handlers!} />
-            <AssetsSection
-              data={data}
-              room={room}
-              busyKey={busyKey}
-              handlers={handlers!}
-              sellerRefDraft={sellerRefDraft}
-              setSellerRefDraft={setSellerRefDraft}
-              openAmendItem={openAmendItem}
-              setOpenAmendItem={setOpenAmendItem}
-              amendField={amendField}
-              setAmendField={setAmendField}
-              amendValue={amendValue}
-              setAmendValue={setAmendValue}
-            />
-            <PostSaleSupportSection
-              data={data}
-              room={room}
-              busyKey={busyKey}
-              handlers={handlers!}
-              openAmendItem={openAmendItem}
-              setOpenAmendItem={setOpenAmendItem}
-              amendValue={amendValue}
-              setAmendValue={setAmendValue}
-            />
-            {inspectionLabel && (
-              <div className="flex items-center gap-2 rounded-lg border border-gold/40 bg-gold-soft px-3 py-2.5 text-sm text-[#92730F]">
-                <Clock size={15} className="shrink-0" /> {inspectionLabel}
+        <div className="mt-6">
+          {!room ? (
+            <NoRoomState data={data} />
+          ) : (
+            <>
+              {/* ---------- Mobile flow ---------- */}
+              <div className="flex flex-col gap-4 md:hidden">
+                <NextActionCard data={data} room={room} inspectionLabel={inspectionLabel} inspectionExpired={inspectionExpired} busyKey={busyKey} handlers={handlers!} />
+                <AssetsSection
+                  data={data}
+                  room={room}
+                  busyKey={busyKey}
+                  handlers={handlers!}
+                  sellerRefDraft={sellerRefDraft}
+                  setSellerRefDraft={setSellerRefDraft}
+                  openAmendItem={openAmendItem}
+                  setOpenAmendItem={setOpenAmendItem}
+                  amendField={amendField}
+                  setAmendField={setAmendField}
+                  amendValue={amendValue}
+                  setAmendValue={setAmendValue}
+                />
+                <PostSaleSupportSection
+                  data={data}
+                  room={room}
+                  busyKey={busyKey}
+                  handlers={handlers!}
+                  openAmendItem={openAmendItem}
+                  setOpenAmendItem={setOpenAmendItem}
+                  amendValue={amendValue}
+                  setAmendValue={setAmendValue}
+                />
+                {inspectionLabel && (
+                  <div className="flex items-center gap-2 rounded-xl border border-gold/40 bg-gold-soft px-3.5 py-3 text-sm font-medium text-[#92730F]">
+                    <Clock size={15} className="shrink-0" /> {inspectionLabel}
+                  </div>
+                )}
+                <ReportIssueButton data={data} room={room} onOpen={() => setIssueModalOpen(true)} />
+                <MessagesSection messages={allMessages} myUserId={myUserId} messageBody={messageBody} setMessageBody={setMessageBody} busyKey={busyKey} handlers={handlers!} />
+                <ActivityHistorySection room={room} />
+                <OrderSummaryCard data={data} />
               </div>
-            )}
-            <ReportIssueButton
-              data={data}
-              room={room}
-              onOpen={() => setIssueModalOpen(true)}
-            />
-            <MessagesSection messages={allMessages} myUserId={myUserId} messageBody={messageBody} setMessageBody={setMessageBody} busyKey={busyKey} handlers={handlers!} />
-            <ActivityHistorySection room={room} />
-            <OrderSummaryCard data={data} />
-          </div>
 
-          {/* ---------- Desktop flow ---------- */}
-          <div className="hidden md:grid md:grid-cols-[1fr_320px] md:items-start md:gap-8">
-            <div className="flex flex-col gap-6">
-              <AssetsSection
-                data={data}
-                room={room}
-                busyKey={busyKey}
-                handlers={handlers!}
-                sellerRefDraft={sellerRefDraft}
-                setSellerRefDraft={setSellerRefDraft}
-                openAmendItem={openAmendItem}
-                setOpenAmendItem={setOpenAmendItem}
-                amendField={amendField}
-                setAmendField={setAmendField}
-                amendValue={amendValue}
-                setAmendValue={setAmendValue}
-              />
-              <PostSaleSupportSection
-                data={data}
-                room={room}
-                busyKey={busyKey}
-                handlers={handlers!}
-                openAmendItem={openAmendItem}
-                setOpenAmendItem={setOpenAmendItem}
-                amendValue={amendValue}
-                setAmendValue={setAmendValue}
-              />
-              <MessagesSection messages={allMessages} myUserId={myUserId} messageBody={messageBody} setMessageBody={setMessageBody} busyKey={busyKey} handlers={handlers!} />
-              <ActivityHistorySection room={room} />
-            </div>
+              {/* ---------- Desktop flow ---------- */}
+              <div className="hidden md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-6">
+                <div className="flex min-w-0 flex-col gap-6">
+                  <AssetsSection
+                    data={data}
+                    room={room}
+                    busyKey={busyKey}
+                    handlers={handlers!}
+                    sellerRefDraft={sellerRefDraft}
+                    setSellerRefDraft={setSellerRefDraft}
+                    openAmendItem={openAmendItem}
+                    setOpenAmendItem={setOpenAmendItem}
+                    amendField={amendField}
+                    setAmendField={setAmendField}
+                    amendValue={amendValue}
+                    setAmendValue={setAmendValue}
+                  />
+                  <PostSaleSupportSection
+                    data={data}
+                    room={room}
+                    busyKey={busyKey}
+                    handlers={handlers!}
+                    openAmendItem={openAmendItem}
+                    setOpenAmendItem={setOpenAmendItem}
+                    amendValue={amendValue}
+                    setAmendValue={setAmendValue}
+                  />
+                  <MessagesSection messages={allMessages} myUserId={myUserId} messageBody={messageBody} setMessageBody={setMessageBody} busyKey={busyKey} handlers={handlers!} />
+                  <ActivityHistorySection room={room} />
+                </div>
 
-            <div className="sticky top-6 flex flex-col gap-4">
-              <NextActionCard data={data} room={room} inspectionLabel={inspectionLabel} inspectionExpired={inspectionExpired} busyKey={busyKey} handlers={handlers!} />
-              <ReportIssueButton data={data} room={room} onOpen={() => setIssueModalOpen(true)} />
-              <OrderSummaryCard data={data} />
-            </div>
-          </div>
+                <div className="sticky top-6 flex flex-col gap-4">
+                  <NextActionCard data={data} room={room} inspectionLabel={inspectionLabel} inspectionExpired={inspectionExpired} busyKey={busyKey} handlers={handlers!} />
+                  <ReportIssueButton data={data} room={room} onOpen={() => setIssueModalOpen(true)} />
+                  <OrderSummaryCard data={data} />
+                </div>
+              </div>
 
-          {/* ---------- Mobile sticky primary action ---------- */}
-          <MobileStickyAction data={data} room={room} inspectionExpired={inspectionExpired} busyKey={busyKey} handlers={handlers!} />
+              {/* ---------- Mobile sticky primary action ---------- */}
+              <MobileStickyAction data={data} room={room} inspectionExpired={inspectionExpired} busyKey={busyKey} handlers={handlers!} />
 
-          {issueModalOpen && (
-            <ReportIssueModal
-              items={room.items}
-              category={issueCategory}
-              setCategory={setIssueCategory}
-              itemId={issueItemId}
-              setItemId={setIssueItemId}
-              explanation={issueExplanation}
-              setExplanation={setIssueExplanation}
-              busy={busyKey === "issue"}
-              onCancel={() => setIssueModalOpen(false)}
-              onSubmit={handlers!.submitIssue}
-            />
+              {issueModalOpen && (
+                <ReportIssueModal
+                  items={room.items}
+                  category={issueCategory}
+                  setCategory={setIssueCategory}
+                  itemId={issueItemId}
+                  setItemId={setIssueItemId}
+                  explanation={issueExplanation}
+                  setExplanation={setIssueExplanation}
+                  busy={busyKey === "issue"}
+                  onCancel={() => setIssueModalOpen(false)}
+                  onSubmit={handlers!.submitIssue}
+                />
+              )}
+            </>
           )}
-        </>
-      )}
+        </div>
+      </div>
     </main>
   );
 }
 
+// Nov 28, 2026 ("Transfer room er vitore er layout and color, text style
+// etc khub e basic, sundor kore design koro jeno dekhte khub e professional
+// and premium lage"): presentation only. A navy hero with the progress
+// stepper, card sections with icon headers, chat-style messages and a
+// timeline for activity. Every action, rule and data source is unchanged.
+
+const HERO_TONE: Record<string, string> = {
+  neutral: "bg-white/10 text-white/80 ring-white/15",
+  brand: "bg-emerald-400/15 text-emerald-300 ring-emerald-300/25",
+  gold: "bg-amber-400/15 text-amber-200 ring-amber-200/25",
+  danger: "bg-red-400/15 text-red-200 ring-red-300/25",
+  dark: "bg-emerald-400/15 text-emerald-300 ring-emerald-300/25",
+};
+
 function StageChip({ stage }: { stage: string }) {
-  const entry = STAGE_LABEL[stage] ?? { label: stage, tone: "neutral" as const };
+  const entry = STAGE_LABEL[stage] ?? { label: stage.replace(/_/g, " "), tone: "neutral" as const };
+  const done = stage === "payout_eligible" || stage === "resolved_settlement" || stage === "resolved_refund";
   return (
-    <Badge tone={entry.tone} className="shrink-0">
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${HERO_TONE[entry.tone]}`}
+    >
+      {done ? <CheckCircle2 size={13} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
       {entry.label}
-    </Badge>
+    </span>
+  );
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+}
+
+function Avatar({ name, tone = "light" }: { name: string; tone?: "light" | "dark" | "brand" }) {
+  const cls =
+    tone === "dark"
+      ? "bg-white/10 text-white ring-white/15"
+      : tone === "brand"
+        ? "bg-brand-soft text-brand-hover ring-brand/20"
+        : "bg-paper-sunk text-ink-soft ring-rule";
+  return (
+    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[0.68rem] font-semibold ring-1 ring-inset ${cls}`}>
+      {initials(name)}
+    </span>
+  );
+}
+
+// Plain text with any http(s) links made clickable (seller notes often hold
+// a Drive or download link the buyer needs to open).
+function Linkified({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s|]+)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow" className="break-all font-medium text-brand-hover underline decoration-brand/40 underline-offset-2 hover:decoration-brand">
+            {part}
+          </a>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
+
+function SectionCard({
+  icon: Icon,
+  title,
+  aside,
+  children,
+}: {
+  icon: React.ComponentType<{ size?: number }>;
+  title: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_24px_-16px_rgba(11,19,36,0.18)]">
+      <header className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3.5 md:px-6 md:py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0B1324] text-white">
+            <Icon size={16} />
+          </span>
+          <h2 className="truncate text-base font-semibold tracking-tight text-ink md:text-[1.05rem]">{title}</h2>
+        </div>
+        {aside}
+      </header>
+      <div className="p-4 md:p-6">{children}</div>
+    </section>
+  );
+}
+
+function RoomHero({ data }: { data: TransferRoomData }) {
+  const stage = data.room?.stage ?? null;
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-[#0B1324] px-5 py-6 text-white shadow-[0_20px_50px_-24px_rgba(11,19,36,0.6)] md:px-8 md:py-8">
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-sky-400/10 blur-3xl" />
+      <div className="relative">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="mono text-[0.7rem] uppercase tracking-[0.14em] text-white/55">
+            Transfer Room <span className="mx-1.5 text-white/30">/</span> Order {data.orderId.slice(0, 8).toUpperCase()}
+          </p>
+          {stage && <StageChip stage={stage} />}
+        </div>
+        <h1 className="mt-3 text-2xl font-semibold leading-tight tracking-tight text-white md:text-[2.1rem]">{data.listingTitle}</h1>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 text-sm">
+          <span className="mono inline-flex items-center rounded-full bg-white/10 px-3 py-1.5 font-semibold text-white ring-1 ring-inset ring-white/15">
+            {fmtUSD(data.amount)}
+          </span>
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 ring-1 ring-inset ring-white/10">
+            <Avatar name={data.buyerName} tone="dark" />
+            <span className="text-white/60">Buyer</span>
+            <span className="font-medium text-white">{data.buyerName}</span>
+          </span>
+          <ArrowRight size={14} className="hidden text-white/40 sm:block" />
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 ring-1 ring-inset ring-white/10">
+            <Avatar name={data.sellerName} tone="dark" />
+            <span className="text-white/60">Seller</span>
+            <span className="font-medium text-white">{data.sellerName}</span>
+          </span>
+        </div>
+
+        {stage && <ProgressStepper stage={stage} />}
+      </div>
+    </section>
   );
 }
 
@@ -626,7 +748,10 @@ function NoRoomState({ data }: { data: TransferRoomData }) {
   }
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-xl border border-rule bg-paper-raised p-5 text-sm text-ink-soft">
+      <div className="rounded-2xl border border-rule bg-paper-raised p-5 text-sm leading-relaxed text-ink-soft shadow-[var(--shadow-card)] md:p-6">
+        <div className="mb-2 flex items-center gap-2 font-semibold text-ink">
+          <Hourglass size={16} className="text-brand-hover" /> Transfer Room
+        </div>
         {message}
         {paymentConfirmed && (
           <span className="mt-2 flex items-center gap-1.5 text-xs text-ink-faint">
@@ -639,56 +764,47 @@ function NoRoomState({ data }: { data: TransferRoomData }) {
   );
 }
 
-function PaymentStrip({ data }: { data: TransferRoomData }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-rule bg-paper-raised px-3.5 py-2.5">
-      <div>
-        <div className="mono text-sm font-semibold text-ink">{fmtUSD(data.amount)}</div>
-        <div className="text-xs text-ink-faint">{data.orderDate}</div>
-      </div>
-      <StatusBadge status={data.orderStatus} />
-    </div>
-  );
-}
-
 const TIMELINE_STEPS = [
-  { stage: "room_unlocked", label: "Unlocked" },
-  { stage: "seller_transferring", label: "Transferring" },
-  { stage: "awaiting_buyer_receipt", label: "Awaiting Receipt" },
+  { stage: "room_unlocked", label: "Payment confirmed" },
+  { stage: "seller_transferring", label: "Seller transferring" },
+  { stage: "awaiting_buyer_receipt", label: "Buyer receipt" },
   { stage: "inspection_active", label: "Inspection" },
   { stage: "payout_eligible", label: "Approved" },
 ] as const;
 
-function MobileTimeline({ stage }: { stage: string }) {
-  if (CLOSED_STAGES.has(stage) && stage !== "payout_eligible") {
+function ProgressStepper({ stage }: { stage: string }) {
+  if (stage === "admin_review" || (CLOSED_STAGES.has(stage) && stage !== "payout_eligible")) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm text-danger">
-        <ShieldAlert size={15} className="shrink-0" />
-        {stage === "admin_review" ? "This transfer is under admin review." : STAGE_LABEL[stage]?.label ?? stage}
+      <div className="mt-6 flex items-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-sm text-white/80 ring-1 ring-inset ring-white/10">
+        <ShieldAlert size={16} className="shrink-0 text-amber-200" />
+        {stage === "admin_review" ? "This transfer is under review by a Durqo admin." : STAGE_LABEL[stage]?.label ?? stage}
       </div>
     );
   }
   const currentIndex = TIMELINE_STEPS.findIndex((s) => s.stage === stage);
+  const allDone = stage === "payout_eligible";
   return (
-    <div className="flex items-center gap-1">
+    <ol className="mt-7 grid grid-cols-5 gap-1.5">
       {TIMELINE_STEPS.map((step, i) => {
-        const done = currentIndex >= 0 && i < currentIndex;
-        const current = i === currentIndex;
+        const done = allDone || (currentIndex >= 0 && i < currentIndex);
+        const current = !allDone && i === currentIndex;
         return (
-          <div key={step.stage} className="flex flex-1 items-center gap-1 last:flex-none">
-            <div className="flex flex-col items-center gap-1">
-              <div
-                className={`h-2.5 w-2.5 rounded-full ${
-                  done || current ? (current ? "bg-brand-strong ring-4 ring-brand-soft" : "bg-brand-strong") : "bg-rule-strong"
+          <li key={step.stage} className="min-w-0">
+            <div className={`h-1.5 rounded-full ${done ? "bg-emerald-400" : current ? "bg-gradient-to-r from-emerald-400 to-emerald-400/30" : "bg-white/10"}`} />
+            <div className="mt-2.5 flex items-center gap-1.5">
+              <span
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.6rem] font-bold ${
+                  done ? "bg-emerald-400 text-[#0B1324]" : current ? "bg-white text-[#0B1324]" : "bg-white/10 text-white/50"
                 }`}
-              />
-              <span className={`max-w-[4.5rem] truncate text-center text-[0.62rem] ${current ? "font-semibold text-ink" : "text-ink-faint"}`}>{step.label}</span>
+              >
+                {done ? <Check size={11} strokeWidth={3} /> : i + 1}
+              </span>
+              <span className={`hidden truncate text-xs sm:block ${current ? "font-semibold text-white" : done ? "text-white/80" : "text-white/45"}`}>{step.label}</span>
             </div>
-            {i < TIMELINE_STEPS.length - 1 && <div className={`h-px flex-1 ${done ? "bg-brand-strong" : "bg-rule-strong"}`} />}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 
@@ -767,7 +883,7 @@ function NextActionCard({
             type="button"
             onClick={handlers.approve}
             disabled={busyKey === "approve"}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_-8px_rgba(16,185,129,0.8)] transition-colors hover:bg-brand-hover disabled:opacity-60"
           >
             {busyKey === "approve" ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
             Approve Transfer
@@ -800,7 +916,7 @@ function NextActionCard({
         action = (
           <Link
             href="/dashboard/seller/earnings"
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover"
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_-8px_rgba(16,185,129,0.8)] transition-colors hover:bg-brand-hover"
           >
             <Wallet size={15} /> Withdraw Now
           </Link>
@@ -822,10 +938,30 @@ function NextActionCard({
       body = "Waiting for payment to be confirmed.";
   }
 
+  const done = room.stage === "payout_eligible" || room.stage === "resolved_settlement" || room.stage === "resolved_refund";
+  const alert = room.stage === "admin_review" || room.stage === "cancelled" || (room.stage === "inspection_active" && inspectionExpired);
+  const waiting = room.stage === "inspection_active";
+  const Icon = done ? CheckCircle2 : alert ? ShieldAlert : waiting ? Clock : Hourglass;
+  const accent = done
+    ? { bar: "from-emerald-400 to-emerald-600", tile: "bg-brand-soft text-brand-hover" }
+    : alert
+      ? { bar: "from-red-400 to-red-600", tile: "bg-danger-soft text-danger" }
+      : waiting
+        ? { bar: "from-amber-300 to-amber-500", tile: "bg-gold-soft text-[#92730F]" }
+        : { bar: "from-sky-400 to-indigo-500", tile: "bg-paper-sunk text-ink" };
+
   return (
-    <div className="rounded-xl border border-rule bg-paper-raised p-4">
-      <h3 className="mono mb-2 text-xs uppercase tracking-wide text-ink-faint">{title}</h3>
-      <div className="text-sm leading-relaxed text-ink-soft">{body}</div>
+    <div className="relative overflow-hidden rounded-2xl border border-rule bg-paper-raised p-5 shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_24px_-16px_rgba(11,19,36,0.18)]">
+      <div aria-hidden className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent.bar}`} />
+      <div className="flex items-start gap-3">
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${accent.tile}`}>
+          <Icon size={18} />
+        </span>
+        <div className="min-w-0">
+          <h3 className="mono text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-ink-faint">{title}</h3>
+          <div className="mt-1 text-[0.93rem] leading-relaxed text-ink">{body}</div>
+        </div>
+      </div>
       {action}
     </div>
   );
@@ -846,12 +982,12 @@ function MobileStickyAction({
 }) {
   if (data.viewerSide !== "buyer" || room.stage !== "inspection_active" || inspectionExpired) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper p-3 md:hidden" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 p-3 backdrop-blur md:hidden" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
       <button
         type="button"
         onClick={handlers.approve}
         disabled={busyKey === "approve"}
-        className="flex w-full items-center justify-center gap-1.5 rounded-md bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
       >
         {busyKey === "approve" ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
         Approve Transfer
@@ -896,7 +1032,7 @@ function ReportIssueButton({ data, room, onOpen }: { data: TransferRoomData; roo
         type="button"
         onClick={onOpen}
         disabled={!enabled}
-        className="flex w-full items-center justify-center gap-1.5 rounded-md border border-danger/40 px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-danger/30 bg-paper-raised px-4 py-3 text-sm font-semibold text-danger shadow-[var(--shadow-card)] transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:bg-paper-raised disabled:text-danger/50"
         title={
           enabled
             ? undefined
@@ -941,37 +1077,69 @@ function AssetsSection({
   const isBuyer = data.viewerSide === "buyer";
   const canAmend = !CLOSED_STAGES.has(room.stage);
 
+  const acceptedCount = room.items.filter((i) => i.status === "accepted" || i.status === "received").length;
   return (
-    <div className="rounded-xl border border-rule bg-paper-raised p-4 md:p-5">
-      <h2 className="mb-3 text-lg text-ink">Assets to Transfer</h2>
+    <SectionCard
+      icon={Package}
+      title="Assets to Transfer"
+      aside={
+        room.items.length > 0 ? (
+          <span className="mono shrink-0 rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-semibold text-ink-soft">
+            {acceptedCount}/{room.items.length} done
+          </span>
+        ) : null
+      }
+    >
       <div className="flex flex-col gap-3">
-        {room.items.map((item) => {
+        {room.items.map((item, idx) => {
           const itemAmendments = room.amendments.filter((a) => a.itemId === item.itemId);
-          const statusEntry = ITEM_STATUS_LABEL[item.status];
           return (
-            <div key={item.itemId} className="rounded-lg border border-rule bg-paper p-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">{item.name}</p>
-                  {item.buyerReceives && <p className="mt-0.5 text-sm text-ink-soft">{item.buyerReceives}</p>}
-                  {item.transferMethod && <p className="mt-0.5 text-xs text-ink-faint">Transfer method: {item.transferMethod}</p>}
-                  {item.note && <p className="mt-0.5 text-xs text-ink-faint">{item.note}</p>}
+            <div key={item.itemId} className="rounded-xl border border-rule bg-paper p-3.5 md:p-5">
+              <div className="flex items-start gap-3.5">
+                <span className="mono hidden h-8 w-8 shrink-0 place-items-center rounded-lg bg-paper-sunk sm:grid text-xs font-semibold text-ink-soft ring-1 ring-inset ring-rule">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="text-[0.98rem] font-semibold leading-snug text-ink">{item.name}</p>
+                    <ItemStatusPill status={item.status} />
+                  </div>
+                  {item.buyerReceives && <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{item.buyerReceives}</p>}
+                  {(item.transferMethod || item.note) && (
+                    <dl className="mt-3 grid gap-2 rounded-lg bg-paper-sunk/70 px-3.5 py-3 text-xs">
+                      {item.transferMethod && (
+                        <div className="grid gap-0.5 sm:grid-cols-[140px_1fr] sm:gap-3">
+                          <dt className="font-semibold uppercase tracking-wide text-ink-faint">Transfer method</dt>
+                          <dd className="text-ink-soft">{item.transferMethod}</dd>
+                        </div>
+                      )}
+                      {item.note && (
+                        <div className="grid gap-0.5 sm:grid-cols-[140px_1fr] sm:gap-3">
+                          <dt className="font-semibold uppercase tracking-wide text-ink-faint">Note</dt>
+                          <dd className="text-ink-soft">{item.note}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  )}
+                  {item.sellerReference && (
+                    <div className="mt-3 rounded-lg border border-brand/25 bg-brand-soft/50 px-3.5 py-3 text-sm">
+                      <p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-wide text-brand-hover">Seller note</p>
+                      <p className="whitespace-pre-wrap break-words leading-relaxed text-ink-soft">
+                        <Linkified text={item.sellerReference} />
+                      </p>
+                    </div>
+                  )}
                 </div>
-                <Badge tone={statusEntry.tone} className="shrink-0">
-                  {statusEntry.label}
-                </Badge>
               </div>
 
-              {item.sellerReference && <p className="mt-2 text-xs text-ink-faint">Seller note: {item.sellerReference}</p>}
-
               {isSeller && (item.status === "not_started" || item.status === "in_progress") && (
-                <div className="mt-3 flex flex-col gap-2 border-t border-rule pt-3 sm:flex-row sm:items-center">
+                <div className="mt-4 flex flex-col gap-2 border-t border-rule pt-4 sm:flex-row sm:items-center">
                   {item.status === "not_started" && (
                     <button
                       type="button"
                       onClick={() => handlers.markInProgress(item.itemId)}
                       disabled={busyKey === `progress:${item.itemId}`}
-                      className="rounded-md border border-rule-strong px-3 py-2 text-xs font-semibold text-ink-soft hover:border-brand-strong disabled:opacity-60"
+                      className="rounded-xl border border-rule-strong px-4 py-2.5 text-xs font-semibold text-ink-soft hover:border-brand-strong disabled:opacity-60"
                     >
                       Mark In Progress
                     </button>
@@ -986,7 +1154,7 @@ function AssetsSection({
                     type="button"
                     onClick={() => handlers.submit(item.itemId)}
                     disabled={busyKey === `submit:${item.itemId}`}
-                    className="rounded-md bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                    className="rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
                   >
                     {busyKey === `submit:${item.itemId}` ? "Submitting…" : "Mark Submitted"}
                   </button>
@@ -999,7 +1167,7 @@ function AssetsSection({
                     type="button"
                     onClick={() => handlers.markReceived(item.itemId)}
                     disabled={busyKey === `received:${item.itemId}`}
-                    className="rounded-md bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                    className="rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
                   >
                     {busyKey === `received:${item.itemId}` ? "Confirming…" : "Mark Received"}
                   </button>
@@ -1072,7 +1240,25 @@ function AssetsSection({
           );
         })}
       </div>
-    </div>
+    </SectionCard>
+  );
+}
+
+const ITEM_PILL: Record<ItemStatus, string> = {
+  not_started: "bg-paper-sunk text-ink-soft ring-rule",
+  in_progress: "bg-gold-soft text-[#92730F] ring-gold/30",
+  submitted: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950 dark:text-sky-200 dark:ring-sky-800",
+  received: "bg-brand-soft text-brand-hover ring-brand/25",
+  accepted: "bg-brand-soft text-brand-hover ring-brand/25",
+};
+
+function ItemStatusPill({ status }: { status: ItemStatus }) {
+  const label = ITEM_STATUS_LABEL[status].label;
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${ITEM_PILL[status]}`}>
+      {status === "accepted" || status === "received" ? <CheckCircle2 size={12} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+      {label}
+    </span>
   );
 }
 
@@ -1152,13 +1338,9 @@ function PostSaleSupportSection({
   const statusTone = room.support.status === "active" ? "brand" : room.support.status === "completed" ? "dark" : "neutral";
 
   return (
-    <div className="rounded-xl border border-rule bg-paper-raised p-4 md:p-5">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-lg text-ink">Post-Sale Support</h2>
-        <Badge tone={statusTone}>{statusLabel}</Badge>
-      </div>
-      <p className="text-sm text-ink-soft">{room.support.terms || "No post-sale support terms were listed for this order."}</p>
-      {room.support.startDate && <p className="mt-1 text-xs text-ink-faint">Started {formatDate(room.support.startDate)}</p>}
+    <SectionCard icon={LifeBuoy} title="Post-Sale Support" aside={<Badge tone={statusTone}>{statusLabel}</Badge>}>
+      <p className="text-sm leading-relaxed text-ink-soft">{room.support.terms || "No post-sale support terms were listed for this order."}</p>
+      {room.support.startDate && <p className="mt-2 text-xs text-ink-faint">Started {formatDate(room.support.startDate)}</p>}
 
       {supportAmendments.length > 0 && (
         <div className="mt-3 flex flex-col gap-2 border-t border-rule pt-3">
@@ -1214,7 +1396,7 @@ function PostSaleSupportSection({
           )}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }
 
@@ -1249,24 +1431,41 @@ function MessagesSection({
   const lastMineId = [...messages].reverse().find((m) => m.senderId === myUserId)?.id;
 
   return (
-    <div className="rounded-xl border border-rule bg-paper-raised p-4 md:p-5">
-      <h2 className="mb-3 text-lg text-ink">Deal Messages</h2>
+    <SectionCard
+      icon={MessagesSquare}
+      title="Deal Messages"
+      aside={messages.length > 0 ? <span className="mono shrink-0 text-xs text-ink-faint">{messages.length}</span> : null}
+    >
       {messages.length === 0 ? (
-        <p className="text-sm text-ink-faint">No messages yet.</p>
+        <div className="mb-4 rounded-xl border border-dashed border-rule bg-paper px-4 py-8 text-center text-sm text-ink-faint">
+          No messages yet. Questions about the transfer go here.
+        </div>
       ) : (
-        <div ref={listRef} className="mb-3 flex max-h-80 flex-col gap-2.5 overflow-y-auto">
-          {messages.map((m) => (
-            <div key={m.id} className="rounded-lg border border-rule bg-paper p-2.5">
-              <div className="mb-1 flex items-baseline justify-between gap-2">
-                <span className="text-xs font-semibold text-ink">{m.senderName}</span>
-                <span className="mono text-[0.65rem] text-ink-faint">
-                  {formatDateTime(m.createdAt)}
-                  {m.id === lastMineId && m.readAt && " · Seen"}
-                </span>
+        <div ref={listRef} className="mb-4 flex max-h-[28rem] flex-col gap-3 overflow-y-auto rounded-xl bg-paper-sunk/60 p-3 md:p-4">
+          {messages.map((m) => {
+            const mine = m.senderId === myUserId;
+            return (
+              <div key={m.id} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}>
+                <Avatar name={m.senderName} tone={mine ? "brand" : "light"} />
+                <div className={`flex max-w-[82%] flex-col ${mine ? "items-end" : "items-start"}`}>
+                  <div
+                    className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-[0_1px_2px_rgba(11,19,36,0.06)] ${
+                      mine ? "rounded-br-md bg-[#0B1324] text-white" : "rounded-bl-md border border-rule bg-paper-raised text-ink"
+                    }`}
+                  >
+                    {!mine && <p className="mb-0.5 text-xs font-semibold text-ink-soft">{m.senderName}</p>}
+                    <p className="whitespace-pre-wrap break-words">
+                      <Linkified text={m.body} />
+                    </p>
+                  </div>
+                  <span className="mono mt-1 px-1 text-[0.65rem] text-ink-faint">
+                    {formatDateTime(m.createdAt)}
+                    {m.id === lastMineId && m.readAt && " · Seen"}
+                  </span>
+                </div>
               </div>
-              <p className="whitespace-pre-wrap text-sm text-ink-soft">{m.body}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <div className="flex gap-2">
@@ -1283,75 +1482,88 @@ function MessagesSection({
           type="button"
           onClick={handlers.sendMessage}
           disabled={!messageBody.trim() || busyKey === "message"}
-          className="grid w-10 shrink-0 place-items-center rounded-md bg-brand text-white hover:bg-brand-hover disabled:opacity-60"
+          aria-label="Send message"
+          className="grid w-12 shrink-0 place-items-center rounded-xl bg-brand text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
-          <Send size={15} />
+          <Send size={16} />
         </button>
       </div>
-    </div>
+    </SectionCard>
   );
 }
 
 function ActivityHistorySection({ room }: { room: TransferRoomState }) {
   return (
-    <div className="rounded-xl border border-rule bg-paper-raised p-4 md:p-5">
-      <h2 className="mb-3 text-lg text-ink">Activity History</h2>
+    <SectionCard icon={History} title="Activity History">
       {room.events.length === 0 ? (
         <p className="text-sm text-ink-faint">No activity yet.</p>
       ) : (
-        <ul className="flex flex-col gap-2.5">
-          {room.events.map((e) => (
-            <li key={e.id} className="flex items-start gap-2.5 text-sm">
-              <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rule-strong" />
+        <ol className="relative">
+          {room.events.map((e, i) => (
+            <li key={e.id} className="relative flex gap-3.5 pb-5 last:pb-0">
+              {i < room.events.length - 1 && <span aria-hidden className="absolute left-[7px] top-4 h-full w-px bg-rule" />}
+              <span
+                className={`relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-[3px] ${
+                  i === 0 ? "border-brand bg-paper-raised" : "border-rule-strong bg-paper-raised"
+                }`}
+              />
               <div className="min-w-0">
-                <p className="text-ink-soft">
+                <p className="text-sm leading-snug text-ink-soft">
                   <span className="font-semibold text-ink">{e.actorName}</span> {formatEventType(e.eventType)}
                   {e.reason ? ` - ${e.reason}` : ""}
                 </p>
-                <p className="mono text-[0.65rem] text-ink-faint">{formatDateTime(e.createdAt)}</p>
+                <p className="mono mt-1 text-[0.68rem] text-ink-faint">{formatDateTime(e.createdAt)}</p>
               </div>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
-    </div>
+    </SectionCard>
   );
 }
 
 function OrderSummaryCard({ data }: { data: TransferRoomData }) {
   return (
-    <div className="rounded-xl border border-rule bg-paper-raised p-4 md:p-5">
-      <h3 className="mono mb-3 text-xs uppercase tracking-wide text-ink-faint">Order Summary</h3>
-      <dl className="flex flex-col gap-2 text-sm">
-        <div className="flex justify-between gap-3">
+    <div className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_24px_-16px_rgba(11,19,36,0.18)]">
+      <div className="border-b border-rule bg-paper-sunk/60 px-5 py-4">
+        <h3 className="mono text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-ink-faint">Order Summary</h3>
+        <div className="mt-1.5 flex items-end justify-between gap-3">
+          <span className="mono text-2xl font-semibold tracking-tight text-ink">{fmtUSD(data.amount)}</span>
+          <StatusBadge status={data.orderStatus} />
+        </div>
+      </div>
+      <dl className="flex flex-col gap-3.5 px-5 py-4 text-sm">
+        <div className="flex items-center justify-between gap-3">
           <dt className="text-ink-faint">Buyer</dt>
-          <dd className="text-right text-ink">{data.buyerName}</dd>
+          <dd className="flex min-w-0 items-center gap-2 text-right font-medium text-ink">
+            <span className="truncate">{data.buyerName}</span>
+            <Avatar name={data.buyerName} />
+          </dd>
         </div>
-        <div className="flex justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <dt className="text-ink-faint">Seller</dt>
-          <dd className="text-right text-ink">{data.sellerName}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-ink-faint">Amount</dt>
-          <dd className="mono text-right font-semibold text-ink">{fmtUSD(data.amount)}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-ink-faint">Order Status</dt>
-          <dd>
-            <StatusBadge status={data.orderStatus} />
+          <dd className="flex min-w-0 items-center gap-2 text-right font-medium text-ink">
+            <span className="truncate">{data.sellerName}</span>
+            <Avatar name={data.sellerName} />
           </dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-ink-faint">Date</dt>
+          <dt className="text-ink-faint">Order date</dt>
           <dd className="mono text-right text-ink">{data.orderDate}</dd>
         </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-ink-faint">Order ID</dt>
+          <dd className="mono text-right text-ink">{data.orderId.slice(0, 8).toUpperCase()}</dd>
+        </div>
       </dl>
-      <Link
-        href={`/dashboard/receipt/${data.orderId}`}
-        className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-brand-strong"
-      >
-        <FileText size={13} /> View Receipt
-      </Link>
+      <div className="px-5 pb-5">
+        <Link
+          href={`/dashboard/receipt/${data.orderId}`}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-rule-strong px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand hover:bg-brand-soft/40"
+        >
+          <Receipt size={15} /> View Receipt
+        </Link>
+      </div>
     </div>
   );
 }
@@ -1381,12 +1593,12 @@ function ReportIssueModal({
 }) {
   return (
     <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-black/40" onClick={busy ? undefined : onCancel} aria-hidden />
+      <div className="absolute inset-0 bg-[#0B1324]/50 backdrop-blur-[2px]" onClick={busy ? undefined : onCancel} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-issue-heading"
-        className="absolute left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-rule bg-paper-raised p-6 shadow-[0_16px_40px_-16px_rgba(15,23,41,0.35)]"
+        className="absolute left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-rule bg-paper-raised p-6 shadow-[0_24px_60px_-20px_rgba(15,23,41,0.45)]"
       >
         <h3 id="report-issue-heading" className="text-lg font-semibold text-ink">
           Report an Issue
