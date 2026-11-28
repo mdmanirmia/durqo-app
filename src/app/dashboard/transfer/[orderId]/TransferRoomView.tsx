@@ -24,7 +24,7 @@ import {
   Receipt,
 } from "lucide-react";
 import { fmtUSD } from "@/lib/format";
-import { Badge, StatusBadge } from "@/components/ui/Badge";
+import { statusLabel } from "@/components/ui/Badge";
 import {
   markItemInProgress,
   submitItem,
@@ -463,7 +463,7 @@ export default function TransferRoomView({ data }: { data: TransferRoomData }) {
   }, [room, liveMessages, readUpdates]);
 
   return (
-    <main className="dash-bg min-h-screen">
+    <main className="dash-bg min-h-screen text-ink antialiased [font-feature-settings:'cv11','calt']">
       <div className="mx-auto max-w-6xl px-4 py-6 pb-28 md:py-10 md:pb-16">
         <Link
           href={backHref}
@@ -503,6 +503,15 @@ export default function TransferRoomView({ data }: { data: TransferRoomData }) {
                   amendValue={amendValue}
                   setAmendValue={setAmendValue}
                 />
+                <MessagesSection
+                  composerId="mobile-composer"
+                  messages={allMessages}
+                  myUserId={myUserId}
+                  messageBody={messageBody}
+                  setMessageBody={setMessageBody}
+                  busyKey={busyKey}
+                  handlers={handlers!}
+                />
                 <PostSaleSupportSection
                   data={data}
                   room={room}
@@ -519,7 +528,6 @@ export default function TransferRoomView({ data }: { data: TransferRoomData }) {
                   </div>
                 )}
                 <ReportIssueButton data={data} room={room} onOpen={() => setIssueModalOpen(true)} />
-                <MessagesSection messages={allMessages} myUserId={myUserId} messageBody={messageBody} setMessageBody={setMessageBody} busyKey={busyKey} handlers={handlers!} />
                 <ActivityHistorySection room={room} />
                 <OrderSummaryCard data={data} />
               </div>
@@ -562,6 +570,12 @@ export default function TransferRoomView({ data }: { data: TransferRoomData }) {
                 </div>
               </div>
 
+              {/* ---------- Mobile: floating shortcut to the message box ---------- */}
+              <MobileMessageFab
+                otherName={data.viewerSide === "buyer" ? data.sellerName : data.buyerName}
+                raised={data.viewerSide === "buyer" && room.stage === "inspection_active" && !inspectionExpired}
+              />
+
               {/* ---------- Mobile sticky primary action ---------- */}
               <MobileStickyAction data={data} room={room} inspectionExpired={inspectionExpired} busyKey={busyKey} handlers={handlers!} />
 
@@ -600,6 +614,38 @@ const HERO_TONE: Record<string, string> = {
   danger: "bg-red-400/15 text-red-200 ring-red-300/25",
   dark: "bg-emerald-400/15 text-emerald-300 ring-emerald-300/25",
 };
+
+type PillTone = "neutral" | "brand" | "gold" | "danger" | "info";
+const PILL_TONE: Record<PillTone, string> = {
+  neutral: "bg-paper-sunk text-ink-soft ring-rule",
+  brand: "bg-brand-soft text-brand-hover ring-brand/25",
+  gold: "bg-gold-soft text-[#8A6A0C] ring-gold/30",
+  danger: "bg-danger-soft text-danger ring-danger/25",
+  info: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950 dark:text-sky-200 dark:ring-sky-800",
+};
+
+function Pill({ tone, done, children }: { tone: PillTone; done?: boolean; children: React.ReactNode }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.75rem] font-semibold ring-1 ring-inset ${PILL_TONE[tone]}`}>
+      {done ? <CheckCircle2 size={12} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+      {children}
+    </span>
+  );
+}
+
+const ORDER_STATUS_TONE: Record<string, PillTone> = {
+  requested: "neutral",
+  awaiting_payment: "gold",
+  in_escrow: "brand",
+  in_durqo: "brand",
+  completed: "brand",
+  cancelled: "danger",
+};
+
+function fmtOrderDate(ymd: string) {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? ymd : d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+}
 
 function StageChip({ stage }: { stage: string }) {
   const entry = STAGE_LABEL[stage] ?? { label: stage.replace(/_/g, " "), tone: "neutral" as const };
@@ -670,7 +716,7 @@ function SectionCard({
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0B1324] text-white">
             <Icon size={16} />
           </span>
-          <h2 className="truncate text-base font-semibold tracking-tight text-ink md:text-[1.05rem]">{title}</h2>
+          <h2 className="truncate text-[1.02rem] font-semibold tracking-[-0.01em] text-ink md:text-[1.1rem]">{title}</h2>
         </div>
         {aside}
       </header>
@@ -687,15 +733,17 @@ function RoomHero({ data }: { data: TransferRoomData }) {
       <div aria-hidden className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-sky-400/10 blur-3xl" />
       <div className="relative">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="mono text-[0.7rem] uppercase tracking-[0.14em] text-white/55">
-            Transfer Room <span className="mx-1.5 text-white/30">/</span> Order {data.orderId.slice(0, 8).toUpperCase()}
+          <p className="text-[0.78rem] font-medium tracking-wide text-white/60">
+            <span className="font-semibold text-emerald-300">Transfer Room</span>
+            <span className="mx-2 text-white/25">•</span>
+            Order <span className="tabular-nums text-white/80">#{data.orderId.slice(0, 8).toUpperCase()}</span>
           </p>
           {stage && <StageChip stage={stage} />}
         </div>
-        <h1 className="mt-3 text-2xl font-semibold leading-tight tracking-tight text-white md:text-[2.1rem]">{data.listingTitle}</h1>
+        <h1 className="mt-3 max-w-4xl text-[1.7rem] font-bold leading-[1.15] tracking-[-0.025em] text-white md:text-[2.4rem]">{data.listingTitle}</h1>
 
         <div className="mt-5 flex flex-wrap items-center gap-2.5 text-sm">
-          <span className="mono inline-flex items-center rounded-full bg-white/10 px-3 py-1.5 font-semibold text-white ring-1 ring-inset ring-white/15">
+          <span className="inline-flex items-center rounded-full bg-emerald-400/15 px-3.5 py-1.5 text-[0.95rem] font-bold tabular-nums text-emerald-200 ring-1 ring-inset ring-emerald-300/25">
             {fmtUSD(data.amount)}
           </span>
           <span className="inline-flex items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 ring-1 ring-inset ring-white/10">
@@ -958,8 +1006,8 @@ function NextActionCard({
           <Icon size={18} />
         </span>
         <div className="min-w-0">
-          <h3 className="mono text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-ink-faint">{title}</h3>
-          <div className="mt-1 text-[0.93rem] leading-relaxed text-ink">{body}</div>
+          <h3 className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-faint">{title}</h3>
+          <div className="mt-1.5 text-[0.95rem] leading-[1.6] text-ink">{body}</div>
         </div>
       </div>
       {action}
@@ -1084,8 +1132,8 @@ function AssetsSection({
       title="Assets to Transfer"
       aside={
         room.items.length > 0 ? (
-          <span className="mono shrink-0 rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-semibold text-ink-soft">
-            {acceptedCount}/{room.items.length} done
+          <span className="shrink-0 rounded-full bg-paper-sunk px-2.5 py-1 text-[0.75rem] font-semibold tabular-nums text-ink-soft ring-1 ring-inset ring-rule">
+            {acceptedCount} of {room.items.length} done
           </span>
         ) : null
       }
@@ -1096,34 +1144,34 @@ function AssetsSection({
           return (
             <div key={item.itemId} className="rounded-xl border border-rule bg-paper p-3.5 md:p-5">
               <div className="flex items-start gap-3.5">
-                <span className="mono hidden h-8 w-8 shrink-0 place-items-center rounded-lg bg-paper-sunk sm:grid text-xs font-semibold text-ink-soft ring-1 ring-inset ring-rule">
+                <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-b from-paper-sunk to-paper text-[0.8rem] font-bold tabular-nums text-ink-soft ring-1 ring-inset ring-rule sm:grid">
                   {String(idx + 1).padStart(2, "0")}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="text-[0.98rem] font-semibold leading-snug text-ink">{item.name}</p>
+                    <p className="text-[1.02rem] font-semibold leading-snug tracking-[-0.01em] text-ink">{item.name}</p>
                     <ItemStatusPill status={item.status} />
                   </div>
-                  {item.buyerReceives && <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{item.buyerReceives}</p>}
+                  {item.buyerReceives && <p className="mt-1.5 text-[0.92rem] leading-relaxed text-ink-soft">{item.buyerReceives}</p>}
                   {(item.transferMethod || item.note) && (
-                    <dl className="mt-3 grid gap-2 rounded-lg bg-paper-sunk/70 px-3.5 py-3 text-xs">
+                    <dl className="mt-3.5 grid gap-2.5 rounded-xl border border-rule bg-paper-sunk/50 px-4 py-3.5 text-[0.85rem]">
                       {item.transferMethod && (
                         <div className="grid gap-0.5 sm:grid-cols-[140px_1fr] sm:gap-3">
-                          <dt className="font-semibold uppercase tracking-wide text-ink-faint">Transfer method</dt>
-                          <dd className="text-ink-soft">{item.transferMethod}</dd>
+                          <dt className="font-medium text-ink-faint">Transfer method</dt>
+                          <dd className="leading-relaxed text-ink">{item.transferMethod}</dd>
                         </div>
                       )}
                       {item.note && (
                         <div className="grid gap-0.5 sm:grid-cols-[140px_1fr] sm:gap-3">
-                          <dt className="font-semibold uppercase tracking-wide text-ink-faint">Note</dt>
-                          <dd className="text-ink-soft">{item.note}</dd>
+                          <dt className="font-medium text-ink-faint">Note</dt>
+                          <dd className="leading-relaxed text-ink">{item.note}</dd>
                         </div>
                       )}
                     </dl>
                   )}
                   {item.sellerReference && (
-                    <div className="mt-3 rounded-lg border border-brand/25 bg-brand-soft/50 px-3.5 py-3 text-sm">
-                      <p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-wide text-brand-hover">Seller note</p>
+                    <div className="mt-3 rounded-xl border border-brand/25 bg-gradient-to-br from-brand-soft/70 to-brand-soft/20 px-4 py-3.5 text-[0.9rem]">
+                      <p className="mb-1 text-[0.78rem] font-semibold text-brand-hover">Seller note</p>
                       <p className="whitespace-pre-wrap break-words leading-relaxed text-ink-soft">
                         <Linkified text={item.sellerReference} />
                       </p>
@@ -1244,21 +1292,19 @@ function AssetsSection({
   );
 }
 
-const ITEM_PILL: Record<ItemStatus, string> = {
-  not_started: "bg-paper-sunk text-ink-soft ring-rule",
-  in_progress: "bg-gold-soft text-[#92730F] ring-gold/30",
-  submitted: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950 dark:text-sky-200 dark:ring-sky-800",
-  received: "bg-brand-soft text-brand-hover ring-brand/25",
-  accepted: "bg-brand-soft text-brand-hover ring-brand/25",
+const ITEM_PILL_TONE: Record<ItemStatus, PillTone> = {
+  not_started: "neutral",
+  in_progress: "gold",
+  submitted: "info",
+  received: "brand",
+  accepted: "brand",
 };
 
 function ItemStatusPill({ status }: { status: ItemStatus }) {
-  const label = ITEM_STATUS_LABEL[status].label;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${ITEM_PILL[status]}`}>
-      {status === "accepted" || status === "received" ? <CheckCircle2 size={12} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
-      {label}
-    </span>
+    <Pill tone={ITEM_PILL_TONE[status]} done={status === "accepted" || status === "received"}>
+      {ITEM_STATUS_LABEL[status].label}
+    </Pill>
   );
 }
 
@@ -1275,13 +1321,13 @@ function AmendmentRow({
 }) {
   const fieldLabel = AMENDMENT_FIELD_LABEL[amendment.field] ?? amendment.field;
   return (
-    <div className="rounded-md border border-rule bg-paper-raised p-2.5 text-xs">
+    <div className="rounded-xl border border-rule bg-paper-raised p-3 text-[0.82rem]">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold text-ink-soft">
           {fieldLabel} - {amendment.proposedByName} proposed
         </span>
         {amendment.status !== "pending" && (
-          <Badge tone={amendment.status === "accepted" ? "brand" : "danger"}>{amendment.status === "accepted" ? "Accepted" : "Declined"}</Badge>
+          <Pill tone={amendment.status === "accepted" ? "brand" : "danger"} done={amendment.status === "accepted"}>{amendment.status === "accepted" ? "Accepted" : "Declined"}</Pill>
         )}
       </div>
       <p className="mt-1 text-ink-faint">
@@ -1335,11 +1381,11 @@ function PostSaleSupportSection({
   const canAmend = !CLOSED_STAGES.has(room.stage);
   const supportAmendments = room.amendments.filter((a) => a.itemId === null);
   const statusLabel = room.support.status === "active" ? "Active" : room.support.status === "completed" ? "Completed" : "Not Started";
-  const statusTone = room.support.status === "active" ? "brand" : room.support.status === "completed" ? "dark" : "neutral";
+  const statusTone: PillTone = room.support.status === "active" ? "brand" : room.support.status === "completed" ? "brand" : "neutral";
 
   return (
-    <SectionCard icon={LifeBuoy} title="Post-Sale Support" aside={<Badge tone={statusTone}>{statusLabel}</Badge>}>
-      <p className="text-sm leading-relaxed text-ink-soft">{room.support.terms || "No post-sale support terms were listed for this order."}</p>
+    <SectionCard icon={LifeBuoy} title="Post-Sale Support" aside={<Pill tone={statusTone} done={room.support.status === "completed"}>{statusLabel}</Pill>}>
+      <p className="text-[0.95rem] leading-[1.7] text-ink-soft">{room.support.terms || "No post-sale support terms were listed for this order."}</p>
       {room.support.startDate && <p className="mt-2 text-xs text-ink-faint">Started {formatDate(room.support.startDate)}</p>}
 
       {supportAmendments.length > 0 && (
@@ -1400,7 +1446,43 @@ function PostSaleSupportSection({
   );
 }
 
+// Nov 28, 2026 ("phone version e message send korar option sohoje khuje
+// pawa jaina"): on phones the message box sat near the bottom of a long
+// page. It now comes right after the assets, and a floating "Message"
+// button jumps to it and focuses the input. The button hides itself while
+// the message box is already on screen.
+function MobileMessageFab({ otherName, raised }: { otherName: string; raised: boolean }) {
+  const [composerVisible, setComposerVisible] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("mobile-composer");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setComposerVisible(entry.isIntersecting), { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  if (composerVisible) return null;
+  const first = otherName.trim().split(/\s+/)[0] || "them";
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const box = document.getElementById("mobile-composer");
+        box?.scrollIntoView({ behavior: "smooth", block: "center" });
+        window.setTimeout(() => box?.querySelector("input")?.focus({ preventScroll: true }), 450);
+      }}
+      className={`fixed right-4 z-30 flex items-center gap-2 rounded-full bg-[#0B1324] py-3 pl-4 pr-5 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(11,19,36,0.7)] ring-1 ring-white/10 active:scale-[0.98] md:hidden ${
+        raised ? "bottom-24" : "bottom-5"
+      }`}
+      style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+    >
+      <MessagesSquare size={17} className="text-emerald-300" />
+      Message {first}
+    </button>
+  );
+}
+
 function MessagesSection({
+  composerId,
   messages,
   myUserId,
   messageBody,
@@ -1408,6 +1490,7 @@ function MessagesSection({
   busyKey,
   handlers,
 }: {
+  composerId?: string;
   messages: TransferMessage[];
   myUserId: string | null;
   messageBody: string;
@@ -1434,7 +1517,7 @@ function MessagesSection({
     <SectionCard
       icon={MessagesSquare}
       title="Deal Messages"
-      aside={messages.length > 0 ? <span className="mono shrink-0 text-xs text-ink-faint">{messages.length}</span> : null}
+      aside={messages.length > 0 ? <span className="shrink-0 rounded-full bg-paper-sunk px-2.5 py-1 text-[0.75rem] font-semibold tabular-nums text-ink-soft ring-1 ring-inset ring-rule">{messages.length}</span> : null}
     >
       {messages.length === 0 ? (
         <div className="mb-4 rounded-xl border border-dashed border-rule bg-paper px-4 py-8 text-center text-sm text-ink-faint">
@@ -1449,16 +1532,16 @@ function MessagesSection({
                 <Avatar name={m.senderName} tone={mine ? "brand" : "light"} />
                 <div className={`flex max-w-[82%] flex-col ${mine ? "items-end" : "items-start"}`}>
                   <div
-                    className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-[0_1px_2px_rgba(11,19,36,0.06)] ${
+                    className={`rounded-2xl px-4 py-2.5 text-[0.92rem] leading-[1.6] shadow-[0_1px_2px_rgba(11,19,36,0.06)] ${
                       mine ? "rounded-br-md bg-[#0B1324] text-white" : "rounded-bl-md border border-rule bg-paper-raised text-ink"
                     }`}
                   >
-                    {!mine && <p className="mb-0.5 text-xs font-semibold text-ink-soft">{m.senderName}</p>}
+                    {!mine && <p className="mb-0.5 text-[0.78rem] font-semibold text-brand-hover">{m.senderName}</p>}
                     <p className="whitespace-pre-wrap break-words">
                       <Linkified text={m.body} />
                     </p>
                   </div>
-                  <span className="mono mt-1 px-1 text-[0.65rem] text-ink-faint">
+                  <span className="mt-1 px-1 text-[0.72rem] tabular-nums text-ink-faint">
                     {formatDateTime(m.createdAt)}
                     {m.id === lastMineId && m.readAt && " · Seen"}
                   </span>
@@ -1468,7 +1551,7 @@ function MessagesSection({
           })}
         </div>
       )}
-      <div className="flex gap-2">
+      <div id={composerId} className="flex scroll-mt-24 gap-2">
         <input
           placeholder="Write a message…"
           value={messageBody}
@@ -1476,16 +1559,17 @@ function MessagesSection({
           onKeyDown={(e) => {
             if (e.key === "Enter" && messageBody.trim()) handlers.sendMessage();
           }}
-          className={`${inputCls} flex-1`}
+          className="min-w-0 flex-1 rounded-xl border border-rule-strong bg-paper px-3.5 py-3 text-base text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10 md:py-2.5 md:text-sm"
         />
         <button
           type="button"
           onClick={handlers.sendMessage}
           disabled={!messageBody.trim() || busyKey === "message"}
           aria-label="Send message"
-          className="grid w-12 shrink-0 place-items-center rounded-xl bg-brand text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+          className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
         >
           <Send size={16} />
+          <span>Send</span>
         </button>
       </div>
     </SectionCard>
@@ -1508,11 +1592,11 @@ function ActivityHistorySection({ room }: { room: TransferRoomState }) {
                 }`}
               />
               <div className="min-w-0">
-                <p className="text-sm leading-snug text-ink-soft">
+                <p className="text-[0.92rem] leading-snug text-ink-soft">
                   <span className="font-semibold text-ink">{e.actorName}</span> {formatEventType(e.eventType)}
                   {e.reason ? ` - ${e.reason}` : ""}
                 </p>
-                <p className="mono mt-1 text-[0.68rem] text-ink-faint">{formatDateTime(e.createdAt)}</p>
+                <p className="mt-1 text-[0.75rem] tabular-nums text-ink-faint">{formatDateTime(e.createdAt)}</p>
               </div>
             </li>
           ))}
@@ -1526,13 +1610,15 @@ function OrderSummaryCard({ data }: { data: TransferRoomData }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_24px_-16px_rgba(11,19,36,0.18)]">
       <div className="border-b border-rule bg-paper-sunk/60 px-5 py-4">
-        <h3 className="mono text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-ink-faint">Order Summary</h3>
-        <div className="mt-1.5 flex items-end justify-between gap-3">
-          <span className="mono text-2xl font-semibold tracking-tight text-ink">{fmtUSD(data.amount)}</span>
-          <StatusBadge status={data.orderStatus} />
+        <h3 className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-faint">Order Summary</h3>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <span className="text-[1.9rem] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink">{fmtUSD(data.amount)}</span>
+          <Pill tone={ORDER_STATUS_TONE[data.orderStatus] ?? "neutral"} done={data.orderStatus === "completed"}>
+            {statusLabel(data.orderStatus)}
+          </Pill>
         </div>
       </div>
-      <dl className="flex flex-col gap-3.5 px-5 py-4 text-sm">
+      <dl className="flex flex-col gap-3.5 px-5 py-4 text-[0.9rem]">
         <div className="flex items-center justify-between gap-3">
           <dt className="text-ink-faint">Buyer</dt>
           <dd className="flex min-w-0 items-center gap-2 text-right font-medium text-ink">
@@ -1549,11 +1635,11 @@ function OrderSummaryCard({ data }: { data: TransferRoomData }) {
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-ink-faint">Order date</dt>
-          <dd className="mono text-right text-ink">{data.orderDate}</dd>
+          <dd className="text-right font-medium tabular-nums text-ink">{fmtOrderDate(data.orderDate)}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-ink-faint">Order ID</dt>
-          <dd className="mono text-right text-ink">{data.orderId.slice(0, 8).toUpperCase()}</dd>
+          <dd className="text-right font-medium tabular-nums text-ink">#{data.orderId.slice(0, 8).toUpperCase()}</dd>
         </div>
       </dl>
       <div className="px-5 pb-5">
