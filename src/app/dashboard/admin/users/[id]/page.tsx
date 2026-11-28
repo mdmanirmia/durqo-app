@@ -15,6 +15,8 @@ import {
   Store,
   Tag,
   Wallet,
+  Star,
+  EyeOff,
 } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { ADMIN_NAV } from "@/lib/dashboard-nav";
@@ -137,7 +139,7 @@ export default async function AdminUserProfile({ params }: { params: Promise<{ i
   if (!profile) notFound();
   const authUser = authData?.user ?? null;
 
-  const [{ data: listings }, { data: sales }, { data: purchases }, { data: withdrawals }] = await Promise.all([
+  const [{ data: listings }, { data: sales }, { data: purchases }, { data: withdrawals }, { data: reviews }] = await Promise.all([
     admin.from("listings").select("id, title, slug, status, price, category_id, created_at").eq("seller_id", id).order("created_at", { ascending: false }),
     admin.from("orders").select("id, listing_id, buyer_id, amount, status, payment_channel, created_at, completed_at").eq("seller_id", id).order("created_at", { ascending: false }),
     admin.from("orders").select("id, listing_id, seller_id, amount, status, payment_channel, created_at, completed_at").eq("buyer_id", id).order("created_at", { ascending: false }),
@@ -146,6 +148,14 @@ export default async function AdminUserProfile({ params }: { params: Promise<{ i
       .select("id, net_amount, bdt_amount, payout_method, status, requested_at, paid_at")
       .eq("seller_id", id)
       .order("requested_at", { ascending: false }),
+    // Nov 28, 2026 ("profile er review o dekhte parbo, k ki review diyeche
+    // etc soho"): reviews this user received and wrote (order_reviews,
+    // mutual buyer/seller reviews), including ones an admin has hidden.
+    admin
+      .from("order_reviews")
+      .select("id, order_id, reviewer_id, reviewee_id, reviewer_role, rating, comment, hidden_at, hidden_reason, created_at")
+      .or(`reviewer_id.eq.${id},reviewee_id.eq.${id}`)
+      .order("created_at", { ascending: false }),
   ]);
 
   // Names and titles for the other side of each order, plus transfer rooms
@@ -153,7 +163,13 @@ export default async function AdminUserProfile({ params }: { params: Promise<{ i
   const allOrders = [...(sales ?? []), ...(purchases ?? [])];
   const listingIds = [...new Set(allOrders.map((o) => o.listing_id as string).filter(Boolean))];
   const otherIds = [
-    ...new Set([...(sales ?? []).map((o) => o.buyer_id as string), ...(purchases ?? []).map((o) => o.seller_id as string)].filter(Boolean)),
+    ...new Set(
+      [
+        ...(sales ?? []).map((o) => o.buyer_id as string),
+        ...(purchases ?? []).map((o) => o.seller_id as string),
+        ...(reviews ?? []).flatMap((rv) => [rv.reviewer_id as string, rv.reviewee_id as string]),
+      ].filter((x) => x && x !== id)
+    ),
   ];
   const orderIds = allOrders.map((o) => o.id as string);
   const [{ data: orderListings }, { data: others }, { data: rooms }] = await Promise.all([
@@ -164,6 +180,11 @@ export default async function AdminUserProfile({ params }: { params: Promise<{ i
   const listingById = new Map((orderListings ?? []).map((l) => [l.id as string, l]));
   const nameById = new Map((others ?? []).map((p) => [p.id as string, (p.full_name as string | null) || "Unknown"]));
   const roomByOrder = new Map((rooms ?? []).map((r) => [r.order_id as string, r.id as string]));
+  const orderListingId = new Map(allOrders.map((o) => [o.id as string, o.listing_id as string]));
+  const received = (reviews ?? []).filter((rv) => rv.reviewee_id === id);
+  const given = (reviews ?? []).filter((rv) => rv.reviewer_id === id);
+  const visibleReceived = received.filter((rv) => !rv.hidden_at);
+  const avgRating = visibleReceived.length ? visibleReceived.reduce((n, rv) => n + Number(rv.rating), 0) / visibleReceived.length : null;
 
   const name = (profile.full_name as string | null) || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Unnamed user";
   const metaRole = (authUser?.user_metadata as { role?: string } | null)?.role;
@@ -239,6 +260,11 @@ export default async function AdminUserProfile({ params }: { params: Promise<{ i
             <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${verification.tone}`}>
               <BadgeCheck size={13} /> {verification.label}
             </span>
+            {avgRating !== null && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-200 ring-1 ring-inset ring-amber-200/25">
+                <Star size={13} className="fill-current" /> {avgRating.toFixed(1)} ({visibleReceived.length} review{visibleReceived.length === 1 ? "" : "s"})
+              </span>
+            )}
             {profile.payout_verified && (
               <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-inset ring-emerald-300/25">Payout access</span>
             )}
@@ -399,6 +425,87 @@ export default async function AdminUserProfile({ params }: { params: Promise<{ i
             )}
           </Section>
         ))}
+
+        {/* Reviews */}
+        <Section icon={Star} title="Reviews" count={(reviews ?? []).length}>
+          <div className="grid gap-px bg-rule lg:grid-cols-2">
+            {[
+              {
+                key: "received",
+                title: "Received",
+                hint: avgRating !== null ? `${avgRating.toFixed(1)} average from ${visibleReceived.length} visible review${visibleReceived.length === 1 ? "" : "s"}` : "No visible reviews yet",
+                rows: received,
+                otherKey: "reviewer_id" as const,
+                otherLabel: "From",
+                empty: "Nobody has reviewed this user yet.",
+              },
+              {
+                key: "given",
+                title: "Given",
+                hint: `${given.length} review${given.length === 1 ? "" : "s"} written`,
+                rows: given,
+                otherKey: "reviewee_id" as const,
+                otherLabel: "For",
+                empty: "This user hasn't reviewed anyone yet.",
+              },
+            ].map((col) => (
+              <div key={col.key} className="bg-paper-raised">
+                <div className="flex items-baseline justify-between gap-2 border-b border-rule px-5 py-3">
+                  <h3 className="text-sm font-semibold text-ink">{col.title}</h3>
+                  <span className="text-xs text-ink-faint">{col.hint}</span>
+                </div>
+                {!col.rows.length ? (
+                  <Empty>{col.empty}</Empty>
+                ) : (
+                  <ul className="divide-y divide-rule">
+                    {col.rows.map((rv) => {
+                      const otherId = rv[col.otherKey] as string;
+                      const listingTitle = (listingById.get(orderListingId.get(rv.order_id as string) ?? "")?.title as string | undefined) ?? null;
+                      const rating = Number(rv.rating);
+                      return (
+                        <li key={rv.id as string} className={`px-5 py-4 ${rv.hidden_at ? "bg-paper-sunk/60" : ""}`}>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-0.5 text-amber-500" aria-label={`${rating} out of 5`}>
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <Star key={n} size={15} className={n <= rating ? "fill-current" : "text-rule-strong"} />
+                              ))}
+                              <span className="ml-1.5 text-xs font-semibold tabular-nums text-ink-soft">{rating}/5</span>
+                            </div>
+                            <span className="text-xs text-ink-faint">{day(rv.created_at as string)}</span>
+                          </div>
+                          {rv.comment ? (
+                            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">&ldquo;{rv.comment as string}&rdquo;</p>
+                          ) : (
+                            <p className="mt-2 text-sm italic text-ink-faint">No comment</p>
+                          )}
+                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-faint">
+                            <span>
+                              {col.otherLabel}{" "}
+                              {otherId ? (
+                                <Link href={`/dashboard/admin/users/${otherId}`} className="font-semibold text-ink hover:text-brand-hover hover:underline">
+                                  {nameById.get(otherId) ?? "Unknown"}
+                                </Link>
+                              ) : (
+                                "-"
+                              )}{" "}
+                              <span className="text-ink-faint">({rv.reviewer_role === "buyer" ? "buyer reviewing seller" : "seller reviewing buyer"})</span>
+                            </span>
+                            {listingTitle && <span className="truncate">on {listingTitle}</span>}
+                          </div>
+                          {rv.hidden_at && (
+                            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-2.5 py-0.5 text-[0.72rem] font-semibold text-danger">
+                              <EyeOff size={12} /> Hidden{rv.hidden_reason ? `: ${rv.hidden_reason as string}` : ""}
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        </Section>
 
         {/* Withdrawals */}
         <Section icon={Wallet} title="Withdrawals" count={withdrawals?.length ?? 0}>
