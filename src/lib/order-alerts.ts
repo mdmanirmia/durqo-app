@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { countryName } from "@/lib/countries";
+import { orderAlertSubject, renderOrderAlertEmail, type OrderAlertEmail, type OrderAlertKind, type OrderAlertPerson } from "@/lib/order-alert-email";
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -29,8 +30,6 @@ const CHANNEL_LABEL: Record<string, string> = {
   durqo_platform: "Pay Later (Durqo)",
 };
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 export async function sendOrderAlerts(admin: AdminClient) {
   const now = Date.now();
@@ -74,45 +73,29 @@ export async function sendOrderAlerts(admin: AdminClient) {
     if (claimError) continue;
 
     const l = listingById.get(o.listing_id as string);
-    const title = (l?.title as string | undefined)?.trim() || "Unknown listing";
-    const listingUrl = l?.slug ? `https://www.durqo.com/listing/${l.slug}` : null;
-    const person = (id: string, role: string) => {
+    const person = (id: string): OrderAlertPerson => {
       const p = profileById.get(id);
-      const name = ((p?.full_name as string | null) ?? "").trim() || "No name";
-      const country = countryName(p?.country as string | null) ?? "Country not set";
-      return `<tr><td style="padding:4px 12px 4px 0;color:#64748b">${role}</td><td style="padding:4px 0"><strong>${esc(name)}</strong> &middot; ${esc(
-        emails[id] ?? "no email"
-      )} &middot; ${esc(country)}<br/><a href="https://www.durqo.com/dashboard/admin/users/${id}">Open profile in admin</a></td></tr>`;
+      return {
+        id,
+        name: ((p?.full_name as string | null) ?? "").trim() || "No name",
+        email: emails[id] ?? null,
+        country: countryName(p?.country as string | null) ?? null,
+      };
     };
-    const channel = CHANNEL_LABEL[o.payment_channel as string] ?? (o.payment_channel as string) ?? "Unknown";
-    const amount = Number(o.amount);
-    const bdt = o.sslcommerz_bdt_amount != null ? ` (৳${Math.round(Number(o.sslcommerz_bdt_amount)).toLocaleString("en-US")})` : "";
-    const started = new Date(o.created_at as string).toUTCString();
-    const headline =
-      kind === "cancelled"
-        ? "A buyer's payment was cancelled or failed"
-        : "A buyer started checkout but hasn't paid (30+ minutes)";
+    const alert: OrderAlertEmail = {
+      kind: kind as OrderAlertKind,
+      orderId: o.id as string,
+      listingTitle: (l?.title as string | undefined)?.trim() || "Unknown listing",
+      listingUrl: l?.slug ? `https://www.durqo.com/listing/${l.slug}` : null,
+      amountUsd: Number(o.amount),
+      amountBdt: o.sslcommerz_bdt_amount != null ? Number(o.sslcommerz_bdt_amount) : null,
+      paymentMethod: CHANNEL_LABEL[o.payment_channel as string] ?? (o.payment_channel as string) ?? "Unknown",
+      startedAt: o.created_at as string,
+      buyer: person(o.buyer_id as string),
+      seller: person(o.seller_id as string),
+    };
 
-    const html = `<p><strong>${headline}.</strong></p>
-      <table style="border-collapse:collapse;font-size:14px">
-        <tr><td style="padding:4px 12px 4px 0;color:#64748b">Listing</td><td style="padding:4px 0"><strong>${esc(title)}</strong>${
-          listingUrl ? `<br/><a href="${listingUrl}">${listingUrl}</a>` : ""
-        }</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#64748b">Amount</td><td style="padding:4px 0">${usd(amount)}${bdt}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#64748b">Payment method</td><td style="padding:4px 0">${esc(channel)}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#64748b">Status</td><td style="padding:4px 0">${kind === "cancelled" ? "Payment cancelled" : "Awaiting payment"}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#64748b">Checkout started</td><td style="padding:4px 0">${started}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#64748b">Order</td><td style="padding:4px 0">#${(o.id as string).slice(0, 8).toUpperCase()}</td></tr>
-        ${person(o.buyer_id as string, "Buyer")}
-        ${person(o.seller_id as string, "Seller")}
-      </table>
-      <p><a href="https://www.durqo.com/dashboard/admin/orders">Open Orders in the admin dashboard</a></p>`;
-
-    const { sent: ok } = await sendEmail(
-      ADMIN_EMAIL,
-      `${kind === "cancelled" ? "Payment cancelled" : "Unpaid checkout"} - ${title} (${usd(amount)})`,
-      html
-    );
+    const { sent: ok } = await sendEmail(ADMIN_EMAIL, orderAlertSubject(alert), renderOrderAlertEmail(alert));
     if (!ok) {
       // Release the claim so the next run retries.
       await admin.from("admin_order_alerts").delete().eq("order_id", o.id).eq("kind", kind);
