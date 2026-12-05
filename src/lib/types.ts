@@ -135,6 +135,8 @@ export interface ChannelOverview {
 
 export interface SellerInfo {
   id: string;
+  // Readable public profile slug (profiles.seller_slug), e.g. "najla-tahseen".
+  slug?: string;
   name: string;
   location?: string;
   // ISO 3166-1 alpha-2 code (e.g. "BD"), from the seller's Account Details

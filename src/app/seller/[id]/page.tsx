@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { BadgeCheck, Calendar, MailCheck, Package, ShieldCheck, Star, Store, TrendingUp } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSellerPublicListings } from "@/lib/data/listings.server";
 import ListingCard from "@/components/ListingCard";
 import MessageSellerButton from "@/components/MessageSellerButton";
+import { sellerProfilePath } from "@/lib/seller-url";
 import { fmtUSD } from "@/lib/format";
 import { countryFlagEmoji, countryName } from "@/lib/countries";
 
@@ -69,17 +70,25 @@ function fmtMonth(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-const loadSeller = cache(async (id: string) => {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Dec 5, 2026: the URL segment is the readable name slug
+// (profiles.seller_slug, migration 070), e.g. /seller/najla-tahseen. Old
+// /seller/<uuid> links still resolve here and the page redirects them.
+const loadSeller = cache(async (param: string) => {
+  const key = decodeURIComponent(param).toLowerCase();
+  const isUuid = UUID_RE.test(key);
+  if (!isUuid && !/^[a-z0-9-]{1,80}$/.test(key)) return null;
   const admin = createAdminClient();
   if (!admin) return null;
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("id, full_name, country, is_verified, verification_method, is_active, created_at")
-    .eq("id", id)
+    .select("id, seller_slug, full_name, country, is_verified, verification_method, is_active, created_at")
+    .eq(isUuid ? "id" : "seller_slug", key)
     .maybeSingle();
   if (!profile || profile.is_active === false) return null;
+  const id = profile.id as string;
 
   const listings = await getSellerPublicListings(id);
   if (listings.length === 0) return null;
@@ -146,6 +155,7 @@ const loadSeller = cache(async (id: string) => {
 
   return {
     id,
+    slug: (profile.seller_slug as string | null) ?? null,
     name: (profile.full_name as string | null)?.trim() || "Durqo seller",
     country: (profile.country as string | null) ?? null,
     isVerified: !!profile.is_verified,
@@ -168,7 +178,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: `${seller.name} - Seller on Durqo`,
     description: `${seller.name}'s listings, completed sales and buyer reviews on Durqo.`,
-    alternates: { canonical: `https://www.durqo.com/seller/${seller.id}` },
+    alternates: { canonical: `https://www.durqo.com${sellerProfilePath(seller)}` },
   };
 }
 
@@ -176,6 +186,8 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
   const { id } = await params;
   const seller = await loadSeller(id);
   if (!seller) notFound();
+  // Old /seller/<uuid> (or differently-cased) links go to the readable URL.
+  if (seller.slug && id !== seller.slug) permanentRedirect(sellerProfilePath(seller));
 
   const flag = countryFlagEmoji(seller.country);
   const country = countryName(seller.country);

@@ -205,6 +205,7 @@ export function mapSeller(
   }
   return {
     id: profile.id,
+    slug: profile.seller_slug ?? undefined,
     name: profile.full_name ?? "Durqo Seller",
     location: profile.location ?? undefined,
     country: profile.country ?? undefined,

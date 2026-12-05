@@ -56,6 +56,7 @@ import ProofGalleryButton from "@/components/ProofGalleryButton";
 import BuyNowButton from "@/components/BuyNowButton";
 import WishlistButton from "@/components/WishlistButton";
 import ChatWithSellerButton from "@/components/ChatWithSellerButton";
+import { sellerProfilePath } from "@/lib/seller-url";
 import GatedContent from "@/components/GatedContent";
 import Container from "@/components/ui/Container";
 import { Badge, StatusBadge, statusLabel } from "@/components/ui/Badge";
@@ -1250,7 +1251,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                     {/* Nov 28, 2026 ("name er pashe link er moto thakbe jeno bujha
                         jay ei name e click korle profile dekha jabe"). */}
                     <Link
-                      href={`/seller/${listing.seller.id}`}
+                      href={sellerProfilePath(listing.seller)}
                       title="View seller profile"
                       className="group inline-flex max-w-full items-center gap-0.5 font-semibold text-brand-hover underline decoration-brand/40 decoration-2 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
                     >
@@ -1268,7 +1269,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                       // dite paro"): the rating opens the reviews on the seller's
                       // public profile.
                       <Link
-                        href={`/seller/${listing.seller.id}#reviews`}
+                        href={`${sellerProfilePath(listing.seller)}#reviews`}
                         className="mt-0.5 inline-flex items-center gap-1 text-sm text-ink-soft hover:text-brand-hover"
                         title="Read buyer reviews"
                       >
@@ -1346,7 +1347,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 {/* Nov 28, 2026 ("view seller profile er color and background
                     color sundor koro"): soft green button with icons. */}
                 <Link
-                  href={`/seller/${listing.seller.id}`}
+                  href={sellerProfilePath(listing.seller)}
                   className="group mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-brand/30 bg-gradient-to-r from-brand-soft to-[#D1FAE5] px-4 py-2.5 text-sm font-semibold text-brand-hover shadow-[0_1px_2px_rgba(16,185,129,0.15)] transition-all hover:border-brand hover:from-brand hover:to-brand-hover hover:text-white hover:shadow-[0_6px_16px_-8px_rgba(16,185,129,0.8)] dark:to-brand-soft"
                 >
                   <UserRound size={16} />
