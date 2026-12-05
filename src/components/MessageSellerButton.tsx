@@ -5,10 +5,12 @@
 // buyer's Messages inbox with a general (not listing-specific) thread with
 // this seller, via MessagesPanel's ?with= deep link, the same way
 // ChatWithSellerButton does for a listing. Logged-out visitors go to log in
-// and come back to this profile. A seller viewing their own profile is sent
-// to their own Messages inbox instead of a thread with themself.
+// and come back to this profile.
+// Dec 5, 2026 ("seller tar profile e login kore dekhabena message er option
+// only other seller and buyer ra dekhben"): hidden when the signed-in viewer
+// is this seller. Everyone else, including logged-out visitors, sees it.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +19,19 @@ export default function MessageSellerButton({ sellerId }: { sellerId: string }) 
   const router = useRouter();
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
+  const [isOwnProfile, setIsOwnProfile] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) return;
+    let cancelled = false;
+    supabase.auth.getUser().then(({ data }) => {
+      if (!cancelled && data.user?.id === sellerId) setIsOwnProfile(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sellerId]);
 
   async function handleClick() {
     if (busy) return;
@@ -33,15 +48,13 @@ export default function MessageSellerButton({ sellerId }: { sellerId: string }) 
         router.push(loginHref);
         return;
       }
-      if (data.user.id === sellerId) {
-        router.push("/dashboard/seller/messages");
-        return;
-      }
       router.push(`/dashboard/buyer/messages?with=${sellerId}`);
     } finally {
       setBusy(false);
     }
   }
+
+  if (isOwnProfile) return null;
 
   return (
     <button

@@ -220,7 +220,7 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
                   </span>
                 )}
               </div>
-              <div className="mt-4">
+              <div className="mt-4 empty:hidden">
                 <MessageSellerButton sellerId={seller.id} />
               </div>
             </div>
