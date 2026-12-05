@@ -25,6 +25,7 @@ function RegisterForm() {
   const [password, setPassword] = useState("");
   const [country, setCountry] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [emailTaken, setEmailTaken] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -54,6 +55,7 @@ function RegisterForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setEmailTaken(false);
     if (captchaRequired && !captchaToken) {
       setError("Please complete the verification check below.");
       return;
@@ -77,6 +79,31 @@ function RegisterForm() {
     setCaptchaToken(null);
     setLoading(false);
     if (error) { setError(error.message); return; }
+
+    // Dec 5, 2026 ("keu email verify kore account korle and tar account jodi
+    // amara delete nah kore dei ... take red colore e message dibe jei ei
+    // email e account ache"): when the email already belongs to a verified
+    // account, Supabase does not return an error (so nobody can probe which
+    // emails are registered). It returns a placeholder user with an empty
+    // identities list and sends no email. Previously the form still showed
+    // "Check your email" and fired the welcome email. Now it stops here and
+    // shows a red notice with a link to log in. An account the admin deleted
+    // is removed from Supabase Auth entirely, so that email can register again.
+    if (data.user && (data.user.identities?.length ?? 0) === 0) {
+      setEmailTaken(true);
+      return;
+    }
+
+    // An existing account that never verified gets a fresh confirmation link
+    // from Supabase (the "Check your email" step below), but it is not a new
+    // account, so it does not get the welcome email again. Supabase returns
+    // the original created_at for those.
+    const createdAt = data.user?.created_at ? Date.parse(data.user.created_at) : Date.now();
+    const isNewAccount = Date.now() - createdAt < 5 * 60 * 1000;
+    if (!isNewAccount) {
+      setStep("sent");
+      return;
+    }
 
     trackSignUp(role);
 
@@ -195,7 +222,7 @@ function RegisterForm() {
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-ink-soft" htmlFor="email">Email</label>
-          <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} />
+          <input id="email" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setEmailTaken(false); }} className={fieldCls} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-ink-soft" htmlFor="password">Password</label>
@@ -213,6 +240,18 @@ function RegisterForm() {
           </select>
         </div>
         <TurnstileWidget ref={turnstileRef} onToken={setCaptchaToken} />
+        {emailTaken && (
+          <div role="alert" className="rounded-md border border-danger bg-danger-soft px-3.5 py-3 text-sm text-danger">
+            <p className="font-semibold">An account with this email already exists.</p>
+            <p className="mt-1">
+              Please{" "}
+              <Link href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold underline underline-offset-2">
+                log in
+              </Link>{" "}
+              instead, or sign up with a different email address.
+            </p>
+          </div>
+        )}
         {error && <p className="text-sm text-danger">{error}</p>}
         <button
           disabled={loading || (captchaRequired && !captchaToken)}
