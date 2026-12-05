@@ -250,6 +250,13 @@ function RegisterForm() {
               </Link>{" "}
               instead, or sign up with a different email address.
             </p>
+            <p className="mt-1">
+              Forgot your password?{" "}
+              <Link href={`/forgot-password?email=${encodeURIComponent(email)}`} className="font-semibold underline underline-offset-2">
+                Reset it here
+              </Link>
+              .
+            </p>
           </div>
         )}
         {error && <p className="text-sm text-danger">{error}</p>}

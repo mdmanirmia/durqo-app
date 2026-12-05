@@ -183,7 +183,15 @@ function LoginForm() {
           <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-semibold text-ink-soft" htmlFor="password">Password</label>
+          <div className="flex items-center justify-between">
+            <label className="text-sm font-semibold text-ink-soft" htmlFor="password">Password</label>
+            <Link
+              href={email ? `/forgot-password?email=${encodeURIComponent(email)}` : "/forgot-password"}
+              className="text-sm font-semibold text-brand-hover hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className={fieldCls} />
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}

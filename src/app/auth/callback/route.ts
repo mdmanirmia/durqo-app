@@ -38,6 +38,12 @@ export async function GET(request: Request) {
     confirmed = !error;
   }
 
+  if (!confirmed && (type === "recovery" || explicitNext === "/reset-password")) {
+    // Dec 5, 2026: a used or expired password reset link goes back to the
+    // forgot-password page to request a new one, not to the signup message.
+    return NextResponse.redirect(`${origin}/forgot-password?expired=1`);
+  }
+
   if (!confirmed) {
     // Nov 3, 2026: a `code` only ever reaches this route after Supabase has
     // already verified the email (a bad or expired link comes back with
