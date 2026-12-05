@@ -32,6 +32,9 @@ export const SELLER_NAV: DashboardNavItem[] = [
   { href: "/dashboard/seller/verification", label: "Verification", icon: "shieldCheck" },
   { href: "/dashboard/seller/earnings", label: "Earnings", icon: "wallet" },
   { href: "/dashboard/seller/account", label: "Account Details", icon: "user" },
+  // Dec 5, 2026 ("seller ta tader account theke profile dekhte parbe"):
+  // redirects to the seller's own public profile at /seller/[id].
+  { href: "/dashboard/seller/profile", label: "Public Profile", icon: "store" },
 ];
 
 export const ADMIN_NAV: DashboardNavItem[] = [
