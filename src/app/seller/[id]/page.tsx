@@ -6,6 +6,7 @@ import { BadgeCheck, Calendar, MailCheck, Package, ShieldCheck, Star, Store, Tre
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSellerPublicListings } from "@/lib/data/listings.server";
 import ListingCard from "@/components/ListingCard";
+import MessageSellerButton from "@/components/MessageSellerButton";
 import { fmtUSD } from "@/lib/format";
 import { countryFlagEmoji, countryName } from "@/lib/countries";
 
@@ -218,6 +219,9 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
                     {seller.reviews.length === 1 ? "" : "s"})
                   </span>
                 )}
+              </div>
+              <div className="mt-4">
+                <MessageSellerButton sellerId={seller.id} />
               </div>
             </div>
             <div className="flex flex-wrap gap-2 md:flex-col md:items-end">
