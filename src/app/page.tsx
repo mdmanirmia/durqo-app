@@ -434,8 +434,8 @@ export default async function Home() {
               </h1>
 
               <p className="dq-enter mt-6 max-w-[50ch] text-lg leading-relaxed text-ink-soft" style={enterDelay(180)}>
-                Discover reviewed websites, SaaS products, apps and digital brands with the performance data you need
-                to move confidently.
+                Buy and sell websites, SaaS and apps. Every listing is reviewed before it goes live, and the seller is
+                paid only after you confirm the handover.
               </p>
 
               <div className="dq-enter mt-8 flex flex-wrap gap-3" style={enterDelay(270)}>
