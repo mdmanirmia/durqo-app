@@ -8,7 +8,7 @@ import { FacebookIcon, InstagramIcon } from "./icons/SocialIcons";
 import { StripeIcon, BkashIcon } from "./icons/PaymentIcons";
 
 function ColumnHeading({ children }: { children: React.ReactNode }) {
-  return <h4 className="mono mb-4 text-xs font-semibold uppercase tracking-wider text-white/45">{children}</h4>;
+  return <h4 className="mb-4 text-sm font-semibold text-white/50">{children}</h4>;
 }
 
 // Sep 14, 2026: sitewide trust-badge row for the real payment rails Durqo
@@ -125,7 +125,7 @@ export default function Footer() {
           <Container className="flex flex-wrap items-center justify-between gap-4 py-5">
             <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
               {TRUST_BAR.map(({ icon: Icon, label }) => (
-                <span key={label} className="mono flex items-center gap-2 text-xs text-white/70">
+                <span key={label} className="flex items-center gap-2 text-sm text-white/70">
                   <Icon size={14} className="text-brand" />
                   {label}
                 </span>
@@ -200,12 +200,12 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 border-t border-white/10 pt-6">
-          <p className="mono mb-3 text-xs font-semibold uppercase tracking-wider text-white/45">Payment methods</p>
+          <p className="mb-3 text-sm font-semibold text-white/50">Payment methods</p>
           <div className="flex flex-wrap items-center gap-2">
             {PAYMENT_BADGES.map(({ icon: Icon, label, iconClassName }) => (
               <span
                 key={label}
-                className="mono flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/70"
+                className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/70"
               >
                 <Icon size={13} className={iconClassName} />
                 {label}

@@ -531,7 +531,7 @@ export default async function Home() {
       </section>
 
       {/* CATEGORIES */}
-      <section className="hbg-soft-a relative py-14 sm:py-16">
+      <section className="hbg-soft-a relative py-16 sm:py-20">
         <Container>
           <div data-reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -581,7 +581,7 @@ export default async function Home() {
       </section>
 
       {/* BUSINESSES GAINING ATTENTION */}
-      <section className="hbg-soft-b relative py-14 sm:py-16">
+      <section className="hbg-soft-b relative py-16 sm:py-20">
         <Container>
           <div data-reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -619,7 +619,7 @@ export default async function Home() {
           chart card. The seller panel's checklist states Durqo's real,
           published fee policy (see /sell and /terms — Success Fee section)
           rather than a generic reassurance line. */}
-      <section className="hbg-soft-c relative py-12 sm:py-16">
+      <section className="hbg-soft-c relative py-16 sm:py-20">
         <Container>
           <div className="grid gap-6 lg:grid-cols-2">
             <div data-reveal className="relative overflow-hidden rounded-2xl bg-brand-strong p-7 sm:p-9">
@@ -666,16 +666,6 @@ export default async function Home() {
                       </div>
                     ))}
                   </div>
-                  <svg viewBox="0 0 500 40" data-reveal className="dq-draw mt-4 h-10 w-full text-brand" fill="none" aria-hidden>
-                    <polyline
-                      pathLength={1}
-                      points="2,34 70,30 140,31 210,20 280,23 350,11 420,14 498,4"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
                 </div>
               </div>
             </div>
@@ -717,7 +707,7 @@ export default async function Home() {
       {/* HOW IT WORKS — Oct 19, 2026: the static 3-step row became an
           animated product tour (DealTour) that plays one deal from browsing
           to payout. Same #how-it-works anchor the header nav links to. */}
-      <section id="how-it-works" className="hbg-mint relative scroll-mt-20 overflow-hidden py-16 sm:py-20">
+      <section id="how-it-works" className="hbg-mint relative scroll-mt-20 overflow-hidden py-16 sm:py-24">
         <Container>
           <div data-reveal className="mb-10 text-center sm:mb-12">
             <DashEyebrow center>How it works</DashEyebrow>
@@ -744,7 +734,7 @@ export default async function Home() {
           column gap doesn't push past 100% width); mobile stacks to one
           column, with the card grid dropping to a single column below the
           `sm` breakpoint so nothing feels cramped. */}
-      <section className="hbg-navy-deep relative overflow-hidden py-14 sm:py-16 lg:py-20">
+      <section className="hbg-navy-deep relative overflow-hidden py-16 sm:py-20 lg:py-24">
         <Container className="relative">
           <div className="mx-auto max-w-[1240px]">
             <div className="grid items-start gap-10 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[0.42fr_0.58fr] lg:gap-x-16">

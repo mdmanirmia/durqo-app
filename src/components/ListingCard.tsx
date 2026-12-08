@@ -53,10 +53,13 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   // top rule, soft header tint, icon); everything else stays neutral so the
   // card reads as professional rather than colorful. Whole card is
   // clickable via the stretched title link; wishlist stays its own button.
+  // Dec 8, 2026 (homepage v2 polish): neutral grey outline at rest (the
+  // category colour now only shows in the thin top rule, a fainter header
+  // tint and the icon); the coloured outline still appears on hover.
   return (
     <div
       style={{ "--acc": accent } as React.CSSProperties}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border-[1.5px] border-[color-mix(in_srgb,var(--acc)_28%,#CBD5E1)] bg-paper-raised shadow-[0_1px_3px_rgba(11,19,36,0.06),0_10px_28px_-18px_rgba(11,19,36,0.22)] transition duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--acc)_70%,#CBD5E1)] hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--acc)_10%,transparent),0_30px_60px_-34px_rgba(11,19,36,0.4)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_24px_-18px_rgba(11,19,36,0.2)] transition duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--acc)_70%,#CBD5E1)] hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--acc)_10%,transparent),0_30px_60px_-34px_rgba(11,19,36,0.4)]"
     >
       <span className="h-[3px] w-full" style={{ backgroundColor: accent }} aria-hidden />
 
@@ -64,8 +67,8 @@ export default function ListingCard({ listing }: { listing: Listing }) {
       <div
         className="flex items-center justify-between gap-3 border-b px-5 py-3.5"
         style={{
-          background: "linear-gradient(180deg, color-mix(in srgb, var(--acc) 8%, #fff), color-mix(in srgb, var(--acc) 2%, #fff))",
-          borderColor: "color-mix(in srgb, var(--acc) 14%, #E2E8F0)",
+          background: "linear-gradient(180deg, color-mix(in srgb, var(--acc) 5%, #fff), #fff)",
+          borderColor: "#EEF1F4",
         }}
       >
         <div className="flex min-w-0 items-center gap-2.5">
