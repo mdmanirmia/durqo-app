@@ -76,9 +76,11 @@
   --color-sky-soft: var(--sky-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-display: "Inter", "Public Sans", -apple-system, sans-serif;
-  --font-sans: "Inter", "Public Sans", -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", "SFMono-Regular", monospace;
+  /* Dec 8, 2026: Montserrat sitewide, matching flippa.com (headings,
+     body, buttons and the old monospace numbers/labels alike). */
+  --font-display: "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+  --font-sans: "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+  --font-mono: "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -87,13 +89,12 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01" 1, "cv05" 1;
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: normal;
   text-wrap: balance;
 }
 
@@ -151,12 +152,12 @@ button:not(:disabled),
 
 h1 {
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .mono {
   font-family: var(--font-mono);
-  letter-spacing: -0.01em;
+  letter-spacing: normal;
   font-variant-numeric: tabular-nums;
 }
 

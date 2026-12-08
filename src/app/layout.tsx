@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 
 // Self-hosted fonts (bundled via npm, no runtime fetch to Google's CDN needed).
+// Dec 8, 2026 ("ei website er text style and font use koro amar website
+// sob jaigai: flippa.com"): Montserrat everywhere, like Flippa.
+import "@fontsource-variable/montserrat";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
