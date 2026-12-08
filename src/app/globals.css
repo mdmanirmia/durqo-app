@@ -9,8 +9,10 @@
   --ink-faint: #94A3B8;
   --rule: #E2E8F0;
   --rule-strong: #CBD5E1;
-  --brand: #10B981;
-  --brand-hover: #059669;
+  /* Dec 8, 2026 (v3): deeper, calmer emerald (was #10B981 / #059669);
+     white text on it is now easy to read. */
+  --brand: #0A8F63;
+  --brand-hover: #087A54;
   --brand-strong: #0B1324;
   --navy-secondary: #14213D;
   --brand-soft: #E3F7EF;
@@ -76,7 +78,7 @@
   --color-sky-soft: var(--sky-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-display: "Inter", "Public Sans", -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Inter", "Public Sans", -apple-system, sans-serif;
   --font-sans: "Inter", "Public Sans", -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", "SFMono-Regular", monospace;
 }
@@ -93,7 +95,7 @@ body {
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -551,10 +553,9 @@ html:has(.dash-bg) {
 
 /* Hero: luminous white with soft light sources. */
 .hbg-hero {
+  /* Dec 8, 2026 (v3): one soft emerald light instead of three colours. */
   background:
-    radial-gradient(36% 70% at 78% 38%, rgba(16, 185, 129, 0.16), transparent 70%),
-    radial-gradient(30% 60% at 4% 0%, rgba(99, 102, 241, 0.09), transparent 70%),
-    radial-gradient(25% 40% at 60% 105%, rgba(212, 167, 44, 0.1), transparent 70%),
+    radial-gradient(40% 70% at 80% 40%, rgba(10, 143, 99, 0.09), transparent 70%),
     linear-gradient(180deg, #ffffff 0%, #f6f8fb 100%);
 }
 .hbg-hero::after {
