@@ -649,3 +649,17 @@ html:has(.dash-bg) {
     opacity: 0.4;
   }
 }
+
+/* Dec 8, 2026 homepage professional pass: deep navy hero with a single
+   soft emerald light, and plain sans-serif tabular numbers on the homepage
+   (listing cards, hero card, stats) instead of the monospace face. */
+.hbg-hero-navy {
+  background:
+    radial-gradient(45% 60% at 85% 20%, rgba(16, 185, 129, 0.14), transparent 70%),
+    linear-gradient(180deg, #0b1324 0%, #0e1a30 100%);
+}
+.home-v2 .mono {
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}

@@ -82,10 +82,10 @@ export default function HeroShowcase({ slides }: { slides: ShowcaseSlide[] }) {
           </>
         )}
 
-        <div className="dq-float relative lg:mr-8">
+        <div className="relative lg:mr-8">
           <div className="dq-border relative rounded-2xl border border-rule bg-paper-raised p-5 shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_20px_-14px_rgba(11,19,36,0.18)] sm:p-6">
             <div className="mb-5 flex items-center justify-between gap-3">
-              <span className="eyebrow">Featured opportunity</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong">Featured listing</span>
               {count > 1 && (
                 <span className="mono rounded-full bg-paper-sunk px-2 py-0.5 text-[0.66rem] font-semibold text-ink-soft lg:invisible" aria-live="polite">
                   {index + 1} / {count}

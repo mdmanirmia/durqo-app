@@ -1,31 +1,15 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import {
-  ShieldCheck,
-  LineChart,
-  UserCheck,
-  MessageSquare,
-  ArrowRight,
-  CheckCircle2,
-  Check,
-  Package,
-  Coins,
-  LayoutGrid,
-  Users,
-} from "lucide-react";
+import { ShieldCheck, LineChart, UserCheck, MessageSquare, ArrowRight, Lock, Wallet } from "lucide-react";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
-import { CATEGORY_ACCENTS } from "@/lib/category-accents";
 import { getPublishedListings, getSellerAndBuyerCount } from "@/lib/data/listings.server";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 import ListingCard from "@/components/ListingCard";
 import HeroShowcase, { type ShowcaseSlide } from "@/components/home/HeroShowcase";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
-import CountUp from "@/components/CountUp";
 import DealTour from "@/components/home/DealTour";
-import MouseGlow from "@/components/home/MouseGlow";
 import HomeFx from "@/components/home/HomeFx";
 import { fmtUSD } from "@/lib/format";
 
@@ -106,41 +90,10 @@ const WEBSITE_JSON_LD = {
   },
 };
 
-// Small dash-prefixed eyebrow used throughout this redesign (Sep 6 2026),
-// distinct from the shared pill-style `.eyebrow` class (globals.css) that
-// SectionHeader still renders elsewhere in the app (e.g. /about) — kept as
-// a local, page-scoped helper rather than changing that shared component/
-// class, so no other page's heading style shifts as a side effect.
-// Oct 19, 2026 ("home page ta aro dynamic and motion design"): inline CSS
-// custom properties for the homepage motion in globals.css. enterDelay()
-// staggers the hero's on-load fade-up (.dq-enter); revealDelay() staggers
-// scroll reveals ([data-reveal]) across items in a row.
-function enterDelay(ms: number): CSSProperties {
-  return { "--d": `${ms}ms` } as CSSProperties;
-}
-function revealDelay(ms: number): CSSProperties {
-  return { "--reveal-delay": `${ms}ms` } as CSSProperties;
-}
-
-function DashEyebrow({
-  children,
-  onDark = false,
-  center = false,
-}: {
-  children: React.ReactNode;
-  onDark?: boolean;
-  center?: boolean;
-}) {
-  return (
-    <p
-      className={`mono mb-4 flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider ${
-        onDark ? "text-white/70" : "text-ink-soft"
-      } ${center ? "justify-center" : ""}`}
-    >
-      <span className="h-px w-6 bg-brand" aria-hidden />
-      {children}
-    </p>
-  );
+// Dec 8, 2026: small sans-serif section label (replaces the monospace,
+// all-caps "— EYEBROW" labels that read as templated).
+function SectionLabel({ children, onDark = false }: { children: React.ReactNode; onDark?: boolean }) {
+  return <p className={`mb-3 text-sm font-semibold ${onDark ? "text-emerald-300" : "text-brand-hover"}`}>{children}</p>;
 }
 
 // Compact "$1.4M" style formatter for the stats bar — deliberately without
@@ -189,22 +142,20 @@ function excerpt(text: string, maxChars = 108): string {
 // your way" strip. Brand colors are only used to tint the plain-text names.
 const PAY_ROWS = [
   {
-    label: "For buyers",
-    title: "Pay the way that suits you",
+    title: "Buyers can pay with",
     items: [
-      { name: "Stripe", color: "#635BFF" },
+      { name: "Card (Stripe)", color: "#635BFF" },
       { name: "Escrow.com", color: "#0B1324" },
-      { name: "Bank", color: "#0B1324" },
+      { name: "Bank transfer", color: "#0B1324" },
       { name: "bKash", color: "#E2136E" },
       { name: "Nagad", color: "#EC6C1F" },
       { name: "Rocket", color: "#8C3494" },
     ],
   },
   {
-    label: "For sellers",
-    title: "Withdraw your earnings, your way",
+    title: "Sellers can withdraw to",
     items: [
-      { name: "Bank", color: "#0B1324" },
+      { name: "Bank account", color: "#0B1324" },
       { name: "PayPal", color: "#1D4E9E" },
       { name: "Wise", color: "#2F7A2F" },
       { name: "bKash", color: "#E2136E" },
@@ -214,19 +165,44 @@ const PAY_ROWS = [
   },
 ];
 
+// Dec 8, 2026 ("text and other dekhe sohojei bujha jasse ai made"): the
+// trust section now states concrete, checkable facts about how Durqo works
+// (each one matches the real flow: listing review, Transfer Room opening
+// only after verified payment, payout after buyer approval, ID
+// verification, Google Analytics connect, on-site messages) instead of
+// generic reassurance lines.
 const CONFIDENCE = [
-  { icon: ShieldCheck, title: "Listing review", body: "Listings are reviewed for completeness, clarity and compliance before publication." },
-  { icon: UserCheck, title: "Seller verification", body: "Identity and payout verification help protect seller accounts and withdrawals." },
-  { icon: LineChart, title: "Connected performance data", body: "Supported listings can display data verified through connected analytics sources." },
-  { icon: MessageSquare, title: "Private communication", body: "Buyers and sellers can ask questions and keep important deal discussions connected to Durqo." },
+  {
+    icon: ShieldCheck,
+    title: "Every listing is reviewed",
+    body: "Our team checks each listing for completeness and clarity before it goes live.",
+  },
+  {
+    icon: Lock,
+    title: "Handover starts after payment",
+    body: "The Transfer Room opens only once the buyer's full payment is received and verified.",
+  },
+  {
+    icon: Wallet,
+    title: "Sellers are paid after approval",
+    body: "The seller's payout becomes available when the buyer confirms everything was handed over.",
+  },
+  {
+    icon: UserCheck,
+    title: "ID-verified sellers",
+    body: "Sellers can verify their identity with a passport, national ID, driving licence or birth certificate.",
+  },
+  {
+    icon: LineChart,
+    title: "Traffic from the source",
+    body: "Sellers can connect Google Analytics, so traffic figures come directly from Google.",
+  },
+  {
+    icon: MessageSquare,
+    title: "Talk before you buy",
+    body: "Message the seller on Durqo and keep every question and answer in one place.",
+  },
 ];
-
-// The assurance panel's bottom row deliberately says "Identity verification"
-// (the available process) rather than "Seller verified" (a completed-status
-// claim) — this is a general marketing panel, not scoped to any one logged-in
-// seller's actual verification status, so it must never imply every seller
-// on the marketplace already carries a Verified badge.
-const REVIEW_STANDARD_ITEMS = ["Listings reviewed", "Identity verification", "Connected data"];
 
 // Sep 2026: the stats bar (Active listings / Listed value / Sellers & Buyers)
 // and the featured spotlight below were silently going stale — `next build`
@@ -239,22 +215,6 @@ const REVIEW_STANDARD_ITEMS = ["Listings reviewed", "Identity verification", "Co
 // `/listing/[slug]`'s existing behavior — the safer fix than trying to find
 // and patch every mutation path that can change these counts.
 export const dynamic = "force-dynamic";
-
-// Hero headline words: each rises out of a soft blur in turn (.dq-word).
-function HeadlineWords({ words, start }: { words: string[]; start: number }) {
-  return (
-    <>
-      {words.map((w, i) => (
-        <span key={i}>
-          <span className="dq-word" style={{ "--d": `${start + i * 80}ms` } as CSSProperties}>
-            {w}
-          </span>
-          {i < words.length - 1 ? " " : null}
-        </span>
-      ))}
-    </>
-  );
-}
 
 // Listings shown first on the homepage (by slug), in this order.
 const PINNED_HOME_SLUGS = ["leatherdot-bangladesh"];
@@ -381,7 +341,22 @@ export default async function Home() {
   // first and latest of the last 12 recorded months and only appears with at
   // least two real data points; "Last 12 months" only when ~a year of
   // history really exists.
-  const showcaseSlides: ShowcaseSlide[] = [...pinned, ...rankedSpotlight.filter((l) => !pinnedIds.has(l.id))].slice(0, 4).map((l) => {
+  // Dec 8, 2026 professional pass: the hero carousel only rotates through
+  // listings that are genuinely profitable (at least $500/mo revenue and a
+  // positive monthly profit), so the first thing a visitor sees isn't a
+  // $9/mo or loss-making listing. Pinned listings always stay; if nothing
+  // qualifies, it falls back to the full ranking as before.
+  const showcaseQualifies = (l: (typeof listings)[number]) => {
+    const revenue = (l.quickStats.monthly_income as number | undefined) ?? 0;
+    const profit = featuredProfit(l) ?? 0;
+    return revenue >= 500 && profit > 0;
+  };
+  const qualifiedSpotlight = rankedSpotlight.filter((l) => !pinnedIds.has(l.id) && showcaseQualifies(l));
+  const showcasePool = [
+    ...pinned,
+    ...(qualifiedSpotlight.length > 0 ? qualifiedSpotlight : rankedSpotlight.filter((l) => !pinnedIds.has(l.id))),
+  ];
+  const showcaseSlides: ShowcaseSlide[] = showcasePool.slice(0, 4).map((l) => {
     const revenue = (l.quickStats.monthly_income as number | undefined) ?? 0;
     const expenseTotal = l.monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
     const series = l.monthlyStats
@@ -416,16 +391,15 @@ export default async function Home() {
   // tallies the "Find your kind of opportunity" row already uses), so this
   // number honestly reflects how many categories a visitor can actually buy
   // from right now, and grows on its own as more categories get listings.
-  const statsBar = [
-    { icon: Package, value: String(activeListings.length), label: "Active listings" },
-    { icon: Coins, value: fmtCompactUSD(totalListedValue), label: "Listed value" },
-    { icon: LayoutGrid, value: String(activeCategoryCount), label: "Business types" },
-    { icon: Users, value: activeSellersStat.value, label: activeSellersStat.label },
+  const heroStats = [
+    { value: String(activeListings.length), label: "Businesses for sale" },
+    { value: fmtCompactUSD(totalListedValue), label: "Total asking price" },
+    { value: String(activeCategoryCount), label: "Categories with listings" },
+    { value: activeSellersStat.value, label: "Registered buyers and sellers" },
   ];
 
-
   return (
-    <main>
+    <main className="home-v2">
       {/* Structured data only — no visible output. See Section 13. */}
       <script
         type="application/ld+json"
@@ -438,193 +412,98 @@ export default async function Home() {
 
       <HomeFx />
 
-      {/* HERO */}
-      <section className="hbg-hero relative overflow-hidden py-14 sm:py-20">
-        <div
-          className="dq-glow pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/10 blur-3xl"
-          aria-hidden
-          data-parallax="0.25"
-        />
+      {/* HERO — Dec 8, 2026 professional pass: deep navy, plain confident
+          copy, no word-by-word animation or decorative spinners; the live
+          marketplace numbers sit along the bottom of the hero. */}
+      <section className="hbg-hero-navy relative overflow-hidden pb-10 pt-14 sm:pb-12 sm:pt-20">
         <Container className="relative">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
             <div>
-              <div className="dq-enter" style={enterDelay(0)}>
-                <DashEyebrow>The marketplace for digital businesses</DashEyebrow>
-              </div>
-
-              <h1 className="text-4xl leading-[1.1] sm:text-5xl">
-                <HeadlineWords words={["Buy", "what\u2019s", "next."]} start={90} />
-                <br />
-                <span className="relative inline-block text-brand">
-                  <HeadlineWords words={["Sell", "what", "you\u2019ve", "built."]} start={330} />
-                  <svg
-                    viewBox="0 0 300 12"
-                    preserveAspectRatio="none"
-                    className="dq-underline pointer-events-none absolute -bottom-2 left-0 h-3 w-full text-brand/50"
-                    fill="none"
-                    aria-hidden
-                  >
-                    <path d="M2 8 C 60 2, 140 2, 200 6 S 280 10, 298 4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength={1} />
-                  </svg>
-                </span>
+              <h1 className="text-4xl leading-[1.08] text-white sm:text-[3.4rem]">
+                Buy and sell online businesses.
+                <span className="mt-1 block text-emerald-400">Pay in dollars or taka.</span>
               </h1>
 
-              <p className="dq-enter mt-5 max-w-[50ch] text-lg leading-relaxed text-ink-soft" style={enterDelay(180)}>
-                Discover reviewed websites, SaaS products, apps and digital brands with the performance data you need
-                to move confidently.
+              <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-white/70">
+                Websites, SaaS, e-commerce stores and apps for sale, with monthly revenue and profit shown on every
+                listing. Pay by card or Escrow.com, or in taka with bKash, Nagad, Rocket or bank transfer.
               </p>
 
-              <div className="dq-enter mt-8 flex flex-wrap gap-3" style={enterDelay(270)}>
-                <Button href="/buy" size="lg" className="dq-shine w-full sm:w-auto">
-                  Explore businesses
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Button href="/buy" size="lg" className="w-full sm:w-auto">
+                  Browse businesses for sale
                   <ArrowRight size={16} />
                 </Button>
-                <Button href="/sell" variant="secondary" size="lg" className="w-full sm:w-auto">
+                <Button href="/sell" variant="on-dark" size="lg" className="w-full sm:w-auto">
                   Sell your business
                 </Button>
               </div>
 
-              <div className="dq-enter mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-rule pt-6" style={enterDelay(360)}>
-                {["Verified Listings", "Clear performance data", "Guided deal process"].map((label) => (
-                  <span key={label} className="flex items-center gap-1.5 text-xs font-medium text-ink-soft">
-                    <CheckCircle2 size={14} className="text-brand" />
-                    {label}
-                  </span>
+              <ul className="mt-8 grid gap-2.5 text-sm text-white/65 sm:grid-cols-3 sm:gap-4">
+                {[
+                  { icon: ShieldCheck, text: "Listings reviewed before going live" },
+                  { icon: Lock, text: "Seller paid after you approve the handover" },
+                  { icon: Wallet, text: "Withdraw to bKash, bank or PayPal" },
+                ].map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-start gap-2">
+                    <Icon size={16} className="mt-0.5 shrink-0 text-emerald-400" />
+                    {text}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
 
-            {/* Featured opportunity — loaded live from the same fetch as
-                the rest of the page; the two small badges below are real
-                data too (a computed revenue trend, and this marketplace's
-                actual review/verification process) rather than decorative
-                marketing numbers. */}
             <div className="relative">
-              <div
-                className="dq-glow pointer-events-none absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand/10 blur-3xl sm:h-72 sm:w-72"
-                aria-hidden
-                data-parallax="-0.12"
-              />
-              <svg
-                className="dq-spin-slow pointer-events-none absolute -right-6 -top-6 hidden h-40 w-40 text-brand/20 sm:block"
-                data-parallax="-0.2"
-                viewBox="0 0 100 100"
-                fill="none"
-                aria-hidden
-              >
-                <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 6" />
-              </svg>
-
               {showcaseSlides.length > 0 ? (
-                <div className="dq-enter relative lg:pr-5 lg:pt-4" style={enterDelay(220)}>
+                <div className="relative lg:pr-5 lg:pt-4">
                   <HeroShowcase slides={showcaseSlides} />
-
                 </div>
               ) : (
-                <div className="relative rounded-2xl border border-dashed border-rule-strong bg-paper-raised p-10 text-center text-sm text-ink-faint">
+                <div className="relative rounded-2xl border border-dashed border-white/20 p-10 text-center text-sm text-white/60">
                   New listings are on their way. Check back soon.
                 </div>
               )}
             </div>
           </div>
-        </Container>
-      </section>
 
-      {/* CATEGORY TICKER — Oct 19, 2026 motion pass: every category the
-          marketplace supports, scrolling continuously (pauses on hover; off
-          entirely for reduced motion). The list is rendered twice so the
-          loop is seamless; the second copy is hidden from screen readers. */}
-      <section className="hbg-ribbon border-b border-rule py-4" aria-label="Business categories on Durqo">
-        <div className="dq-marquee-wrap overflow-hidden">
-          <div className="dq-marquee flex w-max">
-            {[0, 1].map((copy) => (
-              <ul key={copy} className="flex shrink-0 items-center gap-3 pr-3" aria-hidden={copy === 1 ? true : undefined}>
-                {CATEGORIES.map((c) => {
-                  const Icon = CATEGORY_ICONS[c.id];
-                  return (
-                    <li key={c.id}>
-                      <Link
-                        href={`/buy/${c.id}`}
-                        tabIndex={copy === 1 ? -1 : undefined}
-                        className="flex items-center gap-2 whitespace-nowrap rounded-full border border-rule bg-paper px-4 py-2 text-sm font-medium text-ink-soft transition-colors hover:border-brand hover:text-ink"
-                      >
-                        {Icon && <Icon size={15} className="text-brand" aria-hidden />}
-                        {c.name}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* STATS BAR */}
-      <section className="hbg-navy relative overflow-hidden py-7 sm:py-9">
-        <Container>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 sm:divide-x sm:divide-white/10">
-            {statsBar.map(({ icon: Icon, value, label }, i) => (
-              <div key={label} data-reveal style={revealDelay(i * 90)} className="flex items-center gap-3 sm:pl-6 sm:first:pl-0">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[0.07] text-brand ring-1 ring-white/10">
-                  <Icon size={19} />
-                </span>
-                <div className="min-w-0">
-                  <div className="mono truncate text-xl font-bold text-white sm:text-2xl">
-                    <CountUp value={value} />
-                  </div>
-                  <div className="text-xs leading-snug text-white/60">{label}</div>
-                </div>
+          <dl className="mt-14 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/10 pt-8 sm:grid-cols-4">
+            {heroStats.map((st) => (
+              <div key={st.label}>
+                <dt className="sr-only">{st.label}</dt>
+                <dd className="mono text-2xl font-semibold text-white sm:text-3xl">{st.value}</dd>
+                <dd className="mt-1 text-sm text-white/55">{st.label}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </Container>
       </section>
 
       {/* CATEGORIES */}
-      <section className="hbg-soft-a relative py-14 sm:py-16">
+      <section className="bg-paper py-14 sm:py-16">
         <Container>
           <div data-reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <DashEyebrow>Explore</DashEyebrow>
-              <h2 className="text-2xl sm:text-3xl">Find your kind of opportunity</h2>
-            </div>
-            <Link href="/buy" className="flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-hover">
-              View all categories
+            <h2 className="text-2xl sm:text-3xl">Browse by category</h2>
+            <Link href="/buy" className="flex items-center gap-1.5 text-sm font-semibold text-brand-hover hover:text-brand-strong">
+              See all categories
               <ArrowRight size={14} />
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {topCategories.map((c, i) => {
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {topCategories.map((c) => {
               const Icon = CATEGORY_ICONS[c.id];
               const count = categoryCounts.get(c.id) ?? 0;
-              // Every tile shares the same default appearance now — the
-              // green border/background only ever appears on hover or
-              // keyboard focus. The leading tile is real inventory's most
-              // active category (topCategories is sorted by live listing
-              // count), so it earns a "Popular" label instead of looking
-              // pre-selected by default — and only when it genuinely has
-              // listings, never on an empty catalog.
-              const isPopular = i === 0 && count > 0;
               return (
                 <Link
                   key={c.id}
                   href={`/buy/${c.id}`}
-                  data-reveal
-                  style={revealDelay(i * 70)}
-                  className="group relative flex flex-col items-center gap-2.5 rounded-2xl border border-rule bg-paper p-5 text-center shadow-[0_1px_2px_rgba(11,19,36,0.04)] transition hover:-translate-y-0.5 hover:border-brand hover:bg-paper-raised hover:shadow-[0_16px_32px_-22px_rgba(15,23,41,0.25)] focus-visible:-translate-y-0.5 focus-visible:border-brand focus-visible:bg-paper-raised focus-visible:shadow-[0_16px_32px_-22px_rgba(15,23,41,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                  className="group flex flex-col gap-3 rounded-xl border border-rule bg-paper p-4 transition hover:border-ink/25 hover:shadow-[0_8px_24px_-16px_rgba(15,23,41,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
                 >
-                  {isPopular && (
-                    <span className="absolute -top-2 right-3 rounded-full bg-brand px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-white">
-                      Popular
+                  <Icon size={20} className="text-ink-soft transition group-hover:text-brand" />
+                  <span>
+                    <span className="block text-sm font-semibold text-ink">{c.name}</span>
+                    <span className="mt-0.5 block text-xs text-ink-faint">
+                      {count > 0 ? `${count} for sale` : "Coming soon"}
                     </span>
-                  )}
-                  <span className="grid h-11 w-11 place-items-center rounded-lg bg-paper-sunk text-brand-strong transition group-hover:bg-brand group-hover:text-white group-focus-visible:bg-brand group-focus-visible:text-white">
-                    <Icon size={19} />
-                  </span>
-                  <span className="text-sm font-semibold text-ink">{c.name}</span>
-                  <span className={`mono text-xs ${count > 0 ? "text-brand-hover" : "text-ink-faint"}`}>
-                    {count > 0 ? `${count} listing${count === 1 ? "" : "s"}` : "Coming soon"}
                   </span>
                 </Link>
               );
@@ -633,30 +512,25 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* BUSINESSES GAINING ATTENTION */}
-      <section className="hbg-soft-b relative py-14 sm:py-16">
+      {/* FEATURED LISTINGS */}
+      <section className="bg-paper-sunk py-14 sm:py-16">
         <Container>
           <div data-reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <DashEyebrow>Featured listings</DashEyebrow>
-              <h2 className="text-2xl sm:text-3xl">Businesses gaining attention</h2>
+              <h2 className="text-2xl sm:text-3xl">Businesses for sale</h2>
               <p className="mt-2 max-w-[60ch] text-[0.95rem] leading-relaxed text-ink-soft">
-                A selection of opportunities currently drawing buyer interest.
+                A few of the businesses listed on Durqo right now.
               </p>
             </div>
             <Button href="/buy" variant="secondary" className="min-h-11">
-              View all listings
+              See all listings
               <ArrowRight size={15} />
             </Button>
           </div>
           {featured.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {featured.map((l, i) => (
-                <div key={l.id} data-reveal style={revealDelay((i % 3) * 110)}>
-                  <div data-tilt className="dq-tilt h-full">
-                    <ListingCard listing={l} />
-                  </div>
-                </div>
+              {featured.map((l) => (
+                <ListingCard key={l.id} listing={l} />
               ))}
             </div>
           ) : (
@@ -667,122 +541,48 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* FOR BUYERS / FOR SELLERS — kept compact and balanced (Sep 6 2026
-          refinement pass): both panels now carry the same content density
-          (a headline, one line of copy, a CTA, and a 3-4 line checklist),
-          rather than the buyer panel alone also carrying a decorative
-          chart card. The seller panel's checklist states Durqo's real,
-          published fee policy (see /sell and /terms — Success Fee section)
-          rather than a generic reassurance line. */}
-      <section className="hbg-soft-c relative py-12 sm:py-16">
+      {/* FOR BUYERS / FOR SELLERS */}
+      <section className="bg-paper py-14 sm:py-16">
         <Container>
           <div className="grid gap-6 lg:grid-cols-2">
-            <div data-reveal className="relative overflow-hidden rounded-2xl bg-brand-strong p-6 sm:p-8">
-              <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-brand/10 blur-3xl" aria-hidden />
-              <div className="relative">
-                <DashEyebrow onDark>For buyers</DashEyebrow>
-                <h3 className="text-3xl text-white">Acquire with a clearer picture.</h3>
-                <p className="mt-3 max-w-[42ch] text-white/70">
-                  Make smarter decisions with reviewed listings, transparent data and direct seller communication.
-                </p>
-                <Button href="/buy" size="lg" className="mt-6">
-                  Browse opportunities
-                  <ArrowRight size={16} />
-                </Button>
-                <div className="mt-6 flex flex-col gap-2.5">
-                  {["Reviewed listings", "Performance data", "Direct seller communication"].map((t) => (
-                    <span key={t} className="flex items-center gap-2 text-sm text-white/80">
-                      <CheckCircle2 size={15} className="text-brand" />
-                      {t}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="mt-6 rounded-xl border border-white/10 bg-white/5 p-4 sm:p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-[0.7rem] uppercase tracking-wide text-white/50">On Durqo right now</p>
-                    <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold text-brand">
-                      <span className="relative flex h-1.5 w-1.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-70" />
-                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
-                      </span>
-                      Live
-                    </span>
-                  </div>
-                  <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-                    {[
-                      { value: String(activeListings.length), label: "Listings" },
-                      { value: fmtCompactUSD(totalListedValue), label: "Listed value" },
-                      { value: String(activeCategoryCount), label: "Business types" },
-                    ].map((st) => (
-                      <div key={st.label} className="min-w-0">
-                        <p className="mono truncate text-lg font-bold text-white sm:text-2xl">
-                          <CountUp value={st.value} />
-                        </p>
-                        <p className="mt-0.5 text-[0.68rem] text-white/50">{st.label}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <svg viewBox="0 0 500 40" data-reveal className="dq-draw mt-4 h-10 w-full text-brand" fill="none" aria-hidden>
-                    <polyline
-                      pathLength={1}
-                      points="2,34 70,30 140,31 210,20 280,23 350,11 420,14 498,4"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-              </div>
+            <div data-reveal className="rounded-2xl bg-[#0B1324] p-7 sm:p-9">
+              <SectionLabel onDark>For buyers</SectionLabel>
+              <h3 className="text-2xl text-white sm:text-[1.9rem] sm:leading-tight">See the numbers before you buy.</h3>
+              <p className="mt-4 max-w-[48ch] leading-relaxed text-white/70">
+                Every listing shows monthly revenue, profit and how long the business has been running, with proof
+                screenshots from the seller. Some sellers connect Google Analytics, so traffic comes straight from
+                Google. You can message the seller with any questions first.
+              </p>
+              <Button href="/buy" size="lg" className="mt-7">
+                Browse businesses
+                <ArrowRight size={16} />
+              </Button>
             </div>
 
-            <div data-reveal style={revealDelay(120)} className="relative overflow-hidden rounded-2xl bg-brand-soft p-6 sm:p-8">
-              <div className="pointer-events-none absolute -bottom-16 -right-16 h-64 w-64 rounded-full bg-brand/15 blur-3xl" aria-hidden />
-              <div className="pointer-events-none absolute -left-8 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full bg-brand/10 blur-2xl" aria-hidden />
-              <div className="relative">
-                <DashEyebrow>For sellers</DashEyebrow>
-                <h3 className="text-3xl text-ink">Turn your business into an opportunity.</h3>
-                <p className="mt-3 max-w-[42ch] text-ink-soft">
-                  Reach qualified buyers and get a fair valuation for your digital business.
-                </p>
-                <Button href="/valuation" size="lg" className="mt-6">
-                  Get a free valuation
-                  <ArrowRight size={16} />
-                </Button>
-                <div className="mt-6 flex flex-col gap-2.5">
-                  {[
-                    "Free valuation",
-                    "No upfront listing fee",
-                    // Sourced from src/lib/fees.ts (the top tier is always
-                    // the highest Success Fee rate) rather than a hardcoded
-                    // "10%" literal, so this line can't drift from /sell,
-                    // /terms, and /contact if the schedule ever changes.
-                    `Success fee starting at ${fmtRate(SUCCESS_FEE_TIERS[0].rate)}, only when sold`,
-                    "Professional support from listing to close",
-                  ].map((t) => (
-                    <span key={t} className="flex items-center gap-2 text-sm text-ink-soft">
-                      <CheckCircle2 size={15} className="shrink-0 text-brand" />
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
+            <div data-reveal className="rounded-2xl border border-rule bg-brand-soft p-7 sm:p-9">
+              <SectionLabel>For sellers</SectionLabel>
+              <h3 className="text-2xl text-ink sm:text-[1.9rem] sm:leading-tight">List for free. Pay only when it sells.</h3>
+              <p className="mt-4 max-w-[48ch] leading-relaxed text-ink-soft">
+                Start with a free valuation, then publish your listing at no cost. Our success fee starts at{" "}
+                {fmtRate(SUCCESS_FEE_TIERS[0].rate)} and is charged only when the sale completes. Withdraw your
+                earnings to a bank account, bKash, Nagad, Rocket, PayPal or Wise.
+              </p>
+              <Button href="/valuation" size="lg" className="mt-7">
+                Get a free valuation
+                <ArrowRight size={16} />
+              </Button>
             </div>
           </div>
         </Container>
       </section>
 
-      {/* HOW IT WORKS — Oct 19, 2026: the static 3-step row became an
-          animated product tour (DealTour) that plays one deal from browsing
-          to payout. Same #how-it-works anchor the header nav links to. */}
-      <section id="how-it-works" className="hbg-mint relative scroll-mt-20 overflow-hidden py-16 sm:py-20">
+      {/* HOW IT WORKS — same #how-it-works anchor the header nav links to. */}
+      <section id="how-it-works" className="scroll-mt-20 bg-paper-sunk py-16 sm:py-20">
         <Container>
-          <div data-reveal className="mb-10 text-center sm:mb-12">
-            <DashEyebrow center>How it works</DashEyebrow>
-            <h2 className="text-2xl sm:text-3xl">One deal, from discovery to payout</h2>
-            <p className="mx-auto mt-3 max-w-[56ch] text-[0.95rem] leading-relaxed text-ink-soft">
-              See how buying and selling a digital business works on Durqo, step by step.
+          <div data-reveal className="mb-10 max-w-[60ch] sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl">How a sale works</h2>
+            <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-soft">
+              Five steps, from finding a business to the seller getting paid.
             </p>
           </div>
           <div data-reveal>
@@ -791,154 +591,42 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* CONFIDENCE / TRUST — Oct 5, 2026 rebuild to match an exact
-          user-supplied mockup: a dotted grid + arc decoration on the dark
-          navy background, a document-stack illustration (replacing the
-          prior concentric-ring shield badge) in "The Durqo Review
-          Standard" panel, and the four right-column items as a 2x2 card
-          grid (replacing the previous single-column stacked rows) with
-          bordered/outlined icon badges (replacing the solid-fill badges
-          from the two prior passes, both rejected on feedback). Desktop
-          keeps the established 42/58 split (fr units, not percent, so the
-          column gap doesn't push past 100% width); mobile stacks to one
-          column, with the card grid dropping to a single column below the
-          `sm` breakpoint so nothing feels cramped. */}
-      <section className="hbg-navy-deep relative overflow-hidden py-14 sm:py-16 lg:py-20">
-        <MouseGlow />
-        {/* Decorative background — purely cosmetic, kept at very low
-            opacity so it never competes with the real content above it. */}
-        <div className="pointer-events-none absolute inset-0" aria-hidden>
-          <svg className="absolute left-0 top-0 h-40 w-40 text-white/10" aria-hidden>
-            <pattern id="confidence-dots" width="16" height="16" patternUnits="userSpaceOnUse">
-              <circle cx="1.5" cy="1.5" r="1.5" fill="currentColor" />
-            </pattern>
-            <rect width="100%" height="100%" fill="url(#confidence-dots)" />
-          </svg>
-          <svg
-            className="absolute -right-10 -top-10 h-56 w-56 text-white/10 sm:h-64 sm:w-64"
-            viewBox="0 0 200 200"
-            fill="none"
-          >
-            <path d="M200 100A100 100 0 0 1 100 0" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-          <span className="absolute right-16 top-6 h-1.5 w-1.5 rounded-full bg-brand sm:right-20 sm:top-8" />
-          <span className="absolute bottom-10 left-6 h-1 w-1 rounded-full bg-white/20" />
-          <span className="absolute bottom-24 left-16 h-1 w-1 rounded-full bg-white/15" />
-        </div>
-
-        <Container className="relative">
-          <div className="mx-auto max-w-[1240px]">
-            <div className="grid items-start gap-10 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[0.42fr_0.58fr] lg:gap-x-16">
-              <div>
-                <DashEyebrow onDark>Our commitment</DashEyebrow>
-                <h2 className="text-4xl font-extrabold leading-[1.1] text-white sm:text-[2.75rem]">
-                  Confidence at every step.
-                </h2>
-                <p className="mt-4 max-w-[46ch] text-[0.95rem] leading-relaxed text-white/65">
-                  Clear review steps, verified signals and a tracked deal process help buyers and sellers make
-                  informed decisions.
-                </p>
-
-                {/* Assurance panel — describes Durqo's real, available review
-                    process (see CONFIDENCE below for the fuller writeups),
-                    never a guarantee that every listing/seller has already
-                    completed every check. */}
-                <div className="relative mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-                  <p className="mono text-[0.68rem] font-semibold uppercase tracking-wider text-white/50">
-                    The Durqo review standard
-                  </p>
-
-                  <div className="mt-6 flex items-center gap-6">
-                    {/* Document-stack illustration — two offset "listing"
-                        cards with a checkmark badge overlapping the front
-                        one, standing in for a reviewed/approved document. */}
-                    <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
-                      <div
-                        className="absolute left-0 top-3 h-16 w-14 -rotate-6 rounded-lg border border-white/15 bg-white/[0.04] sm:h-20 sm:w-16"
-                        aria-hidden
-                      />
-                      <div className="absolute left-3 top-0 h-16 w-14 rounded-lg border border-white/15 bg-white/[0.07] p-2.5 sm:h-20 sm:w-16">
-                        <span className="block h-1 w-7 rounded-full bg-white/25 sm:w-8" />
-                        <span className="mt-1.5 block h-1 w-9 rounded-full bg-white/25 sm:w-10" />
-                        <span className="mt-1.5 block h-1 w-5 rounded-full bg-white/25 sm:w-6" />
-                      </div>
-                      <span className="absolute left-2 top-1 h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
-                      <span className="absolute -bottom-1 right-0 grid h-8 w-8 place-items-center rounded-full bg-brand text-white shadow-[0_8px_16px_-6px_rgba(16,185,129,0.65)] sm:h-9 sm:w-9">
-                        <Check size={16} strokeWidth={2.5} />
-                      </span>
-                    </div>
-
-                    <div className="h-16 w-px shrink-0 bg-white/10 sm:h-20" aria-hidden />
-
-                    <div className="min-w-0 flex-1">
-                      {REVIEW_STANDARD_ITEMS.map((t, i) => (
-                        <div
-                          key={t}
-                          className={`flex items-center gap-2.5 py-2 ${
-                            i < REVIEW_STANDARD_ITEMS.length - 1 ? "border-b border-white/10" : ""
-                          }`}
-                        >
-                          <CheckCircle2 size={16} className="shrink-0 text-brand" />
-                          <span className="text-sm font-medium text-white/80">{t}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+      {/* TRUST */}
+      <section className="bg-[#0B1324] py-16 sm:py-20">
+        <Container>
+          <div data-reveal className="mb-10 max-w-[60ch]">
+            <h2 className="text-2xl text-white sm:text-3xl">How we protect buyers and sellers</h2>
+            <p className="mt-3 text-[0.95rem] leading-relaxed text-white/65">
+              What we check before a listing goes live, and how the money moves during a sale.
+            </p>
+          </div>
+          <div className="grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            {CONFIDENCE.map(({ icon: Icon, title, body }) => (
+              <div key={title} data-reveal className="border-t border-white/10 pt-6">
+                <Icon size={22} strokeWidth={1.75} className="text-emerald-400" />
+                <h3 className="mt-4 text-base font-semibold text-white">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-white/60">{body}</p>
               </div>
-
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                {CONFIDENCE.map(({ icon: Icon, title, body }, i) => (
-                  <div
-                    key={title}
-                    data-reveal
-                    style={revealDelay((i % 2) * 90)}
-                    className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 transition-colors duration-200 hover:border-white/20 hover:bg-white/[0.05]"
-                  >
-                    <span className="dq-icon-pop grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-brand">
-                      <Icon size={20} strokeWidth={1.75} />
-                    </span>
-                    <h4 className="mt-4 text-base font-bold text-white">{title}</h4>
-                    <p className="mt-1.5 text-sm leading-relaxed text-white/60">{body}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
         </Container>
       </section>
 
-      {/* PAY YOUR WAY — Oct 19, 2026 premium pass. Payment and payout
-          methods the marketplace actually supports today (see /payments and
-          /seller-payouts), shown as brand-colored wordmarks in text, not
-          third-party logo files. */}
-      <section className="hbg-soft-a relative py-12 sm:py-14">
+      {/* PAYMENT AND PAYOUT METHODS — methods the marketplace actually
+          supports today (see /payments and /seller-payouts). */}
+      <section className="bg-paper py-12 sm:py-14">
         <Container>
           <div className="grid gap-6 lg:grid-cols-2">
-            {PAY_ROWS.map((row, r) => (
-              <div
-                key={row.label}
-                data-reveal
-                style={revealDelay(r * 120)}
-                className="rounded-2xl border border-rule bg-paper-sunk/50 p-6 sm:p-7"
-              >
-                <DashEyebrow>{row.label}</DashEyebrow>
-                <h3 className="text-xl font-semibold text-ink sm:text-2xl">{row.title}</h3>
-                <div className="mt-5 flex flex-wrap gap-2.5">
-                  {row.items.map((m, i) => (
+            {PAY_ROWS.map((row) => (
+              <div key={row.title} data-reveal className="rounded-2xl border border-rule p-6 sm:p-7">
+                <h3 className="text-lg font-semibold text-ink">{row.title}</h3>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {row.items.map((m) => (
                     <span
                       key={m.name}
-                      data-reveal
-                      style={{ ...revealDelay(r * 120 + i * 60), color: m.color }}
-                      className="group flex items-center gap-2 rounded-xl border border-rule bg-paper-raised px-3 py-2 text-[0.92rem] font-bold tracking-tight transition hover:-translate-y-0.5 hover:border-current hover:shadow-[0_12px_24px_-16px_currentColor]"
+                      style={{ color: m.color }}
+                      className="rounded-lg border border-rule bg-paper-raised px-3 py-1.5 text-sm font-semibold"
                     >
-                      <span
-                        className="grid h-6 w-6 place-items-center rounded-md text-[0.7rem] font-bold text-white transition-transform group-hover:scale-110"
-                        style={{ backgroundColor: m.color }}
-                        aria-hidden
-                      >
-                        {m.name.charAt(0)}
-                      </span>
                       {m.name}
                     </span>
                   ))}
@@ -949,60 +637,22 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* FINAL CTA — trimmed to a compact ~280-320px band on desktop
-          (Sep 6 2026 refinement pass); content and both buttons unchanged. */}
-      <section className="hbg-soft-a pb-14 pt-2 sm:pb-20">
+      {/* FINAL CTA */}
+      <section className="bg-paper pb-14 pt-2 sm:pb-20">
         <Container>
-          <div data-reveal className="relative rounded-[28px] bg-gradient-to-br from-brand/50 via-white/10 to-[#3B82F6]/40 p-px">
-            <div className="relative overflow-hidden rounded-[27px] bg-[radial-gradient(70%_90%_at_50%_0%,rgba(16,185,129,0.22),transparent_60%),linear-gradient(180deg,#0B1324,#0E1A30)] px-6 py-14 text-center sm:px-10 sm:py-20">
-              <MouseGlow />
-              {/* Nov 15, 2026: faint grid removed ("square square dorra kata valo lagsena"). */}
-              <div className="dq-glow pointer-events-none absolute -bottom-32 left-1/2 h-72 w-[38rem] -translate-x-1/2 rounded-full bg-brand/15 blur-3xl" aria-hidden />
-
-              {/* Decorative category tiles floating at the sides (desktop
-                  only), in the same accent colors as the listing cards. */}
-              {[
-                { id: "websites", pos: "left-[7%] top-[18%]", cls: "dq-float" },
-                { id: "saas", pos: "left-[13%] bottom-[16%]", cls: "dq-float-alt" },
-                { id: "youtube-channels", pos: "left-[3%] top-[52%]", cls: "dq-float-alt" },
-                { id: "e-commerce", pos: "right-[7%] top-[16%]", cls: "dq-float-alt" },
-                { id: "ai-apps-tools", pos: "right-[13%] bottom-[18%]", cls: "dq-float" },
-                { id: "apps-tools", pos: "right-[3%] top-[50%]", cls: "dq-float" },
-              ].map(({ id, pos, cls }) => {
-                const Icon = CATEGORY_ICONS[id];
-                const color = CATEGORY_ACCENTS[id] ?? "#10B981";
-                return Icon ? (
-                  <span
-                    key={id}
-                    className={`${cls} pointer-events-none absolute ${pos} hidden h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-white/[0.06] backdrop-blur-sm lg:grid`}
-                    style={{ color, boxShadow: `0 10px 30px -12px ${color}` }}
-                    aria-hidden
-                  >
-                    <Icon size={20} />
-                  </span>
-                ) : null;
-              })}
-
-              <div className="relative mx-auto max-w-[640px]">
-                <h2 className="text-3xl leading-tight text-white sm:text-[2.75rem]">
-                  Ready to find your{" "}
-                  <span className="bg-gradient-to-r from-[#34D399] via-brand to-[#2DD4BF] bg-clip-text text-transparent">
-                    next opportunity?
-                  </span>
-                </h2>
-                <p className="mx-auto mt-4 max-w-[52ch] text-center text-white/65">
-                  Browse reviewed listings, or get a free valuation on the business you&rsquo;re ready to sell.
-                </p>
-                <div className="mt-9 flex flex-wrap justify-center gap-3">
-                  <Button href="/buy" size="lg" className="dq-shine w-full shadow-[0_12px_28px_-12px_rgba(16,185,129,0.9)] sm:w-auto">
-                    Explore businesses
-                    <ArrowRight size={16} />
-                  </Button>
-                  <Button href="/valuation" variant="on-dark" size="lg" className="w-full sm:w-auto">
-                    Get a free valuation
-                  </Button>
-                </div>
-              </div>
+          <div data-reveal className="rounded-2xl bg-[#0B1324] px-6 py-12 text-center sm:px-10 sm:py-16">
+            <h2 className="text-2xl text-white sm:text-[2.25rem]">Buying or selling an online business?</h2>
+            <p className="mx-auto mt-4 max-w-[52ch] text-white/65">
+              See what&rsquo;s for sale today, or get a free valuation for the business you want to sell.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Button href="/buy" size="lg" className="w-full sm:w-auto">
+                Browse businesses for sale
+                <ArrowRight size={16} />
+              </Button>
+              <Button href="/valuation" variant="on-dark" size="lg" className="w-full sm:w-auto">
+                Get a free valuation
+              </Button>
             </div>
           </div>
         </Container>
