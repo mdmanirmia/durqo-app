@@ -543,6 +543,8 @@ export default async function Home() {
               <ArrowRight size={14} />
             </Link>
           </div>
+          {/* Dec 8, 2026: user asked to keep this original tile design
+              (centred icon box, green monospace count, Popular badge). */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             {topCategories.map((c, i) => {
               const Icon = CATEGORY_ICONS[c.id];
@@ -561,16 +563,18 @@ export default async function Home() {
                   href={`/buy/${c.id}`}
                   data-reveal
                   style={revealDelay(i * 70)}
-                  className="group relative flex flex-col gap-1 rounded-xl border border-rule bg-paper p-4 transition hover:border-ink/25 hover:shadow-[0_8px_24px_-16px_rgba(15,23,41,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                  className="group relative flex flex-col items-center gap-2.5 rounded-2xl border border-rule bg-paper p-5 text-center shadow-[0_1px_2px_rgba(11,19,36,0.04)] transition hover:-translate-y-0.5 hover:border-brand hover:bg-paper-raised hover:shadow-[0_16px_32px_-22px_rgba(15,23,41,0.25)] focus-visible:-translate-y-0.5 focus-visible:border-brand focus-visible:bg-paper-raised focus-visible:shadow-[0_16px_32px_-22px_rgba(15,23,41,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
                 >
                   {isPopular && (
-                    <span className="absolute right-3 top-3 rounded-full bg-brand-soft px-2 py-0.5 text-[0.65rem] font-semibold text-brand-strong">
+                    <span className="absolute -top-2 right-3 rounded-full bg-brand px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-white">
                       Popular
                     </span>
                   )}
-                  <Icon size={20} className="mb-2 text-ink-soft transition group-hover:text-brand" />
+                  <span className="grid h-11 w-11 place-items-center rounded-lg bg-paper-sunk text-brand-strong transition group-hover:bg-brand group-hover:text-white group-focus-visible:bg-brand group-focus-visible:text-white">
+                    <Icon size={19} />
+                  </span>
                   <span className="text-sm font-semibold text-ink">{c.name}</span>
-                  <span className="text-xs text-ink-faint">
+                  <span className={`text-xs ${count > 0 ? "text-brand-hover" : "text-ink-faint"}`} style={{ fontFamily: "var(--font-mono)" }}>
                     {count > 0 ? `${count} listing${count === 1 ? "" : "s"}` : "Coming soon"}
                   </span>
                 </Link>
