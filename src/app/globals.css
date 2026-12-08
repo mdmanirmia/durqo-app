@@ -5,8 +5,10 @@
   --paper-raised: #FFFFFF;
   --paper-sunk: #EEF1F4;
   --ink: #111827;
-  --ink-soft: #64748B;
-  --ink-faint: #94A3B8;
+  /* Dec 8, 2026 ("body text gulo color aro aktu garo ... sob jaigai ei
+     gulo khub halka"): one step darker, sitewide (were #64748B / #94A3B8). */
+  --ink-soft: #475569;
+  --ink-faint: #64748B;
   --rule: #E2E8F0;
   --rule-strong: #CBD5E1;
   --brand: #10B981;
