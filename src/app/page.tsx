@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
+import { CATEGORY_ACCENTS } from "@/lib/category-accents";
 import { getPublishedListings, getSellerAndBuyerCount } from "@/lib/data/listings.server";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 import ListingCard from "@/components/ListingCard";
@@ -24,6 +25,7 @@ import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import CountUp from "@/components/CountUp";
 import DealTour from "@/components/home/DealTour";
+import MouseGlow from "@/components/home/MouseGlow";
 import HomeFx from "@/components/home/HomeFx";
 import { fmtUSD } from "@/lib/format";
 
@@ -237,6 +239,22 @@ const REVIEW_STANDARD_ITEMS = ["Listings reviewed", "Identity verification", "Co
 // and patch every mutation path that can change these counts.
 export const dynamic = "force-dynamic";
 
+// Hero headline words: each rises out of a soft blur in turn (.dq-word).
+function HeadlineWords({ words, start }: { words: string[]; start: number }) {
+  return (
+    <>
+      {words.map((w, i) => (
+        <span key={i}>
+          <span className="dq-word" style={{ "--d": `${start + i * 80}ms` } as CSSProperties}>
+            {w}
+          </span>
+          {i < words.length - 1 ? " " : null}
+        </span>
+      ))}
+    </>
+  );
+}
+
 // Listings shown first on the homepage (by slug), in this order.
 const PINNED_HOME_SLUGS = ["leatherdot-bangladesh"];
 
@@ -421,6 +439,11 @@ export default async function Home() {
 
       {/* HERO */}
       <section className="hbg-hero relative overflow-hidden py-14 sm:py-20">
+        <div
+          className="dq-glow pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/10 blur-3xl"
+          aria-hidden
+          data-parallax="0.25"
+        />
         <Container className="relative">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
             <div>
@@ -428,18 +451,30 @@ export default async function Home() {
                 <DashEyebrow>The marketplace for digital businesses</DashEyebrow>
               </div>
 
-              <h1 className="text-4xl leading-[1.08] tracking-[-0.025em] sm:text-[3.4rem]">
-                Buy what&rsquo;s next.
-                <span className="mt-1 block text-brand">Sell what you&rsquo;ve built.</span>
+              <h1 className="text-4xl leading-[1.1] sm:text-5xl">
+                <HeadlineWords words={["Buy", "what\u2019s", "next."]} start={90} />
+                <br />
+                <span className="relative inline-block text-brand">
+                  <HeadlineWords words={["Sell", "what", "you\u2019ve", "built."]} start={330} />
+                  <svg
+                    viewBox="0 0 300 12"
+                    preserveAspectRatio="none"
+                    className="dq-underline pointer-events-none absolute -bottom-2 left-0 h-3 w-full text-brand/50"
+                    fill="none"
+                    aria-hidden
+                  >
+                    <path d="M2 8 C 60 2, 140 2, 200 6 S 280 10, 298 4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength={1} />
+                  </svg>
+                </span>
               </h1>
 
-              <p className="dq-enter mt-6 max-w-[50ch] text-lg leading-relaxed text-ink-soft" style={enterDelay(180)}>
+              <p className="dq-enter mt-5 max-w-[50ch] text-lg leading-relaxed text-ink-soft" style={enterDelay(180)}>
                 Buy and sell websites, SaaS and apps. Every listing is reviewed before it goes live, and the seller is
                 paid only after you confirm the handover.
               </p>
 
               <div className="dq-enter mt-8 flex flex-wrap gap-3" style={enterDelay(270)}>
-                <Button href="/buy" size="lg" className="w-full sm:w-auto">
+                <Button href="/buy" size="lg" className="dq-shine w-full sm:w-auto">
                   Explore businesses
                   <ArrowRight size={16} />
                 </Button>
@@ -464,6 +499,21 @@ export default async function Home() {
                 actual review/verification process) rather than decorative
                 marketing numbers. */}
             <div className="relative">
+              <div
+                className="dq-glow pointer-events-none absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand/10 blur-3xl sm:h-72 sm:w-72"
+                aria-hidden
+                data-parallax="-0.12"
+              />
+              <svg
+                className="dq-spin-slow pointer-events-none absolute -right-6 -top-6 hidden h-40 w-40 text-brand/20 sm:block"
+                data-parallax="-0.2"
+                viewBox="0 0 100 100"
+                fill="none"
+                aria-hidden
+              >
+                <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 6" />
+              </svg>
+
               {showcaseSlides.length > 0 ? (
                 <div className="dq-enter relative lg:pr-5 lg:pt-4" style={enterDelay(220)}>
                   <HeroShowcase slides={showcaseSlides} />
@@ -543,8 +593,7 @@ export default async function Home() {
               <ArrowRight size={14} />
             </Link>
           </div>
-          {/* Dec 8, 2026: user asked to keep this original tile design
-              (centred icon box, green monospace count, Popular badge). */}
+          {/* Dec 8, 2026: original tile design kept at the user's request. */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             {topCategories.map((c, i) => {
               const Icon = CATEGORY_ICONS[c.id];
@@ -604,7 +653,9 @@ export default async function Home() {
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {featured.map((l, i) => (
                 <div key={l.id} data-reveal style={revealDelay((i % 3) * 110)}>
-                  <ListingCard listing={l} />
+                  <div data-tilt className="dq-tilt h-full">
+                    <ListingCard listing={l} />
+                  </div>
                 </div>
               ))}
             </div>
@@ -626,10 +677,11 @@ export default async function Home() {
       <section className="hbg-soft-c relative py-16 sm:py-20">
         <Container>
           <div className="grid gap-6 lg:grid-cols-2">
-            <div data-reveal className="relative overflow-hidden rounded-2xl bg-brand-strong p-7 sm:p-9">
+            <div data-reveal className="relative overflow-hidden rounded-2xl bg-brand-strong p-6 sm:p-8">
+              <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-brand/10 blur-3xl" aria-hidden />
               <div className="relative">
                 <DashEyebrow onDark>For buyers</DashEyebrow>
-                <h3 className="text-2xl text-white sm:text-[1.9rem] sm:leading-tight">Acquire with a clearer picture.</h3>
+                <h3 className="text-3xl text-white">Acquire with a clearer picture.</h3>
                 <p className="mt-3 max-w-[42ch] text-white/70">
                   Make smarter decisions with reviewed listings, transparent data and direct seller communication.
                 </p>
@@ -651,6 +703,7 @@ export default async function Home() {
                     <p className="text-[0.7rem] uppercase tracking-wide text-white/50">On Durqo right now</p>
                     <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold text-brand">
                       <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-70" />
                         <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
                       </span>
                       Live
@@ -674,10 +727,12 @@ export default async function Home() {
               </div>
             </div>
 
-            <div data-reveal style={revealDelay(120)} className="relative overflow-hidden rounded-2xl border border-rule bg-brand-soft p-7 sm:p-9">
+            <div data-reveal style={revealDelay(120)} className="relative overflow-hidden rounded-2xl bg-brand-soft p-6 sm:p-8">
+              <div className="pointer-events-none absolute -bottom-16 -right-16 h-64 w-64 rounded-full bg-brand/15 blur-3xl" aria-hidden />
+              <div className="pointer-events-none absolute -left-8 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full bg-brand/10 blur-2xl" aria-hidden />
               <div className="relative">
                 <DashEyebrow>For sellers</DashEyebrow>
-                <h3 className="text-2xl text-ink sm:text-[1.9rem] sm:leading-tight">Turn your business into an opportunity.</h3>
+                <h3 className="text-3xl text-ink">Turn your business into an opportunity.</h3>
                 <p className="mt-3 max-w-[42ch] text-ink-soft">
                   Reach qualified buyers and get a fair valuation for your digital business.
                 </p>
@@ -739,12 +794,34 @@ export default async function Home() {
           column, with the card grid dropping to a single column below the
           `sm` breakpoint so nothing feels cramped. */}
       <section className="hbg-navy-deep relative overflow-hidden py-16 sm:py-20 lg:py-24">
+        <MouseGlow />
+        {/* Decorative background — purely cosmetic, kept at very low
+            opacity so it never competes with the real content above it. */}
+        <div className="pointer-events-none absolute inset-0" aria-hidden>
+          <svg className="absolute left-0 top-0 h-40 w-40 text-white/10" aria-hidden>
+            <pattern id="confidence-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+              <circle cx="1.5" cy="1.5" r="1.5" fill="currentColor" />
+            </pattern>
+            <rect width="100%" height="100%" fill="url(#confidence-dots)" />
+          </svg>
+          <svg
+            className="absolute -right-10 -top-10 h-56 w-56 text-white/10 sm:h-64 sm:w-64"
+            viewBox="0 0 200 200"
+            fill="none"
+          >
+            <path d="M200 100A100 100 0 0 1 100 0" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          <span className="absolute right-16 top-6 h-1.5 w-1.5 rounded-full bg-brand sm:right-20 sm:top-8" />
+          <span className="absolute bottom-10 left-6 h-1 w-1 rounded-full bg-white/20" />
+          <span className="absolute bottom-24 left-16 h-1 w-1 rounded-full bg-white/15" />
+        </div>
+
         <Container className="relative">
           <div className="mx-auto max-w-[1240px]">
             <div className="grid items-start gap-10 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[0.42fr_0.58fr] lg:gap-x-16">
               <div>
                 <DashEyebrow onDark>Our commitment</DashEyebrow>
-                <h2 className="text-3xl font-bold leading-[1.1] text-white sm:text-[2.5rem]">
+                <h2 className="text-4xl font-extrabold leading-[1.1] text-white sm:text-[2.75rem]">
                   Confidence at every step.
                 </h2>
                 <p className="mt-4 max-w-[46ch] text-[0.95rem] leading-relaxed text-white/65">
@@ -833,7 +910,7 @@ export default async function Home() {
                 key={row.label}
                 data-reveal
                 style={revealDelay(r * 120)}
-                className="rounded-2xl border border-rule bg-paper p-6 sm:p-7"
+                className="rounded-2xl border border-rule bg-paper-sunk/50 p-6 sm:p-7"
               >
                 <DashEyebrow>{row.label}</DashEyebrow>
                 <h3 className="text-xl font-semibold text-ink sm:text-2xl">{row.title}</h3>
@@ -843,7 +920,7 @@ export default async function Home() {
                       key={m.name}
                       data-reveal
                       style={{ ...revealDelay(r * 120 + i * 60), color: m.color }}
-                      className="rounded-lg border border-rule bg-paper-raised px-3 py-1.5 text-sm font-semibold"
+                      className="rounded-lg border border-rule bg-paper-raised px-3 py-1.5 text-sm font-semibold transition hover:-translate-y-0.5 hover:border-current"
                     >
                       {m.name}
                     </span>
@@ -859,12 +936,40 @@ export default async function Home() {
           (Sep 6 2026 refinement pass); content and both buttons unchanged. */}
       <section className="hbg-soft-a pb-14 pt-2 sm:pb-20">
         <Container>
-          <div data-reveal className="relative">
-            <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#0B1324,#0E1A30)] px-6 py-14 text-center sm:px-10 sm:py-16">
+          <div data-reveal className="relative rounded-[28px] bg-gradient-to-br from-brand/50 via-white/10 to-[#3B82F6]/40 p-px">
+            <div className="relative overflow-hidden rounded-[27px] bg-[radial-gradient(70%_90%_at_50%_0%,rgba(16,185,129,0.22),transparent_60%),linear-gradient(180deg,#0B1324,#0E1A30)] px-6 py-14 text-center sm:px-10 sm:py-20">
+              <MouseGlow />
+              {/* Nov 15, 2026: faint grid removed ("square square dorra kata valo lagsena"). */}
+              <div className="dq-glow pointer-events-none absolute -bottom-32 left-1/2 h-72 w-[38rem] -translate-x-1/2 rounded-full bg-brand/15 blur-3xl" aria-hidden />
+
+              {/* Decorative category tiles floating at the sides (desktop
+                  only), in the same accent colors as the listing cards. */}
+              {[
+                { id: "websites", pos: "left-[7%] top-[18%]", cls: "dq-float" },
+                { id: "saas", pos: "left-[13%] bottom-[16%]", cls: "dq-float-alt" },
+                { id: "youtube-channels", pos: "left-[3%] top-[52%]", cls: "dq-float-alt" },
+                { id: "e-commerce", pos: "right-[7%] top-[16%]", cls: "dq-float-alt" },
+                { id: "ai-apps-tools", pos: "right-[13%] bottom-[18%]", cls: "dq-float" },
+                { id: "apps-tools", pos: "right-[3%] top-[50%]", cls: "dq-float" },
+              ].map(({ id, pos, cls }) => {
+                const Icon = CATEGORY_ICONS[id];
+                const color = CATEGORY_ACCENTS[id] ?? "#10B981";
+                return Icon ? (
+                  <span
+                    key={id}
+                    className={`${cls} pointer-events-none absolute ${pos} hidden h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-white/[0.06] backdrop-blur-sm lg:grid`}
+                    style={{ color, boxShadow: `0 10px 30px -12px ${color}` }}
+                    aria-hidden
+                  >
+                    <Icon size={20} />
+                  </span>
+                ) : null;
+              })}
+
               <div className="relative mx-auto max-w-[640px]">
-                <h2 className="text-3xl leading-tight text-white sm:text-[2.4rem]">
+                <h2 className="text-3xl leading-tight text-white sm:text-[2.75rem]">
                   Ready to find your{" "}
-                  <span className="text-emerald-400">
+                  <span className="bg-gradient-to-r from-[#34D399] via-brand to-[#2DD4BF] bg-clip-text text-transparent">
                     next opportunity?
                   </span>
                 </h2>
@@ -872,7 +977,7 @@ export default async function Home() {
                   Browse reviewed listings, or get a free valuation on the business you&rsquo;re ready to sell.
                 </p>
                 <div className="mt-9 flex flex-wrap justify-center gap-3">
-                  <Button href="/buy" size="lg" className="w-full sm:w-auto">
+                  <Button href="/buy" size="lg" className="dq-shine w-full shadow-[0_12px_28px_-12px_rgba(16,185,129,0.9)] sm:w-auto">
                     Explore businesses
                     <ArrowRight size={16} />
                   </Button>
