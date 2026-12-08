@@ -34,7 +34,8 @@ export interface ShowcaseSlide {
   sparkPoints: number[];
 }
 
-const INTERVAL_MS = 2600;
+// Dec 8, 2026 ("featured opportunity gulo show ta aro druto koro"): was 2600.
+const INTERVAL_MS = 1800;
 
 export default function HeroShowcase({ slides }: { slides: ShowcaseSlide[] }) {
   const [index, setIndex] = useState(0);
