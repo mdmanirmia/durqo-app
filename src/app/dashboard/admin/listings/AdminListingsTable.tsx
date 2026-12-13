@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Eye, PlaySquare } from "lucide-react";
+import { Eye, PlaySquare, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { fmtUSD } from "@/lib/format";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
@@ -10,6 +10,8 @@ import { Tag } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import { setListingStatus, setListingGaVerified } from "../actions";
+import { resolveListingAction } from "../listing-action-actions";
+import ActionRequiredDialog, { type OpenActionRequest } from "./ActionRequiredDialog";
 
 export interface AdminListingRow {
   id: string;
@@ -28,12 +30,44 @@ export interface AdminListingRow {
   gaAccessConfirmed: boolean;
   gaVerified: boolean;
   loomVideoUrl?: string;
+  // Dec 13, 2026: open "Action required" request, if any.
+  action?: OpenActionRequest;
+}
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+// Dec 13, 2026: shown under the status badge while a listing has an open
+// "Action required" request.
+function actionState(l: AdminListingRow) {
+  const a = l.action;
+  if (!a) return null;
+  return (
+    <div className="mt-2 flex max-w-[220px] flex-col items-start gap-1">
+      <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-[0.7rem] font-semibold text-danger">
+        <AlertTriangle size={11} /> Action required
+      </span>
+      <span className="text-[0.72rem] leading-snug text-ink-faint">
+        Sent {shortDate(a.createdAt)}
+        {a.followUpCount > 0 && ` · ${a.followUpCount} follow-up${a.followUpCount === 1 ? "" : "s"} (last ${shortDate(a.lastFollowUpAt ?? a.createdAt)})`}
+      </span>
+      {a.sellerRespondedAt ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[0.7rem] font-semibold text-brand-strong" title={a.sellerResponse ?? undefined}>
+          <CheckCircle2 size={11} /> Seller updated {shortDate(a.sellerRespondedAt)}
+        </span>
+      ) : (
+        <span className="text-[0.72rem] font-medium text-ink-soft">Waiting for seller</span>
+      )}
+      {a.sellerResponse && <span className="line-clamp-2 text-[0.72rem] italic text-ink-soft">&ldquo;{a.sellerResponse}&rdquo;</span>}
+    </div>
+  );
 }
 
 const BTN_NEUTRAL =
   "rounded-md border border-rule-strong px-3 py-1.5 text-xs font-semibold text-ink-soft hover:border-brand-strong hover:text-brand-strong disabled:opacity-60";
 const BTN_CONFIRM =
   "rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60";
+const BTN_ACTION =
+  "rounded-md border border-[#F59E0B] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:bg-[#FEF3C7] disabled:opacity-60";
 const BTN_DANGER =
   "rounded-md border border-danger px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-60";
 
@@ -80,8 +114,10 @@ function actionButtons(
   l: AdminListingRow,
   busy: boolean,
   updateStatus: (id: string, status: string) => void,
-  requestArchive: (id: string, title: string, kind: "reject" | "delete") => void
+  requestArchive: (id: string, title: string, kind: "reject" | "delete") => void,
+  actionHandlers: { open: (l: AdminListingRow) => void; follow: (l: AdminListingRow) => void; resolve: (l: AdminListingRow) => void }
 ) {
+  const canRequest = l.status === "draft" || l.status === "pending_review" || l.status === "published";
   return (
     <>
       {/* Sep 21, 2026 ("listing publish korar age, pore, admin theke ...
@@ -96,6 +132,22 @@ function actionButtons(
       <Link href={`/dashboard/admin/listings/${l.id}/edit`} className={BTN_NEUTRAL}>
         Edit
       </Link>
+      {l.action ? (
+        <>
+          <button type="button" disabled={busy} onClick={() => actionHandlers.follow(l)} className={BTN_ACTION}>
+            Follow up
+          </button>
+          <button type="button" disabled={busy} onClick={() => actionHandlers.resolve(l)} className={BTN_NEUTRAL}>
+            Mark resolved
+          </button>
+        </>
+      ) : (
+        canRequest && (
+          <button type="button" disabled={busy} onClick={() => actionHandlers.open(l)} className={`${BTN_ACTION} flex items-center gap-1`}>
+            <AlertTriangle size={12} /> Action required
+          </button>
+        )
+      )}
       {l.status === "draft" && (
         <button type="button" disabled={busy} onClick={() => updateStatus(l.id, "published")} className={BTN_CONFIRM}>
           Publish
@@ -149,6 +201,31 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
   const [errorId, setErrorId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [confirmTarget, setConfirmTarget] = useState<{ id: string; title: string; kind: "reject" | "delete" } | null>(null);
+  const [actionMode, setActionMode] = useState<Parameters<typeof ActionRequiredDialog>[0]["mode"]>(null);
+  const [resolveTarget, setResolveTarget] = useState<AdminListingRow | null>(null);
+
+  const actionHandlers = {
+    open: (l: AdminListingRow) => setActionMode({ kind: "new", listingId: l.id, title: l.title, live: l.status === "published" }),
+    follow: (l: AdminListingRow) => l.action && setActionMode({ kind: "follow", title: l.title, request: l.action }),
+    resolve: (l: AdminListingRow) => setResolveTarget(l),
+  };
+
+  function confirmResolve() {
+    const target = resolveTarget;
+    if (!target?.action) return;
+    setPendingId(target.id);
+    setErrorId(null);
+    startTransition(async () => {
+      try {
+        await resolveListingAction(target.action!.id);
+      } catch {
+        setErrorId(target.id);
+      } finally {
+        setPendingId(null);
+        setResolveTarget(null);
+      }
+    });
+  }
 
   function updateStatus(id: string, status: string) {
     setPendingId(id);
@@ -215,6 +292,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                   <td className="px-4 py-3 text-ink-soft">{CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId}</td>
                   <td className="px-4 py-3">
                     <StatusBadge status={l.status} />
+                    {actionState(l)}
                     {errorId === l.id && <div className="mt-1 text-xs text-danger">Action failed - try again.</div>}
                   </td>
                   <td className="px-4 py-3">
@@ -223,7 +301,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                   <td className="mono px-4 py-3">{fmtUSD(l.price)}</td>
                   <td className="mono px-4 py-3 text-ink-faint">{l.createdAt}</td>
                   <td className="px-4 py-3">
-                    <div className="flex flex-wrap justify-end gap-2">{actionButtons(l, busy, updateStatus, requestArchive)}</div>
+                    <div className="flex flex-wrap justify-end gap-2">{actionButtons(l, busy, updateStatus, requestArchive, actionHandlers)}</div>
                   </td>
                 </tr>
               );
@@ -249,6 +327,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                 </div>
                 <StatusBadge className="shrink-0" status={l.status} />
               </div>
+              {l.action && <div className="-mt-1 mb-3">{actionState(l)}</div>}
               {errorId === l.id && <div className="mb-2 text-xs text-danger">Action failed - try again.</div>}
               <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <div>
@@ -261,12 +340,22 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                 </div>
               </div>
               <div className="mb-3 flex flex-wrap items-center gap-1.5">{gaSection(l, busy, toggleGaVerified)}</div>
-              <div className="flex flex-wrap gap-2 border-t border-rule pt-3">{actionButtons(l, busy, updateStatus, requestArchive)}</div>
+              <div className="flex flex-wrap gap-2 border-t border-rule pt-3">{actionButtons(l, busy, updateStatus, requestArchive, actionHandlers)}</div>
             </div>
           );
         })}
       </div>
 
+      <ActionRequiredDialog mode={actionMode} onClose={() => setActionMode(null)} />
+      <ConfirmDialog
+        open={resolveTarget !== null}
+        title={`Mark "${resolveTarget?.title}" as resolved?`}
+        body="Use this when the seller has fixed everything. It clears the Action required flag; the seller is not emailed. Approving a listing in review also resolves it automatically."
+        confirmLabel="Mark resolved"
+        busy={isPending && pendingId === resolveTarget?.id}
+        onConfirm={confirmResolve}
+        onCancel={() => setResolveTarget(null)}
+      />
       <ConfirmDialog
         open={confirmTarget !== null}
         title={confirmTarget?.kind === "reject" ? `Reject "${confirmTarget.title}"?` : `Delete "${confirmTarget?.title}"?`}

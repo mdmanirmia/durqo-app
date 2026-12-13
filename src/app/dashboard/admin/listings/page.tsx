@@ -19,6 +19,8 @@ const STATUS_FILTERS: { value: string | null; label: string }[] = [
   { value: "published", label: "Live" },
   { value: "sold", label: "Sold" },
   { value: "archived", label: "Archived" },
+  // Dec 13, 2026: listings with an open "Action required" request.
+  { value: "action_required", label: "Action required" },
 ];
 
 export default async function AdminListings({
@@ -31,13 +33,23 @@ export default async function AdminListings({
   const admin = createAdminClient();
 
   let rows: AdminListingRow[] = [];
+  let actionCount = 0;
   if (admin) {
     let query = admin
       .from("listings")
       .select("id, slug, title, category_id, status, price, seller_id, created_at, ga_access_confirmed, ga_verified, loom_video_url")
       .order("created_at", { ascending: false });
-    if (status) query = query.eq("status", status);
-    const { data: listings } = await query;
+    const actionFilter = status === "action_required";
+    if (status && !actionFilter) query = query.eq("status", status);
+    const [{ data: allListings }, { data: openRequests }] = await Promise.all([
+      query,
+      admin
+        .from("listing_action_requests")
+        .select("id, listing_id, items, message, created_at, last_emailed_at, follow_ups, seller_responded_at, seller_response")
+        .is("resolved_at", null),
+    ]);
+    const requestByListing = new Map((openRequests ?? []).map((r) => [r.listing_id as string, r]));
+    const listings = actionFilter ? (allListings ?? []).filter((l) => requestByListing.has(l.id)) : allListings;
 
     const sellerIds = [...new Set((listings ?? []).map((l) => l.seller_id))];
     const { data: sellers } = sellerIds.length
@@ -57,7 +69,24 @@ export default async function AdminListings({
       gaAccessConfirmed: !!l.ga_access_confirmed,
       gaVerified: !!l.ga_verified,
       loomVideoUrl: (l.loom_video_url as string | null) ?? undefined,
+      action: (() => {
+        const r = requestByListing.get(l.id);
+        if (!r) return undefined;
+        const followUps = Array.isArray(r.follow_ups) ? (r.follow_ups as { at: string }[]) : [];
+        return {
+          id: r.id as string,
+          items: (r.items as string[] | null) ?? [],
+          message: (r.message as string | null) ?? "",
+          createdAt: r.created_at as string,
+          lastEmailedAt: (r.last_emailed_at as string | null) ?? null,
+          followUpCount: followUps.length,
+          lastFollowUpAt: followUps.length ? followUps[followUps.length - 1].at : null,
+          sellerRespondedAt: (r.seller_responded_at as string | null) ?? null,
+          sellerResponse: (r.seller_response as string | null) ?? null,
+        };
+      })(),
     }));
+    actionCount = requestByListing.size;
   }
 
   return (
@@ -78,6 +107,9 @@ export default async function AdminListings({
               }`}
             >
               {f.label}
+              {f.value === "action_required" && actionCount > 0 && (
+                <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[0.65rem] ${active ? "bg-white/20" : "bg-danger-soft text-danger"}`}>{actionCount}</span>
+              )}
             </Link>
           );
         })}

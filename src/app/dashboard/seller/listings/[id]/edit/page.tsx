@@ -3,6 +3,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
 import ListingEditForm from "@/components/listings/ListingEditForm";
+import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
 
 // Sellers can edit a listing at any time after submission — not just while
 // it's still pending review. This isn't gated to any particular status
@@ -51,8 +52,34 @@ export default async function SellerEditListingPage({ params }: { params: Promis
     supabase.from("listing_faqs").select("*").eq("listing_id", id).order("sort_order", { ascending: true }),
   ]);
 
+  // Dec 13, 2026: open admin "Action required" request on this listing.
+  const { data: openAction } = await supabase
+    .from("listing_action_requests")
+    .select("id, items, message, created_at, follow_ups, seller_responded_at")
+    .eq("listing_id", id)
+    .is("resolved_at", null)
+    .maybeSingle();
+
   return (
     <DashboardShell title="Seller Dashboard" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
+      {openAction && (
+        <div className="mb-6">
+          <ActionRequestCard
+            showEditLink={false}
+            request={{
+              id: openAction.id,
+              listingId: id,
+              listingTitle: listing.title,
+              listingStatus: listing.status,
+              items: (openAction.items as string[] | null) ?? [],
+              message: (openAction.message as string | null) ?? "",
+              createdAt: openAction.created_at,
+              followUps: Array.isArray(openAction.follow_ups) ? (openAction.follow_ups as { at: string; note: string }[]) : [],
+              sellerRespondedAt: (openAction.seller_responded_at as string | null) ?? null,
+            }}
+          />
+        </div>
+      )}
       <ListingEditForm
         mode="seller"
         listing={listing}

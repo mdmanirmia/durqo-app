@@ -53,3 +53,35 @@ export async function getMyListingsCount(): Promise<number> {
   if (error || count === null) return 0;
   return count;
 }
+
+// Dec 13, 2026: the seller's open admin "Action required" requests
+// (listing_action_requests, RLS: seller reads only their own).
+export interface MyOpenActionRequest {
+  id: string;
+  listingId: string;
+  items: string[];
+  message: string;
+  createdAt: string;
+  followUps: { at: string; note: string }[];
+  sellerRespondedAt: string | null;
+}
+
+export async function getMyOpenActionRequests(): Promise<MyOpenActionRequest[]> {
+  const supabase = createClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("listing_action_requests")
+    .select("id, listing_id, items, message, created_at, follow_ups, seller_responded_at")
+    .is("resolved_at", null)
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map((r) => ({
+    id: r.id,
+    listingId: r.listing_id,
+    items: (r.items as string[] | null) ?? [],
+    message: (r.message as string | null) ?? "",
+    createdAt: r.created_at,
+    followUps: Array.isArray(r.follow_ups) ? (r.follow_ups as { at: string; note: string }[]) : [],
+    sellerRespondedAt: (r.seller_responded_at as string | null) ?? null,
+  }));
+}

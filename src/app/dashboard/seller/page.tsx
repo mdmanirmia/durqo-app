@@ -7,7 +7,8 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { fmtUSD } from "@/lib/format";
-import { getMyListings, type SellerListingRow } from "@/lib/data/seller-listings.client";
+import { getMyListings, getMyOpenActionRequests, type SellerListingRow, type MyOpenActionRequest } from "@/lib/data/seller-listings.client";
+import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
 import { getAvailableBalance } from "@/lib/data/earnings.client";
 import { getGaConnectionStatuses, type GaConnectionStatus } from "@/lib/data/ga-connection.client";
 import { StatusBadge } from "@/components/ui/Badge";
@@ -83,6 +84,7 @@ function GaStatusCell({
 
 export default function SellerOverview() {
   const [myListings, setMyListings] = useState<SellerListingRow[] | null>(null);
+  const [actionRequests, setActionRequests] = useState<MyOpenActionRequest[]>([]);
   const [balance, setBalance] = useState<number | null>(null);
   const [gaStatuses, setGaStatuses] = useState<Record<string, GaConnectionStatus>>({});
   const [gaNotice, setGaNotice] = useState<{ kind: "error" | "success"; text: string } | null>(null);
@@ -91,6 +93,9 @@ export default function SellerOverview() {
     let cancelled = false;
     getMyListings().then((data) => {
       if (!cancelled) setMyListings(data);
+    });
+    getMyOpenActionRequests().then((data) => {
+      if (!cancelled) setActionRequests(data);
     });
     // Matches the seller Earnings page's "Available to withdraw" exactly
     // (net of Success Fee, excluding orders already claimed by a
@@ -141,6 +146,8 @@ export default function SellerOverview() {
   }
 
   const publishedCount = (myListings ?? []).filter((l) => l.status === "published").length;
+  const actionByListing = new Map(actionRequests.map((r) => [r.listingId, r]));
+  const listingById = new Map((myListings ?? []).map((l) => [l.id, l]));
 
   return (
     <DashboardShell title="Seller Dashboard" icon="store" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
@@ -187,6 +194,21 @@ export default function SellerOverview() {
         </div>
       )}
 
+      {/* Dec 13, 2026: open admin "Action required" requests. */}
+      {actionRequests.length > 0 && myListings && (
+        <div className="mb-8 grid gap-4">
+          {actionRequests.map((r) => {
+            const l = listingById.get(r.listingId);
+            return (
+              <ActionRequestCard
+                key={r.id}
+                request={{ ...r, listingTitle: l?.title ?? "Your listing", listingStatus: l?.status ?? "" }}
+              />
+            );
+          })}
+        </div>
+      )}
+
       <div className="mb-4 flex items-center gap-2.5">
         <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-hover">
           <LayoutList size={15} />
@@ -222,6 +244,11 @@ export default function SellerOverview() {
                       <td className="px-4 py-3 text-ink-soft">{CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId}</td>
                       <td className="px-4 py-3">
                         <StatusBadge status={l.status} />
+                        {actionByListing.has(l.id) && (
+                          <div className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger">
+                            <AlertCircle size={12} /> Action required
+                          </div>
+                        )}
                       </td>
                       <td className="mono px-4 py-3">{fmtUSD(l.price)}</td>
                       <td className="px-4 py-3">
@@ -263,7 +290,14 @@ export default function SellerOverview() {
                       <div className="truncate font-medium text-ink">{l.title}</div>
                       <div className="text-xs text-ink-faint">{CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId}</div>
                     </div>
-                    <StatusBadge className="shrink-0" status={l.status} />
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <StatusBadge status={l.status} />
+                      {actionByListing.has(l.id) && (
+                        <span className="flex items-center gap-1 text-xs font-semibold text-danger">
+                          <AlertCircle size={12} /> Action required
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="mb-3 flex flex-col gap-2 text-sm">
                     <div>

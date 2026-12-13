@@ -76,6 +76,18 @@ export async function setListingStatus(listingId: string, status: ListingStatus)
     });
   }
 
+  // Dec 13, 2026: approving (publishing) or rejecting/deleting (archiving)
+  // a listing closes any open "Action required" request on it
+  // (listing_action_requests, migration 071).
+  if (beforeRow && beforeRow.status !== status && (status === "published" || status === "archived")) {
+    await admin
+      .from("listing_action_requests")
+      .update({ resolved_at: new Date().toISOString(), resolved_reason: status === "published" ? "published" : "archived" })
+      .eq("listing_id", listingId)
+      .is("resolved_at", null);
+    revalidatePath("/dashboard/seller");
+  }
+
   revalidatePath("/dashboard/admin/listings");
   revalidatePath("/dashboard/admin");
   // Publish/unpublish/mark-sold/archive all change what the public listing
