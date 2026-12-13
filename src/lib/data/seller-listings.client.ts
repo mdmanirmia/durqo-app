@@ -85,3 +85,27 @@ export async function getMyOpenActionRequests(): Promise<MyOpenActionRequest[]> 
     sellerRespondedAt: (r.seller_responded_at as string | null) ?? null,
   }));
 }
+
+// Dec 13, 2026: the seller portal's notification bell (SellerNotificationsBell).
+// Open action requests with their listing's title/status.
+export interface ActionNotification extends MyOpenActionRequest {
+  listingTitle: string;
+  listingStatus: string;
+}
+
+export async function getMyActionNotifications(): Promise<ActionNotification[]> {
+  const requests = await getMyOpenActionRequests();
+  if (requests.length === 0) return [];
+  const supabase = createClient();
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from("listings")
+    .select("id, title, status")
+    .in("id", requests.map((r) => r.listingId));
+  const byId = new Map((data ?? []).map((l) => [l.id as string, l]));
+  return requests.map((r) => ({
+    ...r,
+    listingTitle: (byId.get(r.listingId)?.title as string | undefined) ?? "Your listing",
+    listingStatus: (byId.get(r.listingId)?.status as string | undefined) ?? "",
+  }));
+}
