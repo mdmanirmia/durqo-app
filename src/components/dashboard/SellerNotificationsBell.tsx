@@ -3,24 +3,71 @@
 // Dec 13, 2026 ("tader portal e o notifications action required and in
 // details dekhanor bebostha"): notification bell in the seller portal's
 // header band. Lists every open admin "Action required" request on the
-// seller's listings with its full details, and pops a one-time toast for a
-// new request or a new follow-up reminder.
+// seller's listings with its full details (and whether the listing has been
+// unpublished until it is fixed), plus what was resolved in the last 14
+// days (live again / approved / not approved). Pops a one-time toast for a
+// new request, a new reminder or a new resolution.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, Bell, CheckCircle2, ChevronDown, Pencil, X } from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle2, ChevronDown, Pencil, X, XCircle } from "lucide-react";
 import { getMyActionNotifications, type ActionNotification } from "@/lib/data/seller-listings.client";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 function seenKey(n: ActionNotification) {
-  return `durqo-action-seen-${n.id}-${n.followUps.length}`;
+  return n.resolvedAt ? `durqo-action-seen-${n.id}-resolved` : `durqo-action-seen-${n.id}-${n.followUps.length}`;
+}
+
+function resolvedInfo(n: ActionNotification) {
+  if (n.resolvedReason === "archived") {
+    return { label: "Not approved", text: "This listing was not approved and has been archived. Contact support@durqo.com if you have questions.", ok: false };
+  }
+  if (n.previousStatus === "published" && n.listingStatus === "published") {
+    return { label: "Live again", text: "Thanks for the updates. Your listing is published again and buyers can see it.", ok: true };
+  }
+  if (n.listingStatus === "published") {
+    return { label: "Approved & published", text: "Your listing was approved and is now live on the marketplace.", ok: true };
+  }
+  return { label: "Resolved", text: "Our team marked this request as resolved.", ok: true };
+}
+
+function ResolvedItem({ n, onNavigate }: { n: ActionNotification; onNavigate: () => void }) {
+  const info = resolvedInfo(n);
+  return (
+    <div className="border-b border-rule px-4 py-4 last:border-b-0">
+      <div className="flex items-start gap-3">
+        <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${info.ok ? "bg-brand-soft text-brand-strong" : "bg-paper-sunk text-ink-soft"}`}>
+          {info.ok ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className={`text-xs font-semibold ${info.ok ? "text-brand-strong" : "text-ink-soft"}`}>{info.label}</p>
+            <span className="shrink-0 text-[0.7rem] text-ink-faint">{fmt(n.resolvedAt!)}</span>
+          </div>
+          <p className="mt-0.5 text-sm font-semibold leading-snug text-ink">{n.listingTitle}</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-soft">{info.text}</p>
+          {info.ok && n.listingStatus === "published" && n.listingSlug && (
+            <Link
+              href={`/listing/${n.listingSlug}`}
+              onClick={onNavigate}
+              className="mt-2 inline-flex items-center rounded-lg border border-rule-strong px-3 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink"
+            >
+              View listing
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function NotificationItem({ n, onNavigate }: { n: ActionNotification; onNavigate: () => void }) {
   const [expanded, setExpanded] = useState(false);
+  if (n.resolvedAt) return <ResolvedItem n={n} onNavigate={onNavigate} />;
   const responded = !!n.sellerRespondedAt;
+  const paused = n.previousStatus === "published" && n.listingStatus === "draft";
   const lastFollowUp = n.followUps.length ? n.followUps[n.followUps.length - 1] : null;
   const long = n.message.length > 220 || n.items.length > 4 || (n.message.length > 120 && n.items.length > 2);
   return (
@@ -37,6 +84,11 @@ export function NotificationItem({ n, onNavigate }: { n: ActionNotification; onN
             <span className="shrink-0 text-[0.7rem] text-ink-faint">{fmt(lastFollowUp?.at ?? n.createdAt)}</span>
           </div>
           <p className="mt-0.5 text-sm font-semibold leading-snug text-ink">{n.listingTitle}</p>
+          {paused && (
+            <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-[0.7rem] font-semibold text-danger">
+              Unpublished until fixed, goes live again automatically
+            </p>
+          )}
 
           {lastFollowUp?.note && !responded && (
             <p className="mt-2 rounded-md border-l-[3px] border-[#F59E0B] bg-[#FFFBEB] px-2.5 py-1.5 text-xs leading-relaxed text-ink whitespace-pre-line">
@@ -102,10 +154,9 @@ export default function SellerNotificationsBell({ onToast }: { onToast?: (t: { t
     getMyActionNotifications().then((data) => {
       if (cancelled) return;
       setItems(data);
-      // One-time popup for a request (or a new reminder) the seller hasn't
-      // seen in this browser yet.
+      // One-time popup for something the seller hasn't seen in this browser.
       const fresh = data.find((n) => {
-        if (n.sellerRespondedAt) return false;
+        if (!n.resolvedAt && n.sellerRespondedAt) return false;
         try {
           return !window.localStorage.getItem(seenKey(n));
         } catch {
@@ -113,11 +164,23 @@ export default function SellerNotificationsBell({ onToast }: { onToast?: (t: { t
         }
       });
       if (fresh && onToast) {
-        onToast({
-          title: fresh.followUps.length ? `Reminder: action required on "${fresh.listingTitle}"` : `Action required on "${fresh.listingTitle}"`,
-          body: fresh.items[0] ?? fresh.message ?? "Open your notifications for details.",
-          href: `/dashboard/seller/listings/${fresh.listingId}/edit`,
-        });
+        if (fresh.resolvedAt) {
+          const info = resolvedInfo(fresh);
+          onToast({
+            title: `${info.label}: "${fresh.listingTitle}"`,
+            body: info.text,
+            href: fresh.listingStatus === "published" && fresh.listingSlug ? `/listing/${fresh.listingSlug}` : "/dashboard/seller",
+          });
+        } else {
+          const paused = fresh.previousStatus === "published" && fresh.listingStatus === "draft";
+          onToast({
+            title: fresh.followUps.length ? `Reminder: action required on "${fresh.listingTitle}"` : `Action required on "${fresh.listingTitle}"`,
+            body: paused
+              ? "Your listing is unpublished until these updates are made. Open notifications for details."
+              : fresh.items[0] ?? fresh.message ?? "Open your notifications for details.",
+            href: `/dashboard/seller/listings/${fresh.listingId}/edit`,
+          });
+        }
         try {
           window.localStorage.setItem(seenKey(fresh), "1");
         } catch {
@@ -131,7 +194,8 @@ export default function SellerNotificationsBell({ onToast }: { onToast?: (t: { t
     // Re-check on every seller page navigation.
   }, [pathname, onToast]);
 
-  const unread = items.filter((n) => !n.sellerRespondedAt).length;
+  const openItems = items.filter((n) => !n.resolvedAt);
+  const unread = openItems.filter((n) => !n.sellerRespondedAt).length;
 
   return (
     <>

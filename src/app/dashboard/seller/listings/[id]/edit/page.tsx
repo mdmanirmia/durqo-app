@@ -55,7 +55,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
   // Dec 13, 2026: open admin "Action required" request on this listing.
   const { data: openAction } = await supabase
     .from("listing_action_requests")
-    .select("id, items, message, created_at, follow_ups, seller_responded_at")
+    .select("id, items, message, created_at, follow_ups, seller_responded_at, previous_status")
     .eq("listing_id", id)
     .is("resolved_at", null)
     .maybeSingle();
@@ -76,6 +76,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
               createdAt: openAction.created_at,
               followUps: Array.isArray(openAction.follow_ups) ? (openAction.follow_ups as { at: string; note: string }[]) : [],
               sellerRespondedAt: (openAction.seller_responded_at as string | null) ?? null,
+              previousStatus: (openAction.previous_status as string | null) ?? null,
             }}
           />
         </div>

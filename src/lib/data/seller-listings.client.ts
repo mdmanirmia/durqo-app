@@ -64,6 +64,9 @@ export interface MyOpenActionRequest {
   createdAt: string;
   followUps: { at: string; note: string }[];
   sellerRespondedAt: string | null;
+  // "published" when the listing was live and has been unpublished
+  // (moved to draft) until the request is resolved.
+  previousStatus: string | null;
 }
 
 export async function getMyOpenActionRequests(): Promise<MyOpenActionRequest[]> {
@@ -71,7 +74,7 @@ export async function getMyOpenActionRequests(): Promise<MyOpenActionRequest[]> 
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("listing_action_requests")
-    .select("id, listing_id, items, message, created_at, follow_ups, seller_responded_at")
+    .select("id, listing_id, items, message, created_at, follow_ups, seller_responded_at, previous_status")
     .is("resolved_at", null)
     .order("created_at", { ascending: false });
   if (error || !data) return [];
@@ -83,6 +86,7 @@ export async function getMyOpenActionRequests(): Promise<MyOpenActionRequest[]> 
     createdAt: r.created_at,
     followUps: Array.isArray(r.follow_ups) ? (r.follow_ups as { at: string; note: string }[]) : [],
     sellerRespondedAt: (r.seller_responded_at as string | null) ?? null,
+    previousStatus: (r.previous_status as string | null) ?? null,
   }));
 }
 
@@ -91,21 +95,49 @@ export async function getMyOpenActionRequests(): Promise<MyOpenActionRequest[]> 
 export interface ActionNotification extends MyOpenActionRequest {
   listingTitle: string;
   listingStatus: string;
+  listingSlug: string;
+  // Set for a request resolved in the last 14 days (shown as history).
+  resolvedAt: string | null;
+  resolvedReason: string | null;
 }
 
 export async function getMyActionNotifications(): Promise<ActionNotification[]> {
-  const requests = await getMyOpenActionRequests();
-  if (requests.length === 0) return [];
   const supabase = createClient();
   if (!supabase) return [];
+  const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+  const [requests, { data: resolvedRows }] = await Promise.all([
+    getMyOpenActionRequests(),
+    supabase
+      .from("listing_action_requests")
+      .select("id, listing_id, items, message, created_at, follow_ups, seller_responded_at, previous_status, resolved_at, resolved_reason")
+      .not("resolved_at", "is", null)
+      .gte("resolved_at", since)
+      .order("resolved_at", { ascending: false })
+      .limit(10),
+  ]);
+  const resolved = (resolvedRows ?? []).map((r) => ({
+    id: r.id as string,
+    listingId: r.listing_id as string,
+    items: (r.items as string[] | null) ?? [],
+    message: (r.message as string | null) ?? "",
+    createdAt: r.created_at as string,
+    followUps: Array.isArray(r.follow_ups) ? (r.follow_ups as { at: string; note: string }[]) : [],
+    sellerRespondedAt: (r.seller_responded_at as string | null) ?? null,
+    previousStatus: (r.previous_status as string | null) ?? null,
+    resolvedAt: r.resolved_at as string,
+    resolvedReason: (r.resolved_reason as string | null) ?? null,
+  }));
+  const all = [...requests.map((r) => ({ ...r, resolvedAt: null, resolvedReason: null })), ...resolved];
+  if (all.length === 0) return [];
   const { data } = await supabase
     .from("listings")
-    .select("id, title, status")
-    .in("id", requests.map((r) => r.listingId));
+    .select("id, title, status, slug")
+    .in("id", [...new Set(all.map((r) => r.listingId))]);
   const byId = new Map((data ?? []).map((l) => [l.id as string, l]));
-  return requests.map((r) => ({
+  return all.map((r) => ({
     ...r,
     listingTitle: (byId.get(r.listingId)?.title as string | undefined) ?? "Your listing",
     listingStatus: (byId.get(r.listingId)?.status as string | undefined) ?? "",
+    listingSlug: (byId.get(r.listingId)?.slug as string | undefined) ?? "",
   }));
 }

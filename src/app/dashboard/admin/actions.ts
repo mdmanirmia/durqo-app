@@ -12,6 +12,7 @@ import { sendListingApprovedEvent } from "@/lib/ga4-measurement-protocol";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { getCategoryMetricConfig } from "@/lib/valuation";
 import { replaceAllValuationLeadsInSheet } from "@/lib/google-sheets";
+import { resolveOpenRequestOnPublish } from "@/lib/listing-action-lifecycle";
 
 // Shared by every best-effort notification block below — resolves the
 // request's own host so links always point at whatever origin the admin is
@@ -76,16 +77,22 @@ export async function setListingStatus(listingId: string, status: ListingStatus)
     });
   }
 
-  // Dec 13, 2026: approving (publishing) or rejecting/deleting (archiving)
-  // a listing closes any open "Action required" request on it
-  // (listing_action_requests, migration 071).
-  if (beforeRow && beforeRow.status !== status && (status === "published" || status === "archived")) {
-    await admin
-      .from("listing_action_requests")
-      .update({ resolved_at: new Date().toISOString(), resolved_reason: status === "published" ? "published" : "archived" })
-      .eq("listing_id", listingId)
-      .is("resolved_at", null);
-    revalidatePath("/dashboard/seller");
+  // Dec 13, 2026: approving/publishing a listing closes its open "Action
+  // required" request; if that request had unpublished a live listing, the
+  // seller and admin get "live again" emails. Rejecting/deleting
+  // (archiving) just closes it. (listing_action_requests, migrations 071/072)
+  if (beforeRow && beforeRow.status !== status) {
+    if (status === "published") {
+      await resolveOpenRequestOnPublish(admin, listingId, "published", await resolveOrigin());
+      revalidatePath("/dashboard/seller");
+    } else if (status === "archived") {
+      await admin
+        .from("listing_action_requests")
+        .update({ resolved_at: new Date().toISOString(), resolved_reason: "archived" })
+        .eq("listing_id", listingId)
+        .is("resolved_at", null);
+      revalidatePath("/dashboard/seller");
+    }
   }
 
   revalidatePath("/dashboard/admin/listings");

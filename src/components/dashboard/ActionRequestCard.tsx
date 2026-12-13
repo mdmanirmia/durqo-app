@@ -19,6 +19,7 @@ export interface SellerActionRequest {
   createdAt: string;
   followUps: { at: string; note: string }[];
   sellerRespondedAt: string | null;
+  previousStatus?: string | null;
 }
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -32,6 +33,7 @@ export default function ActionRequestCard({ request, showEditLink = true }: { re
 
   const lastFollowUp = request.followUps.length ? request.followUps[request.followUps.length - 1] : null;
   const live = request.listingStatus === "published";
+  const paused = request.previousStatus === "published" && request.listingStatus === "draft";
 
   function submit() {
     setError(null);
@@ -63,8 +65,12 @@ export default function ActionRequestCard({ request, showEditLink = true }: { re
         <div className="text-base font-semibold text-ink">{request.listingTitle}</div>
         <p className="mt-1 text-sm text-ink-soft">
           {responded
-            ? "Thanks. Our team will review your updates. If anything else is needed, we'll email you."
-            : live
+            ? paused
+              ? "Thanks. Our team will review your updates and publish your listing again once everything is in order."
+              : "Thanks. Our team will review your updates. If anything else is needed, we'll email you."
+            : paused
+              ? "Your listing is temporarily unpublished (Draft) so buyers can't see it. Once our team confirms these updates, it goes live again automatically."
+              : live
               ? "Your listing is live, but our team needs a few updates to keep it accurate for buyers."
               : "Your listing can't be approved and published until these are sorted."}
         </p>

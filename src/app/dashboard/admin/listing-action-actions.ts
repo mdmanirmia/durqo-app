@@ -1,15 +1,20 @@
 "use server";
 
-// Dec 13, 2026: admin "Action required" requests on listings (migration
-// 071_listing_action_requests.sql). Every action re-checks admin itself.
+// Dec 13, 2026: admin "Action required" requests on listings (migrations
+// 071 + 072). Every action re-checks admin itself.
+// A live listing is moved to draft while its request is open and goes back
+// to published when the request is resolved (Mark resolved, or Publish /
+// Approve, see resolveOpenRequestOnPublish in setListingStatus).
 
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { renderSellerActionEmail, sellerActionSubject } from "@/lib/listing-action-email";
+import { notifyListingLiveAgain, pauseListingForAction, revalidateListingSurfaces } from "@/lib/listing-action-lifecycle";
+
+type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
 async function resolveOrigin(): Promise<string> {
   const hdrs = await headers();
@@ -26,15 +31,10 @@ function cleanItems(items: unknown): string[] {
     .slice(0, 20);
 }
 
-function revalidateAll() {
-  revalidatePath("/dashboard/admin/listings");
-  revalidatePath("/dashboard/seller");
-  revalidatePath("/dashboard/seller/listings/[id]/edit", "page");
-}
-
 async function emailSeller(
-  admin: NonNullable<ReturnType<typeof createAdminClient>>,
-  req: { listing_id: string; seller_id: string; items: string[]; message: string; created_at: string },
+  admin: Admin,
+  req: { listing_id: string; seller_id: string; items: string[]; message: string; created_at: string; previous_status: string | null },
+  origin: string,
   reminder?: { count: number; note: string }
 ): Promise<boolean> {
   const [{ data: listing }, { data: seller }, emails] = await Promise.all([
@@ -44,7 +44,6 @@ async function emailSeller(
   ]);
   const to = emails[req.seller_id];
   if (!to || !listing) return false;
-  const origin = await resolveOrigin();
   const data = {
     sellerName: (seller?.full_name as string | null) ?? "",
     listingTitle: (listing.title as string) || "your listing",
@@ -54,6 +53,7 @@ async function emailSeller(
     editUrl: `${origin}/dashboard/seller/listings/${req.listing_id}/edit`,
     dashboardUrl: `${origin}/dashboard/seller`,
     reminder: reminder ? { ...reminder, firstSentAt: req.created_at } : undefined,
+    paused: req.previous_status === "published" && listing.status === "draft",
   };
   const { sent } = await sendEmail(to, sellerActionSubject(data), renderSellerActionEmail(data), ADMIN_EMAIL);
   return sent;
@@ -68,8 +68,11 @@ export async function requestListingAction(listingId: string, items: string[], m
   const cleanMessage = (message ?? "").trim().slice(0, 5000);
   if (cleanList.length === 0 && !cleanMessage) throw new Error("Add at least one item or some details.");
 
-  const { data: listing } = await admin.from("listings").select("id, seller_id").eq("id", listingId).maybeSingle();
+  const { data: listing } = await admin.from("listings").select("id, seller_id, status").eq("id", listingId).maybeSingle();
   if (!listing) throw new Error("Listing not found");
+  if (!["draft", "pending_review", "published"].includes(listing.status as string)) {
+    throw new Error("Action required can only be sent for Draft, In Review or Live listings.");
+  }
 
   const { data: open } = await admin
     .from("listing_action_requests")
@@ -87,14 +90,24 @@ export async function requestListingAction(listingId: string, items: string[], m
       items: cleanList,
       message: cleanMessage,
       created_by: actor.id,
+      previous_status: listing.status,
     })
-    .select("id, listing_id, seller_id, items, message, created_at")
+    .select("id, listing_id, seller_id, items, message, created_at, previous_status")
     .single();
   if (error || !row) throw new Error(error?.message ?? "Could not save the request");
 
+  const origin = await resolveOrigin();
+
+  // Live listing: unpublish (move to draft) until resolved. Admin is
+  // emailed from pauseListingForAction.
+  let paused = false;
+  if (listing.status === "published") {
+    paused = await pauseListingForAction(admin, listingId, { items: cleanList, message: cleanMessage }, origin);
+  }
+
   let emailed = false;
   try {
-    emailed = await emailSeller(admin, row as never);
+    emailed = await emailSeller(admin, row as never, origin);
   } catch (err) {
     console.error("[admin] requestListingAction email failed:", err);
   }
@@ -102,8 +115,8 @@ export async function requestListingAction(listingId: string, items: string[], m
     await admin.from("listing_action_requests").update({ last_emailed_at: new Date().toISOString() }).eq("id", row.id);
   }
 
-  revalidateAll();
-  return { emailed };
+  revalidateListingSurfaces();
+  return { emailed, paused };
 }
 
 export async function followUpListingAction(requestId: string, note: string) {
@@ -113,7 +126,7 @@ export async function followUpListingAction(requestId: string, note: string) {
 
   const { data: req } = await admin
     .from("listing_action_requests")
-    .select("id, listing_id, seller_id, items, message, created_at, follow_ups, resolved_at")
+    .select("id, listing_id, seller_id, items, message, created_at, follow_ups, resolved_at, previous_status")
     .eq("id", requestId)
     .maybeSingle();
   if (!req || req.resolved_at) throw new Error("Request not found or already resolved");
@@ -124,7 +137,7 @@ export async function followUpListingAction(requestId: string, note: string) {
 
   let emailed = false;
   try {
-    emailed = await emailSeller(admin, req as never, { count: followUps.length + 1, note: cleanNote });
+    emailed = await emailSeller(admin, req as never, await resolveOrigin(), { count: followUps.length + 1, note: cleanNote });
   } catch (err) {
     console.error("[admin] followUpListingAction email failed:", err);
   }
@@ -142,19 +155,55 @@ export async function followUpListingAction(requestId: string, note: string) {
     })
     .eq("id", requestId);
 
-  revalidateAll();
+  revalidateListingSurfaces();
   return { emailed };
 }
 
+// Mark resolved. If the request had unpublished a live listing (and it is
+// still in draft), the listing goes live again and seller + admin are
+// emailed.
 export async function resolveListingAction(requestId: string) {
   await requireAdmin();
   const admin = createAdminClient();
   if (!admin) throw new Error("Admin client unavailable");
+
+  const { data: req } = await admin
+    .from("listing_action_requests")
+    .select("id, listing_id, items, message, previous_status, resolved_at")
+    .eq("id", requestId)
+    .maybeSingle();
+  if (!req || req.resolved_at) {
+    revalidateListingSurfaces();
+    return { republished: false };
+  }
+
+  let republished = false;
+  if (req.previous_status === "published") {
+    const { data: updated, error } = await admin
+      .from("listings")
+      .update({ status: "published" })
+      .eq("id", req.listing_id)
+      .eq("status", "draft")
+      .select("id");
+    if (error) throw new Error(error.message);
+    republished = (updated ?? []).length > 0;
+  }
+
   const { error } = await admin
     .from("listing_action_requests")
-    .update({ resolved_at: new Date().toISOString(), resolved_reason: "resolved_by_admin" })
+    .update({ resolved_at: new Date().toISOString(), resolved_reason: republished ? "resolved_republished" : "resolved_by_admin" })
     .eq("id", requestId)
     .is("resolved_at", null);
   if (error) throw new Error(error.message);
-  revalidateAll();
+
+  if (republished) {
+    await notifyListingLiveAgain(
+      admin,
+      req.listing_id as string,
+      { items: (req.items as string[]) ?? [], message: (req.message as string) ?? "" },
+      await resolveOrigin()
+    );
+  }
+  revalidateListingSurfaces();
+  return { republished };
 }

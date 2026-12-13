@@ -18,6 +18,9 @@ export interface OpenActionRequest {
   lastFollowUpAt: string | null;
   sellerRespondedAt: string | null;
   sellerResponse: string | null;
+  // Dec 13, 2026: listing status when the request was sent ("published" =
+  // it was live and has been moved to draft until resolved).
+  previousStatus: string | null;
 }
 
 type Mode = { kind: "new"; listingId: string; title: string; live: boolean } | { kind: "follow"; title: string; request: OpenActionRequest };
@@ -96,7 +99,7 @@ export default function ActionRequiredDialog({ mode, onClose }: { mode: Mode | n
               {isFollow
                 ? "The seller gets a reminder email with the original checklist and details, plus your note below."
                 : mode.live
-                  ? "This listing stays live. The seller gets a branded email with what to fix."
+                  ? "This live listing will be unpublished (moved to Draft) until the issue is resolved, then it goes live again automatically. The seller and support@durqo.com get an email."
                   : "The seller gets a branded email with what is needed before you can approve and publish."}
             </p>
           </div>

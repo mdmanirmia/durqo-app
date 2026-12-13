@@ -35,6 +35,7 @@ import { getBuyerOpenOrdersCount, getSellerOpenOrdersCount } from "@/lib/data/or
 import { getWishlistCount } from "@/lib/data/wishlist.client";
 import { getAdminBadgeCounts } from "@/lib/data/admin-badges.client";
 import SellerNotificationsBell from "@/components/dashboard/SellerNotificationsBell";
+import AdminNotificationsBell from "@/components/dashboard/AdminNotificationsBell";
 import { playNotificationSound } from "@/lib/notification-sound";
 
 // Nav items are defined in src/lib/dashboard-nav.ts, which several
@@ -546,6 +547,12 @@ export default function DashboardShell({
             {role === "Seller" && (
               <div className="ml-auto">
                 <SellerNotificationsBell onToast={setToast} />
+              </div>
+            )}
+            {/* Dec 13, 2026: admin notifications (reviews, seller updates). */}
+            {role === "Admin" && (
+              <div className="ml-auto">
+                <AdminNotificationsBell onToast={setToast} />
               </div>
             )}
           </div>

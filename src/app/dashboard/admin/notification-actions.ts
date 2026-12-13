@@ -1,0 +1,128 @@
+"use server";
+
+// Dec 13, 2026 ("admin er portal e o notification thakbe, check korbe and
+// approve korbe"): data for the admin portal's notification bell
+// (AdminNotificationsBell). Admin-only; uses the service-role client.
+
+import { requireAdmin } from "@/lib/auth/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { OpenActionRequest } from "./listings/ActionRequiredDialog";
+
+export interface AdminNotifListing {
+  listingId: string;
+  title: string;
+  slug: string;
+  status: string;
+  sellerName: string;
+  price: number;
+}
+
+export interface AdminNotifications {
+  // Seller clicked "I've made the changes": admin needs to check.
+  responded: (AdminNotifListing & { request: OpenActionRequest })[];
+  // New listings waiting for review (no open Action required).
+  inReview: (AdminNotifListing & { createdAt: string })[];
+  // Action required sent, seller hasn't answered yet.
+  waiting: (AdminNotifListing & { request: OpenActionRequest })[];
+  // Resolved in the last 7 days (published again, approved, rejected...).
+  recent: (AdminNotifListing & { resolvedAt: string; reason: string; previousStatus: string | null })[];
+}
+
+export async function getAdminNotifications(): Promise<AdminNotifications> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const empty: AdminNotifications = { responded: [], inReview: [], waiting: [], recent: [] };
+  if (!admin) return empty;
+
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const [{ data: open }, { data: pending }, { data: resolved }] = await Promise.all([
+    admin
+      .from("listing_action_requests")
+      .select("id, listing_id, items, message, created_at, last_emailed_at, follow_ups, seller_responded_at, seller_response, previous_status")
+      .is("resolved_at", null)
+      .order("created_at", { ascending: false }),
+    admin.from("listings").select("id, created_at").eq("status", "pending_review").order("created_at", { ascending: false }).limit(50),
+    admin
+      .from("listing_action_requests")
+      .select("listing_id, resolved_at, resolved_reason, previous_status")
+      .not("resolved_at", "is", null)
+      .gte("resolved_at", since)
+      .order("resolved_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  const openByListing = new Map((open ?? []).map((r) => [r.listing_id as string, r]));
+  const listingIds = [
+    ...new Set([
+      ...(open ?? []).map((r) => r.listing_id as string),
+      ...(pending ?? []).map((l) => l.id as string),
+      ...(resolved ?? []).map((r) => r.listing_id as string),
+    ]),
+  ];
+  if (listingIds.length === 0) return empty;
+
+  const { data: listings } = await admin.from("listings").select("id, title, slug, status, price, seller_id").in("id", listingIds);
+  const sellerIds = [...new Set((listings ?? []).map((l) => l.seller_id as string))];
+  const { data: sellers } = sellerIds.length ? await admin.from("profiles").select("id, full_name").in("id", sellerIds) : { data: [] };
+  const sellerName = new Map((sellers ?? []).map((s) => [s.id as string, (s.full_name as string | null) ?? "Seller"]));
+  const byId = new Map(
+    (listings ?? []).map((l) => [
+      l.id as string,
+      {
+        listingId: l.id as string,
+        title: (l.title as string) || "Untitled listing",
+        slug: l.slug as string,
+        status: l.status as string,
+        sellerName: sellerName.get(l.seller_id as string) ?? "Seller",
+        price: Number(l.price ?? 0),
+      },
+    ])
+  );
+
+  const toRequest = (r: NonNullable<typeof open>[number]): OpenActionRequest => {
+    const followUps = Array.isArray(r.follow_ups) ? (r.follow_ups as { at: string }[]) : [];
+    return {
+      id: r.id as string,
+      items: (r.items as string[] | null) ?? [],
+      message: (r.message as string | null) ?? "",
+      createdAt: r.created_at as string,
+      lastEmailedAt: (r.last_emailed_at as string | null) ?? null,
+      followUpCount: followUps.length,
+      lastFollowUpAt: followUps.length ? followUps[followUps.length - 1].at : null,
+      sellerRespondedAt: (r.seller_responded_at as string | null) ?? null,
+      sellerResponse: (r.seller_response as string | null) ?? null,
+      previousStatus: (r.previous_status as string | null) ?? null,
+    };
+  };
+
+  const responded: AdminNotifications["responded"] = [];
+  const waiting: AdminNotifications["waiting"] = [];
+  for (const r of open ?? []) {
+    const l = byId.get(r.listing_id as string);
+    if (!l) continue;
+    (r.seller_responded_at ? responded : waiting).push({ ...l, request: toRequest(r) });
+  }
+  responded.sort((a, b) => (b.request.sellerRespondedAt ?? "").localeCompare(a.request.sellerRespondedAt ?? ""));
+
+  const inReview = (pending ?? [])
+    .filter((p) => !openByListing.has(p.id as string))
+    .map((p) => byId.get(p.id as string) && { ...byId.get(p.id as string)!, createdAt: p.created_at as string })
+    .filter(Boolean) as AdminNotifications["inReview"];
+
+  const seenRecent = new Set<string>();
+  const recent = (resolved ?? [])
+    .filter((r) => {
+      const id = r.listing_id as string;
+      if (seenRecent.has(id) || openByListing.has(id)) return false;
+      seenRecent.add(id);
+      return byId.has(id);
+    })
+    .map((r) => ({
+      ...byId.get(r.listing_id as string)!,
+      resolvedAt: r.resolved_at as string,
+      reason: (r.resolved_reason as string | null) ?? "",
+      previousStatus: (r.previous_status as string | null) ?? null,
+    }));
+
+  return { responded, inReview, waiting, recent };
+}

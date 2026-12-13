@@ -45,7 +45,7 @@ export default async function AdminListings({
       query,
       admin
         .from("listing_action_requests")
-        .select("id, listing_id, items, message, created_at, last_emailed_at, follow_ups, seller_responded_at, seller_response")
+        .select("id, listing_id, items, message, created_at, last_emailed_at, follow_ups, seller_responded_at, seller_response, previous_status")
         .is("resolved_at", null),
     ]);
     const requestByListing = new Map((openRequests ?? []).map((r) => [r.listing_id as string, r]));
@@ -83,6 +83,7 @@ export default async function AdminListings({
           lastFollowUpAt: followUps.length ? followUps[followUps.length - 1].at : null,
           sellerRespondedAt: (r.seller_responded_at as string | null) ?? null,
           sellerResponse: (r.seller_response as string | null) ?? null,
+          previousStatus: (r.previous_status as string | null) ?? null,
         };
       })(),
     }));

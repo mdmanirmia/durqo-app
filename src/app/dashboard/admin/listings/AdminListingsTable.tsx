@@ -46,6 +46,9 @@ function actionState(l: AdminListingRow) {
       <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-[0.7rem] font-semibold text-danger">
         <AlertTriangle size={11} /> Action required
       </span>
+      {a.previousStatus === "published" && l.status === "draft" && (
+        <span className="text-[0.72rem] font-semibold leading-snug text-danger">Unpublished until resolved</span>
+      )}
       <span className="text-[0.72rem] leading-snug text-ink-faint">
         Sent {shortDate(a.createdAt)}
         {a.followUpCount > 0 && ` · ${a.followUpCount} follow-up${a.followUpCount === 1 ? "" : "s"} (last ${shortDate(a.lastFollowUpAt ?? a.createdAt)})`}
@@ -350,8 +353,12 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
       <ConfirmDialog
         open={resolveTarget !== null}
         title={`Mark "${resolveTarget?.title}" as resolved?`}
-        body="Use this when the seller has fixed everything. It clears the Action required flag; the seller is not emailed. Approving a listing in review also resolves it automatically."
-        confirmLabel="Mark resolved"
+        body={
+          resolveTarget?.action?.previousStatus === "published" && resolveTarget.status === "draft"
+            ? "This listing was live before the request. Marking it resolved publishes it again right away, and the seller and support@durqo.com get a \"live again\" email."
+            : "Use this when the seller has fixed everything. It clears the Action required flag. Approving a listing in review also resolves it automatically."
+        }
+        confirmLabel={resolveTarget?.action?.previousStatus === "published" && resolveTarget.status === "draft" ? "Resolve & publish" : "Mark resolved"}
         busy={isPending && pendingId === resolveTarget?.id}
         onConfirm={confirmResolve}
         onCancel={() => setResolveTarget(null)}
