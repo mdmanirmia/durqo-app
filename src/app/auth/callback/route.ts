@@ -33,6 +33,8 @@ export async function GET(request: Request) {
   } else if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
+      // "email" also covers the admin "Resend verification" link (Dec 15,
+      // 2026, resend-verification-actions.ts); verifying it confirms the email.
       type: type as "signup" | "email" | "recovery" | "invite",
     });
     confirmed = !error;
