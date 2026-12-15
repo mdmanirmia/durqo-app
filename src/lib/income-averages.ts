@@ -1,10 +1,10 @@
-// Dec 15, 2026 ("Income average calculation vul mone hosse. last 3 months,
-// 6 months 12 months calculation thik nei"): income averages are taken
-// over calendar months, counting back from the seller's latest reported
-// month, not over the last N entries (a listing with Oct 2025 and Sep 2026
-// used to show both in its "Last 3 Month Average"). Months the seller did
-// not report are left out rather than counted as $0, and callers show how
-// many months the figure is based on.
+// Dec 15, 2026 ("Last 3 months means last 3 months e hobe (For example:
+// December 0, November 9, October 0, average will be 3), last 6 months last
+// 6 months e hobe income hok or nah hok. last 12 months hole last 12
+// months e"): income averages cover fixed calendar windows of the most
+// recent COMPLETED months (the same "last 12 completed months" the listing
+// forms ask sellers for). A month with no reported income counts as $0 and
+// the total is always divided by the full window (3, 6 or 12).
 
 export interface IncomePoint {
   month: string; // "YYYY-MM"
@@ -12,7 +12,7 @@ export interface IncomePoint {
 }
 
 export interface WindowStats {
-  average: number | undefined;
+  average: number;
   total: number;
   monthsWithData: number;
   windowMonths: number;
@@ -24,33 +24,44 @@ function monthIndex(key: string): number | null {
   return Number(m[1]) * 12 + (Number(m[2]) - 1);
 }
 
-export function latestReportedMonth(points: IncomePoint[]): number | null {
-  let latest: number | null = null;
-  for (const p of points) {
-    if (typeof p.income !== "number") continue;
-    const i = monthIndex(p.month);
-    if (i !== null && (latest === null || i > latest)) latest = i;
-  }
-  return latest;
+function keyOf(index: number): string {
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
 
-// The `windowMonths` calendar months ending at the latest reported month.
-export function incomeWindow(points: IncomePoint[], windowMonths: number): WindowStats {
-  const end = latestReportedMonth(points);
-  if (end === null) return { average: undefined, total: 0, monthsWithData: 0, windowMonths };
-  const start = end - windowMonths + 1;
-  const byMonth = new Map<number, number>();
+// "YYYY-MM" keys of the last `n` completed months, oldest first.
+export function lastCompletedMonths(n: number, now: Date = new Date()): string[] {
+  const current = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  return Array.from({ length: n }, (_, i) => keyOf(current - n + i));
+}
+
+export function incomeWindow(points: IncomePoint[], windowMonths: number, now: Date = new Date()): WindowStats {
+  const keys = new Set(lastCompletedMonths(windowMonths, now).map((k) => monthIndex(k)!));
+  let total = 0;
+  let monthsWithData = 0;
+  const seen = new Set<number>();
   for (const p of points) {
     if (typeof p.income !== "number") continue;
     const i = monthIndex(p.month);
-    if (i !== null && i >= start && i <= end) byMonth.set(i, p.income);
+    if (i === null || !keys.has(i) || seen.has(i)) continue;
+    seen.add(i);
+    total += p.income;
+    if (p.income !== 0) monthsWithData += 1;
   }
-  const values = [...byMonth.values()];
-  const total = values.reduce((a, b) => a + b, 0);
   return {
-    average: values.length ? Math.round(total / values.length) : undefined,
+    average: Math.round(total / windowMonths),
     total: Math.round(total * 100) / 100,
-    monthsWithData: values.length,
+    monthsWithData,
     windowMonths,
   };
+}
+
+// The last 12 completed months for the Proof of Income chart, with $0 for
+// months the seller did not report.
+export function last12MonthSeries(points: IncomePoint[], now: Date = new Date()): { month: string; income: number }[] {
+  const byMonth = new Map<number, number>();
+  for (const p of points) {
+    const i = monthIndex(p.month);
+    if (i !== null && typeof p.income === "number") byMonth.set(i, p.income);
+  }
+  return lastCompletedMonths(12, now).map((k) => ({ month: k, income: byMonth.get(monthIndex(k)!) ?? 0 }));
 }

@@ -5,23 +5,12 @@ import { BarChart3, Table2, Wallet } from "lucide-react";
 import TrendChart from "@/components/charts/TrendChart";
 import ProofGalleryButton from "@/components/ProofGalleryButton";
 import { fmtUSD, monthLabel } from "@/lib/format";
-import { incomeWindow, type WindowStats } from "@/lib/income-averages";
+import { incomeWindow } from "@/lib/income-averages";
 
 interface MonthlyIncomePoint {
   month: string;
   income?: number;
   [key: string]: string | number | undefined;
-}
-
-// Dec 15, 2026: "Based on 1 of 3 months" under an average whose window
-// isn't fully reported, so a single month never reads as a 12-month figure.
-function basedOn(w: WindowStats) {
-  if (w.monthsWithData === 0 || w.monthsWithData >= w.windowMonths) return null;
-  return (
-    <div className="mt-0.5 text-xs text-ink-faint">
-      Based on {w.monthsWithData} of {w.windowMonths} months
-    </div>
-  );
 }
 
 // Proof-of-Income card for the listing detail page (Sep 2026 premium
@@ -36,8 +25,8 @@ function basedOn(w: WindowStats) {
 export default function IncomeHistoryPanel({ data, images }: { data: MonthlyIncomePoint[]; images?: string[] }) {
   const [view, setView] = useState<"chart" | "table">("chart");
 
-  // Calendar-month windows ending at the latest reported month (see
-  // src/lib/income-averages.ts).
+  // Last 3 / 6 / 12 completed calendar months; a month without income
+  // counts as $0 (see src/lib/income-averages.ts).
   const w3 = incomeWindow(data, 3);
   const w6 = incomeWindow(data, 6);
   const w12 = incomeWindow(data, 12);
@@ -112,28 +101,20 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
             <div>
               <div className="text-xs text-ink-faint">Last 3 Month Average</div>
               <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w3.average)}</div>
-              {basedOn(w3)}
             </div>
             <div>
               <div className="text-xs text-ink-faint">Last 6 Month Average</div>
               <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w6.average)}</div>
-              {basedOn(w6)}
             </div>
             <div>
               <div className="text-xs text-ink-faint">Last 12 Month Average</div>
               <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w12.average)}</div>
-              {basedOn(w12)}
             </div>
           </div>
         </div>
 
         <div className="mt-5 flex items-center justify-between border-t border-rule pt-5">
-          <span className="text-sm font-semibold text-ink">
-            Total Income (Last 12 Months)
-            {w12.monthsWithData > 0 && w12.monthsWithData < 12 && (
-              <span className="ml-1.5 text-xs font-normal text-ink-faint">({w12.monthsWithData} of 12 months reported)</span>
-            )}
-          </span>
+          <span className="text-sm font-semibold text-ink">Total Income (Last 12 Months)</span>
           <span className="mono text-lg font-bold text-brand-hover">{fmtUSD(w12.total)}</span>
         </div>
       </div>

@@ -388,10 +388,11 @@ function computeAutoQuickStats(
   // Most recent 12 months only (monthlyStats is sorted oldest first). Older
   // months are kept in the database when a seller edits a listing (Oct 8,
   // 2026), so the average must not drift past the 12-month window.
-  // Dec 15, 2026: the 12 calendar months ending at the latest reported
-  // month (was the last 12 entries, which could reach back years when
-  // months were skipped). Unreported months are left out, not counted as 0.
-  const avgMonthlyIncome = incomeWindow(monthlyStats, 12).average;
+  // Dec 15, 2026: total income over the last 12 completed months divided
+  // by 12 (months without income count as $0), same as the listing page's
+  // "Last 12 Month Average". No income reported at all keeps it hidden.
+  const hasIncome = monthlyStats.some((m) => typeof m.income === "number");
+  const avgMonthlyIncome = hasIncome ? incomeWindow(monthlyStats, 12).average : undefined;
 
   if (has("monthly_income")) {
     if (avgMonthlyIncome !== undefined) quickStats.monthly_income = avgMonthlyIncome;
