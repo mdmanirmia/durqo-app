@@ -256,7 +256,12 @@ function HeadlineWords({ words, start }: { words: string[]; start: number }) {
 }
 
 // Listings shown first on the homepage (by slug), in this order.
-const PINNED_HOME_SLUGS = ["leatherdot-bangladesh"];
+const PINNED_HOME_SLUGS = [
+  "leatherdot-bangladesh",
+  // Dec 15, 2026: shown 2nd and 3rd on the homepage.
+  "forway-services",
+  "nimontron-royal-digital-wedding-event-invitation-saas",
+];
 
 export default async function Home() {
   const [listings, sellerAndBuyerCount] = await Promise.all([getPublishedListings(), getSellerAndBuyerCount()]);
