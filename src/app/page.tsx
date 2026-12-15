@@ -260,7 +260,7 @@ const PINNED_HOME_SLUGS = [
   "leatherdot-bangladesh",
   // Dec 15, 2026: shown 2nd and 3rd on the homepage.
   "forway-services",
-  "nimontron-royal-digital-wedding-event-invitation-saas",
+  "sons-of-appalachia-season",
 ];
 
 export default async function Home() {
