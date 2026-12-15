@@ -10,6 +10,7 @@ import type {
   ListingImageKind,
 } from "@/lib/types";
 import type { QuickStatKey } from "@/lib/categories";
+import { incomeWindow } from "@/lib/income-averages";
 import { BUSINESS_TYPE_MAP } from "@/lib/business-types";
 import { AI_BUSINESS_TYPE_MAP } from "@/lib/ai-business-types";
 import { ACCOUNT_TYPE_MAP } from "@/lib/account-types";
@@ -387,11 +388,10 @@ function computeAutoQuickStats(
   // Most recent 12 months only (monthlyStats is sorted oldest first). Older
   // months are kept in the database when a seller edits a listing (Oct 8,
   // 2026), so the average must not drift past the 12-month window.
-  const incomeValues = monthlyStats
-    .map((m) => m.income)
-    .filter((v): v is number => typeof v === "number")
-    .slice(-12);
-  const avgMonthlyIncome = incomeValues.length > 0 ? Math.round(incomeValues.reduce((a, b) => a + b, 0) / incomeValues.length) : undefined;
+  // Dec 15, 2026: the 12 calendar months ending at the latest reported
+  // month (was the last 12 entries, which could reach back years when
+  // months were skipped). Unreported months are left out, not counted as 0.
+  const avgMonthlyIncome = incomeWindow(monthlyStats, 12).average;
 
   if (has("monthly_income")) {
     if (avgMonthlyIncome !== undefined) quickStats.monthly_income = avgMonthlyIncome;

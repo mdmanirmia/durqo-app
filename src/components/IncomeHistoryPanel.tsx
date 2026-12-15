@@ -5,6 +5,7 @@ import { BarChart3, Table2, Wallet } from "lucide-react";
 import TrendChart from "@/components/charts/TrendChart";
 import ProofGalleryButton from "@/components/ProofGalleryButton";
 import { fmtUSD, monthLabel } from "@/lib/format";
+import { incomeWindow, type WindowStats } from "@/lib/income-averages";
 
 interface MonthlyIncomePoint {
   month: string;
@@ -12,9 +13,15 @@ interface MonthlyIncomePoint {
   [key: string]: string | number | undefined;
 }
 
-function average(values: number[]): number | undefined {
-  if (!values.length) return undefined;
-  return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+// Dec 15, 2026: "Based on 1 of 3 months" under an average whose window
+// isn't fully reported, so a single month never reads as a 12-month figure.
+function basedOn(w: WindowStats) {
+  if (w.monthsWithData === 0 || w.monthsWithData >= w.windowMonths) return null;
+  return (
+    <div className="mt-0.5 text-xs text-ink-faint">
+      Based on {w.monthsWithData} of {w.windowMonths} months
+    </div>
+  );
 }
 
 // Proof-of-Income card for the listing detail page (Sep 2026 premium
@@ -29,12 +36,13 @@ function average(values: number[]): number | undefined {
 export default function IncomeHistoryPanel({ data, images }: { data: MonthlyIncomePoint[]; images?: string[] }) {
   const [view, setView] = useState<"chart" | "table">("chart");
 
+  // Calendar-month windows ending at the latest reported month (see
+  // src/lib/income-averages.ts).
+  const w3 = incomeWindow(data, 3);
+  const w6 = incomeWindow(data, 6);
+  const w12 = incomeWindow(data, 12);
+  // Table view: every reported month, oldest first (unchanged).
   const withIncome = data.filter((d): d is { month: string; income: number } => typeof d.income === "number");
-  const last3 = average(withIncome.slice(-3).map((d) => d.income));
-  const last6 = average(withIncome.slice(-6).map((d) => d.income));
-  const last12Values = withIncome.slice(-12).map((d) => d.income);
-  const last12 = average(last12Values);
-  const totalLast12 = last12Values.reduce((a, b) => a + b, 0);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -103,22 +111,30 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <div className="text-xs text-ink-faint">Last 3 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(last3)}</div>
+              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w3.average)}</div>
+              {basedOn(w3)}
             </div>
             <div>
               <div className="text-xs text-ink-faint">Last 6 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(last6)}</div>
+              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w6.average)}</div>
+              {basedOn(w6)}
             </div>
             <div>
               <div className="text-xs text-ink-faint">Last 12 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(last12)}</div>
+              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w12.average)}</div>
+              {basedOn(w12)}
             </div>
           </div>
         </div>
 
         <div className="mt-5 flex items-center justify-between border-t border-rule pt-5">
-          <span className="text-sm font-semibold text-ink">Total Income (Last 12 Months)</span>
-          <span className="mono text-lg font-bold text-brand-hover">{fmtUSD(totalLast12)}</span>
+          <span className="text-sm font-semibold text-ink">
+            Total Income (Last 12 Months)
+            {w12.monthsWithData > 0 && w12.monthsWithData < 12 && (
+              <span className="ml-1.5 text-xs font-normal text-ink-faint">({w12.monthsWithData} of 12 months reported)</span>
+            )}
+          </span>
+          <span className="mono text-lg font-bold text-brand-hover">{fmtUSD(w12.total)}</span>
         </div>
       </div>
 
