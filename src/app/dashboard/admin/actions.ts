@@ -41,7 +41,14 @@ type OrderPaymentChannel = (typeof ORDER_PAYMENT_CHANNELS)[number];
 // intended change are ever trusted from the client; everything else
 // (permission, the row's other fields) is re-derived server-side.
 
-export async function setListingStatus(listingId: string, status: ListingStatus) {
+// `opts.skipSellerRejectEmail`: rejectListing() (listing-reject-actions.ts)
+// sends its own branded email with the reasons, so the plain one below is
+// skipped for that path.
+export async function setListingStatus(
+  listingId: string,
+  status: ListingStatus,
+  opts?: { skipSellerRejectEmail?: boolean }
+) {
   const actor = await requireAdmin();
   if (!LISTING_STATUSES.includes(status)) throw new Error("Invalid status");
 
@@ -131,7 +138,11 @@ export async function setListingStatus(listingId: string, status: ListingStatus)
     });
   }
 
-  if (beforeRow?.status === "pending_review" && (status === "published" || status === "archived") && beforeRow.seller_id) {
+  if (
+    beforeRow?.status === "pending_review" &&
+    (status === "published" || (status === "archived" && !opts?.skipSellerRejectEmail)) &&
+    beforeRow.seller_id
+  ) {
     try {
       const emails = await getUserEmails(admin, [beforeRow.seller_id as string]);
       const sellerEmail = emails[beforeRow.seller_id as string];

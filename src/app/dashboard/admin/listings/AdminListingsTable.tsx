@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Eye, PlaySquare, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Eye, PlaySquare, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { fmtUSD } from "@/lib/format";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
@@ -12,6 +12,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { setListingStatus, setListingGaVerified } from "../actions";
 import { resolveListingAction } from "../listing-action-actions";
 import ActionRequiredDialog, { type OpenActionRequest } from "./ActionRequiredDialog";
+import RejectListingDialog from "./RejectListingDialog";
 
 export interface AdminListingRow {
   id: string;
@@ -32,9 +33,28 @@ export interface AdminListingRow {
   loomVideoUrl?: string;
   // Dec 13, 2026: open "Action required" request, if any.
   action?: OpenActionRequest;
+  // Dec 15, 2026: latest rejection reasons (Archived listings only).
+  rejection?: { reasons: string[]; message: string; createdAt: string };
 }
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+// Dec 15, 2026: shown under the Archived badge when the listing was rejected
+// with reasons.
+function rejectionState(l: AdminListingRow) {
+  const r = l.rejection;
+  if (!r) return null;
+  const summary = [...r.reasons, ...(r.message ? [r.message] : [])].join("\n\n");
+  return (
+    <div className="mt-2 flex max-w-[240px] flex-col items-start gap-1" title={summary}>
+      <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-[0.7rem] font-semibold text-danger">
+        <XCircle size={11} /> Rejected {shortDate(r.createdAt)}
+      </span>
+      <span className="line-clamp-2 text-[0.72rem] leading-snug text-ink-soft">{r.reasons[0] ?? r.message}</span>
+      {r.reasons.length > 1 && <span className="text-[0.7rem] text-ink-faint">+{r.reasons.length - 1} more reason{r.reasons.length === 2 ? "" : "s"}</span>}
+    </div>
+  );
+}
 
 // Dec 13, 2026: shown under the status badge while a listing has an open
 // "Action required" request.
@@ -203,6 +223,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
   const [confirmTarget, setConfirmTarget] = useState<{ id: string; title: string; kind: "reject" | "delete" } | null>(null);
   const [actionMode, setActionMode] = useState<Parameters<typeof ActionRequiredDialog>[0]["mode"]>(null);
   const [resolveTarget, setResolveTarget] = useState<AdminListingRow | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<{ id: string; title: string } | null>(null);
 
   const actionHandlers = {
     open: (l: AdminListingRow) => setActionMode({ kind: "new", listingId: l.id, title: l.title, live: l.status === "published" }),
@@ -256,7 +277,10 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
   }
 
   function requestArchive(id: string, title: string, kind: "reject" | "delete") {
-    setConfirmTarget({ id, title, kind });
+    // Dec 15, 2026: Reject now asks for the reasons and emails them to the
+    // seller (RejectListingDialog); Delete keeps the simple confirm.
+    if (kind === "reject") setRejectTarget({ id, title });
+    else setConfirmTarget({ id, title, kind });
   }
 
   if (rows.length === 0) {
@@ -293,6 +317,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                   <td className="px-4 py-3">
                     <StatusBadge status={l.status} />
                     {actionState(l)}
+                    {rejectionState(l)}
                     {errorId === l.id && <div className="mt-1 text-xs text-danger">Action failed - try again.</div>}
                   </td>
                   <td className="px-4 py-3">
@@ -328,6 +353,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                 <StatusBadge className="shrink-0" status={l.status} />
               </div>
               {l.action && <div className="-mt-1 mb-3">{actionState(l)}</div>}
+              {l.rejection && <div className="-mt-1 mb-3">{rejectionState(l)}</div>}
               {errorId === l.id && <div className="mb-2 text-xs text-danger">Action failed - try again.</div>}
               <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <div>
@@ -356,6 +382,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
         onConfirm={confirmResolve}
         onCancel={() => setResolveTarget(null)}
       />
+      <RejectListingDialog target={rejectTarget} onClose={() => setRejectTarget(null)} />
       <ConfirmDialog
         open={confirmTarget !== null}
         title={confirmTarget?.kind === "reject" ? `Reject "${confirmTarget.title}"?` : `Delete "${confirmTarget?.title}"?`}

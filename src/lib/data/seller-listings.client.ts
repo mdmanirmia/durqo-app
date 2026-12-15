@@ -109,3 +109,37 @@ export async function getMyActionNotifications(): Promise<ActionNotification[]> 
     listingStatus: (byId.get(r.listingId)?.status as string | undefined) ?? "",
   }));
 }
+
+// Dec 15, 2026: the latest rejection (with reasons) for each of the seller's
+// listings (listing_rejections, migration 074). RLS limits this to the
+// seller's own listings.
+export interface MyListingRejection {
+  listingId: string;
+  reasons: string[];
+  message: string;
+  createdAt: string;
+}
+
+export async function getMyListingRejections(): Promise<MyListingRejection[]> {
+  const supabase = createClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("listing_rejections")
+    .select("listing_id, reasons, message, created_at")
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  const seen = new Set<string>();
+  const out: MyListingRejection[] = [];
+  for (const r of data) {
+    const id = r.listing_id as string;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      listingId: id,
+      reasons: (r.reasons as string[] | null) ?? [],
+      message: (r.message as string | null) ?? "",
+      createdAt: r.created_at as string,
+    });
+  }
+  return out;
+}

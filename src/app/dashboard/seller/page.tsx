@@ -7,7 +7,8 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { fmtUSD } from "@/lib/format";
-import { getMyListings, getMyOpenActionRequests, type SellerListingRow, type MyOpenActionRequest } from "@/lib/data/seller-listings.client";
+import { getMyListings, getMyOpenActionRequests, getMyListingRejections, type SellerListingRow, type MyOpenActionRequest, type MyListingRejection } from "@/lib/data/seller-listings.client";
+import RejectedListingCard from "@/components/dashboard/RejectedListingCard";
 import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
 import { getAvailableBalance } from "@/lib/data/earnings.client";
 import { getGaConnectionStatuses, type GaConnectionStatus } from "@/lib/data/ga-connection.client";
@@ -85,6 +86,7 @@ function GaStatusCell({
 export default function SellerOverview() {
   const [myListings, setMyListings] = useState<SellerListingRow[] | null>(null);
   const [actionRequests, setActionRequests] = useState<MyOpenActionRequest[]>([]);
+  const [rejections, setRejections] = useState<MyListingRejection[]>([]);
   const [balance, setBalance] = useState<number | null>(null);
   const [gaStatuses, setGaStatuses] = useState<Record<string, GaConnectionStatus>>({});
   const [gaNotice, setGaNotice] = useState<{ kind: "error" | "success"; text: string } | null>(null);
@@ -96,6 +98,10 @@ export default function SellerOverview() {
     });
     getMyOpenActionRequests().then((data) => {
       if (!cancelled) setActionRequests(data);
+    });
+    getMyListingRejections().then((data) => {
+      const cutoff = Date.now() - 60 * 86_400_000;
+      if (!cancelled) setRejections(data.filter((r) => new Date(r.createdAt).getTime() >= cutoff));
     });
     // Matches the seller Earnings page's "Available to withdraw" exactly
     // (net of Success Fee, excluding orders already claimed by a
@@ -148,6 +154,10 @@ export default function SellerOverview() {
   const publishedCount = (myListings ?? []).filter((l) => l.status === "published").length;
   const actionByListing = new Map(actionRequests.map((r) => [r.listingId, r]));
   const listingById = new Map((myListings ?? []).map((l) => [l.id, l]));
+  // Dec 15, 2026: rejected listings (still archived) with their reasons.
+  // `rejections` only holds decisions from the last 60 days (see the effect).
+  const rejectionByListing = new Map(rejections.map((r) => [r.listingId, r]));
+  const recentRejections = rejections.filter((r) => listingById.get(r.listingId)?.status === "archived");
 
   return (
     <DashboardShell title="Seller Dashboard" icon="store" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
@@ -209,6 +219,20 @@ export default function SellerOverview() {
         </div>
       )}
 
+      {recentRejections.length > 0 && (
+        <div className="mb-8 grid gap-4">
+          {recentRejections.map((r) => (
+            <RejectedListingCard
+              key={r.listingId}
+              listingTitle={listingById.get(r.listingId)?.title ?? "Your listing"}
+              reasons={r.reasons}
+              message={r.message}
+              createdAt={r.createdAt}
+            />
+          ))}
+        </div>
+      )}
+
       <div className="mb-4 flex items-center gap-2.5">
         <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-hover">
           <LayoutList size={15} />
@@ -247,6 +271,11 @@ export default function SellerOverview() {
                         {actionByListing.has(l.id) && (
                           <div className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger">
                             <AlertCircle size={12} /> Action required
+                          </div>
+                        )}
+                        {l.status === "archived" && rejectionByListing.has(l.id) && (
+                          <div className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger">
+                            <AlertCircle size={12} /> Not approved
                           </div>
                         )}
                       </td>
@@ -295,6 +324,11 @@ export default function SellerOverview() {
                       {actionByListing.has(l.id) && (
                         <span className="flex items-center gap-1 text-xs font-semibold text-danger">
                           <AlertCircle size={12} /> Action required
+                        </span>
+                      )}
+                      {l.status === "archived" && rejectionByListing.has(l.id) && (
+                        <span className="flex items-center gap-1 text-xs font-semibold text-danger">
+                          <AlertCircle size={12} /> Not approved
                         </span>
                       )}
                     </div>
