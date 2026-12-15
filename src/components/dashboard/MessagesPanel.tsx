@@ -125,15 +125,20 @@ export default function MessagesPanel({
     let cancelled = false;
     (async () => {
       const supabase = createClient();
+      let currentUserId: string | null = null;
       if (supabase) {
         const { data } = await supabase.auth.getUser();
-        if (!cancelled) setMyId(data.user?.id ?? null);
+        currentUserId = data.user?.id ?? null;
+        if (!cancelled) setMyId(currentUserId);
       }
 
       const convos = await refreshConversations();
       if (cancelled) return;
 
-      const withId = params.get("with");
+      // 2026-12-15: never open a thread with yourself (e.g. a seller's own
+      // "Chat with Seller" link); fall back to the normal inbox view.
+      const rawWithId = params.get("with");
+      const withId = rawWithId && rawWithId !== currentUserId ? rawWithId : null;
       const listingId = params.get("listing") ?? "";
       if (withId) {
         const existing = convos.find((c) => c.otherUserId === withId && c.listingId === listingId);
