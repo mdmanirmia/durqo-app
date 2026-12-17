@@ -5,7 +5,8 @@ import { sendListingChangeEmail, statusLabel, snapshotListing, diffSnapshots } f
 import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
+import { renderVerificationRejectedEmail, verificationRejectedSubject } from "@/lib/verification-reject-email";
 import { getUserEmails } from "@/lib/notifications";
 import { transferRoomEmailCta, buyerTransferGuidanceHtml, sellerTransferGuidanceHtml } from "@/lib/asset-transfer-room";
 import { sendListingApprovedEvent } from "@/lib/ga4-measurement-protocol";
@@ -599,7 +600,16 @@ type VerificationDecision = (typeof VERIFICATION_DECISIONS)[number];
 // stored) for a "rejected" decision; a "verified" decision clears any old
 // reason from a previous rejection so it doesn't linger and reappear if the
 // seller is ever rejected again later without one.
-export async function setVerificationStatus(userId: string, decision: VerificationDecision, reason?: string) {
+// Dec 17, 2026: a rejection also takes `opts.reasons` (ticked reasons) and
+// `opts.resubmitAllowed` (false = final, the seller can't submit again;
+// enforced by profiles_guard_self_update, migration 075), and the email is
+// the branded one from verification-reject-email.ts.
+export async function setVerificationStatus(
+  userId: string,
+  decision: VerificationDecision,
+  reason?: string,
+  opts?: { reasons?: string[]; resubmitAllowed?: boolean }
+) {
   await requireAdmin();
   if (!VERIFICATION_DECISIONS.includes(decision)) throw new Error("Invalid decision");
 
@@ -608,7 +618,13 @@ export async function setVerificationStatus(userId: string, decision: Verificati
 
   const { data: profile } = await admin.from("profiles").select("full_name").eq("id", userId).single();
 
-  const trimmedReason = reason?.trim() || null;
+  const trimmedReason = reason?.trim().slice(0, 5000) || null;
+  const cleanReasons = (opts?.reasons ?? [])
+    .filter((r): r is string => typeof r === "string")
+    .map((r) => r.trim().slice(0, 300))
+    .filter(Boolean)
+    .slice(0, 20);
+  const resubmitAllowed = opts?.resubmitAllowed !== false;
   const now = new Date().toISOString();
   // Nov 27, 2026 ("verified holei payout korte parbe"): approving a seller's
   // documents now also grants payout access, and rejecting removes it, so a
@@ -621,6 +637,8 @@ export async function setVerificationStatus(userId: string, decision: Verificati
       is_verified: decision === "verified",
       verification_reviewed_at: now,
       verification_rejection_reason: decision === "rejected" ? trimmedReason : null,
+      verification_rejection_reasons: decision === "rejected" ? cleanReasons : [],
+      verification_resubmit_allowed: decision === "rejected" ? resubmitAllowed : true,
       payout_verified: decision === "verified",
       payout_verified_at: decision === "verified" ? now : null,
     })
@@ -641,14 +659,25 @@ export async function setVerificationStatus(userId: string, decision: Verificati
   const sellerEmail = userLookup?.user?.email;
   const sellerName = profile?.full_name || "there";
   if (sellerEmail) {
-    const subject = decision === "verified" ? "You're verified on Durqo" : "Your verification wasn't approved";
-    const html =
-      decision === "verified"
-        ? `<p>Hi ${sellerName},</p><p>Your identity has been verified. The verified badge is now live on your listings, and you can request withdrawals from your Earnings dashboard whenever you have a balance available.</p><p>- Durqo</p>`
-        : `<p>Hi ${sellerName},</p><p>We weren't able to verify your documents this time.${
-            trimmedReason ? ` Reason: ${trimmedReason}` : " Please make sure the photo is clear and legible."
-          }</p><p>Please review and resubmit from your seller dashboard.</p><p>- Durqo</p>`;
-    await sendEmail(sellerEmail, subject, html);
+    if (decision === "verified") {
+      await sendEmail(
+        sellerEmail,
+        "You're verified on Durqo",
+        `<p>Hi ${sellerName},</p><p>Your identity has been verified. The verified badge is now live on your listings, and you can request withdrawals from your Earnings dashboard whenever you have a balance available.</p><p>- Durqo</p>`
+      );
+    } else {
+      const hdrs = await headers();
+      const host = hdrs.get("host");
+      const origin = host ? `${host.includes("localhost") ? "http" : "https"}://${host}` : "https://www.durqo.com";
+      const data = {
+        name: profile?.full_name || "",
+        reasons: cleanReasons,
+        message: trimmedReason ?? "",
+        resubmitAllowed,
+        verificationUrl: `${origin}/dashboard/seller/verification`,
+      };
+      await sendEmail(sellerEmail, verificationRejectedSubject(data), renderVerificationRejectedEmail(data), ADMIN_EMAIL);
+    }
   }
 }
 

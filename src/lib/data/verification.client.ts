@@ -15,6 +15,10 @@ export interface MyVerification {
   // dashboard/admin/actions.ts) so a seller can see why without having to
   // dig up the notification email.
   rejectionReason: string | null;
+  // Dec 17, 2026 (migration 075): ticked reasons, and whether a rejected
+  // seller may submit again (false = final rejection).
+  rejectionReasons: string[];
+  resubmitAllowed: boolean;
 }
 
 export async function getMyVerification(): Promise<MyVerification | null> {
@@ -28,7 +32,7 @@ export async function getMyVerification(): Promise<MyVerification | null> {
 
   const { data } = await supabase
     .from("profiles")
-    .select("verification_status, verification_method, verification_submitted_at, verification_rejection_reason")
+    .select("verification_status, verification_method, verification_submitted_at, verification_rejection_reason, verification_rejection_reasons, verification_resubmit_allowed")
     .eq("id", user.id)
     .single();
 
@@ -38,6 +42,8 @@ export async function getMyVerification(): Promise<MyVerification | null> {
     method: data.verification_method,
     submittedAt: data.verification_submitted_at,
     rejectionReason: (data.verification_rejection_reason as string | null) ?? null,
+    rejectionReasons: (data.verification_rejection_reasons as string[] | null) ?? [],
+    resubmitAllowed: data.verification_resubmit_allowed !== false,
   };
 }
 

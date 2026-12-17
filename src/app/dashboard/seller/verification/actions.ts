@@ -45,7 +45,16 @@ export async function submitVerification(method: Method, documentPaths: string[]
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Not signed in");
 
-  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, verification_status, verification_resubmit_allowed")
+    .eq("id", user.id)
+    .single();
+  // Dec 17, 2026: a final ("no resubmit") rejection can't be resubmitted.
+  // The database guard (migration 075) enforces this too.
+  if (profile?.verification_status === "rejected" && profile.verification_resubmit_allowed === false) {
+    throw new Error("Your verification can't be resubmitted. Please contact support@durqo.com if you have questions.");
+  }
 
   const { error } = await supabase
     .from("profiles")

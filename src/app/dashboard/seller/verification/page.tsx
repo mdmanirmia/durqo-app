@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ShieldCheck, Clock, CheckCircle2, XCircle, Upload } from "lucide-react";
+import { ShieldCheck, Clock, CheckCircle2, XCircle, Upload, Mail } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import Button from "@/components/ui/Button";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
@@ -19,6 +19,8 @@ const METHODS = [
 export default function VerificationPage() {
   const [status, setStatus] = useState<VerificationStatus | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  const [rejectionReasons, setRejectionReasons] = useState<string[]>([]);
+  const [resubmitAllowed, setResubmitAllowed] = useState(true);
   const [methodId, setMethodId] = useState<(typeof METHODS)[number]["id"] | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [legalName, setLegalName] = useState("");
@@ -31,6 +33,8 @@ export default function VerificationPage() {
       if (!cancelled) {
         setStatus(v?.status ?? "unverified");
         setRejectionReason(v?.rejectionReason ?? null);
+        setRejectionReasons(v?.rejectionReasons ?? []);
+        setResubmitAllowed(v?.resubmitAllowed ?? true);
       }
     });
     return () => {
@@ -91,20 +95,58 @@ export default function VerificationPage() {
         </div>
       )}
 
-      {(status === "unverified" || status === "rejected") && (
+      {status === "rejected" && (
+        <div className="mb-6 max-w-md overflow-hidden rounded-2xl border border-danger/25 bg-paper-raised shadow-[var(--shadow-card)]">
+          <div className="flex items-start gap-3 px-5 py-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
+              <XCircle size={18} />
+            </span>
+            <div className="min-w-0">
+              <div className="font-semibold text-ink">{resubmitAllowed ? "Not approved yet" : "Verification not approved"}</div>
+              <p className="mt-0.5 text-sm text-ink-soft">
+                {resubmitAllowed
+                  ? "Fix the points below and submit your documents again."
+                  : "This decision is final, so resubmission isn't available."}
+              </p>
+            </div>
+          </div>
+          {(rejectionReasons.length > 0 || rejectionReason) && (
+            <div className="border-t border-rule px-5 pb-5 pt-4">
+              {rejectionReasons.length > 0 && (
+                <>
+                  <div className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">Why it wasn&rsquo;t approved</div>
+                  <ul className="mt-2 space-y-2">
+                    {rejectionReasons.map((r) => (
+                      <li key={r} className="flex items-start gap-2.5 text-sm font-medium text-ink">
+                        <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-danger-soft text-xs font-bold text-danger">&times;</span>
+                        {r}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {rejectionReason && (
+                <div className={rejectionReasons.length > 0 ? "mt-4" : ""}>
+                  <div className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">Details from the Durqo team</div>
+                  <p className="mt-2 whitespace-pre-line rounded-xl border border-rule bg-paper px-4 py-3 text-sm leading-relaxed text-ink-soft">{rejectionReason}</p>
+                </div>
+              )}
+            </div>
+          )}
+          {!resubmitAllowed && (
+            <div className="border-t border-rule px-5 py-4">
+              <a href="mailto:support@durqo.com" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-hover hover:underline">
+                <Mail size={15} /> Think this is a mistake? Contact support
+              </a>
+            </div>
+          )}
+        </div>
+      )}
+
+      {(status === "unverified" || (status === "rejected" && resubmitAllowed)) && (
         <div className="max-w-md">
           {status === "rejected" && (
-            <div className="mb-5 flex items-start gap-3 rounded-xl border border-danger/30 bg-danger-soft px-5 py-4">
-              <XCircle size={20} className="mt-0.5 shrink-0 text-danger" />
-              <div>
-                <div className="font-semibold text-ink">Not approved</div>
-                <p className="mt-1 text-sm text-ink-soft">
-                  {rejectionReason
-                    ? rejectionReason
-                    : "Your last submission wasn't approved. Please double-check the document is clear and legible, then resubmit below."}
-                </p>
-              </div>
-            </div>
+            <p className="mb-4 text-sm font-semibold text-ink">Submit your documents again</p>
           )}
 
           <p className="mono mb-2 text-[0.68rem] uppercase tracking-wide text-ink-faint">1. Your legal name</p>

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { FileText, ShieldCheck } from "lucide-react";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import VerificationRejectDialog from "./VerificationRejectDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import { setVerificationStatus, setPayoutVerified } from "../actions";
 
@@ -25,6 +25,10 @@ export interface AdminVerificationRow {
   // so a second admin reviewing a resubmission can see what was already
   // flagged, without having to dig through email.
   rejectionReason: string | null;
+  // Dec 17, 2026 (migration 075): ticked reasons and whether the seller may
+  // resubmit (false = final rejection).
+  rejectionReasons: string[];
+  resubmitAllowed: boolean;
   // 2026-09-13 payout-policy v2: DELIBERATELY separate from `status` above —
   // the public Verified badge and payout eligibility are two independent
   // flags reviewed from this same screen (045_payout_policy_v2.sql). See
@@ -51,19 +55,38 @@ const STATUS_STYLE: Record<string, string> = {
   rejected: "border border-danger/30 bg-danger-soft text-danger",
 };
 
+// Dec 17, 2026: under a Rejected badge, show whether the seller may
+// resubmit, the first reason and the details.
+function rejectionNote(r: AdminVerificationRow, className: string) {
+  const first = r.rejectionReasons[0] ?? r.rejectionReason;
+  const all = [...r.rejectionReasons, ...(r.rejectionReason ? [r.rejectionReason] : [])].join("\n\n");
+  return (
+    <div className={`flex flex-col items-start gap-1 ${className}`} title={all || undefined}>
+      <span
+        className={`rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${
+          r.resubmitAllowed ? "bg-gold-soft text-[#92730F]" : "bg-danger-soft text-danger"
+        }`}
+      >
+        {r.resubmitAllowed ? "Can resubmit" : "Final - no resubmit"}
+      </span>
+      {first && <span className="line-clamp-2 text-xs text-ink-faint">{first}</span>}
+      {r.rejectionReasons.length > 1 && <span className="text-[0.7rem] text-ink-faint">+{r.rejectionReasons.length - 1} more</span>}
+    </div>
+  );
+}
+
 export default function AdminVerificationTable({ rows }: { rows: AdminVerificationRow[] }) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [errorId, setErrorId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [rejectTarget, setRejectTarget] = useState<{ id: string; sellerName: string } | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
 
-  function decide(id: string, decision: "verified" | "rejected", reason?: string) {
+  function decide(id: string, decision: "verified" | "rejected", reason?: string, opts?: { reasons?: string[]; resubmitAllowed?: boolean }) {
     setPendingId(id);
     setErrorId(null);
     startTransition(async () => {
       try {
-        await setVerificationStatus(id, decision, reason);
+        await setVerificationStatus(id, decision, reason, opts);
       } catch {
         setErrorId(id);
       } finally {
@@ -73,7 +96,6 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
   }
 
   function openReject(id: string, sellerName: string) {
-    setRejectReason("");
     setRejectTarget({ id, sellerName });
   }
 
@@ -149,9 +171,7 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
                     >
                       {STATUS_LABEL[r.status] ?? r.status}
                     </span>
-                    {r.status === "rejected" && r.rejectionReason && (
-                      <div className="mt-1 max-w-[200px] text-xs text-ink-faint">{r.rejectionReason}</div>
-                    )}
+                    {r.status === "rejected" && rejectionNote(r, "mt-1 max-w-[220px]")}
                   </td>
                   <td className="px-4 py-3">
                     <button
@@ -217,9 +237,7 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
                   {STATUS_LABEL[r.status] ?? r.status}
                 </span>
               </div>
-              {r.status === "rejected" && r.rejectionReason && (
-                <div className="mb-3 text-xs text-ink-faint">{r.rejectionReason}</div>
-              )}
+              {r.status === "rejected" && rejectionNote(r, "mb-3")}
               <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <div>
                   <div className="text-xs text-ink-faint">Document type</div>
@@ -290,30 +308,14 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
         })}
       </div>
 
-      <ConfirmDialog
-        open={rejectTarget !== null}
-        title={`Reject ${rejectTarget?.sellerName}'s verification?`}
-        body={
-          <>
-            <p className="mb-2">They&rsquo;ll get an email with this reason so they know what to fix before resubmitting.</p>
-            <textarea
-              rows={3}
-              autoFocus
-              placeholder="e.g. Photo is too blurry to read the ID number"
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              className="w-full rounded-md border border-rule-strong bg-paper px-3 py-2 text-sm text-ink focus:border-brand-strong focus:outline-none"
-            />
-          </>
-        }
-        confirmLabel="Reject verification"
-        danger
+      <VerificationRejectDialog
+        target={rejectTarget}
         busy={isPending && pendingId === rejectTarget?.id}
-        onConfirm={() => {
-          if (rejectTarget) decide(rejectTarget.id, "rejected", rejectReason);
+        onCancel={() => setRejectTarget(null)}
+        onConfirm={(reasons, message, resubmitAllowed) => {
+          if (rejectTarget) decide(rejectTarget.id, "rejected", message, { reasons, resubmitAllowed });
           setRejectTarget(null);
         }}
-        onCancel={() => setRejectTarget(null)}
       />
     </>
   );
