@@ -526,13 +526,10 @@ export default function DashboardShell({
           <div className="relative flex items-center gap-3.5">
             {/* Dec 17, 2026 ("admin/buyer/seller dashboard 2 bar kore likha and
                 icon o AI generated mone hosse"): no icon tile and no "ROLE
-                DASHBOARD" eyebrow repeating the title. Just the title, and
-                the current section underneath when it adds something. */}
+                DASHBOARD" eyebrow repeating the title, and no section name
+                underneath ("overview o dorkar nei"). Just the title. */}
             <div className="min-w-0">
               <h1 className="truncate text-xl font-semibold tracking-tight text-white md:text-2xl">{title}</h1>
-              {activeItem?.label && activeItem.label !== title && (
-                <p className="mt-0.5 hidden truncate text-sm text-white/55 md:block">{activeItem.label}</p>
-              )}
             </div>
             {/* Dec 13, 2026: seller notifications (admin "Action required"). */}
             {role === "Seller" && (
