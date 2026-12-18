@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { FileText, ShieldCheck } from "lucide-react";
+import { FileText, ShieldCheck, Pencil } from "lucide-react";
 import VerificationRejectDialog from "./VerificationRejectDialog";
 import EmptyState from "@/components/ui/EmptyState";
-import { setVerificationStatus, setPayoutVerified } from "../actions";
+import { setVerificationStatus, setPayoutVerified, setLegalNameByAdmin } from "../actions";
 
 export interface AdminVerificationRow {
   id: string;
@@ -89,6 +89,75 @@ function nameCorrectedNote(className: string) {
   );
 }
 
+// Dec 17, 2026: admin can correct the legal name in place (e.g. to match
+// the spelling on the ID) instead of sending it back to the seller. The
+// seller gets an email about the change (setLegalNameByAdmin).
+function LegalNameEditor({ userId, legalName, className = "" }: { userId: string; legalName: string | null; className?: string }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(legalName ?? "");
+  const [saved, setSaved] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, startSave] = useTransition();
+  const current = saved ?? legalName;
+
+  if (!editing) {
+    return (
+      <div className={`flex items-center gap-1.5 text-xs text-ink-faint ${className}`}>
+        <span className="truncate">Legal name: {current || <em>not given</em>}</span>
+        <button
+          type="button"
+          onClick={() => {
+            setValue(current ?? "");
+            setError(null);
+            setEditing(true);
+          }}
+          className="inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 font-semibold text-brand-strong hover:bg-brand-soft"
+          aria-label="Edit legal name"
+        >
+          <Pencil size={11} /> Edit
+        </button>
+        {saved && <span className="shrink-0 font-semibold text-brand-strong">Saved</span>}
+      </div>
+    );
+  }
+  return (
+    <div className={`max-w-[280px] ${className}`}>
+      <input
+        autoFocus
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="Name exactly as on the ID"
+        className="w-full rounded-md border border-rule-strong bg-paper px-2 py-1.5 text-xs text-ink focus:border-brand-strong focus:outline-none"
+      />
+      <div className="mt-1.5 flex items-center gap-2">
+        <button
+          type="button"
+          disabled={isSaving || !value.trim()}
+          onClick={() =>
+            startSave(async () => {
+              try {
+                await setLegalNameByAdmin(userId, value);
+                setSaved(value.trim().replace(/\s+/g, " "));
+                setEditing(false);
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "Couldn't save");
+              }
+            })
+          }
+          className="rounded-md bg-brand-strong px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          {isSaving ? "Saving…" : "Save"}
+        </button>
+        <button type="button" disabled={isSaving} onClick={() => setEditing(false)} className="text-xs font-semibold text-ink-soft hover:text-ink">
+          Cancel
+        </button>
+      </div>
+      <p className="mt-1 text-[0.68rem] leading-snug text-ink-faint">The seller gets an email about the change.</p>
+      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
+    </div>
+  );
+}
+
 export default function AdminVerificationTable({ rows }: { rows: AdminVerificationRow[] }) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [errorId, setErrorId] = useState<string | null>(null);
@@ -155,7 +224,7 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
                   <td className="px-4 py-3">
                     <div className="font-medium text-ink">{r.sellerName}</div>
                     {r.sellerEmail && <div className="text-xs text-ink-faint">{r.sellerEmail}</div>}
-                    {r.legalName && <div className="mt-1 text-xs text-ink-faint">Legal name: {r.legalName}</div>}
+                    <LegalNameEditor userId={r.id} legalName={r.legalName} className="mt-1" />
                   </td>
                   <td className="px-4 py-3 text-ink-soft">{r.method ? METHOD_LABEL[r.method] ?? r.method : "-"}</td>
                   <td className="px-4 py-3">
@@ -242,7 +311,7 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
                 <div className="min-w-0">
                   <div className="truncate font-medium text-ink">{r.sellerName}</div>
                   {r.sellerEmail && <div className="truncate text-xs text-ink-faint">{r.sellerEmail}</div>}
-                  {r.legalName && <div className="truncate text-xs text-ink-faint">Legal name: {r.legalName}</div>}
+                  <LegalNameEditor userId={r.id} legalName={r.legalName} />
                 </div>
                 <span
                   className={`shrink-0 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${

@@ -1329,3 +1329,45 @@ export async function syncAllValuationLeadsToSheet(): Promise<{ ok: boolean; err
   const result = await replaceAllValuationLeadsInSheet(rows);
   return { ...result, count: rows.length };
 }
+
+// Dec 17, 2026 ("admin k legal name correct korar option dile o valo hoi"):
+// admin can correct a seller's legal name straight from the verification
+// review screen (e.g. a small spelling difference from the ID), instead of
+// sending it back to the seller. The seller is told by email, since the
+// payout account holder name has to match this name.
+export async function setLegalNameByAdmin(userId: string, legalName: string) {
+  await requireAdmin();
+  const trimmed = legalName.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (!trimmed) throw new Error("Legal name can't be empty");
+
+  const admin = createAdminClient();
+  if (!admin) throw new Error("Admin client unavailable");
+
+  const { data: before } = await admin.from("profiles").select("full_name, legal_name").eq("id", userId).single();
+  if (!before) throw new Error("User not found");
+  const previous = (before.legal_name as string | null) ?? null;
+  if (previous === trimmed) return { changed: false };
+
+  const { error } = await admin.from("profiles").update({ legal_name: trimmed }).eq("id", userId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard/admin/verification");
+  revalidatePath("/dashboard/seller/verification");
+
+  const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const { data: userLookup } = await admin.auth.admin.getUserById(userId);
+  const email = userLookup?.user?.email;
+  if (email) {
+    await sendEmail(
+      email,
+      "Your legal name on Durqo was updated",
+      `<p>Hi ${esc((before.full_name as string | null) || "there")},</p>
+       <p>While reviewing your identity verification, our team updated your legal name so it matches your ID document exactly:</p>
+       <p><strong>${esc(trimmed)}</strong>${previous ? `<br/><span style="color:#64748B">Previously: ${esc(previous)}</span>` : ""}</p>
+       <p>When you request a payout, the account holder name must match this name. If anything here is wrong, just reply to this email.</p>
+       <p>- Durqo</p>`,
+      ADMIN_EMAIL
+    );
+  }
+  return { changed: true };
+}
