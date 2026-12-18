@@ -15,10 +15,10 @@ export const ACTION_PRESET_ITEMS = [
   "More detail in the business description",
 ] as const;
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-function paragraphs(text: string) {
+export function paragraphs(text: string) {
   return text
     .trim()
     .split(/\n{2,}/)
@@ -26,7 +26,7 @@ function paragraphs(text: string) {
     .join("");
 }
 
-function shell(opts: { tag: string; body: string; footer: string }) {
+export function shell(opts: { tag: string; body: string; footer: string }) {
   return `<!doctype html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1"/><meta charset="utf-8"/></head>
 <body style="margin:0;padding:0;background:#EEF2F7;font-family:${FONT}">

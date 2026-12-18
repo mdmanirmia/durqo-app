@@ -2,13 +2,14 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Trash2, UserPlus, Users } from "lucide-react";
+import { MailCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import CopyButton from "@/components/ui/CopyButton";
 import EmptyState from "@/components/ui/EmptyState";
 import { countryFlagEmoji, countryName } from "@/lib/countries";
 import { setUserRole, setUserActive, inviteUser, deleteUnverifiedUsers, deleteVerifiedUsers } from "../actions";
+import { resendVerificationEmails } from "../resend-verification-actions";
 
 export interface AdminUserRow {
   id: string;
@@ -288,6 +289,46 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
     });
   }
 
+  // Dec 15, 2026: re-send the verification link to unverified accounts
+  // (one row, or every selected row).
+  const [resendingIds, setResendingIds] = useState<Set<string>>(new Set());
+  const [sentIds, setSentIds] = useState<Set<string>>(new Set());
+  const [isResending, startResendTransition] = useTransition();
+  function handleResend(ids: string[]) {
+    if (ids.length === 0) return;
+    setDeleteNotice(null);
+    setResendingIds(new Set(ids));
+    startResendTransition(async () => {
+      try {
+        const result = await resendVerificationEmails(ids);
+        setSentIds((prev) => new Set([...prev, ...ids]));
+        setDeleteNotice(
+          `Verification email sent to ${result.sent} account${result.sent === 1 ? "" : "s"}.` +
+            (result.skipped > 0 ? ` ${result.skipped} skipped (already verified, not found, or the email could not be sent).` : "")
+        );
+      } catch (err) {
+        setDeleteNotice(err instanceof Error ? err.message : "Couldn't send the verification emails - try again.");
+      } finally {
+        setResendingIds(new Set());
+      }
+    });
+  }
+
+  function resendButton(id: string) {
+    const busy = isResending && resendingIds.has(id);
+    const done = sentIds.has(id);
+    return (
+      <button
+        type="button"
+        disabled={isResending}
+        onClick={() => handleResend([id])}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-brand-strong/40 px-2.5 py-1.5 text-xs font-semibold text-brand-strong hover:bg-brand-soft disabled:opacity-50"
+      >
+        <MailCheck size={13} /> {busy ? "Sending…" : done ? "Sent - send again" : "Resend verification"}
+      </button>
+    );
+  }
+
   function changeRole(id: string, role: string) {
     setPendingId(id);
     setErrorId(null);
@@ -351,6 +392,17 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
             <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} className="h-4 w-4 rounded border-rule-strong" />
             Select all {selectableIds.length}
           </label>
+          <div className="flex flex-wrap items-center gap-2">
+          {view === "unverified" && (
+            <button
+              type="button"
+              disabled={selectedIds.size === 0 || isResending}
+              onClick={() => handleResend(Array.from(selectedIds))}
+              className="flex items-center gap-1.5 rounded-md border border-brand-strong/40 px-3 py-1.5 text-xs font-semibold text-brand-strong hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <MailCheck size={14} /> {isResending ? "Sending…" : `Resend verification${selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}`}
+            </button>
+          )}
           <button
             type="button"
             disabled={selectedIds.size === 0}
@@ -359,6 +411,7 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
           >
             <Trash2 size={14} /> Delete selected{selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
           </button>
+          </div>
         </div>
       )}
 
@@ -506,6 +559,7 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
                   <th className="px-4 py-3 font-medium">Country</th>
                   <th className="px-4 py-3 font-medium">Joined As</th>
                   <th className="px-4 py-3 font-medium">Joined</th>
+                  <th className="px-4 py-3 font-medium"></th>
                 </tr>
               </thead>
               <tbody>
@@ -524,6 +578,7 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
                     <td className="px-4 py-3">{countryCell(u)}</td>
                     <td className="px-4 py-3">{joinedAsBadge(u)}</td>
                     <td className="mono px-4 py-3 text-ink-faint">{u.createdAt}</td>
+                    <td className="px-4 py-3 text-right">{resendButton(u.id)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -562,6 +617,7 @@ export default function AdminUsersTable({ rows, selfId }: { rows: AdminUserRow[]
                     <div className="mono text-ink-faint">{u.createdAt}</div>
                   </div>
                 </div>
+                <div className="mt-3 border-t border-rule pt-3">{resendButton(u.id)}</div>
               </div>
             ))}
           </div>

@@ -49,6 +49,7 @@ import { ONLINE_DEPOSIT_CAP } from "@/lib/payment-terms";
 import { BUSINESS_PLATFORM_MAP } from "@/lib/business-platforms";
 import { countryFlagEmoji, countryName } from "@/lib/countries";
 import IncomeHistoryPanel from "@/components/IncomeHistoryPanel";
+import { last12MonthSeries } from "@/lib/income-averages";
 import GoogleAnalyticsLivePanel from "@/components/GoogleAnalyticsLivePanel";
 import FaqAccordion from "@/components/FaqAccordion";
 import CommentsPanel from "@/components/CommentsPanel";
@@ -327,15 +328,9 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // Nov 4, 2026 ("onek business er income thakena... sob month er income 0
   // and graph e o sob month er income 0 dekhabe"): a listing with no income
   // data still shows Proof of Income, as the last 12 completed months at $0.
-  const recordedIncome = listing.monthlyStats.slice(-12).map((m) => ({ month: m.month, income: m.income }));
-  const incomeSeries = recordedIncome.some((s) => typeof s.income === "number" && s.income > 0)
-    ? recordedIncome
-    : Array.from({ length: 12 }, (_, i) => {
-        // Last 12 completed months, oldest first (same window as the forms).
-        const now = new Date();
-        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 12 + i, 1));
-        return { month: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`, income: 0 };
-      });
+  // Dec 15, 2026: always the last 12 completed months, $0 where the seller
+  // reported nothing, matching the 3/6/12-month averages below the chart.
+  const incomeSeries = last12MonthSeries(listing.monthlyStats);
 
   // Websites/E-commerce Quick Stat label overrides (Business Page Layout
   // .docx, Sep 1, 2026 revision): "Monthly Income"/"Monthly Views" are
@@ -1217,7 +1212,13 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
               </div>
               <div className="flex flex-col gap-1.5 px-5 py-3 sm:px-6">
                 <BuyNowButton listingId={listing.id} title={listing.title} price={price} sold={listing.status === "sold"} />
-                <ChatWithSellerButton sellerId={listing.seller.id} listingId={listing.id} />
+                <ChatWithSellerButton
+                  sellerId={listing.seller.id}
+                  listingId={listing.id}
+                  listingTitle={listing.title}
+                  listingMeta={category?.name ?? listing.categoryId}
+                  priceLabel={fmtUSD(price)}
+                />
                 <WishlistButton listingId={listing.id} variant="full" />
               </div>
             </div>

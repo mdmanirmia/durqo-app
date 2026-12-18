@@ -256,7 +256,12 @@ function HeadlineWords({ words, start }: { words: string[]; start: number }) {
 }
 
 // Listings shown first on the homepage (by slug), in this order.
-const PINNED_HOME_SLUGS = ["leatherdot-bangladesh"];
+const PINNED_HOME_SLUGS = [
+  "leatherdot-bangladesh",
+  // Dec 15, 2026: shown 2nd and 3rd on the homepage.
+  "forway-services",
+  "sons-of-appalachia-season",
+];
 
 export default async function Home() {
   const [listings, sellerAndBuyerCount] = await Promise.all([getPublishedListings(), getSellerAndBuyerCount()]);
@@ -446,12 +451,16 @@ export default async function Home() {
         />
         <Container className="relative">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
-            <div>
+            <div className="@container min-w-0">
               <div className="dq-enter" style={enterDelay(0)}>
                 <DashEyebrow>The marketplace for digital businesses</DashEyebrow>
               </div>
 
-              <h1 className="text-4xl leading-[1.1] sm:text-5xl">
+              {/* Dec 15, 2026 ("3 line hoye geche"): the headline must always be
+                  exactly two lines. Its size now follows the column width
+                  (container query units), capped at the old 3rem, and each
+                  line is kept from wrapping. */}
+              <h1 className="whitespace-nowrap text-[min(3rem,8.5cqi)] leading-[1.1]">
                 <HeadlineWords words={["Buy", "what\u2019s", "next."]} start={90} />
                 <br />
                 <span className="relative inline-block text-brand">

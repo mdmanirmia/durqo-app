@@ -661,3 +661,10 @@ html:has(.dash-bg) {
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
+
+/* Own-listing "Chat with Seller" dialog entrance (2026-12-15) */
+@keyframes ownListingUp {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ownListingFade { from { opacity: 0; } to { opacity: 1; } }

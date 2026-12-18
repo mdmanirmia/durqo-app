@@ -5,16 +5,12 @@ import { BarChart3, Table2, Wallet } from "lucide-react";
 import TrendChart from "@/components/charts/TrendChart";
 import ProofGalleryButton from "@/components/ProofGalleryButton";
 import { fmtUSD, monthLabel } from "@/lib/format";
+import { incomeWindow } from "@/lib/income-averages";
 
 interface MonthlyIncomePoint {
   month: string;
   income?: number;
   [key: string]: string | number | undefined;
-}
-
-function average(values: number[]): number | undefined {
-  if (!values.length) return undefined;
-  return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
 }
 
 // Proof-of-Income card for the listing detail page (Sep 2026 premium
@@ -29,12 +25,13 @@ function average(values: number[]): number | undefined {
 export default function IncomeHistoryPanel({ data, images }: { data: MonthlyIncomePoint[]; images?: string[] }) {
   const [view, setView] = useState<"chart" | "table">("chart");
 
+  // Last 3 / 6 / 12 completed calendar months; a month without income
+  // counts as $0 (see src/lib/income-averages.ts).
+  const w3 = incomeWindow(data, 3);
+  const w6 = incomeWindow(data, 6);
+  const w12 = incomeWindow(data, 12);
+  // Table view: every reported month, oldest first (unchanged).
   const withIncome = data.filter((d): d is { month: string; income: number } => typeof d.income === "number");
-  const last3 = average(withIncome.slice(-3).map((d) => d.income));
-  const last6 = average(withIncome.slice(-6).map((d) => d.income));
-  const last12Values = withIncome.slice(-12).map((d) => d.income);
-  const last12 = average(last12Values);
-  const totalLast12 = last12Values.reduce((a, b) => a + b, 0);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -103,22 +100,22 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <div className="text-xs text-ink-faint">Last 3 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(last3)}</div>
+              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w3.average)}</div>
             </div>
             <div>
               <div className="text-xs text-ink-faint">Last 6 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(last6)}</div>
+              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w6.average)}</div>
             </div>
             <div>
               <div className="text-xs text-ink-faint">Last 12 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(last12)}</div>
+              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w12.average)}</div>
             </div>
           </div>
         </div>
 
         <div className="mt-5 flex items-center justify-between border-t border-rule pt-5">
           <span className="text-sm font-semibold text-ink">Total Income (Last 12 Months)</span>
-          <span className="mono text-lg font-bold text-brand-hover">{fmtUSD(totalLast12)}</span>
+          <span className="mono text-lg font-bold text-brand-hover">{fmtUSD(w12.total)}</span>
         </div>
       </div>
 

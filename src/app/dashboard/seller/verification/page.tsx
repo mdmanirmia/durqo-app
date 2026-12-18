@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ShieldCheck, Clock, CheckCircle2, XCircle, Upload } from "lucide-react";
+import { ShieldCheck, Clock, CheckCircle2, XCircle, Upload, Mail } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import Button from "@/components/ui/Button";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { getMyVerification, uploadVerificationDocuments, type VerificationStatus } from "@/lib/data/verification.client";
-import { submitVerification } from "./actions";
+import { submitVerification, resubmitLegalName } from "./actions";
 import { trackVerificationSubmitted } from "@/lib/analytics";
 
 const METHODS = [
@@ -19,6 +19,11 @@ const METHODS = [
 export default function VerificationPage() {
   const [status, setStatus] = useState<VerificationStatus | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  const [rejectionReasons, setRejectionReasons] = useState<string[]>([]);
+  const [resubmitAllowed, setResubmitAllowed] = useState(true);
+  // Dec 17, 2026: name-only correction (keep the uploaded documents).
+  const [resubmitScope, setResubmitScope] = useState<"documents" | "name">("documents");
+  const [showFullForm, setShowFullForm] = useState(false);
   const [methodId, setMethodId] = useState<(typeof METHODS)[number]["id"] | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [legalName, setLegalName] = useState("");
@@ -31,12 +36,30 @@ export default function VerificationPage() {
       if (!cancelled) {
         setStatus(v?.status ?? "unverified");
         setRejectionReason(v?.rejectionReason ?? null);
+        setRejectionReasons(v?.rejectionReasons ?? []);
+        setResubmitAllowed(v?.resubmitAllowed ?? true);
+        setResubmitScope(v?.resubmitScope ?? "documents");
+        if (v?.legalName) setLegalName(v.legalName);
       }
     });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  async function handleNameSubmit() {
+    if (!legalName.trim()) return setError("Enter your legal name exactly as it appears on the ID.");
+    setError(null);
+    setSubmitting(true);
+    try {
+      await resubmitLegalName(legalName);
+      setStatus("pending");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong - please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit() {
     if (!methodId) return setError("Choose a document type first.");
@@ -91,20 +114,83 @@ export default function VerificationPage() {
         </div>
       )}
 
-      {(status === "unverified" || status === "rejected") && (
+      {status === "rejected" && (
+        <div className="mb-6 max-w-md overflow-hidden rounded-2xl border border-danger/25 bg-paper-raised shadow-[var(--shadow-card)]">
+          <div className="flex items-start gap-3 px-5 py-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
+              <XCircle size={18} />
+            </span>
+            <div className="min-w-0">
+              <div className="font-semibold text-ink">{resubmitAllowed ? "Not approved yet" : "Verification not approved"}</div>
+              <p className="mt-0.5 text-sm text-ink-soft">
+                {!resubmitAllowed
+                  ? "This decision is final, so resubmission isn't available."
+                  : resubmitScope === "name"
+                    ? "Your documents are fine. Just correct your legal name below, no need to upload them again."
+                    : "Fix the points below and submit your documents again."}
+              </p>
+            </div>
+          </div>
+          {(rejectionReasons.length > 0 || rejectionReason) && (
+            <div className="border-t border-rule px-5 pb-5 pt-4">
+              {rejectionReasons.length > 0 && (
+                <>
+                  <div className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">Why it wasn&rsquo;t approved</div>
+                  <ul className="mt-2 space-y-2">
+                    {rejectionReasons.map((r) => (
+                      <li key={r} className="flex items-start gap-2.5 text-sm font-medium text-ink">
+                        <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-danger-soft text-xs font-bold text-danger">&times;</span>
+                        {r}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {rejectionReason && (
+                <div className={rejectionReasons.length > 0 ? "mt-4" : ""}>
+                  <div className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">Details from the Durqo team</div>
+                  <p className="mt-2 whitespace-pre-line rounded-xl border border-rule bg-paper px-4 py-3 text-sm leading-relaxed text-ink-soft">{rejectionReason}</p>
+                </div>
+              )}
+            </div>
+          )}
+          {!resubmitAllowed && (
+            <div className="border-t border-rule px-5 py-4">
+              <a href="mailto:support@durqo.com" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-hover hover:underline">
+                <Mail size={15} /> Think this is a mistake? Contact support
+              </a>
+            </div>
+          )}
+        </div>
+      )}
+
+      {status === "rejected" && resubmitAllowed && resubmitScope === "name" && !showFullForm && (
+        <div className="max-w-md">
+          <p className="mb-2 text-sm font-semibold text-ink">Correct your legal name</p>
+          <p className="mb-3 text-sm text-ink-soft">Type it exactly as printed on your ID, letter for letter.</p>
+          <input
+            type="text"
+            value={legalName}
+            onChange={(e) => setLegalName(e.target.value)}
+            placeholder="Full name exactly as printed on the ID"
+            className="mb-4 w-full rounded-xl border border-rule-strong bg-paper-raised px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-brand-strong focus:outline-none"
+          />
+          {error && <p className="mb-4 text-sm text-danger">{error}</p>}
+          <div className="flex flex-col items-start gap-3">
+            <Button type="button" onClick={handleNameSubmit} disabled={submitting}>
+              {submitting ? "Submitting…" : "Submit corrected name"}
+            </Button>
+            <button type="button" onClick={() => setShowFullForm(true)} className="text-sm font-semibold text-ink-soft underline hover:text-ink">
+              Upload new documents instead
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(status === "unverified" || (status === "rejected" && resubmitAllowed && (resubmitScope !== "name" || showFullForm))) && (
         <div className="max-w-md">
           {status === "rejected" && (
-            <div className="mb-5 flex items-start gap-3 rounded-xl border border-danger/30 bg-danger-soft px-5 py-4">
-              <XCircle size={20} className="mt-0.5 shrink-0 text-danger" />
-              <div>
-                <div className="font-semibold text-ink">Not approved</div>
-                <p className="mt-1 text-sm text-ink-soft">
-                  {rejectionReason
-                    ? rejectionReason
-                    : "Your last submission wasn't approved. Please double-check the document is clear and legible, then resubmit below."}
-                </p>
-              </div>
-            </div>
+            <p className="mb-4 text-sm font-semibold text-ink">Submit your documents again</p>
           )}
 
           <p className="mono mb-2 text-[0.68rem] uppercase tracking-wide text-ink-faint">1. Your legal name</p>

@@ -13,6 +13,7 @@ import { notifySellerAccountCreated } from "./actions";
 import { trackSignUp } from "@/lib/analytics";
 import TurnstileWidget, { captchaRequired, type TurnstileHandle } from "@/components/TurnstileWidget";
 import { COUNTRIES } from "@/lib/countries";
+import { checkEmail } from "@/lib/email-check";
 
 function RegisterForm() {
   const router = useRouter();
@@ -27,6 +28,11 @@ function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Dec 15, 2026: problem with the typed email (incomplete domain, or a
+  // likely typo such as "gmaill.com" with a suggested fix). `keptEmail` is an
+  // address the visitor chose to keep despite a typo warning.
+  const [emailIssue, setEmailIssue] = useState<{ message: string; suggestion?: string } | null>(null);
+  const [keptEmail, setKeptEmail] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
 
@@ -56,6 +62,20 @@ function RegisterForm() {
     e.preventDefault();
     setError(null);
     setEmailTaken(false);
+    // Dec 15, 2026: stop addresses that can never receive the verification
+    // link (e.g. "name@mail", "name@gmaill.com") before creating the account.
+    const check = checkEmail(email);
+    if (!check.ok) {
+      if (check.reason === "format") {
+        setEmailIssue({ message: check.message });
+        return;
+      }
+      if (keptEmail !== email.trim()) {
+        setEmailIssue({ message: check.message, suggestion: check.suggestion });
+        return;
+      }
+    }
+    setEmailIssue(null);
     if (captchaRequired && !captchaToken) {
       setError("Please complete the verification check below.");
       return;
@@ -165,6 +185,15 @@ function RegisterForm() {
           We sent a verification link to <span className="font-semibold text-ink">{email}</span>. Click it to activate your account and you&rsquo;ll be
           signed in automatically.
         </p>
+        {/* Dec 15, 2026: several signups never found the link; Gmail often files it under Spam or Promotions. */}
+        <div className="-mt-4 mb-6 rounded-lg border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
+          <p className="font-semibold">Can&rsquo;t find the email?</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            <li>Check your <span className="font-semibold">Spam</span> or <span className="font-semibold">Promotions</span> folder. It comes from Durqo.</li>
+            <li>It can take a minute or two to arrive.</li>
+            <li>Make sure <span className="font-semibold">{email}</span> is spelled correctly. If not, <button type="button" onClick={() => setStep("form")} className="font-semibold underline">go back and fix it</button>.</li>
+          </ul>
+        </div>
         {notice && <p className="mb-4 text-sm text-brand-hover">{notice}</p>}
         {error && <p role="alert" className="mb-4 text-sm text-danger">{error}</p>}
         <div className="mb-4 flex justify-center">
@@ -222,7 +251,41 @@ function RegisterForm() {
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-ink-soft" htmlFor="email">Email</label>
-          <input id="email" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setEmailTaken(false); }} className={fieldCls} />
+          <input
+            id="email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); setEmailTaken(false); setEmailIssue(null); }}
+            aria-invalid={emailIssue ? true : undefined}
+            aria-describedby={emailIssue ? "email-issue" : undefined}
+            className={`${fieldCls} ${emailIssue ? "!border-danger" : ""}`}
+          />
+          {emailIssue && (
+            <div id="email-issue" role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm text-danger">
+              <p className="font-semibold">{emailIssue.message}</p>
+              {emailIssue.suggestion ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setEmail(emailIssue.suggestion!); setEmailIssue(null); }}
+                    className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover"
+                  >
+                    Use {emailIssue.suggestion}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setKeptEmail(email.trim()); setEmailIssue(null); }}
+                    className="rounded-md border border-rule-strong bg-paper-raised px-3 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink"
+                  >
+                    No, my email is correct
+                  </button>
+                </div>
+              ) : (
+                <p className="mt-1 text-xs text-ink-soft">We send a verification link to this address, so it must be complete and correct.</p>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-ink-soft" htmlFor="password">Password</label>

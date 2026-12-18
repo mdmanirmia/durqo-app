@@ -5,7 +5,8 @@ import { sendListingChangeEmail, statusLabel, snapshotListing, diffSnapshots } f
 import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
+import { renderVerificationRejectedEmail, verificationRejectedSubject } from "@/lib/verification-reject-email";
 import { getUserEmails } from "@/lib/notifications";
 import { transferRoomEmailCta, buyerTransferGuidanceHtml, sellerTransferGuidanceHtml } from "@/lib/asset-transfer-room";
 import { sendListingApprovedEvent } from "@/lib/ga4-measurement-protocol";
@@ -42,7 +43,14 @@ type OrderPaymentChannel = (typeof ORDER_PAYMENT_CHANNELS)[number];
 // intended change are ever trusted from the client; everything else
 // (permission, the row's other fields) is re-derived server-side.
 
-export async function setListingStatus(listingId: string, status: ListingStatus) {
+// `opts.skipSellerRejectEmail`: rejectListing() (listing-reject-actions.ts)
+// sends its own branded email with the reasons, so the plain one below is
+// skipped for that path.
+export async function setListingStatus(
+  listingId: string,
+  status: ListingStatus,
+  opts?: { skipSellerRejectEmail?: boolean }
+) {
   const actor = await requireAdmin();
   if (!LISTING_STATUSES.includes(status)) throw new Error("Invalid status");
 
@@ -138,7 +146,11 @@ export async function setListingStatus(listingId: string, status: ListingStatus)
     });
   }
 
-  if (beforeRow?.status === "pending_review" && (status === "published" || status === "archived") && beforeRow.seller_id) {
+  if (
+    beforeRow?.status === "pending_review" &&
+    (status === "published" || (status === "archived" && !opts?.skipSellerRejectEmail)) &&
+    beforeRow.seller_id
+  ) {
     try {
       const emails = await getUserEmails(admin, [beforeRow.seller_id as string]);
       const sellerEmail = emails[beforeRow.seller_id as string];
@@ -595,7 +607,16 @@ type VerificationDecision = (typeof VERIFICATION_DECISIONS)[number];
 // stored) for a "rejected" decision; a "verified" decision clears any old
 // reason from a previous rejection so it doesn't linger and reappear if the
 // seller is ever rejected again later without one.
-export async function setVerificationStatus(userId: string, decision: VerificationDecision, reason?: string) {
+// Dec 17, 2026: a rejection also takes `opts.reasons` (ticked reasons) and
+// `opts.resubmitAllowed` (false = final, the seller can't submit again;
+// enforced by profiles_guard_self_update, migration 075), and the email is
+// the branded one from verification-reject-email.ts.
+export async function setVerificationStatus(
+  userId: string,
+  decision: VerificationDecision,
+  reason?: string,
+  opts?: { reasons?: string[]; resubmitAllowed?: boolean; resubmitScope?: "documents" | "name" }
+) {
   await requireAdmin();
   if (!VERIFICATION_DECISIONS.includes(decision)) throw new Error("Invalid decision");
 
@@ -604,7 +625,16 @@ export async function setVerificationStatus(userId: string, decision: Verificati
 
   const { data: profile } = await admin.from("profiles").select("full_name").eq("id", userId).single();
 
-  const trimmedReason = reason?.trim() || null;
+  const trimmedReason = reason?.trim().slice(0, 5000) || null;
+  const cleanReasons = (opts?.reasons ?? [])
+    .filter((r): r is string => typeof r === "string")
+    .map((r) => r.trim().slice(0, 300))
+    .filter(Boolean)
+    .slice(0, 20);
+  const resubmitAllowed = opts?.resubmitAllowed !== false;
+  // Dec 17, 2026 (migration 076): "name" = the seller only corrects their
+  // legal name and keeps the documents already uploaded.
+  const resubmitScope: "documents" | "name" = resubmitAllowed && opts?.resubmitScope === "name" ? "name" : "documents";
   const now = new Date().toISOString();
   // Nov 27, 2026 ("verified holei payout korte parbe"): approving a seller's
   // documents now also grants payout access, and rejecting removes it, so a
@@ -617,6 +647,9 @@ export async function setVerificationStatus(userId: string, decision: Verificati
       is_verified: decision === "verified",
       verification_reviewed_at: now,
       verification_rejection_reason: decision === "rejected" ? trimmedReason : null,
+      verification_rejection_reasons: decision === "rejected" ? cleanReasons : [],
+      verification_resubmit_allowed: decision === "rejected" ? resubmitAllowed : true,
+      verification_resubmit_scope: decision === "rejected" ? resubmitScope : "documents",
       payout_verified: decision === "verified",
       payout_verified_at: decision === "verified" ? now : null,
     })
@@ -637,14 +670,26 @@ export async function setVerificationStatus(userId: string, decision: Verificati
   const sellerEmail = userLookup?.user?.email;
   const sellerName = profile?.full_name || "there";
   if (sellerEmail) {
-    const subject = decision === "verified" ? "You're verified on Durqo" : "Your verification wasn't approved";
-    const html =
-      decision === "verified"
-        ? `<p>Hi ${sellerName},</p><p>Your identity has been verified. The verified badge is now live on your listings, and you can request withdrawals from your Earnings dashboard whenever you have a balance available.</p><p>- Durqo</p>`
-        : `<p>Hi ${sellerName},</p><p>We weren't able to verify your documents this time.${
-            trimmedReason ? ` Reason: ${trimmedReason}` : " Please make sure the photo is clear and legible."
-          }</p><p>Please review and resubmit from your seller dashboard.</p><p>- Durqo</p>`;
-    await sendEmail(sellerEmail, subject, html);
+    if (decision === "verified") {
+      await sendEmail(
+        sellerEmail,
+        "You're verified on Durqo",
+        `<p>Hi ${sellerName},</p><p>Your identity has been verified. The verified badge is now live on your listings, and you can request withdrawals from your Earnings dashboard whenever you have a balance available.</p><p>- Durqo</p>`
+      );
+    } else {
+      const hdrs = await headers();
+      const host = hdrs.get("host");
+      const origin = host ? `${host.includes("localhost") ? "http" : "https"}://${host}` : "https://www.durqo.com";
+      const data = {
+        name: profile?.full_name || "",
+        reasons: cleanReasons,
+        message: trimmedReason ?? "",
+        resubmitAllowed,
+        resubmitScope,
+        verificationUrl: `${origin}/dashboard/seller/verification`,
+      };
+      await sendEmail(sellerEmail, verificationRejectedSubject(data), renderVerificationRejectedEmail(data), ADMIN_EMAIL);
+    }
   }
 }
 
@@ -1290,4 +1335,46 @@ export async function syncAllValuationLeadsToSheet(): Promise<{ ok: boolean; err
 
   const result = await replaceAllValuationLeadsInSheet(rows);
   return { ...result, count: rows.length };
+}
+
+// Dec 17, 2026 ("admin k legal name correct korar option dile o valo hoi"):
+// admin can correct a seller's legal name straight from the verification
+// review screen (e.g. a small spelling difference from the ID), instead of
+// sending it back to the seller. The seller is told by email, since the
+// payout account holder name has to match this name.
+export async function setLegalNameByAdmin(userId: string, legalName: string) {
+  await requireAdmin();
+  const trimmed = legalName.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (!trimmed) throw new Error("Legal name can't be empty");
+
+  const admin = createAdminClient();
+  if (!admin) throw new Error("Admin client unavailable");
+
+  const { data: before } = await admin.from("profiles").select("full_name, legal_name").eq("id", userId).single();
+  if (!before) throw new Error("User not found");
+  const previous = (before.legal_name as string | null) ?? null;
+  if (previous === trimmed) return { changed: false };
+
+  const { error } = await admin.from("profiles").update({ legal_name: trimmed }).eq("id", userId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard/admin/verification");
+  revalidatePath("/dashboard/seller/verification");
+
+  const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const { data: userLookup } = await admin.auth.admin.getUserById(userId);
+  const email = userLookup?.user?.email;
+  if (email) {
+    await sendEmail(
+      email,
+      "Your legal name on Durqo was updated",
+      `<p>Hi ${esc((before.full_name as string | null) || "there")},</p>
+       <p>While reviewing your identity verification, our team updated your legal name so it matches your ID document exactly:</p>
+       <p><strong>${esc(trimmed)}</strong>${previous ? `<br/><span style="color:#64748B">Previously: ${esc(previous)}</span>` : ""}</p>
+       <p>When you request a payout, the account holder name must match this name. If anything here is wrong, just reply to this email.</p>
+       <p>- Durqo</p>`,
+      ADMIN_EMAIL
+    );
+  }
+  return { changed: true };
 }

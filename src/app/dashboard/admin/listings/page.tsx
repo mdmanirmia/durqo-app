@@ -41,13 +41,25 @@ export default async function AdminListings({
       .order("created_at", { ascending: false });
     const actionFilter = status === "action_required";
     if (status && !actionFilter) query = query.eq("status", status);
-    const [{ data: allListings }, { data: openRequests }] = await Promise.all([
+    const [{ data: allListings }, { data: openRequests }, { data: rejections }] = await Promise.all([
       query,
       admin
         .from("listing_action_requests")
         .select("id, listing_id, items, message, created_at, last_emailed_at, follow_ups, seller_responded_at, seller_response, previous_status")
         .is("resolved_at", null),
+      // Dec 15, 2026: latest rejection per listing (reasons shown on Archived rows).
+      admin.from("listing_rejections").select("listing_id, reasons, message, created_at").order("created_at", { ascending: false }),
     ]);
+    const rejectionByListing = new Map<string, { reasons: string[]; message: string; createdAt: string }>();
+    for (const r of rejections ?? []) {
+      if (!rejectionByListing.has(r.listing_id as string)) {
+        rejectionByListing.set(r.listing_id as string, {
+          reasons: (r.reasons as string[] | null) ?? [],
+          message: (r.message as string | null) ?? "",
+          createdAt: r.created_at as string,
+        });
+      }
+    }
     const requestByListing = new Map((openRequests ?? []).map((r) => [r.listing_id as string, r]));
     const listings = actionFilter ? (allListings ?? []).filter((l) => requestByListing.has(l.id)) : allListings;
 
@@ -69,6 +81,7 @@ export default async function AdminListings({
       gaAccessConfirmed: !!l.ga_access_confirmed,
       gaVerified: !!l.ga_verified,
       loomVideoUrl: (l.loom_video_url as string | null) ?? undefined,
+      rejection: l.status === "archived" ? rejectionByListing.get(l.id) : undefined,
       action: (() => {
         const r = requestByListing.get(l.id);
         if (!r) return undefined;
