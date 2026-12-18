@@ -49,4 +49,6 @@ export const ADMIN_NAV: DashboardNavItem[] = [
   // Sep 27, 2026: new /valuation lead-gen tool (src/lib/valuation.ts) —
   // every submission lands in valuation_leads, viewed here.
   { href: "/dashboard/admin/valuation-leads", label: "Valuation Leads", icon: "trendingUp" },
+  // Dec 17, 2026: written history of admin and seller actions (admin_activity).
+  { href: "/dashboard/admin/activity", label: "Activity History", icon: "history" },
 ];

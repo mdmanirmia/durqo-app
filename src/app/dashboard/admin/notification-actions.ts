@@ -6,6 +6,7 @@
 
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { listActivity, type ActivityRow } from "@/lib/admin-activity";
 import type { OpenActionRequest } from "./listings/ActionRequiredDialog";
 
 export interface AdminNotifListing {
@@ -165,4 +166,12 @@ export async function getAdminNotifications(): Promise<AdminNotifications> {
     }));
 
   return { responded, inReview, waiting, recent, legalNames };
+}
+
+// Dec 17, 2026: the bell's History tab (admin_activity, migration 078).
+export async function getAdminActivity(limit = 40): Promise<ActivityRow[]> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  if (!admin) return [];
+  return listActivity(admin, Math.min(Math.max(limit, 1), 200));
 }

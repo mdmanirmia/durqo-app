@@ -8,6 +8,7 @@
 
 import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth/admin";
+import { logActivity, bullet } from "@/lib/admin-activity";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
@@ -68,7 +69,7 @@ export async function requestListingAction(listingId: string, items: string[], m
   const cleanMessage = (message ?? "").trim().slice(0, 5000);
   if (cleanList.length === 0 && !cleanMessage) throw new Error("Add at least one item or some details.");
 
-  const { data: listing } = await admin.from("listings").select("id, seller_id, status").eq("id", listingId).maybeSingle();
+  const { data: listing } = await admin.from("listings").select("id, seller_id, status, title").eq("id", listingId).maybeSingle();
   if (!listing) throw new Error("Listing not found");
   if (!["draft", "pending_review", "published"].includes(listing.status as string)) {
     throw new Error("Action required can only be sent for Draft, In Review or Live listings.");
@@ -115,12 +116,28 @@ export async function requestListingAction(listingId: string, items: string[], m
     await admin.from("listing_action_requests").update({ last_emailed_at: new Date().toISOString() }).eq("id", row.id);
   }
 
+  await logActivity(admin, {
+    kind: paused ? "action_required_paused" : "action_required_sent",
+    actorId: actor.id,
+    actorName: actor.full_name,
+    subjectType: "listing",
+    subjectId: listingId,
+    subjectLabel: (listing.title as string | null) ?? null,
+    title: paused
+      ? `Sent Action required for "${listing.title || "a listing"}" and moved it from Live to Draft`
+      : `Sent Action required for "${listing.title || "a listing"}"`,
+    details: [bullet(cleanList), cleanMessage ? `Details: ${cleanMessage}` : "", emailed ? "Seller emailed." : "The seller email could not be sent."]
+      .filter(Boolean)
+      .join("\n"),
+    link: "/dashboard/admin/listings?status=action_required",
+  });
+
   revalidateListingSurfaces();
   return { emailed, paused };
 }
 
 export async function followUpListingAction(requestId: string, note: string) {
-  await requireAdmin();
+  const followActor = await requireAdmin();
   const admin = createAdminClient();
   if (!admin) throw new Error("Admin client unavailable");
 
@@ -155,6 +172,19 @@ export async function followUpListingAction(requestId: string, note: string) {
     })
     .eq("id", requestId);
 
+  const { data: fl } = await admin.from("listings").select("title").eq("id", req.listing_id).maybeSingle();
+  await logActivity(admin, {
+    kind: "action_required_follow_up",
+    actorId: followActor.id,
+    actorName: followActor.full_name,
+    subjectType: "listing",
+    subjectId: req.listing_id as string,
+    subjectLabel: (fl?.title as string | null) ?? null,
+    title: `Sent follow-up #${followUps.length + 1} for "${fl?.title || "a listing"}"`,
+    details: cleanNote ? `Note: ${cleanNote}` : "Reminder of the open Action required items.",
+    link: "/dashboard/admin/listings?status=action_required",
+  });
+
   revalidateListingSurfaces();
   return { emailed };
 }
@@ -163,7 +193,7 @@ export async function followUpListingAction(requestId: string, note: string) {
 // still in draft), the listing goes live again and seller + admin are
 // emailed.
 export async function resolveListingAction(requestId: string) {
-  await requireAdmin();
+  const resolveActor = await requireAdmin();
   const admin = createAdminClient();
   if (!admin) throw new Error("Admin client unavailable");
 
@@ -195,6 +225,23 @@ export async function resolveListingAction(requestId: string) {
     .eq("id", requestId)
     .is("resolved_at", null);
   if (error) throw new Error(error.message);
+
+  {
+    const { data: rl } = await admin.from("listings").select("title, slug").eq("id", req.listing_id).maybeSingle();
+    await logActivity(admin, {
+      kind: "action_required_resolved",
+      actorId: resolveActor.id,
+      actorName: resolveActor.full_name,
+      subjectType: "listing",
+      subjectId: req.listing_id as string,
+      subjectLabel: (rl?.title as string | null) ?? null,
+      title: republished
+        ? `Marked Action required as resolved for "${rl?.title || "a listing"}" and published it again`
+        : `Marked Action required as resolved for "${rl?.title || "a listing"}"`,
+      details: bullet(((req.items as string[] | null) ?? [])),
+      link: republished && rl?.slug ? `/listing/${rl.slug}` : "/dashboard/admin/listings",
+    });
+  }
 
   if (republished) {
     await notifyListingLiveAgain(

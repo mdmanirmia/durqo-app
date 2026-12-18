@@ -22,8 +22,7 @@ import {
   TrendingUp,
   X,
   Store,
-  ShoppingBag,
-} from "lucide-react";
+  ShoppingBag, History } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { COUNTS_CHANGED_EVENT } from "@/lib/count-events";
 import { getSellerUnansweredCommentsCount } from "@/lib/data/comments.client";
@@ -62,6 +61,7 @@ const ICONS = {
   trendingUp: TrendingUp,
   store: Store,
   shoppingBag: ShoppingBag,
+  history: History,
 } as const;
 
 export type DashboardIconName = keyof typeof ICONS;

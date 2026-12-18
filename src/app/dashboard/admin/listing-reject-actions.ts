@@ -14,6 +14,7 @@ import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { renderSellerRejectedEmail, sellerRejectedSubject } from "@/lib/listing-reject-email";
 import { setListingStatus } from "./actions";
+import { logActivity, bullet } from "@/lib/admin-activity";
 
 async function resolveOrigin(): Promise<string> {
   const hdrs = await headers();
@@ -82,6 +83,20 @@ export async function rejectListing(
   } catch (err) {
     console.error("[admin] rejectListing email failed:", err);
   }
+
+  await logActivity(admin, {
+    kind: "listing_rejected",
+    actorId: actor.id,
+    actorName: actor.full_name,
+    subjectType: "listing",
+    subjectId: listingId,
+    subjectLabel: (listing.title as string | null) ?? null,
+    title: `Rejected "${listing.title || "a listing"}"`,
+    details: [bullet(cleanReasons), cleanMessage ? `Details: ${cleanMessage}` : "", emailed ? "Seller emailed." : "The seller email could not be sent."]
+      .filter(Boolean)
+      .join("\n"),
+    link: "/dashboard/admin/listings?status=archived",
+  });
 
   revalidatePath("/dashboard/seller");
   return { emailed };

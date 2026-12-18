@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { renderVerificationRejectedEmail, verificationRejectedSubject } from "@/lib/verification-reject-email";
 import { getUserEmails } from "@/lib/notifications";
+import { logActivity, bullet } from "@/lib/admin-activity";
 import { transferRoomEmailCta, buyerTransferGuidanceHtml, sellerTransferGuidanceHtml } from "@/lib/asset-transfer-room";
 import { sendListingApprovedEvent } from "@/lib/ga4-measurement-protocol";
 import { CATEGORY_MAP } from "@/lib/categories";
@@ -101,6 +102,33 @@ export async function setListingStatus(
         .is("resolved_at", null);
       revalidatePath("/dashboard/seller");
     }
+  }
+
+  // Dec 17, 2026: written history (admin_activity). rejectListing() logs
+  // its own entry with the reasons, so it's skipped here.
+  if (beforeRow && beforeRow.status !== status && !opts?.skipSellerRejectEmail) {
+    const t = `"${(beforeRow.title as string) || "Untitled listing"}"`;
+    const from = beforeRow.status as string;
+    const entry =
+      status === "published"
+        ? from === "pending_review"
+          ? { kind: "listing_published" as const, title: `Approved & published ${t}` }
+          : { kind: "listing_published" as const, title: `Published ${t}` }
+        : status === "draft"
+          ? { kind: "listing_unpublished" as const, title: `Unpublished ${t} (moved to Draft)` }
+          : status === "archived"
+            ? { kind: "listing_archived" as const, title: from === "pending_review" ? `Rejected ${t} (no reason given)` : `Archived ${t}` }
+            : { kind: "listing_status_changed" as const, title: `Changed ${t} to ${statusLabel(status)}` };
+    await logActivity(admin, {
+      ...entry,
+      actorId: actor.id,
+      actorName: actor.full_name,
+      subjectType: "listing",
+      subjectId: listingId,
+      subjectLabel: (beforeRow.title as string) ?? null,
+      details: `Status: ${statusLabel(from)} → ${statusLabel(status)}`,
+      link: status === "published" ? `/listing/${beforeRow.slug}` : "/dashboard/admin/listings",
+    });
   }
 
   revalidatePath("/dashboard/admin/listings");
@@ -617,7 +645,7 @@ export async function setVerificationStatus(
   reason?: string,
   opts?: { reasons?: string[]; resubmitAllowed?: boolean; resubmitScope?: "documents" | "name" }
 ) {
-  await requireAdmin();
+  const reviewer = await requireAdmin();
   if (!VERIFICATION_DECISIONS.includes(decision)) throw new Error("Invalid decision");
 
   const admin = createAdminClient();
@@ -655,6 +683,34 @@ export async function setVerificationStatus(
     })
     .eq("id", userId);
   if (error) throw new Error(error.message);
+
+  await logActivity(admin, {
+    kind: decision === "verified" ? "verification_approved" : "verification_rejected",
+    actorId: reviewer.id,
+    actorName: reviewer.full_name,
+    subjectType: "user",
+    subjectId: userId,
+    subjectLabel: profile?.full_name ?? null,
+    title:
+      decision === "verified"
+        ? `Approved identity verification for ${profile?.full_name || "a seller"} (payout access granted)`
+        : `Rejected identity verification for ${profile?.full_name || "a seller"}`,
+    details:
+      decision === "verified"
+        ? ""
+        : [
+            bullet(cleanReasons),
+            trimmedReason ? `Details: ${trimmedReason}` : "",
+            !resubmitAllowed
+              ? "Final: the seller can't resubmit."
+              : resubmitScope === "name"
+                ? "The seller can resubmit: only a corrected legal name is needed (same documents)."
+                : "The seller can resubmit with new documents.",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+    link: "/dashboard/admin/verification",
+  });
 
   revalidatePath("/dashboard/admin/verification");
   revalidatePath("/dashboard/admin");
@@ -709,7 +765,7 @@ export async function setVerificationStatus(
 // (e.g. approve the badge but hold off on payout access, or the reverse
 // for an already-trusted seller who never wanted the public badge).
 export async function setPayoutVerified(userId: string, verified: boolean) {
-  await requireAdmin();
+  const payoutActor = await requireAdmin();
 
   const admin = createAdminClient();
   if (!admin) throw new Error("Admin client unavailable");
@@ -719,6 +775,20 @@ export async function setPayoutVerified(userId: string, verified: boolean) {
     .update({ payout_verified: verified, payout_verified_at: verified ? new Date().toISOString() : null })
     .eq("id", userId);
   if (error) throw new Error(error.message);
+
+  {
+    const { data: who } = await admin.from("profiles").select("full_name").eq("id", userId).single();
+    await logActivity(admin, {
+      kind: verified ? "payout_access_granted" : "payout_access_removed",
+      actorId: payoutActor.id,
+      actorName: payoutActor.full_name,
+      subjectType: "user",
+      subjectId: userId,
+      subjectLabel: (who?.full_name as string | null) ?? null,
+      title: `${verified ? "Granted" : "Removed"} payout access for ${(who?.full_name as string | null) || "a seller"}`,
+      link: "/dashboard/admin/verification",
+    });
+  }
 
   revalidatePath("/dashboard/admin/verification");
   revalidatePath("/dashboard/seller/earnings");
@@ -832,6 +902,41 @@ export async function setWithdrawalStatus(
 
   const { error } = await admin.from("withdrawal_requests").update(update).eq("id", requestId);
   if (error) throw new Error(error.message);
+
+  // Dec 17, 2026: written history (admin_activity).
+  {
+    const { data: wSeller } = await admin.from("profiles").select("full_name").eq("id", request.seller_id as string).maybeSingle();
+    const sellerLabel = (wSeller?.full_name as string | null) || "a seller";
+    const amount = Number(request.net_amount ?? request.amount ?? 0);
+    const WD_LABEL: Record<string, string> = {
+      requested: "Requested",
+      under_review: "Under review",
+      action_required: "Action required",
+      approved: "Approved",
+      processing: "Processing",
+      paid: "Paid",
+      on_hold: "On hold",
+      rejected: "Rejected",
+      cancelled: "Cancelled",
+    };
+    await logActivity(admin, {
+      kind: "withdrawal_status_changed",
+      actorId: adminProfile.id,
+      actorName: adminProfile.full_name,
+      subjectType: "withdrawal",
+      subjectId: requestId,
+      subjectLabel: sellerLabel,
+      title: `Withdrawal of $${amount.toLocaleString("en-US")} for ${sellerLabel}: ${WD_LABEL[decision] ?? decision}`,
+      details: [
+        `Status: ${WD_LABEL[request.status as string] ?? request.status} → ${WD_LABEL[decision] ?? decision}`,
+        adminNote?.trim() ? `Note: ${adminNote.trim()}` : "",
+        decision === "paid" && payoutReference?.trim() ? `Payout reference: ${payoutReference.trim()}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      link: "/dashboard/admin/withdrawals",
+    });
+  }
 
   await admin.from("withdrawal_status_history").insert({
     withdrawal_id: requestId,
@@ -1343,7 +1448,7 @@ export async function syncAllValuationLeadsToSheet(): Promise<{ ok: boolean; err
 // sending it back to the seller. The seller is told by email, since the
 // payout account holder name has to match this name.
 export async function setLegalNameByAdmin(userId: string, legalName: string) {
-  await requireAdmin();
+  const editor = await requireAdmin();
   const trimmed = legalName.trim().replace(/\s+/g, " ").slice(0, 200);
   if (!trimmed) throw new Error("Legal name can't be empty");
 
@@ -1357,6 +1462,17 @@ export async function setLegalNameByAdmin(userId: string, legalName: string) {
 
   const { error } = await admin.from("profiles").update({ legal_name: trimmed }).eq("id", userId);
   if (error) throw new Error(error.message);
+  await logActivity(admin, {
+    kind: "legal_name_changed_by_admin",
+    actorId: editor.id,
+    actorName: editor.full_name,
+    subjectType: "user",
+    subjectId: userId,
+    subjectLabel: (before.full_name as string | null) ?? null,
+    title: `Corrected the legal name of ${(before.full_name as string | null) || "a seller"}`,
+    details: `From "${previous ?? "(none)"}" to "${trimmed}". The seller was emailed.`,
+    link: "/dashboard/admin/verification",
+  });
 
   revalidatePath("/dashboard/admin/verification");
   revalidatePath("/dashboard/seller/verification");

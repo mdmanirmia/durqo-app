@@ -11,7 +11,9 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertTriangle, Bell, CheckCircle2, Clock, Eye, FileClock, IdCard, X } from "lucide-react";
-import { getAdminNotifications, type AdminNotifications } from "@/app/dashboard/admin/notification-actions";
+import { getAdminNotifications, getAdminActivity, type AdminNotifications } from "@/app/dashboard/admin/notification-actions";
+import AdminActivityList from "@/components/dashboard/AdminActivityList";
+import type { ActivityRow } from "@/lib/admin-activity";
 import { setListingStatus } from "@/app/dashboard/admin/actions";
 import { resolveListingAction } from "@/app/dashboard/admin/listing-action-actions";
 import ActionRequiredDialog from "@/app/dashboard/admin/listings/ActionRequiredDialog";
@@ -261,6 +263,14 @@ export default function AdminNotificationsBell({ onToast }: { onToast?: (t: { ti
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Parameters<typeof ActionRequiredDialog>[0]["mode"]>(null);
   const [, startTransition] = useTransition();
+  // Dec 17, 2026: "To do" (what needs checking) and "History" (what was
+  // done, written out; admin_activity).
+  const [tab, setTab] = useState<"todo" | "history">("todo");
+  const [history, setHistory] = useState<ActivityRow[] | null>(null);
+  const loadHistory = useCallback(async () => {
+    const rows = await getAdminActivity(40).catch(() => null);
+    if (rows) setHistory(rows);
+  }, []);
 
   const load = useCallback(async (withToast: boolean) => {
     const d = await getAdminNotifications().catch(() => null);
@@ -322,6 +332,7 @@ export default function AdminNotificationsBell({ onToast }: { onToast?: (t: { ti
       try {
         await fn();
         await load(false);
+        if (history) void loadHistory();
         router.refresh();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
@@ -389,9 +400,34 @@ export default function AdminNotificationsBell({ onToast }: { onToast?: (t: { ti
                 <X size={16} />
               </button>
             </div>
+            <div className="flex gap-1 border-b border-rule px-3 py-2" role="tablist">
+              {(["todo", "history"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t}
+                  onClick={() => {
+                    setTab(t);
+                    if (t === "history") void loadHistory();
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    tab === t ? "bg-brand-strong text-white" : "text-ink-soft hover:bg-paper-sunk hover:text-ink"
+                  }`}
+                >
+                  {t === "todo" ? `To do${count ? ` (${count})` : ""}` : "History"}
+                </button>
+              ))}
+            </div>
             {error && <p className="border-b border-rule bg-danger-soft px-4 py-2 text-xs text-danger">{error}</p>}
             <div className="overflow-y-auto">
-              {data ? (
+              {tab === "history" ? (
+                history ? (
+                  <AdminActivityList rows={history} compact onNavigate={() => setOpen(false)} />
+                ) : (
+                  <p className="px-4 py-8 text-center text-sm text-ink-faint">Loading&hellip;</p>
+                )
+              ) : data ? (
                 <AdminNotificationsPanel
                   data={data}
                   busyId={busyId}
@@ -406,11 +442,11 @@ export default function AdminNotificationsBell({ onToast }: { onToast?: (t: { ti
               )}
             </div>
             <Link
-              href="/dashboard/admin/listings"
+              href={tab === "history" ? "/dashboard/admin/activity" : "/dashboard/admin/listings"}
               onClick={() => setOpen(false)}
               className="border-t border-rule px-4 py-2.5 text-center text-xs font-semibold text-brand-hover hover:bg-paper-sunk"
             >
-              Open all listings
+              {tab === "history" ? "See full history" : "Open all listings"}
             </Link>
           </div>
         </div>

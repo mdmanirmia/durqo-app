@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logActivity } from "@/lib/admin-activity";
 
 const METHODS = ["passport", "national_id", "driving_license", "birth_certificate"] as const;
 type Method = (typeof METHODS)[number];
@@ -76,6 +77,18 @@ export async function submitVerification(method: Method, documentPaths: string[]
   if (adminDb) {
     await adminDb.from("profiles").update({ verification_resubmit_scope: "documents" }).eq("id", user.id);
   }
+  await logActivity(adminDb, {
+    kind: "verification_submitted",
+    actorId: user.id,
+    actorName: profile?.full_name ?? null,
+    actorRole: "seller",
+    subjectType: "user",
+    subjectId: user.id,
+    subjectLabel: profile?.full_name ?? null,
+    title: `${profile?.full_name || "A seller"} submitted a ${METHOD_LABEL[method]} for identity verification`,
+    details: `Legal name: ${trimmedLegalName}. ${documentPaths.length} document${documentPaths.length === 1 ? "" : "s"} uploaded.`,
+    link: "/dashboard/admin/verification",
+  });
 
   revalidatePath("/dashboard/seller/verification");
 
@@ -165,6 +178,19 @@ export async function resubmitLegalName(legalName: string) {
 
   revalidatePath("/dashboard/seller/verification");
   revalidatePath("/dashboard/admin/verification");
+
+  await logActivity(null, {
+    kind: "verification_name_corrected",
+    actorId: user.id,
+    actorName: (profile.full_name as string | null) ?? null,
+    actorRole: "seller",
+    subjectType: "user",
+    subjectId: user.id,
+    subjectLabel: (profile.full_name as string | null) ?? null,
+    title: `${profile.full_name || "A seller"} corrected their legal name and sent verification back for review`,
+    details: `Same documents as before. New legal name: "${trimmed}".`,
+    link: "/dashboard/admin/verification",
+  });
 
   const hdrs = await headers();
   const host = hdrs.get("host");

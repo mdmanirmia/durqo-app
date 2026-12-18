@@ -12,6 +12,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { adminSellerRespondedSubject, renderAdminSellerRespondedEmail } from "@/lib/listing-action-email";
+import { logActivity } from "@/lib/admin-activity";
 
 export async function markListingActionDone(requestId: string, note: string) {
   const supabase = await createClient();
@@ -62,6 +63,18 @@ export async function markListingActionDone(requestId: string, note: string) {
       adminListingsUrl: `${origin}/dashboard/admin/listings?status=action_required`,
     };
     await sendEmail(ADMIN_EMAIL, adminSellerRespondedSubject(data), renderAdminSellerRespondedEmail(data), emails[user.id] ?? undefined);
+    await logActivity(admin, {
+      kind: "action_required_seller_done",
+      actorId: user.id,
+      actorName: data.sellerName,
+      actorRole: "seller",
+      subjectType: "listing",
+      subjectId: req.listing_id as string,
+      subjectLabel: data.listingTitle,
+      title: `${data.sellerName} says the Action required changes for "${data.listingTitle}" are done`,
+      details: cleanNote ? `Seller's note: ${cleanNote}` : "No note added.",
+      link: "/dashboard/admin/listings?status=action_required",
+    });
   } catch (err) {
     console.error("[seller] markListingActionDone admin email failed:", err);
   }
