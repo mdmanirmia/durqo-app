@@ -143,7 +143,6 @@ const DASH_MAX_WIDTH = 1600;
 
 export default function DashboardShell({
   title,
-  icon,
   nav,
   switchHref,
   switchLabel,
@@ -507,12 +506,6 @@ export default function DashboardShell({
       : pathname.startsWith("/dashboard/buyer")
         ? "Buyer"
         : null;
-  // Nov 4, 2026 ("ekhono header change hoye jasse onno page e gele"): only
-  // the three Overview pages pass an icon, so the band used to lose its
-  // icon (and the title jumped left) on every other page. The refreshed
-  // band always shows the role's icon.
-  const headerIcon: DashboardIconName | undefined =
-    icon ?? (role === "Admin" ? "shieldCheck" : role === "Seller" ? "store" : role === "Buyer" ? "shoppingBag" : undefined);
 
   return (
     <main className="dash-bg pb-24 md:pb-14">
@@ -531,17 +524,15 @@ export default function DashboardShell({
         />
         <Container maxWidth={DASH_MAX_WIDTH}>
           <div className="relative flex items-center gap-3.5">
-            {headerIcon && (
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.07] text-brand shadow-[0_10px_30px_-12px_rgba(16,185,129,0.6)] backdrop-blur">
-                <NavIcon name={headerIcon} size={21} />
-              </div>
-            )}
+            {/* Dec 17, 2026 ("admin/buyer/seller dashboard 2 bar kore likha and
+                icon o AI generated mone hosse"): no icon tile and no "ROLE
+                DASHBOARD" eyebrow repeating the title. Just the title, and
+                the current section underneath when it adds something. */}
             <div className="min-w-0">
-              <p className="mono mb-1.5 inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-brand">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand shadow-[0_0_0_3px_rgba(16,185,129,0.25)]" />
-                {role ? `${role} Dashboard` : "Dashboard"}
-              </p>
               <h1 className="truncate text-xl font-semibold tracking-tight text-white md:text-2xl">{title}</h1>
+              {activeItem?.label && activeItem.label !== title && (
+                <p className="mt-0.5 hidden truncate text-sm text-white/55 md:block">{activeItem.label}</p>
+              )}
             </div>
             {/* Dec 13, 2026: seller notifications (admin "Action required"). */}
             {role === "Seller" && (
