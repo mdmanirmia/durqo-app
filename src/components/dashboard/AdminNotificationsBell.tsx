@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AlertTriangle, Bell, CheckCircle2, Clock, Eye, FileClock, X } from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle2, Clock, Eye, FileClock, IdCard, X } from "lucide-react";
 import { getAdminNotifications, type AdminNotifications } from "@/app/dashboard/admin/notification-actions";
 import { setListingStatus } from "@/app/dashboard/admin/actions";
 import { resolveListingAction } from "@/app/dashboard/admin/listing-action-actions";
@@ -58,7 +58,7 @@ export function AdminNotificationsPanel({
   onFollow: (l: AdminNotifications["waiting"][number]) => void;
   onNavigate: () => void;
 }) {
-  const nothing = !data.responded.length && !data.inReview.length && !data.waiting.length && !data.recent.length;
+  const nothing = !data.responded.length && !data.inReview.length && !data.waiting.length && !data.recent.length && !data.legalNames.length;
   if (nothing) {
     return (
       <div className="px-6 py-10 text-center">
@@ -189,6 +189,35 @@ export function AdminNotificationsPanel({
         </>
       )}
 
+      {data.legalNames.length > 0 && (
+        <>
+          <SectionTitle icon={<IdCard size={13} className="text-[#2563EB]" />} count={data.legalNames.length}>
+            Legal name changed by seller
+          </SectionTitle>
+          {data.legalNames.map((n) => (
+            <Link
+              key={n.id}
+              href="/dashboard/admin/verification"
+              onClick={onNavigate}
+              className="block border-b border-rule px-4 py-2.5 last:border-b-0 hover:bg-paper-sunk"
+            >
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="truncate text-sm font-semibold text-ink">{n.sellerName}</span>
+                <span className="shrink-0 text-[0.7rem] text-ink-faint">{fmt(n.createdAt)}</span>
+              </span>
+              <span className="mt-0.5 block text-xs text-ink-soft">
+                <span className="line-through decoration-ink-faint/60">{n.oldName || "(none)"}</span>
+                <span className="mx-1.5 text-ink-faint">&rarr;</span>
+                <span className="font-semibold text-ink">{n.newName || "(none)"}</span>
+              </span>
+              <span className="mt-0.5 block text-[0.7rem] font-semibold text-[#2563EB]">
+                {n.verificationStatus === "pending" ? "Waiting for review - check it against the ID" : "Check it on the Verification page"}
+              </span>
+            </Link>
+          ))}
+        </>
+      )}
+
       {data.recent.length > 0 && (
         <>
           <SectionTitle icon={<CheckCircle2 size={13} className="text-ink-faint" />} count={data.recent.length}>
@@ -241,11 +270,23 @@ export default function AdminNotificationsBell({ onToast }: { onToast?: (t: { ti
     // One-time popup for the newest seller update or new listing to review.
     const candidates = [
       ...d.responded.map((n) => ({
+        href: "/dashboard/admin/listings",
         key: seenKey(n.request.id, n.request.sellerRespondedAt ?? ""),
         title: `Seller updated "${n.title}"`,
         body: n.request.sellerResponse || "They say the Action required changes are done. Open notifications to check and approve.",
       })),
-      ...d.inReview.map((n) => ({ key: seenKey(n.listingId, "review"), title: `New listing to review: "${n.title}"`, body: `${n.sellerName} · ${fmtUSD(n.price)}` })),
+      ...d.inReview.map((n) => ({
+        href: "/dashboard/admin/listings",
+        key: seenKey(n.listingId, "review"),
+        title: `New listing to review: "${n.title}"`,
+        body: `${n.sellerName} · ${fmtUSD(n.price)}`,
+      })),
+      ...d.legalNames.map((n) => ({
+        key: seenKey(n.id, "legal-name"),
+        title: `${n.sellerName} changed their legal name`,
+        body: `${n.oldName || "(none)"} → ${n.newName || "(none)"}`,
+        href: "/dashboard/admin/verification",
+      })),
     ];
     const fresh = candidates.find((c) => {
       try {
@@ -255,7 +296,7 @@ export default function AdminNotificationsBell({ onToast }: { onToast?: (t: { ti
       }
     });
     if (fresh) {
-      onToast({ title: fresh.title, body: fresh.body, href: "/dashboard/admin/listings" });
+      onToast({ title: fresh.title, body: fresh.body, href: fresh.href });
       try {
         for (const c of candidates) window.localStorage.setItem(c.key, "1");
       } catch {
@@ -290,13 +331,35 @@ export default function AdminNotificationsBell({ onToast }: { onToast?: (t: { ti
     });
   }
 
-  const count = (data?.responded.length ?? 0) + (data?.inReview.length ?? 0);
+  // Dec 17, 2026: legal name changes count until the panel has been opened
+  // once after they arrived (remembered per change in this browser).
+  const [openedTick, setOpenedTick] = useState(0);
+  const unseenNames = (data?.legalNames ?? []).filter((n) => {
+    void openedTick;
+    try {
+      return typeof window !== "undefined" && !window.localStorage.getItem(seenKey(n.id, "legal-name-opened"));
+    } catch {
+      return false;
+    }
+  }).length;
+  const count = (data?.responded.length ?? 0) + (data?.inReview.length ?? 0) + unseenNames;
+  function markNamesOpened() {
+    try {
+      for (const n of data?.legalNames ?? []) window.localStorage.setItem(seenKey(n.id, "legal-name-opened"), "1");
+    } catch {
+      /* ignore */
+    }
+    setOpenedTick((t) => t + 1);
+  }
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) markNamesOpened();
+          setOpen((v) => !v);
+        }}
         aria-label={count ? `Notifications, ${count} to check` : "Notifications"}
         aria-expanded={open}
         className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.07] text-white/80 transition hover:bg-white/[0.12] hover:text-white"

@@ -48,7 +48,7 @@ export async function submitVerification(method: Method, documentPaths: string[]
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, verification_status, verification_resubmit_allowed")
+    .select("full_name, legal_name, verification_status, verification_resubmit_allowed")
     .eq("id", user.id)
     .single();
   // Dec 17, 2026: a final ("no resubmit") rejection can't be resubmitted.
@@ -84,6 +84,9 @@ export async function submitVerification(method: Method, documentPaths: string[]
   // submission itself (sendEmail already swallows its own errors).
   const sellerName = profile?.full_name || "A seller";
   const sellerEmail = user.email;
+  // Dec 17, 2026: tell admin when the legal name differs from the last one.
+  const previousLegalName = ((profile?.legal_name as string | null) ?? "").trim();
+  const escHtml = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
   const hdrs = await headers();
   const host = hdrs.get("host");
@@ -104,9 +107,15 @@ export async function submitVerification(method: Method, documentPaths: string[]
   // ADMIN_EMAIL like every other admin notification.
   await sendEmail(
     ADMIN_EMAIL,
-    `New seller verification request - ${sellerName}`,
+    previousLegalName && previousLegalName !== trimmedLegalName
+      ? `New seller verification request (legal name changed) - ${sellerName}`
+      : `New seller verification request - ${sellerName}`,
     `<p>${sellerName} (${sellerEmail ?? "no email on file"}) submitted a ${METHOD_LABEL[method]} for identity verification.</p>
-     <p>Legal name: ${trimmedLegalName.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) || "Not given"}</p>
+     <p>Legal name: ${escHtml(trimmedLegalName) || "Not given"}</p>${
+       previousLegalName && previousLegalName !== trimmedLegalName
+         ? `<p style="color:#B45309"><strong>Legal name changed</strong> from "${escHtml(previousLegalName)}" to "${escHtml(trimmedLegalName)}".</p>`
+         : ""
+     }
      <p><a href="${origin}/dashboard/admin/verification">Review it in the admin dashboard</a>.</p>`
   );
 

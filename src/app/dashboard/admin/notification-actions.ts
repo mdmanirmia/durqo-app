@@ -26,13 +26,53 @@ export interface AdminNotifications {
   waiting: (AdminNotifListing & { request: OpenActionRequest })[];
   // Resolved in the last 7 days (published again, approved, rejected...).
   recent: (AdminNotifListing & { resolvedAt: string; reason: string; previousStatus: string | null })[];
+  // Dec 17, 2026: sellers who changed their legal name themselves in the
+  // last 14 days (legal_name_changes, migration 077).
+  legalNames: LegalNameChangeNotif[];
+}
+
+export interface LegalNameChangeNotif {
+  id: string;
+  userId: string;
+  sellerName: string;
+  oldName: string | null;
+  newName: string | null;
+  createdAt: string;
+  verificationStatus: string;
+}
+
+async function getLegalNameChanges(admin: NonNullable<ReturnType<typeof createAdminClient>>): Promise<LegalNameChangeNotif[]> {
+  const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+  const { data: rows } = await admin
+    .from("legal_name_changes")
+    .select("id, user_id, old_name, new_name, created_at")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (!rows?.length) return [];
+  const ids = [...new Set(rows.map((r) => r.user_id as string))];
+  const { data: profiles } = await admin.from("profiles").select("id, full_name, verification_status").in("id", ids);
+  const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+  return rows.map((r) => {
+    const p = byId.get(r.user_id as string);
+    return {
+      id: r.id as string,
+      userId: r.user_id as string,
+      sellerName: (p?.full_name as string | null) || "Seller",
+      oldName: (r.old_name as string | null) ?? null,
+      newName: (r.new_name as string | null) ?? null,
+      createdAt: r.created_at as string,
+      verificationStatus: (p?.verification_status as string | null) ?? "unverified",
+    };
+  });
 }
 
 export async function getAdminNotifications(): Promise<AdminNotifications> {
   await requireAdmin();
   const admin = createAdminClient();
-  const empty: AdminNotifications = { responded: [], inReview: [], waiting: [], recent: [] };
+  const empty: AdminNotifications = { responded: [], inReview: [], waiting: [], recent: [], legalNames: [] };
   if (!admin) return empty;
+  const legalNames = await getLegalNameChanges(admin);
 
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const [{ data: open }, { data: pending }, { data: resolved }] = await Promise.all([
@@ -59,7 +99,7 @@ export async function getAdminNotifications(): Promise<AdminNotifications> {
       ...(resolved ?? []).map((r) => r.listing_id as string),
     ]),
   ];
-  if (listingIds.length === 0) return empty;
+  if (listingIds.length === 0) return { ...empty, legalNames };
 
   const { data: listings } = await admin.from("listings").select("id, title, slug, status, price, seller_id").in("id", listingIds);
   const sellerIds = [...new Set((listings ?? []).map((l) => l.seller_id as string))];
@@ -124,5 +164,5 @@ export async function getAdminNotifications(): Promise<AdminNotifications> {
       previousStatus: (r.previous_status as string | null) ?? null,
     }));
 
-  return { responded, inReview, waiting, recent };
+  return { responded, inReview, waiting, recent, legalNames };
 }
