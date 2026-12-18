@@ -23,8 +23,9 @@ export default function MarketplaceHero({ headingLevel = "h1" }: { headingLevel?
     <section className="border-b border-rule bg-brand-strong py-10 sm:py-12">
       <Container>
         <div className="mx-auto max-w-[760px] text-center">
-          <p className="eyebrow eyebrow--on-dark mx-auto">Marketplace</p>
-          <Heading className="mt-3 text-3xl leading-[1.15] text-white sm:text-4xl">Find a business worth building on.</Heading>
+          {/* Dec 17, 2026 ("marketplace likhata dorkar nei"): no "Marketplace"
+              eyebrow pill above the headline. */}
+          <Heading className="text-3xl leading-[1.15] text-white sm:text-4xl">Find a business worth building on.</Heading>
           <p className="mx-auto mt-3 max-w-[56ch] text-center text-[0.95rem] leading-relaxed text-white/70">
             Explore verified digital businesses and compare their performance, pricing and operating history.
           </p>
