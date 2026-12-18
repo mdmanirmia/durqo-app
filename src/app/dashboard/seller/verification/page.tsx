@@ -6,7 +6,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import Button from "@/components/ui/Button";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { getMyVerification, uploadVerificationDocuments, type VerificationStatus } from "@/lib/data/verification.client";
-import { submitVerification } from "./actions";
+import { submitVerification, resubmitLegalName } from "./actions";
 import { trackVerificationSubmitted } from "@/lib/analytics";
 
 const METHODS = [
@@ -21,6 +21,9 @@ export default function VerificationPage() {
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   const [rejectionReasons, setRejectionReasons] = useState<string[]>([]);
   const [resubmitAllowed, setResubmitAllowed] = useState(true);
+  // Dec 17, 2026: name-only correction (keep the uploaded documents).
+  const [resubmitScope, setResubmitScope] = useState<"documents" | "name">("documents");
+  const [showFullForm, setShowFullForm] = useState(false);
   const [methodId, setMethodId] = useState<(typeof METHODS)[number]["id"] | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [legalName, setLegalName] = useState("");
@@ -35,12 +38,28 @@ export default function VerificationPage() {
         setRejectionReason(v?.rejectionReason ?? null);
         setRejectionReasons(v?.rejectionReasons ?? []);
         setResubmitAllowed(v?.resubmitAllowed ?? true);
+        setResubmitScope(v?.resubmitScope ?? "documents");
+        if (v?.legalName) setLegalName(v.legalName);
       }
     });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  async function handleNameSubmit() {
+    if (!legalName.trim()) return setError("Enter your legal name exactly as it appears on the ID.");
+    setError(null);
+    setSubmitting(true);
+    try {
+      await resubmitLegalName(legalName);
+      setStatus("pending");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong - please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit() {
     if (!methodId) return setError("Choose a document type first.");
@@ -104,9 +123,11 @@ export default function VerificationPage() {
             <div className="min-w-0">
               <div className="font-semibold text-ink">{resubmitAllowed ? "Not approved yet" : "Verification not approved"}</div>
               <p className="mt-0.5 text-sm text-ink-soft">
-                {resubmitAllowed
-                  ? "Fix the points below and submit your documents again."
-                  : "This decision is final, so resubmission isn't available."}
+                {!resubmitAllowed
+                  ? "This decision is final, so resubmission isn't available."
+                  : resubmitScope === "name"
+                    ? "Your documents are fine. Just correct your legal name below, no need to upload them again."
+                    : "Fix the points below and submit your documents again."}
               </p>
             </div>
           </div>
@@ -143,7 +164,30 @@ export default function VerificationPage() {
         </div>
       )}
 
-      {(status === "unverified" || (status === "rejected" && resubmitAllowed)) && (
+      {status === "rejected" && resubmitAllowed && resubmitScope === "name" && !showFullForm && (
+        <div className="max-w-md">
+          <p className="mb-2 text-sm font-semibold text-ink">Correct your legal name</p>
+          <p className="mb-3 text-sm text-ink-soft">Type it exactly as printed on your ID, letter for letter.</p>
+          <input
+            type="text"
+            value={legalName}
+            onChange={(e) => setLegalName(e.target.value)}
+            placeholder="Full name exactly as printed on the ID"
+            className="mb-4 w-full rounded-xl border border-rule-strong bg-paper-raised px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-brand-strong focus:outline-none"
+          />
+          {error && <p className="mb-4 text-sm text-danger">{error}</p>}
+          <div className="flex flex-col items-start gap-3">
+            <Button type="button" onClick={handleNameSubmit} disabled={submitting}>
+              {submitting ? "Submitting…" : "Submit corrected name"}
+            </Button>
+            <button type="button" onClick={() => setShowFullForm(true)} className="text-sm font-semibold text-ink-soft underline hover:text-ink">
+              Upload new documents instead
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(status === "unverified" || (status === "rejected" && resubmitAllowed && (resubmitScope !== "name" || showFullForm))) && (
         <div className="max-w-md">
           {status === "rejected" && (
             <p className="mb-4 text-sm font-semibold text-ink">Submit your documents again</p>

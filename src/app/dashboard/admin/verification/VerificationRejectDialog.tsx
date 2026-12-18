@@ -4,14 +4,14 @@
 // reasons, add details, and choose whether the seller may resubmit.
 
 import { useState } from "react";
-import { Check, RotateCcw, Ban, X, XCircle } from "lucide-react";
+import { Check, RotateCcw, Ban, X, XCircle, FileUp, PenLine } from "lucide-react";
 import { VERIFICATION_REJECT_REASONS } from "@/lib/verification-reject-email";
 
 type Props = {
   target: { id: string; sellerName: string } | null;
   busy: boolean;
   onCancel: () => void;
-  onConfirm: (reasons: string[], message: string, resubmitAllowed: boolean) => void;
+  onConfirm: (reasons: string[], message: string, resubmitAllowed: boolean, resubmitScope: "documents" | "name") => void;
 };
 
 // Keyed by the seller so the form starts empty for each rejection.
@@ -25,6 +25,9 @@ function Dialog({ target, busy, onCancel, onConfirm }: Props & { target: NonNull
   const [custom, setCustom] = useState("");
   const [message, setMessage] = useState("");
   const [resubmitAllowed, setResubmitAllowed] = useState(true);
+  // Dec 17, 2026: what to resubmit. Until admin picks, it follows the
+  // reasons: only the name-mismatch reason ticked -> "name only".
+  const [scopeChoice, setScopeChoice] = useState<"documents" | "name" | null>(null);
 
   const toggle = (r: string) => setReasons((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r]));
   const addCustom = () => {
@@ -34,6 +37,31 @@ function Dialog({ target, busy, onCancel, onConfirm }: Props & { target: NonNull
   };
   const allReasons = custom.trim() && !reasons.includes(custom.trim()) ? [...reasons, custom.trim()] : reasons;
   const canSend = allReasons.length > 0 || message.trim().length > 0;
+  const nameReason = VERIFICATION_REJECT_REASONS[3];
+  const scope: "documents" | "name" = scopeChoice ?? (allReasons.length === 1 && allReasons[0] === nameReason ? "name" : "documents");
+
+  const scopeOption = (value: "documents" | "name") => {
+    const on = scope === value;
+    const Icon = value === "documents" ? FileUp : PenLine;
+    return (
+      <button
+        type="button"
+        onClick={() => setScopeChoice(value)}
+        aria-pressed={on}
+        className={`flex flex-1 items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition ${
+          on ? "border-brand-strong bg-paper-raised ring-1 ring-brand-strong" : "border-rule-strong bg-paper-raised hover:border-ink/30"
+        }`}
+      >
+        <Icon size={15} className={`mt-0.5 shrink-0 ${on ? "text-brand-strong" : "text-ink-faint"}`} />
+        <span>
+          <span className="block text-[0.82rem] font-semibold text-ink">{value === "documents" ? "New documents" : "Only correct legal name"}</span>
+          <span className="mt-0.5 block text-[0.72rem] leading-snug text-ink-soft">
+            {value === "documents" ? "Upload new ID photos." : "Keep the documents already uploaded."}
+          </span>
+        </span>
+      </button>
+    );
+  };
   const chips = [...VERIFICATION_REJECT_REASONS, ...reasons.filter((r) => !(VERIFICATION_REJECT_REASONS as readonly string[]).includes(r))];
 
   const option = (allowed: boolean) => {
@@ -58,7 +86,7 @@ function Dialog({ target, busy, onCancel, onConfirm }: Props & { target: NonNull
         <span>
           <span className="block text-sm font-semibold text-ink">{allowed ? "Allow resubmission" : "No resubmission"}</span>
           <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
-            {allowed ? "They can fix the problem and submit new documents." : "Final decision. They can't submit again."}
+            {allowed ? "They can fix the problem and submit again." : "Final decision. They can't submit again."}
           </span>
         </span>
       </button>
@@ -144,6 +172,15 @@ function Dialog({ target, busy, onCancel, onConfirm }: Props & { target: NonNull
             {option(true)}
             {option(false)}
           </div>
+          {resubmitAllowed && (
+            <div className="mt-3 rounded-xl border border-rule bg-paper p-3">
+              <div className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">What do they need to resubmit?</div>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                {scopeOption("documents")}
+                {scopeOption("name")}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-rule px-6 py-4 sm:flex-row sm:justify-end">
@@ -158,10 +195,10 @@ function Dialog({ target, busy, onCancel, onConfirm }: Props & { target: NonNull
           <button
             type="button"
             disabled={busy || !canSend}
-            onClick={() => onConfirm(allReasons, message, resubmitAllowed)}
+            onClick={() => onConfirm(allReasons, message, resubmitAllowed, scope)}
             className="rounded-md bg-danger px-4 py-2 text-sm font-semibold text-white hover:bg-danger/90 disabled:opacity-60"
           >
-            {busy ? "Rejecting…" : resubmitAllowed ? "Reject and ask to resubmit" : "Reject permanently"}
+            {busy ? "Rejecting…" : !resubmitAllowed ? "Reject permanently" : scope === "name" ? "Ask to correct name" : "Reject and ask to resubmit"}
           </button>
         </div>
       </div>

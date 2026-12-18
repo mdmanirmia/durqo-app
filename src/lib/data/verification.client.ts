@@ -19,6 +19,9 @@ export interface MyVerification {
   // seller may submit again (false = final rejection).
   rejectionReasons: string[];
   resubmitAllowed: boolean;
+  // Dec 17, 2026 (migration 076): "name" = only correct the legal name.
+  resubmitScope: "documents" | "name";
+  legalName: string | null;
 }
 
 export async function getMyVerification(): Promise<MyVerification | null> {
@@ -32,7 +35,7 @@ export async function getMyVerification(): Promise<MyVerification | null> {
 
   const { data } = await supabase
     .from("profiles")
-    .select("verification_status, verification_method, verification_submitted_at, verification_rejection_reason, verification_rejection_reasons, verification_resubmit_allowed")
+    .select("verification_status, verification_method, verification_submitted_at, verification_rejection_reason, verification_rejection_reasons, verification_resubmit_allowed, verification_resubmit_scope, legal_name")
     .eq("id", user.id)
     .single();
 
@@ -44,6 +47,8 @@ export async function getMyVerification(): Promise<MyVerification | null> {
     rejectionReason: (data.verification_rejection_reason as string | null) ?? null,
     rejectionReasons: (data.verification_rejection_reasons as string[] | null) ?? [],
     resubmitAllowed: data.verification_resubmit_allowed !== false,
+    resubmitScope: data.verification_resubmit_scope === "name" ? "name" : "documents",
+    legalName: (data.legal_name as string | null) ?? null,
   };
 }
 

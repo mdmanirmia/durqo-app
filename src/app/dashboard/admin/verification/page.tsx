@@ -32,7 +32,7 @@ export default async function AdminVerification({
     let query = admin
       .from("profiles")
       .select(
-        "id, full_name, legal_name, verification_status, verification_method, verification_document_paths, verification_submitted_at, verification_rejection_reason, verification_rejection_reasons, verification_resubmit_allowed, payout_verified"
+        "id, full_name, legal_name, verification_status, verification_method, verification_document_paths, verification_submitted_at, verification_rejection_reason, verification_rejection_reasons, verification_resubmit_allowed, verification_resubmit_scope, payout_verified"
       )
       .not("verification_status", "eq", "unverified")
       .order("verification_submitted_at", { ascending: false, nullsFirst: false });
@@ -65,6 +65,7 @@ export default async function AdminVerification({
           rejectionReason: (p.verification_rejection_reason as string | null) ?? null,
           rejectionReasons: (p.verification_rejection_reasons as string[] | null) ?? [],
           resubmitAllowed: p.verification_resubmit_allowed !== false,
+          resubmitScope: p.verification_resubmit_scope === "name" ? ("name" as const) : ("documents" as const),
           payoutVerified: Boolean(p.payout_verified),
         };
       })

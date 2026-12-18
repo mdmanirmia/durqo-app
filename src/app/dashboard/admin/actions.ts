@@ -608,7 +608,7 @@ export async function setVerificationStatus(
   userId: string,
   decision: VerificationDecision,
   reason?: string,
-  opts?: { reasons?: string[]; resubmitAllowed?: boolean }
+  opts?: { reasons?: string[]; resubmitAllowed?: boolean; resubmitScope?: "documents" | "name" }
 ) {
   await requireAdmin();
   if (!VERIFICATION_DECISIONS.includes(decision)) throw new Error("Invalid decision");
@@ -625,6 +625,9 @@ export async function setVerificationStatus(
     .filter(Boolean)
     .slice(0, 20);
   const resubmitAllowed = opts?.resubmitAllowed !== false;
+  // Dec 17, 2026 (migration 076): "name" = the seller only corrects their
+  // legal name and keeps the documents already uploaded.
+  const resubmitScope: "documents" | "name" = resubmitAllowed && opts?.resubmitScope === "name" ? "name" : "documents";
   const now = new Date().toISOString();
   // Nov 27, 2026 ("verified holei payout korte parbe"): approving a seller's
   // documents now also grants payout access, and rejecting removes it, so a
@@ -639,6 +642,7 @@ export async function setVerificationStatus(
       verification_rejection_reason: decision === "rejected" ? trimmedReason : null,
       verification_rejection_reasons: decision === "rejected" ? cleanReasons : [],
       verification_resubmit_allowed: decision === "rejected" ? resubmitAllowed : true,
+      verification_resubmit_scope: decision === "rejected" ? resubmitScope : "documents",
       payout_verified: decision === "verified",
       payout_verified_at: decision === "verified" ? now : null,
     })
@@ -674,6 +678,7 @@ export async function setVerificationStatus(
         reasons: cleanReasons,
         message: trimmedReason ?? "",
         resubmitAllowed,
+        resubmitScope,
         verificationUrl: `${origin}/dashboard/seller/verification`,
       };
       await sendEmail(sellerEmail, verificationRejectedSubject(data), renderVerificationRejectedEmail(data), ADMIN_EMAIL);

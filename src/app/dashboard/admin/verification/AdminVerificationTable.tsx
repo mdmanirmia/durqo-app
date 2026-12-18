@@ -29,6 +29,9 @@ export interface AdminVerificationRow {
   // resubmit (false = final rejection).
   rejectionReasons: string[];
   resubmitAllowed: boolean;
+  // Dec 17, 2026 (migration 076): "name" = only the legal name was to be
+  // corrected (documents kept).
+  resubmitScope: "documents" | "name";
   // 2026-09-13 payout-policy v2: DELIBERATELY separate from `status` above —
   // the public Verified badge and payout eligibility are two independent
   // flags reviewed from this same screen (045_payout_policy_v2.sql). See
@@ -67,10 +70,21 @@ function rejectionNote(r: AdminVerificationRow, className: string) {
           r.resubmitAllowed ? "bg-gold-soft text-[#92730F]" : "bg-danger-soft text-danger"
         }`}
       >
-        {r.resubmitAllowed ? "Can resubmit" : "Final - no resubmit"}
+        {!r.resubmitAllowed ? "Final - no resubmit" : r.resubmitScope === "name" ? "Can fix name only" : "Can resubmit"}
       </span>
       {first && <span className="line-clamp-2 text-xs text-ink-faint">{first}</span>}
       {r.rejectionReasons.length > 1 && <span className="text-[0.7rem] text-ink-faint">+{r.rejectionReasons.length - 1} more</span>}
+    </div>
+  );
+}
+
+// Dec 17, 2026: a pending row that came back from a "name only" rejection:
+// the seller corrected the legal name and kept the same documents.
+function nameCorrectedNote(className: string) {
+  return (
+    <div className={`max-w-[220px] ${className}`}>
+      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[0.7rem] font-semibold text-brand-strong">Legal name corrected</span>
+      <div className="mt-1 text-xs text-ink-faint">Same documents as before. Check the new name against them.</div>
     </div>
   );
 }
@@ -81,7 +95,7 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
   const [isPending, startTransition] = useTransition();
   const [rejectTarget, setRejectTarget] = useState<{ id: string; sellerName: string } | null>(null);
 
-  function decide(id: string, decision: "verified" | "rejected", reason?: string, opts?: { reasons?: string[]; resubmitAllowed?: boolean }) {
+  function decide(id: string, decision: "verified" | "rejected", reason?: string, opts?: { reasons?: string[]; resubmitAllowed?: boolean; resubmitScope?: "documents" | "name" }) {
     setPendingId(id);
     setErrorId(null);
     startTransition(async () => {
@@ -172,6 +186,7 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
                       {STATUS_LABEL[r.status] ?? r.status}
                     </span>
                     {r.status === "rejected" && rejectionNote(r, "mt-1 max-w-[220px]")}
+                    {r.status === "pending" && r.resubmitScope === "name" && nameCorrectedNote("mt-1")}
                   </td>
                   <td className="px-4 py-3">
                     <button
@@ -238,6 +253,7 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
                 </span>
               </div>
               {r.status === "rejected" && rejectionNote(r, "mb-3")}
+              {r.status === "pending" && r.resubmitScope === "name" && nameCorrectedNote("mb-3")}
               <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <div>
                   <div className="text-xs text-ink-faint">Document type</div>
@@ -312,8 +328,8 @@ export default function AdminVerificationTable({ rows }: { rows: AdminVerificati
         target={rejectTarget}
         busy={isPending && pendingId === rejectTarget?.id}
         onCancel={() => setRejectTarget(null)}
-        onConfirm={(reasons, message, resubmitAllowed) => {
-          if (rejectTarget) decide(rejectTarget.id, "rejected", message, { reasons, resubmitAllowed });
+        onConfirm={(reasons, message, resubmitAllowed, resubmitScope) => {
+          if (rejectTarget) decide(rejectTarget.id, "rejected", message, { reasons, resubmitAllowed, resubmitScope });
           setRejectTarget(null);
         }}
       />
