@@ -35,6 +35,7 @@ import { getWishlistCount } from "@/lib/data/wishlist.client";
 import { getAdminBadgeCounts } from "@/lib/data/admin-badges.client";
 import SellerNotificationsBell from "@/components/dashboard/SellerNotificationsBell";
 import AdminNotificationsBell from "@/components/dashboard/AdminNotificationsBell";
+import PushAutoPrompt from "@/components/dashboard/PushAutoPrompt";
 import { playNotificationSound } from "@/lib/notification-sound";
 
 // Nav items are defined in src/lib/dashboard-nav.ts, which several
@@ -509,6 +510,8 @@ export default function DashboardShell({
 
   return (
     <main className="dash-bg pb-24 md:pb-14">
+      {/* Dec 19, 2026: phone/browser notifications for message reminders. */}
+      <PushAutoPrompt />
       {/* Nov 4, 2026 ("header and left card fix rakho scroll korar somoi"):
           on desktop this band sticks right under the site header (72px) and
           the sidebar sticks under the band, so both stay put while the page

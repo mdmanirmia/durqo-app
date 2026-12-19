@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
+import { sendPushToUser } from "@/lib/push";
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -68,7 +69,26 @@ export async function remindUnrepliedMessages(admin: AdminClient) {
 
     const listing = listingById.get(m.listing_id as string);
     const to = emails[m.recipient_id as string];
-    if (!listing || !to) continue;
+    if (!listing) continue;
+
+    // Dec 19, 2026: also a phone/browser push (push_subscriptions), sent
+    // alongside the email on every device the recipient allowed.
+    {
+      const pushIsSeller = m.recipient_id === listing.seller_id;
+      const pushFrom = nameById.get(m.sender_id as string) || (pushIsSeller ? "A buyer" : "The seller");
+      const pushBody = String(m.body ?? "");
+      const pushed = await sendPushToUser(admin, m.recipient_id as string, {
+        title: `${pushFrom} is waiting for your reply`,
+        body: `About "${(listing.title as string) ?? "a listing"}": ${pushBody.length > 120 ? `${pushBody.slice(0, 120)}…` : pushBody}`,
+        url: pushIsSeller ? "/dashboard/seller/messages" : "/dashboard/buyer/messages",
+        tag: `msg-${m.listing_id}-${m.sender_id}`,
+      });
+      if (!to) {
+        if (pushed > 0) reminded++;
+        else await admin.from("messages").update({ reminder_sent_at: null }).eq("id", m.id);
+        continue;
+      }
+    }
 
     const isSeller = m.recipient_id === listing.seller_id;
     const path = isSeller ? "/dashboard/seller/messages" : "/dashboard/buyer/messages";

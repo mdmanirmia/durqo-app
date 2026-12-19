@@ -2,6 +2,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { BUYER_NAV } from "@/lib/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
 import AccountForm from "./AccountForm";
+import PushNotificationsCard from "@/components/dashboard/PushNotificationsCard";
 
 // 2026-09-23 Account Details follow-up: a buyer who saved a name before
 // first_name/last_name existed (migration 056) only has full_name on file --
@@ -59,6 +60,7 @@ export default async function BuyerAccountPage() {
         initialAddress={initialAddress}
         initialEmail={initialEmail}
       />
+      <PushNotificationsCard />
     </DashboardShell>
   );
 }
