@@ -46,7 +46,7 @@ export async function sendPushToUser(admin: AdminDb, userId: string, payload: Pu
           await webpush.sendNotification(
             { endpoint: s.endpoint as string, keys: { p256dh: s.p256dh as string, auth: s.auth as string } },
             JSON.stringify(payload),
-            { TTL: 24 * 60 * 60 }
+            { TTL: 3 * 24 * 60 * 60 } // held up to 3 days while the device is off (Dec 19)
           );
           delivered++;
           await admin.from("push_subscriptions").update({ last_used_at: new Date().toISOString() }).eq("id", s.id);
