@@ -6,8 +6,8 @@
 // person's own "Allow" tap, so:
 // - permission already granted (any earlier Allow) -> subscribe silently,
 //   no UI at all;
-// - permission not asked yet -> first visit on a device: a full-screen
-//   step; after that a one-tap corner prompt on dashboard pages, shown
+// - permission not asked yet -> a full-screen step once per visit, on
+//   the first 10 visits on this device (see below); earlier note: shown
 //   again on the next visit until they allow (no off switch on our side);
 // - blocked in the browser -> nothing we can do; stay quiet.
 
@@ -17,8 +17,9 @@ import { VAPID_PUBLIC_KEY } from "@/lib/push-public-key";
 import { savePushSubscription } from "@/lib/actions/push-subscriptions";
 
 const SNOOZE_KEY = "durqo:push-prompt-snoozed";
-// Set once the full-screen first-visit step has been shown on this device.
-const INTRO_KEY = "durqo:push-intro-seen";
+// How many visits the full-screen step has been shown on this device.
+const COUNT_KEY = "durqo:push-intro-count";
+const MAX_SHOWS = 10;
 
 function key(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -36,7 +37,7 @@ async function subscribe() {
 }
 
 export default function PushAutoPrompt() {
-  const [show, setShow] = useState<false | "intro" | "card">(false);
+  const [show, setShow] = useState<false | "intro">(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -47,22 +48,27 @@ export default function PushAutoPrompt() {
       return;
     }
     if (Notification.permission !== "default") return;
-    let snoozed = false;
+    // Dec 19 ("prothom 10 bar login korlei eita dekhabe. 10 bar par hole
+    // nah"): the full-screen step shows once per visit (browser session),
+    // on the first 10 visits on this device. After 10 we stop asking; the
+    // Account page button still lets them turn it on.
+    let count = 0;
     try {
-      snoozed = window.sessionStorage.getItem(SNOOZE_KEY) === "1";
+      if (window.sessionStorage.getItem(SNOOZE_KEY) === "1") return;
+      count = Number(window.localStorage.getItem(COUNT_KEY) ?? "0") || 0;
+      if (count >= MAX_SHOWS) return;
     } catch {
-      /* ignore */
+      return;
     }
-    if (snoozed) return;
-    let introSeen = true;
-    try {
-      introSeen = window.localStorage.getItem(INTRO_KEY) === "1";
-    } catch {
-      /* ignore */
-    }
-    // Dec 19: the first dashboard visit on a device (right after signing
-    // up) gets a full-screen step; later visits get the small corner card.
-    const t = window.setTimeout(() => setShow(introSeen ? "card" : "intro"), introSeen ? 1200 : 400);
+    const t = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(SNOOZE_KEY, "1");
+        window.localStorage.setItem(COUNT_KEY, String(count + 1));
+      } catch {
+        /* ignore */
+      }
+      setShow("intro");
+    }, 400);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -70,12 +76,6 @@ export default function PushAutoPrompt() {
 
   function later() {
     setShow(false);
-    try {
-      window.localStorage.setItem(INTRO_KEY, "1");
-      window.sessionStorage.setItem(SNOOZE_KEY, "1");
-    } catch {
-      /* ignore */
-    }
   }
 
   async function allow() {
@@ -88,15 +88,10 @@ export default function PushAutoPrompt() {
     } finally {
       setBusy(false);
       setShow(false);
-      try {
-        window.localStorage.setItem(INTRO_KEY, "1");
-      } catch {
-        /* ignore */
-      }
     }
   }
 
-  if (show === "intro") {
+  {
     return (
       <div
         role="dialog"
@@ -163,36 +158,5 @@ export default function PushAutoPrompt() {
     );
   }
 
-  return (
-    <div className="fixed inset-x-3 bottom-20 z-[70] mx-auto max-w-md rounded-2xl border border-rule bg-paper-raised p-4 shadow-[var(--shadow-lift)] md:bottom-6 md:left-auto md:right-6 md:mx-0">
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
-          <BellRing size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-ink">Don&rsquo;t miss a message</p>
-          <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">
-            Allow notifications and we&rsquo;ll alert you on this device when a buyer or seller has been waiting an hour for your reply.
-          </p>
-          <div className="mt-3 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={allow}
-              disabled={busy}
-              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-            >
-              {busy ? "Allowing…" : "Allow notifications"}
-            </button>
-            <button
-              type="button"
-              onClick={later}
-              className="text-sm font-semibold text-ink-faint hover:text-ink"
-            >
-              Later
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return null;
 }
