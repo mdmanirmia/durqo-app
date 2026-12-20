@@ -17,13 +17,13 @@ export function OnlineNow({ users }: { users: { id: string; name: string; page: 
             <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${users.length ? "bg-emerald-400" : "bg-white/30"}`} />
           </span>
           <p className="text-sm font-semibold">
-            Online now <span className="font-normal text-white/60">· active in the last 3 minutes</span>
+            Online now <span className="font-normal text-white/60">· active in the last 30 minutes</span>
           </p>
         </div>
         <span className="text-xl font-bold tabular-nums">{users.length}</span>
       </div>
       {users.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-ink-faint">Nobody signed in is active right now.</p>
+        <p className="px-4 py-4 text-sm text-ink-faint">Nobody signed in has been active in the last 30 minutes.</p>
       ) : (
         <ul className="flex gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:thin]">
           {users.map((u) => (

@@ -330,7 +330,7 @@ const rpc = async <T,>(admin: AdminClient, fn: string, args: Record<string, unkn
 const span = (r: Range) => ({ p_from: r.from.toISOString(), p_to: r.to.toISOString() });
 
 export type OnlineUser = { user_id: string; path: string; last_seen_at: string; device: string | null };
-export async function loadOnline(admin: AdminClient, minutes = 3): Promise<OnlineUser[]> {
+export async function loadOnline(admin: AdminClient, minutes = 30): Promise<OnlineUser[]> {
   const since = new Date(Date.now() - minutes * 60_000).toISOString();
   const { data } = await admin
     .from("user_page_views")
