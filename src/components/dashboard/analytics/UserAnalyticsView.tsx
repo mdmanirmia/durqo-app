@@ -25,6 +25,8 @@ export default function UserAnalyticsView({
   pages,
   activity,
   events,
+  cameFrom = null,
+  topDevice = null,
 }: {
   id: string;
   range: Range;
@@ -41,6 +43,8 @@ export default function UserAnalyticsView({
   pages: PageStat[];
   activity: Record<ActivityKey, number>;
   events: TimelineEvent[];
+  cameFrom?: string | null;
+  topDevice?: string | null;
 }) {
   const q = rangeQuery(range);
 
@@ -61,6 +65,12 @@ export default function UserAnalyticsView({
             {email ? ` · ${email}` : ""}
             {joined ? ` · joined ${fmtDate(joined)}` : ""}
           </p>
+          {(cameFrom || topDevice) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {cameFrom && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/85 ring-1 ring-white/10">Came from {cameFrom}</span>}
+              {topDevice && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-white/85 ring-1 ring-white/10">Mostly on {topDevice}</span>}
+            </div>
+          )}
         </div>
         <Link
           href={`/dashboard/admin/users/${id}`}

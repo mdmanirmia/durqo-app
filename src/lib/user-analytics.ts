@@ -166,6 +166,7 @@ export function pageLabel(path: string) {
   const fixed: Record<string, string> = {
     "/": "Home",
     "/marketplace": "Marketplace",
+    "/buy": "Marketplace",
     "/login": "Log in",
     "/register": "Register",
     "/how-it-works": "How It Works",
@@ -181,6 +182,7 @@ export function pageLabel(path: string) {
   };
   if (fixed[path]) return fixed[path];
   const parts = path.split("/").filter(Boolean);
+  if (parts[0] === "buy" && parts[1]) return `Marketplace · ${parts[1].replace(/-/g, " ")}`;
   if (parts[0] === "listing" && parts[1]) return `Listing · ${parts[1].replace(/-/g, " ")}`;
   if (parts[0] === "seller" && parts[1]) return `Seller profile · ${parts[1].replace(/-/g, " ")}`;
   if (parts[0] === "dashboard" && parts[1]) {
@@ -281,4 +283,126 @@ export async function loadActivityCounts(
     })
   );
   return Object.fromEntries(entries) as Record<ActivityKey, number>;
+}
+
+// ---- Dec 20, 2026: extras (online now, hours, funnel, returning, sources,
+// devices, searches, inactive users) ----
+
+const rpc = async <T,>(admin: AdminClient, fn: string, args: Record<string, unknown>): Promise<T[]> => {
+  const { data, error } = await admin.rpc(fn, args);
+  if (error) console.error(`[analytics] ${fn}:`, error.message);
+  return (data ?? []) as T[];
+};
+const span = (r: Range) => ({ p_from: r.from.toISOString(), p_to: r.to.toISOString() });
+
+export type OnlineUser = { user_id: string; path: string; last_seen_at: string; device: string | null };
+export async function loadOnline(admin: AdminClient, minutes = 3): Promise<OnlineUser[]> {
+  const since = new Date(Date.now() - minutes * 60_000).toISOString();
+  const { data } = await admin
+    .from("user_page_views")
+    .select("user_id, path, last_seen_at, started_at, device")
+    .or(`last_seen_at.gte.${since},started_at.gte.${since}`)
+    .order("last_seen_at", { ascending: false })
+    .limit(300);
+  const seen = new Set<string>();
+  const out: OnlineUser[] = [];
+  for (const r of data ?? []) {
+    if (seen.has(r.user_id)) continue;
+    seen.add(r.user_id);
+    const last = r.last_seen_at > r.started_at ? r.last_seen_at : r.started_at;
+    out.push({ user_id: r.user_id, path: r.path, last_seen_at: last, device: r.device });
+  }
+  return out;
+}
+
+export type HeatCell = { dow: number; hour: number; users: number };
+export async function loadHeatmap(admin: AdminClient, r: Range) {
+  return (await rpc<HeatCell>(admin, "analytics_heatmap", span(r))).map((c) => ({ dow: num(c.dow), hour: num(c.hour), users: num(c.users) }));
+}
+
+export type Funnel = { signed_up: number; verified: number; logged_in: number; viewed_listing: number; engaged: number; ordered: number; paid: number };
+export async function loadFunnel(admin: AdminClient, r: Range): Promise<Funnel> {
+  const row = (await rpc<Funnel>(admin, "analytics_funnel", span(r)))[0];
+  return {
+    signed_up: num(row?.signed_up),
+    verified: num(row?.verified),
+    logged_in: num(row?.logged_in),
+    viewed_listing: num(row?.viewed_listing),
+    engaged: num(row?.engaged),
+    ordered: num(row?.ordered),
+    paid: num(row?.paid),
+  };
+}
+
+export type Returning = { active: number; new_users: number; returning_users: number; multi_day: number };
+export async function loadReturning(admin: AdminClient, r: Range): Promise<Returning> {
+  const row = (await rpc<Returning>(admin, "analytics_returning", span(r)))[0];
+  return { active: num(row?.active), new_users: num(row?.new_users), returning_users: num(row?.returning_users), multi_day: num(row?.multi_day) };
+}
+
+export type DeviceRow = { device: string; browser: string; in_app: string; visits: number; users: number };
+export async function loadDevices(admin: AdminClient, r: Range) {
+  return (await rpc<DeviceRow>(admin, "analytics_devices", span(r))).map((d) => ({ ...d, visits: num(d.visits), users: num(d.users) }));
+}
+
+export type SourceRow = { kind: "visits" | "signups"; source: string; n: number };
+export async function loadSources(admin: AdminClient, r: Range) {
+  return (await rpc<SourceRow>(admin, "analytics_sources", span(r))).map((s) => ({ ...s, n: num(s.n) }));
+}
+
+export type Searches = { terms: { label: string; n: number }[]; filters: { label: string; n: number }[]; total: number };
+export async function loadSearches(admin: AdminClient, r: Range, categoryName: (id: string) => string | undefined): Promise<Searches> {
+  const { data } = await admin
+    .from("user_page_views")
+    .select("query, user_id")
+    .like("path", "/buy%")
+    .not("query", "is", null)
+    .gte("started_at", r.from.toISOString())
+    .lt("started_at", r.to.toISOString())
+    .limit(5000);
+  const terms = new Map<string, Set<string>>();
+  const filters = new Map<string, Set<string>>();
+  const add = (m: Map<string, Set<string>>, k: string, u: string) => {
+    if (!m.has(k)) m.set(k, new Set());
+    m.get(k)!.add(u);
+  };
+  let total = 0;
+  for (const row of data ?? []) {
+    const sp = new URLSearchParams(row.query ?? "");
+    const q = (sp.get("q") ?? "").trim().toLowerCase();
+    if (q) {
+      add(terms, q.slice(0, 60), row.user_id);
+      total++;
+    }
+    for (const id of (sp.get("category") ?? "").split(",").filter(Boolean)) add(filters, `Category: ${categoryName(id) ?? id}`, row.user_id);
+    if (sp.get("priceMin") || sp.get("priceMax"))
+      add(filters, `Price: ${sp.get("priceMin") ? `$${sp.get("priceMin")}` : "any"} – ${sp.get("priceMax") ? `$${sp.get("priceMax")}` : "any"}`, row.user_id);
+    if (sp.get("income")) add(filters, sp.get("income") === "yes" ? "Has income" : "No income", row.user_id);
+    if (sp.get("ageMin") || sp.get("ageMax")) add(filters, "Business age filter", row.user_id);
+    if (sp.get("status") === "sold") add(filters, "Showing sold listings", row.user_id);
+    if (sp.get("sort")) add(filters, `Sort: ${sp.get("sort")!.replace(/[-_]/g, " ")}`, row.user_id);
+  }
+  const top = (m: Map<string, Set<string>>) =>
+    [...m.entries()]
+      .map(([label, s]) => ({ label, n: s.size }))
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 12);
+  return { terms: top(terms), filters: top(filters), total };
+}
+
+export type InactiveUser = {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  role: string;
+  created_at: string;
+  last_active: string | null;
+  last_emailed: string | null;
+};
+export async function loadInactive(admin: AdminClient, days: number) {
+  return rpc<InactiveUser>(admin, "analytics_inactive", { p_days: days });
+}
+
+export function sourceLabel(s: string) {
+  return s === "Direct" ? "Direct / typed in" : s;
 }

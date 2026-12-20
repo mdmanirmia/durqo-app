@@ -38,15 +38,16 @@ export default async function AdminUserAnalyticsPage({
 
   const from = range.from.toISOString();
   const to = range.to.toISOString();
-  const [{ data: profile }, { data: authUser }, series, pages, activity, loginsR, viewsR, msgsR, listingsR, wishR, cartR, commentsR, ordersR, lviewsR] =
+  const [{ data: acq }, { data: profile }, { data: authUser }, series, pages, activity, loginsR, viewsR, msgsR, listingsR, wishR, cartR, commentsR, ordersR, lviewsR] =
     await Promise.all([
+      admin.from("user_acquisition").select("source, campaign, landing_path").eq("user_id", id).maybeSingle(),
       admin.from("profiles").select("id, full_name, role, country, created_at").eq("id", id).maybeSingle(),
       admin.auth.admin.getUserById(id),
       loadSeries(admin, range, id),
       loadPages(admin, range, id),
       loadActivityCounts(admin, range, { userId: id }),
       admin.from("user_logins").select("created_at, user_agent").eq("user_id", id).gte("created_at", from).lt("created_at", to).order("created_at", { ascending: false }).limit(200),
-      admin.from("user_page_views").select("path, started_at, active_seconds, visit_id").eq("user_id", id).gte("started_at", from).lt("started_at", to).order("started_at", { ascending: false }).limit(300),
+      admin.from("user_page_views").select("path, started_at, active_seconds, visit_id, device, browser").eq("user_id", id).gte("started_at", from).lt("started_at", to).order("started_at", { ascending: false }).limit(300),
       admin.from("messages").select("created_at, listing_id").eq("sender_id", id).gte("created_at", from).lt("created_at", to).order("created_at", { ascending: false }).limit(100),
       admin.from("listings").select("created_at, title, slug").eq("seller_id", id).gte("created_at", from).lt("created_at", to).limit(50),
       admin.from("wishlists").select("created_at, listing_id").eq("user_id", id).gte("created_at", from).lt("created_at", to).limit(100),
@@ -82,6 +83,11 @@ export default async function AdminUserAnalyticsPage({
     ...(logins ?? []).map((l) => fmtDate(l.created_at)),
     ...pvs.map((v) => fmtDate(v.started_at)),
   ]).size;
+
+  const devCount = new Map<string, number>();
+  for (const v of views) if (v.device) devCount.set(`${v.device}${v.browser ? ` · ${v.browser}` : ""}`, (devCount.get(`${v.device}${v.browser ? ` · ${v.browser}` : ""}`) ?? 0) + 1);
+  const topDevice = [...devCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const cameFrom = acq?.source ? `${acq.source}${acq.campaign ? ` (${acq.campaign})` : ""}` : null;
 
   const events: TimelineEvent[] = [
     ...(logins ?? []).map((l) => ({
@@ -129,6 +135,8 @@ export default async function AdminUserAnalyticsPage({
         pages={pages}
         activity={activity}
         events={events}
+        cameFrom={cameFrom}
+        topDevice={topDevice}
       />
     </DashboardShell>
   );

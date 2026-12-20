@@ -14,6 +14,7 @@ import {
   CircleDollarSign,
   FileUp,
   IdCard,
+  Mail,
   MessageSquareReply,
   PauseCircle,
   RotateCcw,
@@ -44,6 +45,7 @@ const KIND: Record<string, { icon: LucideIcon; tone: string }> = {
   legal_name_changed_by_admin: { icon: IdCard, tone: "bg-paper-sunk text-ink-soft" },
   legal_name_changed_by_seller: { icon: IdCard, tone: "bg-[#DBEAFE] text-[#1D4ED8]" },
   withdrawal_status_changed: { icon: CircleDollarSign, tone: "bg-paper-sunk text-ink-soft" },
+  winback_emails_sent: { icon: Mail, tone: "bg-emerald-50 text-emerald-700" },
 };
 
 function when(iso: string) {
