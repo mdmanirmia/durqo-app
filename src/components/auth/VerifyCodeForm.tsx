@@ -90,14 +90,14 @@ export default function VerifyCodeForm({
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus={autoFocus}
-          placeholder="123456"
+          placeholder="12345678"
           maxLength={10}
           value={code}
           onChange={(e) => {
             setCode(e.target.value.replace(/\D/g, "").slice(0, 10));
             setError(null);
           }}
-          className="min-w-0 flex-1 rounded-lg border border-rule-strong bg-paper px-3 py-2.5 text-center font-mono text-xl font-semibold tracking-[0.35em] text-ink placeholder:text-ink-faint/50 focus:border-brand-strong focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-rule-strong bg-paper px-3 py-2.5 text-center font-mono text-xl font-semibold tracking-[0.25em] text-ink placeholder:text-ink-faint/50 focus:border-brand-strong focus:outline-none"
         />
         <button
           type="submit"
