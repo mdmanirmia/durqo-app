@@ -90,7 +90,7 @@ export default function VerifyCodeForm({
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus={autoFocus}
-          placeholder="12345678"
+          placeholder="123456"
           maxLength={10}
           value={code}
           onChange={(e) => {
