@@ -3,14 +3,14 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { esc, shell } from "@/lib/listing-action-email";
 import { fmtUSD } from "@/lib/format";
-import { fmtDuration, loadActivityCounts, loadPages, loadUserStats, pageLabel, type Range } from "@/lib/user-analytics";
+import { ANALYTICS_TZ_LABEL, fmtDuration, fromTzYMD, loadActivityCounts, loadPages, loadUserStats, pageLabel, tzParts, ymd, type Range } from "@/lib/user-analytics";
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
 const SITE = "https://www.durqo.com";
 
 // Dec 20, 2026: Admin > Analytics emails.
 // 1) "We miss you" to users who haven't been back (sent by the admin).
-// 2) A daily summary for the admin at 08:05 Bangladesh time.
+// 2) A daily summary for the admin at 8:00 in the morning, Newfoundland time.
 
 function firstName(name: string | null | undefined) {
   const parts = (name || "there").trim().split(/\s+/);
@@ -72,19 +72,20 @@ export async function latestListings(admin: AdminClient) {
   return (data ?? []) as { title: string; slug: string | null; price: number | null }[];
 }
 
-/** Yesterday in Bangladesh time. */
+/** Yesterday in Newfoundland time. */
 export function yesterdayRange(now = new Date()): Range & { day: string } {
-  const OFF = 6 * 3600_000;
-  const local = new Date(now.getTime() + OFF);
-  const todayStart = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - OFF);
-  const from = new Date(todayStart.getTime() - 86_400_000);
-  const day = new Date(from.getTime() + OFF).toISOString().slice(0, 10);
-  return { key: "custom", label: day, from, to: todayStart, bucket: "day", fromInput: day, toInput: day, day };
+  const p = tzParts(now);
+  const to = fromTzYMD(p.y, p.m, p.day);
+  const from = fromTzYMD(p.y, p.m, p.day - 1);
+  const day = ymd(from);
+  return { key: "custom", label: day, from, to, bucket: "day", fromInput: day, toInput: day, day };
 }
 
 export async function sendDailySummary(admin: AdminClient, opts: { force?: boolean } = {}) {
   const r = yesterdayRange();
   if (!opts.force) {
+    // The cron runs every hour; send only in the 8 o'clock hour, Newfoundland time.
+    if (tzParts(new Date()).hour !== 8) return { sent: false, reason: "not 8am" };
     const { error } = await admin.from("analytics_daily_summaries").insert({ day: r.day });
     if (error) return { sent: false, reason: "already sent" };
   }
@@ -125,7 +126,7 @@ export async function sendDailySummary(admin: AdminClient, opts: { force?: boole
       <tr><td style="background:#0B1324;padding:24px 28px">
         <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:#D1FAE5;color:#065F46;font-size:12px;font-weight:700">Daily summary</span>
         <div style="margin-top:12px;font-size:21px;font-weight:800;color:#ffffff">${esc(dateLabel)}</div>
-        <div style="margin-top:4px;font-size:13px;color:#94A3B8">Signed-in users, Bangladesh time. Admins not counted.</div>
+        <div style="margin-top:4px;font-size:13px;color:#94A3B8">Signed-in users, ${ANALYTICS_TZ_LABEL}. Admins not counted.</div>
       </td></tr>
       <tr><td style="padding:18px 22px 4px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -171,7 +172,7 @@ export async function sendDailySummary(admin: AdminClient, opts: { force?: boole
   const res = await sendEmail(
     ADMIN_EMAIL,
     `Durqo daily summary: ${stats.length} active, ${newUsers.length} new (${r.day})`,
-    shell({ tag: "Daily summary", body, footer: `Sent every morning at 8:00 Bangladesh time. Durqo &middot; <a href="${SITE}" style="color:#94A3B8">durqo.com</a>` })
+    shell({ tag: "Daily summary", body, footer: `Sent every morning at 8:00 ${ANALYTICS_TZ_LABEL}. Durqo &middot; <a href="${SITE}" style="color:#94A3B8">durqo.com</a>` })
   );
   if (!res.sent && !opts.force) await admin.from("analytics_daily_summaries").delete().eq("day", r.day);
   return { sent: res.sent };

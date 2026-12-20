@@ -5,8 +5,8 @@ import { sendDailySummary } from "@/lib/analytics-emails";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Dec 20, 2026: hit daily at 08:05 Bangladesh time by the pg_cron job from
-// migration 082. No secret needed: it sends yesterday's summary to the
+// Dec 20, 2026: hit every hour (at :35) by the pg_cron job from
+// migrations 082/083; it sends only in the 8am hour, Newfoundland time. No secret needed: it sends yesterday's summary to the
 // admin address at most once (analytics_daily_summaries).
 export async function POST() {
   const admin = createAdminClient();

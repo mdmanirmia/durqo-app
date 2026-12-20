@@ -167,7 +167,7 @@ export function DailySummaryCard({ to }: { to: string }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">Daily summary email</p>
         <p className="text-xs text-white/60">
-          Every morning at 8:00 (Bangladesh time) a summary of the day before goes to {to}.
+          Every morning at 8:00 (Newfoundland time) a summary of the day before goes to {to}.
           {msg && <span className="ml-1 text-emerald-300">{msg}</span>}
         </p>
       </div>

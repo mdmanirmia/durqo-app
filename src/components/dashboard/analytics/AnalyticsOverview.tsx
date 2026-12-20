@@ -52,7 +52,7 @@ export default function AnalyticsOverview({
         <div>
           <h2 className="text-xl">Analytics</h2>
           <p className="mt-0.5 max-w-[70ch] text-sm text-ink-soft">
-            How signed-in users use Durqo: logins, visits, time spent and pages. Admin accounts are not counted. Times are Bangladesh time.
+            How signed-in users use Durqo: logins, visits, time spent and pages. Admin accounts are not counted. Times are Newfoundland (Canada) time.
           </p>
         </div>
         <div className="flex items-center gap-2">

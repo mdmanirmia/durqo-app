@@ -224,8 +224,8 @@ export function DevicesCard({ rows }: { rows: DeviceRow[] }) {
   );
 }
 
-const DAYS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
-const DOW_FROM_SAT = [6, 0, 1, 2, 3, 4, 5]; // Postgres dow: 0 = Sunday
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DOW_FROM_SAT = [0, 1, 2, 3, 4, 5, 6]; // Postgres dow: 0 = Sunday
 
 export function Heatmap({ cells }: { cells: HeatCell[] }) {
   const m = new Map(cells.map((c) => [`${c.dow}-${c.hour}`, c.users]));
@@ -241,10 +241,10 @@ export function Heatmap({ cells }: { cells: HeatCell[] }) {
         <p className="text-[11px] text-ink-faint">
           {best.n > 0 ? (
             <>
-              Busiest: <b className="text-ink">{dayName[best.dow]} {hourLabel(best.hour)}</b> · Bangladesh time
+              Busiest: <b className="text-ink">{dayName[best.dow]} {hourLabel(best.hour)}</b> · Newfoundland time
             </>
           ) : (
-            "Bangladesh time"
+            "Newfoundland time"
           )}
         </p>
       </div>

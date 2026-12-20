@@ -2,12 +2,58 @@ import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 // Dec 20, 2026: Admin > Analytics. Date ranges, data loading and formatting.
-// Days are counted in Bangladesh time (UTC+6, no daylight saving), where
-// almost all Durqo users are.
+// Days are counted in Newfoundland time (see ANALYTICS_TZ).
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
 
-const TZ_OFFSET_MS = 6 * 60 * 60 * 1000;
+// Dec 20, 2026 ("Canada NL time hobe"): everything is in Newfoundland time
+// (America/St_Johns: UTC-3:30, UTC-2:30 in summer).
+export const ANALYTICS_TZ = "America/St_Johns";
+export const ANALYTICS_TZ_LABEL = "Newfoundland time";
+
+const partsFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: ANALYTICS_TZ,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+  weekday: "short",
+  hourCycle: "h23",
+});
+const WD: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+/** Calendar parts of `d` in Newfoundland. */
+export function tzParts(d: Date) {
+  const o: Record<string, string> = {};
+  for (const p of partsFmt.formatToParts(d)) o[p.type] = p.value;
+  return {
+    y: Number(o.year),
+    m: Number(o.month) - 1,
+    day: Number(o.day),
+    hour: Number(o.hour),
+    minute: Number(o.minute),
+    second: Number(o.second),
+    dow: WD[o.weekday] ?? 0,
+  };
+}
+function offsetMs(d: Date) {
+  const p = tzParts(d);
+  return Date.UTC(p.y, p.m, p.day, p.hour, p.minute, p.second) - Math.floor(d.getTime() / 1000) * 1000;
+}
+/** The instant of local midnight (Newfoundland) on y-m-day (month/day may overflow). */
+export function fromTzYMD(y: number, m: number, day: number) {
+  const guess = Date.UTC(y, m, day);
+  let t = guess - offsetMs(new Date(guess));
+  t = guess - offsetMs(new Date(t));
+  return new Date(t);
+}
+/** Local midnight (Newfoundland) of the day containing `d`. */
+export function tzStart(d: Date) {
+  const p = tzParts(d);
+  return fromTzYMD(p.y, p.m, p.day);
+}
 const DAY = 24 * 60 * 60 * 1000;
 
 export const RANGE_OPTIONS = [
@@ -30,73 +76,61 @@ export type Range = {
   from: Date;
   to: Date; // exclusive
   bucket: "day" | "week" | "month";
-  fromInput: string; // yyyy-mm-dd (Dhaka)
-  toInput: string; // yyyy-mm-dd (Dhaka), inclusive
+  fromInput: string; // yyyy-mm-dd (Newfoundland)
+  toInput: string; // yyyy-mm-dd (Newfoundland), inclusive
 };
 
-/** Midnight in Dhaka for the Dhaka calendar date containing `d`. */
-function dhakaStart(d: Date) {
-  const local = new Date(d.getTime() + TZ_OFFSET_MS);
-  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - TZ_OFFSET_MS);
-}
-function dhakaParts(d: Date) {
-  const local = new Date(d.getTime() + TZ_OFFSET_MS);
-  return { y: local.getUTCFullYear(), m: local.getUTCMonth(), day: local.getUTCDate(), dow: local.getUTCDay() };
-}
-function fromDhakaYMD(y: number, m: number, day: number) {
-  return new Date(Date.UTC(y, m, day) - TZ_OFFSET_MS);
-}
-function ymd(d: Date) {
-  const { y, m, day } = dhakaParts(d);
+export function ymd(d: Date) {
+  const { y, m, day } = tzParts(d);
   return `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 function parseYMD(s: string | undefined) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s ?? "");
   if (!m) return null;
-  return fromDhakaYMD(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return fromTzYMD(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
 export function resolveRange(params: { range?: string; from?: string; to?: string }, now = new Date()): Range {
   const key = (RANGE_OPTIONS.find((o) => o.key === params.range)?.key ?? "30d") as RangeKey;
-  const today = dhakaStart(now);
-  const tomorrow = new Date(today.getTime() + DAY);
-  const { y, m, dow } = dhakaParts(now);
+  const today = tzStart(now);
+  const tomorrow = fromTzYMD(tzParts(now).y, tzParts(now).m, tzParts(now).day + 1);
+  const { y, m, dow } = tzParts(now);
   let from = today;
   let to = tomorrow;
   switch (key) {
     case "today":
       break;
-    case "week": // weeks start on Saturday in Bangladesh
-      from = new Date(today.getTime() - ((dow + 1) % 7) * DAY);
+    case "week": // weeks start on Sunday in Canada
+      from = fromTzYMD(y, m, tzParts(now).day - dow);
       break;
     case "month":
-      from = fromDhakaYMD(y, m, 1);
+      from = fromTzYMD(y, m, 1);
       break;
     case "7d":
-      from = new Date(tomorrow.getTime() - 7 * DAY);
+      from = fromTzYMD(y, m, tzParts(now).day - 6);
       break;
     case "15d":
-      from = new Date(tomorrow.getTime() - 15 * DAY);
+      from = fromTzYMD(y, m, tzParts(now).day - 14);
       break;
     case "30d":
-      from = new Date(tomorrow.getTime() - 30 * DAY);
+      from = fromTzYMD(y, m, tzParts(now).day - 29);
       break;
     case "6m":
-      from = fromDhakaYMD(y, m - 6, dhakaParts(now).day + 1);
+      from = fromTzYMD(y, m - 6, tzParts(now).day + 1);
       break;
     case "this_year":
-      from = fromDhakaYMD(y, 0, 1);
+      from = fromTzYMD(y, 0, 1);
       break;
     case "last_year":
-      from = fromDhakaYMD(y - 1, 0, 1);
-      to = fromDhakaYMD(y, 0, 1);
+      from = fromTzYMD(y - 1, 0, 1);
+      to = fromTzYMD(y, 0, 1);
       break;
     case "custom": {
       const f = parseYMD(params.from);
       const t = parseYMD(params.to);
-      from = f ?? new Date(tomorrow.getTime() - 30 * DAY);
-      to = t ? new Date(t.getTime() + DAY) : tomorrow;
-      if (to <= from) to = new Date(from.getTime() + DAY);
+      from = f ?? fromTzYMD(tzParts(now).y, tzParts(now).m, tzParts(now).day - 29);
+      to = t ? fromTzYMD(tzParts(t).y, tzParts(t).m, tzParts(t).day + 1) : tomorrow;
+      if (to <= from) to = fromTzYMD(tzParts(from).y, tzParts(from).m, tzParts(from).day + 1);
       break;
     }
   }
@@ -104,44 +138,44 @@ export function resolveRange(params: { range?: string; from?: string; to?: strin
   const bucket = days <= 45 ? "day" : days <= 200 ? "week" : "month";
   const label =
     key === "custom"
-      ? `${fmtDate(from)} – ${fmtDate(new Date(to.getTime() - DAY))}`
+      ? `${fmtDate(from)} – ${fmtDate(new Date(to.getTime() - 1))}`
       : (RANGE_OPTIONS.find((o) => o.key === key)?.label ?? "");
-  return { key, label, from, to, bucket, fromInput: ymd(from), toInput: ymd(new Date(to.getTime() - DAY)) };
+  return { key, label, from, to, bucket, fromInput: ymd(from), toInput: ymd(new Date(to.getTime() - 1)) };
 }
 
 export function rangeQuery(r: Range) {
   return r.key === "custom" ? `range=custom&from=${r.fromInput}&to=${r.toInput}` : `range=${r.key}`;
 }
 
-/** Every bucket start (yyyy-mm-dd, Dhaka) in the range, so empty days show as zero. */
+/** Every bucket start (yyyy-mm-dd, Newfoundland) in the range, so empty days show as zero. */
 export function bucketKeys(r: Range) {
   const out: string[] = [];
-  let { y, m, day } = dhakaParts(r.from);
+  let { y, m, day } = tzParts(r.from);
   if (r.bucket === "week") {
     // Postgres date_trunc('week') starts on Monday.
-    const dow = dhakaParts(r.from).dow;
+    const dow = tzParts(r.from).dow;
     const back = (dow + 6) % 7;
-    const d = fromDhakaYMD(y, m, day - back);
-    ({ y, m, day } = dhakaParts(d));
+    const d = fromTzYMD(y, m, day - back);
+    ({ y, m, day } = tzParts(d));
   } else if (r.bucket === "month") {
     day = 1;
   }
-  let cur = fromDhakaYMD(y, m, day);
+  let cur = fromTzYMD(y, m, day);
   while (cur < r.to && out.length < 400) {
     out.push(ymd(cur));
-    const p = dhakaParts(cur);
+    const p = tzParts(cur);
     cur =
       r.bucket === "day"
-        ? fromDhakaYMD(p.y, p.m, p.day + 1)
+        ? fromTzYMD(p.y, p.m, p.day + 1)
         : r.bucket === "week"
-          ? fromDhakaYMD(p.y, p.m, p.day + 7)
-          : fromDhakaYMD(p.y, p.m + 1, 1);
+          ? fromTzYMD(p.y, p.m, p.day + 7)
+          : fromTzYMD(p.y, p.m + 1, 1);
   }
   return out;
 }
 
 export function fmtDate(d: Date | string) {
-  return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+  return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "America/St_Johns" });
 }
 export function fmtDateTime(d: Date | string) {
   return new Date(d).toLocaleString("en-GB", {
@@ -150,7 +184,7 @@ export function fmtDateTime(d: Date | string) {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-    timeZone: "Asia/Dhaka",
+    timeZone: "America/St_Johns",
   });
 }
 export function fmtDuration(seconds: number) {
