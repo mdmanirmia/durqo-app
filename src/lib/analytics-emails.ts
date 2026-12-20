@@ -3,7 +3,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { esc, shell } from "@/lib/listing-action-email";
 import { fmtUSD } from "@/lib/format";
-import { ANALYTICS_TZ_LABEL, fmtDuration, fromTzYMD, loadActivityCounts, loadPages, loadUserStats, pageLabel, tzParts, ymd, type Range } from "@/lib/user-analytics";
+import { ANALYTICS_TZ_LABEL, fmtDuration, type ActivityKey, type PageStat, fromTzYMD, loadActivityCounts, loadPages, loadUserStats, pageLabel, tzParts, ymd, type Range } from "@/lib/user-analytics";
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
 const SITE = "https://www.durqo.com";
@@ -81,6 +81,108 @@ export function yesterdayRange(now = new Date()): Range & { day: string } {
   return { key: "custom", label: day, from, to, bucket: "day", fromInput: day, toInput: day, day };
 }
 
+export type SummaryData = {
+  day: string;
+  newUsers: number;
+  verified: number;
+  activeUsers: number;
+  logins: number;
+  secs: number;
+  pv: number;
+  activity: Record<ActivityKey, number>;
+  top: { name: string; active_seconds: number; logins: number }[];
+  businesses: { title: string; href: string; views: number; people: number; members: string }[];
+  pages: PageStat[];
+  sources: [string, number][];
+};
+
+export function renderDailySummary(d: SummaryData) {
+  const tile = (label: string, value: string) =>
+    `<td width="33%" style="padding:6px"><div style="background:#F8FAFC;border:1px solid #EEF2F7;border-radius:12px;padding:12px">
+      <div style="font-size:20px;font-weight:800;color:#0B1324">${value}</div>
+      <div style="font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;margin-top:2px">${label}</div></div></td>`;
+  const rows = (items: [string, string][]) =>
+    items.map(([a, b]) => `<tr><td style="padding:7px 0;border-top:1px solid #EEF2F7;font-size:13px;color:#0F172A">${a}</td><td style="padding:7px 0;border-top:1px solid #EEF2F7;font-size:13px;color:#334155;text-align:right;white-space:nowrap">${b}</td></tr>`).join("");
+  const dateLabel = new Date(`${d.day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+  const body = `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr><td style="background:#0B1324;padding:24px 28px">
+        <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:#D1FAE5;color:#065F46;font-size:12px;font-weight:700">Daily summary</span>
+        <div style="margin-top:12px;font-size:21px;font-weight:800;color:#ffffff">${esc(dateLabel)}</div>
+        <div style="margin-top:4px;font-size:13px;color:#94A3B8">Signed-in users, ${ANALYTICS_TZ_LABEL}. Admins not counted.</div>
+      </td></tr>
+      <tr><td style="padding:18px 22px 4px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>${tile("New accounts", String(d.newUsers))}${tile("Verified", String(d.verified))}${tile("Active users", String(d.activeUsers))}</tr>
+          <tr>${tile("Logins", String(d.logins))}${tile("Time active", fmtDuration(d.secs))}${tile("Page views", String(d.pv))}</tr>
+        </table>
+      </td></tr>
+      <tr><td style="padding:14px 28px 0">
+        <div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:4px">What happened</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows([
+          ["Messages sent", String(d.activity.messages)],
+          ["Listings created", String(d.activity.listings)],
+          ["Listings viewed", String(d.activity.listing_views)],
+          ["Added to wishlist / cart", `${d.activity.wishlists} / ${d.activity.cart_items}`],
+          ["Comments", String(d.activity.comments)],
+          ["Orders placed", String(d.activity.orders)],
+        ])}</table>
+      </td></tr>
+      ${
+        d.top.length
+          ? `<tr><td style="padding:18px 28px 0"><div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:4px">Most active users</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows(
+          d.top.map((s) => [esc(s.name), `${fmtDuration(s.active_seconds)} · ${s.logins} login${s.logins === 1 ? "" : "s"}`])
+        )}</table></td></tr>`
+          : ""
+      }
+      <tr><td style="padding:18px 28px 0">
+        <div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:2px">Businesses viewed</div>
+        <div style="font-size:12px;color:#64748B;margin-bottom:4px">All visitors, signed in or not. Names are signed-in viewers.</div>
+        ${
+          d.businesses.length
+            ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${d.businesses
+                .map(
+                  (b) => `<tr><td style="padding:8px 0;border-top:1px solid #EEF2F7">
+                <a href="${b.href}" style="font-size:13px;font-weight:700;color:#0F172A;text-decoration:none">${esc(b.title)}</a>
+                ${b.members ? `<div style="font-size:12px;color:#64748B;margin-top:2px">${esc(b.members)}</div>` : ""}
+              </td><td style="padding:8px 0;border-top:1px solid #EEF2F7;font-size:13px;color:#334155;text-align:right;white-space:nowrap;vertical-align:top"><b style="color:#0B1324">${b.views}</b> view${b.views === 1 ? "" : "s"}<div style="font-size:11px;color:#94A3B8">${b.people} ${b.people === 1 ? "person" : "people"}</div></td></tr>`
+                )
+                .join("")}</table>`
+            : `<div style="font-size:13px;color:#94A3B8;padding:6px 0">No listing views yesterday.</div>`
+        }
+      </td></tr>
+      <tr><td style="padding:18px 28px 0">
+        <div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:2px">Pages visited</div>
+        <div style="font-size:12px;color:#64748B;margin-bottom:4px">Signed-in users, by time spent.</div>
+        ${
+          d.pages.length
+            ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${d.pages
+                .slice(0, 12)
+                .map(
+                  (p) => `<tr><td style="padding:8px 0;border-top:1px solid #EEF2F7">
+                <a href="${SITE}${esc(p.path)}" style="font-size:13px;font-weight:700;color:#0F172A;text-decoration:none">${esc(pageLabel(p.path))}</a>
+                <div style="font-size:11px;color:#94A3B8;margin-top:1px">${esc(p.path)}</div>
+              </td><td style="padding:8px 0;border-top:1px solid #EEF2F7;font-size:13px;color:#334155;text-align:right;white-space:nowrap;vertical-align:top"><b style="color:#0B1324">${fmtDuration(p.active_seconds)}</b><div style="font-size:11px;color:#94A3B8">${p.views} view${p.views === 1 ? "" : "s"} · ${p.users} user${p.users === 1 ? "" : "s"}</div></td></tr>`
+                )
+                .join("")}</table>`
+            : `<div style="font-size:13px;color:#94A3B8;padding:6px 0">No page visits recorded yesterday.</div>`
+        }
+      </td></tr>
+      ${
+        d.sources.length
+          ? `<tr><td style="padding:18px 28px 0"><div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:4px">Where new accounts came from</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows(d.sources.map(([s, n]) => [esc(s), String(n)]))}</table></td></tr>`
+          : ""
+      }
+      <tr><td align="center" style="padding:22px 28px 26px">
+        <a href="${SITE}/dashboard/admin/analytics?range=custom&from=${d.day}&to=${d.day}" style="display:inline-block;background:#10B981;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:12px">Open Analytics</a>
+      </td></tr>
+    </table>`;
+  return body;
+}
+
 export async function sendDailySummary(admin: AdminClient, opts: { force?: boolean } = {}) {
   const r = yesterdayRange();
   if (!opts.force) {
@@ -107,72 +209,65 @@ export async function sendDailySummary(admin: AdminClient, opts: { force?: boole
   const srcCount = new Map<string, number>();
   for (const a of acq ?? []) srcCount.set(a.source, (srcCount.get(a.source) ?? 0) + 1);
 
+  // Dec 20, 2026 ("email summary te kon kon business and page visit kora
+  // hoiche oita o add korte paro"): businesses (listings) viewed yesterday by
+  // anyone, signed in or not, plus who the signed-in viewers were.
+  const { data: lv } = await admin
+    .from("listing_views")
+    .select("listing_id, viewer_id, visitor_key")
+    .gte("viewed_at", r.from.toISOString())
+    .lt("viewed_at", r.to.toISOString())
+    .limit(20000);
+  const byListing = new Map<string, { views: number; people: Set<string>; members: Set<string> }>();
+  for (const v of lv ?? []) {
+    if (v.viewer_id && adminIds.includes(v.viewer_id)) continue;
+    const e = byListing.get(v.listing_id) ?? { views: 0, people: new Set<string>(), members: new Set<string>() };
+    e.views++;
+    e.people.add(v.viewer_id ?? v.visitor_key ?? `anon-${e.views}`);
+    if (v.viewer_id) e.members.add(v.viewer_id);
+    byListing.set(v.listing_id, e);
+  }
+  const topListingIds = [...byListing.entries()].sort((a, b) => b[1].views - a[1].views).slice(0, 10).map(([id]) => id);
+  const { data: lrows } = topListingIds.length ? await admin.from("listings").select("id, title, slug").in("id", topListingIds) : { data: [] };
+  const L = new Map((lrows ?? []).map((l) => [l.id, l]));
+
   const logins = stats.reduce((a, s) => a + s.logins, 0);
   const secs = stats.reduce((a, s) => a + s.active_seconds, 0);
   const pv = stats.reduce((a, s) => a + s.page_views, 0);
   const top = [...stats].sort((a, b) => b.active_seconds - a.active_seconds || b.logins - a.logins).slice(0, 5);
   const emails = new Map(users.map((u) => [u.id, u.email ?? ""]));
+  const nameOf = (id: string) => profiles.get(id)?.full_name?.trim() || emails.get(id) || "User";
+  const businesses = topListingIds.map((id) => {
+    const e = byListing.get(id)!;
+    const l = L.get(id);
+    const members = [...e.members].map(nameOf);
+    return {
+      title: l?.title ?? "A listing",
+      href: l?.slug ? `${SITE}/listing/${l.slug}` : `${SITE}/buy`,
+      views: e.views,
+      people: e.people.size,
+      members: members.slice(0, 3).join(", ") + (members.length > 3 ? ` +${members.length - 3}` : ""),
+    };
+  });
 
-  const tile = (label: string, value: string) =>
-    `<td width="33%" style="padding:6px"><div style="background:#F8FAFC;border:1px solid #EEF2F7;border-radius:12px;padding:12px">
-      <div style="font-size:20px;font-weight:800;color:#0B1324">${value}</div>
-      <div style="font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;margin-top:2px">${label}</div></div></td>`;
-  const rows = (items: [string, string][]) =>
-    items.map(([a, b]) => `<tr><td style="padding:7px 0;border-top:1px solid #EEF2F7;font-size:13px;color:#0F172A">${a}</td><td style="padding:7px 0;border-top:1px solid #EEF2F7;font-size:13px;color:#334155;text-align:right;white-space:nowrap">${b}</td></tr>`).join("");
-  const dateLabel = new Date(`${r.day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-
-  const body = `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      <tr><td style="background:#0B1324;padding:24px 28px">
-        <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:#D1FAE5;color:#065F46;font-size:12px;font-weight:700">Daily summary</span>
-        <div style="margin-top:12px;font-size:21px;font-weight:800;color:#ffffff">${esc(dateLabel)}</div>
-        <div style="margin-top:4px;font-size:13px;color:#94A3B8">Signed-in users, ${ANALYTICS_TZ_LABEL}. Admins not counted.</div>
-      </td></tr>
-      <tr><td style="padding:18px 22px 4px">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          <tr>${tile("New accounts", String(newUsers.length))}${tile("Verified", String(verified))}${tile("Active users", String(stats.length))}</tr>
-          <tr>${tile("Logins", String(logins))}${tile("Time active", fmtDuration(secs))}${tile("Page views", String(pv))}</tr>
-        </table>
-      </td></tr>
-      <tr><td style="padding:14px 28px 0">
-        <div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:4px">What happened</div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows([
-          ["Messages sent", String(activity.messages)],
-          ["Listings created", String(activity.listings)],
-          ["Listings viewed", String(activity.listing_views)],
-          ["Added to wishlist / cart", `${activity.wishlists} / ${activity.cart_items}`],
-          ["Comments", String(activity.comments)],
-          ["Orders placed", String(activity.orders)],
-        ])}</table>
-      </td></tr>
-      ${
-        top.length
-          ? `<tr><td style="padding:18px 28px 0"><div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:4px">Most active users</div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows(
-          top.map((s) => [esc(profiles.get(s.user_id)?.full_name?.trim() || emails.get(s.user_id) || "User"), `${fmtDuration(s.active_seconds)} · ${s.logins} login${s.logins === 1 ? "" : "s"}`])
-        )}</table></td></tr>`
-          : ""
-      }
-      ${
-        pages.length
-          ? `<tr><td style="padding:18px 28px 0"><div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:4px">Top pages</div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows(pages.slice(0, 5).map((p) => [esc(pageLabel(p.path)), `${fmtDuration(p.active_seconds)} · ${p.views} views`]))}</table></td></tr>`
-          : ""
-      }
-      ${
-        srcCount.size
-          ? `<tr><td style="padding:18px 28px 0"><div style="font-size:14px;font-weight:800;color:#0B1324;margin-bottom:4px">Where new accounts came from</div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows([...srcCount.entries()].sort((a, b) => b[1] - a[1]).map(([s, n]) => [esc(s), String(n)]))}</table></td></tr>`
-          : ""
-      }
-      <tr><td align="center" style="padding:22px 28px 26px">
-        <a href="${SITE}/dashboard/admin/analytics?range=custom&from=${r.day}&to=${r.day}" style="display:inline-block;background:#10B981;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:12px">Open Analytics</a>
-      </td></tr>
-    </table>`;
+  const html = renderDailySummary({
+    day: r.day,
+    newUsers: newUsers.length,
+    verified,
+    activeUsers: stats.length,
+    logins,
+    secs,
+    pv,
+    activity,
+    top: top.map((t) => ({ name: nameOf(t.user_id), active_seconds: t.active_seconds, logins: t.logins })),
+    businesses,
+    pages,
+    sources: [...srcCount.entries()].sort((a, b) => b[1] - a[1]),
+  });
   const res = await sendEmail(
     ADMIN_EMAIL,
     `Durqo daily summary: ${stats.length} active, ${newUsers.length} new (${r.day})`,
-    shell({ tag: "Daily summary", body, footer: `Sent every morning at 8:00 ${ANALYTICS_TZ_LABEL}. Durqo &middot; <a href="${SITE}" style="color:#94A3B8">durqo.com</a>` })
+    shell({ tag: "Daily summary", body: html, footer: `Sent every morning at 8:00 ${ANALYTICS_TZ_LABEL}. Durqo &middot; <a href="${SITE}" style="color:#94A3B8">durqo.com</a>` })
   );
   if (!res.sent && !opts.force) await admin.from("analytics_daily_summaries").delete().eq("day", r.day);
   return { sent: res.sent };
