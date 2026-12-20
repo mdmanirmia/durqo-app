@@ -200,6 +200,11 @@ function LoginForm() {
             <button type="button" onClick={handleResend} disabled={resending} className="font-semibold text-brand-hover disabled:opacity-60">
               {resending ? "Resending…" : "Resend the link"}
             </button>
+            {" · "}
+            {/* Dec 19, 2026: verify by typing the code from the email. */}
+            <Link href={`/verify-email?email=${encodeURIComponent(email)}${next ? `&next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-brand-hover">
+              Enter the code
+            </Link>
           </p>
         )}
         {notice && <p className="text-sm text-brand-hover">{notice}</p>}

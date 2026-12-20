@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { remindUnrepliedMessages } from "@/lib/message-reminders";
+import { remindUnverifiedUsers } from "@/lib/verify-reminders";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,6 +16,13 @@ export async function POST() {
     await remindUnrepliedMessages(admin);
   } catch (err) {
     console.error("[hooks/message-reminders] failed:", err);
+  }
+  // Dec 19, 2026: same 10-minute job also sends the 1h / 24h
+  // "verify your email" reminders (src/lib/verify-reminders.ts).
+  try {
+    await remindUnverifiedUsers(admin);
+  } catch (err) {
+    console.error("[hooks/message-reminders] verify reminders failed:", err);
   }
   return NextResponse.json({ ok: true });
 }
