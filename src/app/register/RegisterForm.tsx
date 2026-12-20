@@ -221,8 +221,8 @@ function RegisterForm() {
 
   return (
     <div className="w-full max-w-md rounded-xl border border-rule bg-paper-raised p-7 sm:p-8">
-      <h1 className="mb-1 text-2xl">Create your account</h1>
-      <p className="mb-6 text-sm text-ink-soft">Join Durqo to buy and sell verified digital businesses.</p>
+      <h1 className="mb-1 text-center text-2xl">Create your account</h1>
+      <p className="mb-6 text-center text-sm text-ink-soft">Join Durqo to buy and sell digital businesses.</p>
 
       <div className="mb-6">
         <p className="mono mb-2 text-xs uppercase tracking-wide text-ink-faint">I want to</p>
