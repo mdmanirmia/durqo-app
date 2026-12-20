@@ -182,9 +182,10 @@ function RegisterForm() {
     return (
       <div className="w-full max-w-md rounded-xl border border-rule bg-paper-raised p-7 sm:p-8">
         <h1 className="mb-1 text-2xl">Check your email</h1>
-        <p className="mb-5 text-justify text-sm text-ink-soft">
-          We sent a verification email to <span className="font-semibold text-ink">{email}</span>. Enter the code from it below, or click the button
-          in the email, and you&rsquo;ll be signed in automatically.
+        <p className="mb-5 text-sm text-ink-soft sm:text-justify">
+          {/* Dec 19, 2026: the address is shown in the code box below; keeping
+              it out of this sentence avoids wide word gaps on phones. */}
+          We sent you a verification email. Enter the code from it below, or click the button in the email, and you&rsquo;ll be signed in automatically.
         </p>
         {/* Dec 19, 2026: type the code here, no need to switch apps or browsers. */}
         <div className="mb-6">
@@ -193,7 +194,7 @@ function RegisterForm() {
         {/* Dec 15, 2026: several signups never found the link; Gmail often files it under Spam or Promotions. */}
         <div className="mb-6 rounded-lg border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
           <p className="font-semibold">Can&rsquo;t find the email?</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-justify">
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 sm:text-justify">
             <li>Check your <span className="font-semibold">Spam</span> or <span className="font-semibold">Promotions</span> folder. It comes from Durqo.</li>
             <li>It can take a minute or two to arrive.</li>
             <li>Make sure <span className="font-semibold">{email}</span> is spelled correctly. If not, <button type="button" onClick={() => setStep("form")} className="font-semibold underline">go back and fix it</button>.</li>
