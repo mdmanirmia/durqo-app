@@ -51,4 +51,6 @@ export const ADMIN_NAV: DashboardNavItem[] = [
   { href: "/dashboard/admin/valuation-leads", label: "Valuation Leads", icon: "trendingUp" },
   // Dec 17, 2026: written history of admin and seller actions (admin_activity).
   { href: "/dashboard/admin/activity", label: "Activity History", icon: "history" },
+  // Dec 20, 2026: logins, visits, time active and pages per user.
+  { href: "/dashboard/admin/analytics", label: "Analytics", icon: "barChart" },
 ];

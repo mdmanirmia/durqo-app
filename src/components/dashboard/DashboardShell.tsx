@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import {
   ArrowLeftRight,
+  BarChart3,
   ChevronDown,
   MoreHorizontal,
   Home,
@@ -63,6 +64,7 @@ const ICONS = {
   store: Store,
   shoppingBag: ShoppingBag,
   history: History,
+  barChart: BarChart3,
 } as const;
 
 export type DashboardIconName = keyof typeof ICONS;

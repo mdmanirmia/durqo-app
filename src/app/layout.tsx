@@ -22,6 +22,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScrollRevealInit from "@/components/ScrollReveal";
+import ActivityTracker from "@/components/ActivityTracker";
 
 // Sep 6, 2026: title/description/OG copy rewritten to drop unsupported
 // claims ("verified marketplace", implied escrow/expert-vetting) and use
@@ -143,6 +144,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </noscript>
         )}
         <ScrollRevealInit />
+        {/* Dec 20, 2026: signed-in page/active-time tracking for Admin > Analytics. */}
+        <ActivityTracker />
         <Header />
         {children}
         <Footer />
