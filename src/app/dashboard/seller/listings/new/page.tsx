@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useIncomeMonths } from "@/lib/income-months";
 import { BarChart3, CheckCircle2, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
+import FeaturedCardPreview from "@/components/listings/FeaturedCardPreview";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { CATEGORIES, CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey, INDUSTRY_ID_SPACE_CATEGORIES } from "@/lib/categories";
@@ -1526,6 +1527,9 @@ export default function AddNewBusinessPage() {
             </span>
             <span className="mt-1.5 block text-justify text-sm leading-relaxed text-ink-soft">
               Show it in Featured listings on the homepage and at the top of the marketplace, with a gold Featured label. Nothing is charged now. Once your listing is approved, we&rsquo;ll email you a link to pay in BDT or USD.
+            </span>
+            <span className="mt-5 block">
+              <FeaturedCardPreview title={title} categoryId={categoryId} price={price} discountedPrice={discountedPrice} />
             </span>
           </span>
         </label>
