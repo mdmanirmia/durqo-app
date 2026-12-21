@@ -12,6 +12,7 @@ import { logActivity, bullet } from "@/lib/admin-activity";
 import { transferRoomEmailCta, buyerTransferGuidanceHtml, sellerTransferGuidanceHtml } from "@/lib/asset-transfer-room";
 import { sendListingApprovedEvent } from "@/lib/ga4-measurement-protocol";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { featuredOfferHtml } from "@/lib/featured-config";
 import { getCategoryMetricConfig } from "@/lib/valuation";
 import { replaceAllValuationLeadsInSheet } from "@/lib/google-sheets";
 import { resolveOpenRequestOnPublish } from "@/lib/listing-action-lifecycle";
@@ -65,7 +66,7 @@ export async function setListingStatus(
   // itself.
   const { data: beforeRow } = await admin
     .from("listings")
-    .select("status, title, slug, seller_id, category_id, price")
+    .select("status, title, slug, seller_id, category_id, price, featured_requested")
     .eq("id", listingId)
     .maybeSingle();
 
@@ -190,7 +191,8 @@ export async function setListingStatus(
             sellerEmail,
             `Your listing "${title}" is now live on Durqo`,
             `<p>Good news - your listing "${title}" was approved and is now live on the marketplace.</p>
-             <p><a href="${origin}/listing/${beforeRow.slug}">View your listing</a></p>`
+             <p><a href="${origin}/listing/${beforeRow.slug}">View your listing</a></p>
+             ${featuredOfferHtml(origin, listingId, Boolean(beforeRow.featured_requested))}`
           );
         } else {
           await sendEmail(

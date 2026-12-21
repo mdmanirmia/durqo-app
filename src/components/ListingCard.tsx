@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, MapPin, Globe, ArrowUpRight, CalendarClock } from "lucide-react";
+import { BadgeCheck, MapPin, Globe, ArrowUpRight, CalendarClock, Sparkles } from "lucide-react";
 import { Listing } from "@/lib/types";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
@@ -17,7 +17,9 @@ import { CATEGORY_ACCENTS } from "@/lib/category-accents";
 // is never silently treated as zero (a change from this card's earlier
 // always-"$0"-for-missing-income behavior).
 
-export default function ListingCard({ listing }: { listing: Listing }) {
+// Dec 21, 2026: `featured` shows the gold Featured badge for a listing
+// whose paid Featured week is running (src/lib/featured.ts).
+export default function ListingCard({ listing, featured }: { listing: Listing; featured?: boolean }) {
   const category = CATEGORY_MAP[listing.categoryId];
   // Compact category metadata only (Section 9) — a small line icon, not a
   // visual anchor, so it can never grow the card.
@@ -84,6 +86,11 @@ export default function ListingCard({ listing }: { listing: Listing }) {
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-2">
           {isSold && <span className="rounded-full bg-brand-strong px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-wide text-white">Sold</span>}
+          {featured && !isSold && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wide text-amber-950">
+              <Sparkles size={11} aria-hidden /> Featured
+            </span>
+          )}
           <span className="rounded-full bg-white">
             <WishlistButton listingId={listing.id} size="lg" />
           </span>

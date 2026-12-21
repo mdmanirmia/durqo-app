@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { sendMetaPurchaseEvent } from "@/lib/meta-capi";
+import { activateFeature } from "@/lib/featured";
 import {
   maybeCreateTransferRoomsOnPayment,
   transferRoomEmailCta,
@@ -52,6 +53,20 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   if (!admin) {
     return NextResponse.json({ error: "Backend isn't connected yet." }, { status: 500 });
+  }
+
+  // Dec 21, 2026: Featured listing purchases (src/lib/featured.ts) use the
+  // same Stripe account; they carry metadata.kind "featured" and no orders.
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.expired") {
+    const s = event.data.object as Stripe.Checkout.Session;
+    if (s.metadata?.kind === "featured" && s.metadata.feature_id) {
+      if (event.type === "checkout.session.completed" && s.payment_status === "paid") {
+        await activateFeature(admin, s.metadata.feature_id, { stripe_checkout_session_id: s.id });
+      } else if (event.type === "checkout.session.expired") {
+        await admin.from("listing_features").update({ status: "cancelled" }).eq("id", s.metadata.feature_id).eq("status", "pending");
+      }
+      return NextResponse.json({ received: true });
+    }
   }
 
   if (event.type === "checkout.session.completed") {
