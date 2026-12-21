@@ -25,6 +25,7 @@ function PaymentOptionRow({
   label,
   description,
   highlighted,
+  badge,
   onClick,
   disabled,
 }: {
@@ -32,6 +33,8 @@ function PaymentOptionRow({
   label: string;
   description: string;
   highlighted?: boolean;
+  // Dec 21, 2026: small pill next to the label, e.g. "Recommended".
+  badge?: string;
   onClick: () => void;
   disabled?: boolean;
 }) {
@@ -56,7 +59,14 @@ function PaymentOptionRow({
         <Icon size={18} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-ink">{label}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-semibold text-ink">{label}</span>
+          {badge && (
+            <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+              {badge}
+            </span>
+          )}
+        </span>
         {/* Not truncated (unlike the label above) — at the sidebar's actual
             width the longer descriptions ("Complete the transaction
             through Escrow.com", "bKash, Nagad, Rocket or bank via
@@ -100,6 +110,7 @@ export default function BuyNowButton({
   title,
   price,
   sold,
+  preferBdt,
 }: {
   listingId: string;
   // Sep 16, 2026: optional — only used to enrich the GA4 begin_checkout
@@ -109,6 +120,12 @@ export default function BuyNowButton({
   title?: string;
   price?: number;
   sold?: boolean;
+  // Dec 21, 2026: true when the signed-in buyer's profile country is
+  // Bangladesh. Since Nov 5 every Bangladesh buyer who picked "Pay by Card"
+  // (Stripe, USD) let the checkout expire unpaid (10 of 10), so for them
+  // "Pay in BDT" goes first with a "Recommended" badge, and the card row
+  // says it needs a card that works for international USD payments.
+  preferBdt?: boolean;
 }) {
   const router = useRouter();
   const [stripeBusy, setStripeBusy] = useState(false);
@@ -362,28 +379,42 @@ export default function BuyNowButton({
     <div className="flex flex-col gap-2">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Choose how to pay</div>
       <div className="flex flex-col gap-2">
-        <PaymentOptionRow
-          icon={CreditCard}
-          label={stripeBusy ? "Starting checkout…" : "Pay by Card"}
-          description="Secure payment through Stripe"
-          onClick={handleStripe}
-          disabled={stripeBusy || sslStatus !== "closed" || escrowStatus !== "closed"}
-        />
-        <PaymentOptionRow
-          icon={ShieldCheck}
-          label="Pay with Escrow.com"
-          description="Complete the transaction through Escrow.com"
-          onClick={openEscrowModal}
-          disabled={stripeBusy || sslStatus !== "closed" || escrowStatus !== "closed"}
-        />
-        <PaymentOptionRow
-          icon={Landmark}
-          label="Pay in BDT"
-          description="bKash, Nagad, Rocket, Card or Bank via SSLCommerz"
-          highlighted
-          onClick={openSslModal}
-          disabled={stripeBusy || sslStatus !== "closed" || escrowStatus !== "closed"}
-        />
+        {(() => {
+          const busy = stripeBusy || sslStatus !== "closed" || escrowStatus !== "closed";
+          const card = (
+            <PaymentOptionRow
+              key="card"
+              icon={CreditCard}
+              label={stripeBusy ? "Starting checkout…" : "Pay by Card"}
+              description={preferBdt ? "International card in USD through Stripe" : "Secure payment through Stripe"}
+              onClick={handleStripe}
+              disabled={busy}
+            />
+          );
+          const escrow = (
+            <PaymentOptionRow
+              key="escrow"
+              icon={ShieldCheck}
+              label="Pay with Escrow.com"
+              description="Complete the transaction through Escrow.com"
+              onClick={openEscrowModal}
+              disabled={busy}
+            />
+          );
+          const bdt = (
+            <PaymentOptionRow
+              key="bdt"
+              icon={Landmark}
+              label="Pay in BDT"
+              description="bKash, Nagad, Rocket, Card or Bank via SSLCommerz"
+              highlighted
+              badge={preferBdt ? "Recommended" : undefined}
+              onClick={openSslModal}
+              disabled={busy}
+            />
+          );
+          return preferBdt ? [bdt, card, escrow] : [card, escrow, bdt];
+        })()}
       </div>
       {/* Sep 13, 2026: hidden from every buyer per the site owner's explicit
           decision, made right after a content audit surfaced that this
