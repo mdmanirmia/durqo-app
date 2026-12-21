@@ -44,6 +44,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
   // up into a bigger claim than the actual discount).
   const discountPct = hasDiscount ? Math.floor((1 - (listing.discountedPrice as number) / listing.price) * 100) : 0;
   const isSold = listing.status === "sold";
+  const showFeatured = !!featured && !isSold;
   const href = `/listing/${listing.slug}`;
   const accent = CATEGORY_ACCENTS[listing.categoryId] ?? "#10B981";
 
@@ -58,12 +59,12 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
   // Dec 8, 2026 (homepage v2 polish): neutral grey outline at rest (the
   // category colour now only shows in the thin top rule, a fainter header
   // tint and the icon); the coloured outline still appears on hover.
-  return (
+  const card = (
     <div
       style={{ "--acc": accent } as React.CSSProperties}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_24px_-18px_rgba(11,19,36,0.2)] transition duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--acc)_70%,#CBD5E1)] hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--acc)_10%,transparent),0_30px_60px_-34px_rgba(11,19,36,0.4)]"
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-paper-raised shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_24px_-18px_rgba(11,19,36,0.2)] transition duration-300 ${showFeatured ? "border-[1.5px] border-amber-500 hover:border-amber-500" : "border-rule hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--acc)_70%,#CBD5E1)]"} hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--acc)_10%,transparent),0_30px_60px_-34px_rgba(11,19,36,0.4)]`}
     >
-      <span className="h-[3px] w-full" style={{ backgroundColor: accent }} aria-hidden />
+      <span className="h-[3px] w-full" style={{ backgroundColor: showFeatured ? "#F59E0B" : accent }} aria-hidden />
 
       {/* Soft category header. */}
       <div
@@ -94,11 +95,6 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
       </div>
 
       <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
-        {featured && !isSold && (
-          <span className="mb-2 inline-flex w-fit items-center gap-1 rounded-full bg-amber-300 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wide text-amber-950">
-            <Sparkles size={11} aria-hidden /> Featured
-          </span>
-        )}
         <h4 className="flex min-w-0 items-center gap-1.5 text-[1.08rem] font-semibold leading-snug tracking-tight text-ink">
           <Link href={href} className="truncate after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
             {listing.title}
@@ -186,6 +182,21 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           <ArrowUpRight size={15} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </span>
       </div>
+    </div>
+  );
+
+  if (!showFeatured) return card;
+
+  // Dec 21, 2026 (owner picked design "D"): a navy "Featured" label floating
+  // on the card's gold border. It sits in a wrapper above the card because
+  // the card clips its own content (overflow-hidden); the wrapper also
+  // carries the hover lift so the label moves with the card.
+  return (
+    <div className="relative h-full pt-3 transition duration-300 hover:-translate-y-1">
+      <span className="pointer-events-none absolute left-5 top-0 z-20 inline-flex items-center gap-1.5 rounded-full bg-brand-strong px-3 py-1.5 text-[0.62rem] font-extrabold uppercase tracking-[0.14em] text-amber-300 shadow-[0_6px_14px_-6px_rgba(11,19,36,0.6)]">
+        <Sparkles size={11} aria-hidden /> Featured
+      </span>
+      {card}
     </div>
   );
 }
