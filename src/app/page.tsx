@@ -268,6 +268,17 @@ function shuffleList<T>(items: T[]): T[] {
   return a;
 }
 
+// Dec 21, 2026: the free listings always shown in the homepage's Featured
+// listings section, in this order (see where `featured` is built below).
+const HOUSE_FEATURED_SLUGS = [
+  "leatherdot-bangladesh",
+  "forway-services",
+  "sons-of-appalachia-season",
+  "delta-executor",
+  "creatorpilotai",
+  "vexora-all-in-one-saas-platform",
+];
+
 // Listings shown first on the homepage (by slug), in this order.
 const PINNED_HOME_SLUGS = [
   "leatherdot-bangladesh",
@@ -315,18 +326,26 @@ export default async function Home() {
       .map((id) => listings.find((l) => l.id === id && l.status === "published"))
       .filter((l): l is (typeof listings)[number] => Boolean(l))
   );
-  const paidFeaturedIdSet = new Set(paidFeatured.map((l) => l.id));
   const pinnedIds = new Set(pinned.map((l) => l.id));
-  const fillers = [
-    ...pinned.filter((l) => !paidFeaturedIdSet.has(l.id)),
-    ...[...listings]
-      .filter((l) => !pinnedIds.has(l.id) && !paidFeaturedIdSet.has(l.id) && l.status !== "sold")
-      .sort((a, b) => {
-        const profitDiff = (featuredProfit(b) ?? -1) - (featuredProfit(a) ?? -1);
-        if (profitDiff !== 0) return profitDiff;
-        return (b.discountedPrice ?? b.price) - (a.discountedPrice ?? a.price);
-      }),
-  ];
+  const paidFeaturedIdSet = new Set(paidFeatured.map((l) => l.id));
+  // Dec 21, 2026 ("home page e jei gulo ache oi gulo featured e rakhba ...
+  // jokhon jei pay kore feature korba last er dik theke akta akta kore bad
+  // diba"): the 6 listings that were on the homepage are kept in Featured
+  // listings at all times, in this order. Each paid listing takes one of
+  // their places, dropping them from the end. If one of them is sold or
+  // unpublished, the next auto-ranked listing fills the gap.
+  const houseFeatured = HOUSE_FEATURED_SLUGS.map((slug) =>
+    listings.find((l) => l.slug === slug && l.status === "published" && !paidFeaturedIdSet.has(l.id))
+  ).filter((l): l is (typeof listings)[number] => Boolean(l));
+  const usedIds = new Set([...paidFeaturedIdSet, ...houseFeatured.map((l) => l.id)]);
+  const autoFill = [...listings]
+    .filter((l) => !usedIds.has(l.id) && l.status === "published")
+    .sort((a, b) => {
+      const profitDiff = (featuredProfit(b) ?? -1) - (featuredProfit(a) ?? -1);
+      if (profitDiff !== 0) return profitDiff;
+      return (b.discountedPrice ?? b.price) - (a.discountedPrice ?? a.price);
+    });
+  const fillers = [...houseFeatured, ...autoFill];
   const featured = [...paidFeatured, ...fillers.slice(0, Math.max(0, FEATURED_PAGE_SIZE - paidFeatured.length))];
 
   // getPublishedListings() intentionally includes sold listings too (so
