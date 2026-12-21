@@ -259,6 +259,15 @@ function HeadlineWords({ words, start }: { words: string[]; start: number }) {
   );
 }
 
+function shuffleList<T>(items: T[]): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 // Listings shown first on the homepage (by slug), in this order.
 const PINNED_HOME_SLUGS = [
   "leatherdot-bangladesh",
@@ -298,9 +307,14 @@ export default async function Home() {
   // Dec 21, 2026: paid Featured listings (src/lib/featured.ts) come first,
   // all of them, 6 per page (FeaturedPager). When fewer than 6 are paid,
   // the first page is filled with the pinned and auto-ranked listings.
-  const paidFeatured = paidFeaturedIds
-    .map((id) => listings.find((l) => l.id === id && l.status === "published"))
-    .filter((l): l is (typeof listings)[number] => Boolean(l));
+  // Dec 21, 2026 ("same payment korle ekek somoi ekek rokom dekhano valo
+  // jeno sobai featured e jaiga pai"): every seller pays the same, so the
+  // order is shuffled on each visit and everyone takes turns on page 1.
+  const paidFeatured = shuffleList(
+    paidFeaturedIds
+      .map((id) => listings.find((l) => l.id === id && l.status === "published"))
+      .filter((l): l is (typeof listings)[number] => Boolean(l))
+  );
   const paidFeaturedIdSet = new Set(paidFeatured.map((l) => l.id));
   const pinnedIds = new Set(pinned.map((l) => l.id));
   const fillers = [
