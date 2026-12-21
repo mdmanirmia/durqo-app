@@ -2,6 +2,16 @@ import { getMarketplaceListings, getPublishedListings, MarketplaceQueryResult } 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveFeaturedListingIds } from "@/lib/featured";
 import { Sparkles } from "lucide-react";
+import { FEATURED_PAGE_SIZE } from "@/lib/featured-config";
+
+function shuffle<T>(items: T[]): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 import { MarketplaceFilters } from "@/lib/marketplace-filters";
 import ListingCard from "@/components/ListingCard";
 import ResultsToolbar from "@/components/buy/ResultsToolbar";
@@ -48,6 +58,11 @@ export default async function MarketplaceMain({
       .map((id) => all.find((l) => l.id === id && l.status === "published"))
       .filter((l): l is (typeof all)[number] => Boolean(l))
       .filter((l) => filters.categoryIds.length === 0 || filters.categoryIds.includes(l.categoryId));
+    // More than 6: a random 6 on each visit, so every Featured listing gets
+    // its turn at the top (the rest still carry the badge in the grid).
+    if (featuredRow.length > FEATURED_PAGE_SIZE) {
+      featuredRow = shuffle(featuredRow).slice(0, FEATURED_PAGE_SIZE);
+    }
   }
   const shownFeatured = new Set(featuredRow.map((l) => l.id));
   const listings = results.filter((l) => !shownFeatured.has(l.id));

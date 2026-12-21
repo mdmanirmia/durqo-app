@@ -86,11 +86,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-2">
           {isSold && <span className="rounded-full bg-brand-strong px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-wide text-white">Sold</span>}
-          {featured && !isSold && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wide text-amber-950">
-              <Sparkles size={11} aria-hidden /> Featured
-            </span>
-          )}
+
           <span className="rounded-full bg-white">
             <WishlistButton listingId={listing.id} size="lg" />
           </span>
@@ -98,6 +94,11 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
       </div>
 
       <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
+        {featured && !isSold && (
+          <span className="mb-2 inline-flex w-fit items-center gap-1 rounded-full bg-amber-300 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wide text-amber-950">
+            <Sparkles size={11} aria-hidden /> Featured
+          </span>
+        )}
         <h4 className="flex min-w-0 items-center gap-1.5 text-[1.08rem] font-semibold leading-snug tracking-tight text-ink">
           <Link href={href} className="truncate after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
             {listing.title}
