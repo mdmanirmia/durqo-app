@@ -4,7 +4,8 @@ import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY,
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIncomeMonths } from "@/lib/income-months";
-import { BarChart3, CheckCircle2, Plus, Trash2, Upload } from "lucide-react";
+import { BarChart3, CheckCircle2, Plus, Sparkles, Trash2, Upload } from "lucide-react";
+import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { CATEGORIES, CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey, INDUSTRY_ID_SPACE_CATEGORIES } from "@/lib/categories";
@@ -331,6 +332,9 @@ export default function AddNewBusinessPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Dec 21, 2026: "Feature this listing on the homepage" ($5 / 7 days).
+  // Nothing is charged here; the approval email leads with the payment link.
+  const [featuredRequested, setFeaturedRequested] = useState(false);
   // Set once the listing insert below succeeds, for categories that carry
   // Google Analytics data — swaps the form for a one-time "connect GA live
   // now?" screen instead of redirecting straight to the dashboard, since
@@ -545,6 +549,7 @@ export default function AddNewBusinessPage() {
             sale_includes_assets: assetsSummaryText,
             sale_includes_support: saleIncludesSupport,
             status: "pending_review",
+            featured_requested: featuredRequested,
             ga_access_confirmed: category.hasSeoData ? gaAccessConfirmed : false,
             gsc_access_confirmed: category.hasSeoData ? gscAccessConfirmed : false,
             business_platform: categoryId === "websites" || categoryId === "e-commerce" ? businessPlatform || null : null,
@@ -1496,6 +1501,25 @@ export default function AddNewBusinessPage() {
         <Section title="Questions & Answers" hint="Shown on the published listing in its own Questions & Answers section, above the live Comments feed.">
           <QaListEditor rows={faqRows} setRows={setFaqRows} />
         </Section>
+
+        <label className="flex cursor-pointer gap-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 transition-colors hover:border-amber-300">
+          <input
+            type="checkbox"
+            checked={featuredRequested}
+            onChange={(e) => setFeaturedRequested(e.target.checked)}
+            className="mt-1 h-5 w-5 shrink-0 accent-amber-500"
+          />
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
+              <Sparkles size={15} className="text-amber-500" aria-hidden />
+              Feature this listing on the homepage
+              <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-amber-950">${FEATURED_PRICE_USD} / {FEATURED_DAYS} days</span>
+            </span>
+            <span className="mt-1 block text-sm leading-relaxed text-ink-soft">
+              Show it in Featured listings on the homepage and at the top of the marketplace, with a Featured badge. Nothing is charged now: once your listing is approved, we&rsquo;ll email you a link to pay in BDT or by card.
+            </span>
+          </span>
+        </label>
 
         <div className="border-t border-rule pt-8">
           <button type="submit" disabled={saving} className="rounded-md bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">

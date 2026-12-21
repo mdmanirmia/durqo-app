@@ -20,6 +20,10 @@ import { CATEGORY_ACCENTS } from "@/lib/category-accents";
 import { getPublishedListings, getSellerAndBuyerCount } from "@/lib/data/listings.server";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 import ListingCard from "@/components/ListingCard";
+import FeaturedPager from "@/components/home/FeaturedPager";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getActiveFeaturedListingIds } from "@/lib/featured";
+import { FEATURED_PAGE_SIZE } from "@/lib/featured-config";
 import HeroShowcase, { type ShowcaseSlide } from "@/components/home/HeroShowcase";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
@@ -264,7 +268,12 @@ const PINNED_HOME_SLUGS = [
 ];
 
 export default async function Home() {
-  const [listings, sellerAndBuyerCount] = await Promise.all([getPublishedListings(), getSellerAndBuyerCount()]);
+  const featuredAdmin = createAdminClient();
+  const [listings, sellerAndBuyerCount, paidFeaturedIds] = await Promise.all([
+    getPublishedListings(),
+    getSellerAndBuyerCount(),
+    featuredAdmin ? getActiveFeaturedListingIds(featuredAdmin).catch(() => [] as string[]) : Promise.resolve([] as string[]),
+  ]);
 
   // "Businesses gaining attention" — Sep 16 2026 change ("jei gulor price or
   // profit sob theke beshi": show the listings whose price or profit is
@@ -286,17 +295,25 @@ export default async function Home() {
   const pinned = PINNED_HOME_SLUGS.map((slug) => listings.find((l) => l.slug === slug && l.status !== "sold")).filter(
     (l): l is (typeof listings)[number] => Boolean(l)
   );
+  // Dec 21, 2026: paid Featured listings (src/lib/featured.ts) come first,
+  // all of them, 6 per page (FeaturedPager). When fewer than 6 are paid,
+  // the first page is filled with the pinned and auto-ranked listings.
+  const paidFeatured = paidFeaturedIds
+    .map((id) => listings.find((l) => l.id === id && l.status === "published"))
+    .filter((l): l is (typeof listings)[number] => Boolean(l));
+  const paidFeaturedIdSet = new Set(paidFeatured.map((l) => l.id));
   const pinnedIds = new Set(pinned.map((l) => l.id));
-  const featured = [
-    ...pinned,
+  const fillers = [
+    ...pinned.filter((l) => !paidFeaturedIdSet.has(l.id)),
     ...[...listings]
-      .filter((l) => !pinnedIds.has(l.id))
+      .filter((l) => !pinnedIds.has(l.id) && !paidFeaturedIdSet.has(l.id) && l.status !== "sold")
       .sort((a, b) => {
         const profitDiff = (featuredProfit(b) ?? -1) - (featuredProfit(a) ?? -1);
         if (profitDiff !== 0) return profitDiff;
         return (b.discountedPrice ?? b.price) - (a.discountedPrice ?? a.price);
       }),
-  ].slice(0, 3);
+  ];
+  const featured = [...paidFeatured, ...fillers.slice(0, Math.max(0, FEATURED_PAGE_SIZE - paidFeatured.length))];
 
   // getPublishedListings() intentionally includes sold listings too (so
   // Sold badges/social proof can render on cards/tables sitewide — see that
@@ -659,14 +676,14 @@ export default async function Home() {
             </Button>
           </div>
           {featured.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {featured.map((l, i) => (
-                <div key={l.id} data-reveal style={revealDelay((i % 3) * 110)}>
-                  <div data-tilt className="dq-tilt h-full">
-                    <ListingCard listing={l} />
+            <div data-reveal>
+              <FeaturedPager pageSize={FEATURED_PAGE_SIZE}>
+                {featured.map((l) => (
+                  <div key={l.id} data-tilt className="dq-tilt h-full">
+                    <ListingCard listing={l} featured={paidFeaturedIdSet.has(l.id)} />
                   </div>
-                </div>
-              ))}
+                ))}
+              </FeaturedPager>
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-rule-strong py-16 text-center text-sm text-ink-faint">
