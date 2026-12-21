@@ -12,7 +12,7 @@ import { logActivity, bullet } from "@/lib/admin-activity";
 import { transferRoomEmailCta, buyerTransferGuidanceHtml, sellerTransferGuidanceHtml } from "@/lib/asset-transfer-room";
 import { sendListingApprovedEvent } from "@/lib/ga4-measurement-protocol";
 import { CATEGORY_MAP } from "@/lib/categories";
-import { featuredOfferHtml } from "@/lib/featured-config";
+import { listingLiveSubject, renderListingLiveEmail } from "@/lib/listing-status-emails";
 import { getCategoryMetricConfig } from "@/lib/valuation";
 import { replaceAllValuationLeadsInSheet } from "@/lib/google-sheets";
 import { resolveOpenRequestOnPublish } from "@/lib/listing-action-lifecycle";
@@ -66,7 +66,7 @@ export async function setListingStatus(
   // itself.
   const { data: beforeRow } = await admin
     .from("listings")
-    .select("status, title, slug, seller_id, category_id, price, featured_requested")
+    .select("status, title, slug, seller_id, category_id, price, discounted_price, featured_requested")
     .eq("id", listingId)
     .maybeSingle();
 
@@ -187,13 +187,19 @@ export async function setListingStatus(
         const title = (beforeRow.title as string) || "your listing";
         const origin = await resolveOrigin();
         if (status === "published") {
-          await sendEmail(
-            sellerEmail,
-            `Your listing "${title}" is now live on Durqo`,
-            `<p>Good news - your listing "${title}" was approved and is now live on the marketplace.</p>
-             <p><a href="${origin}/listing/${beforeRow.slug}">View your listing</a></p>
-             ${featuredOfferHtml(origin, listingId, Boolean(beforeRow.featured_requested))}`
-          );
+          // Dec 21, 2026: branded email with the Featured offer
+          // (src/lib/listing-status-emails.ts).
+          const { data: sellerProfile } = await admin.from("profiles").select("full_name").eq("id", beforeRow.seller_id).maybeSingle();
+          const priceVal = (beforeRow.discounted_price ?? beforeRow.price) as number | null;
+          const live = {
+            sellerName: (sellerProfile?.full_name as string | null) || "there",
+            title,
+            price: priceVal != null ? Number(priceVal) : null,
+            listingUrl: `${origin}/listing/${beforeRow.slug}`,
+            featureUrl: `${origin}/dashboard/seller/listings/${listingId}/feature`,
+            featuredRequested: Boolean(beforeRow.featured_requested),
+          };
+          await sendEmail(sellerEmail, listingLiveSubject(live), renderListingLiveEmail(live));
         } else {
           await sendEmail(
             sellerEmail,

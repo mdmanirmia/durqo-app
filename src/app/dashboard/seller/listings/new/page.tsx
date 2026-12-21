@@ -1502,21 +1502,30 @@ export default function AddNewBusinessPage() {
           <QaListEditor rows={faqRows} setRows={setFaqRows} />
         </Section>
 
-        <label className="flex cursor-pointer gap-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 transition-colors hover:border-amber-300">
+        <label
+          className={`relative mt-3 flex cursor-pointer gap-4 rounded-2xl border-[1.5px] bg-paper-raised p-5 pt-6 transition-colors ${
+            featuredRequested ? "border-amber-500 bg-amber-50/40" : "border-amber-300 hover:border-amber-500"
+          }`}
+        >
+          {/* Dec 21, 2026: same look as the Featured card label (design D). */}
+          <span className="pointer-events-none absolute -top-3 left-5 inline-flex items-center gap-1.5 rounded-full bg-brand-strong px-3 py-1.5 text-[0.62rem] font-extrabold uppercase tracking-[0.14em] text-amber-300 shadow-[0_6px_14px_-6px_rgba(11,19,36,0.6)]">
+            <Sparkles size={11} aria-hidden /> Featured
+          </span>
           <input
             type="checkbox"
             checked={featuredRequested}
             onChange={(e) => setFeaturedRequested(e.target.checked)}
             className="mt-1 h-5 w-5 shrink-0 accent-amber-500"
           />
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
-              <Sparkles size={15} className="text-amber-500" aria-hidden />
               Feature this listing on the homepage
-              <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-amber-950">${FEATURED_PRICE_USD} / {FEATURED_DAYS} days</span>
+              <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-950">
+                ${FEATURED_PRICE_USD} / {FEATURED_DAYS} days
+              </span>
             </span>
-            <span className="mt-1 block text-sm leading-relaxed text-ink-soft">
-              Show it in Featured listings on the homepage and at the top of the marketplace, with a Featured badge. Nothing is charged now: once your listing is approved, we&rsquo;ll email you a link to pay in BDT or by card.
+            <span className="mt-1.5 block text-justify text-sm leading-relaxed text-ink-soft">
+              Show it in Featured listings on the homepage and at the top of the marketplace, with a gold Featured label. Nothing is charged now. Once your listing is approved, we&rsquo;ll email you a link to pay in BDT or USD.
             </span>
           </span>
         </label>

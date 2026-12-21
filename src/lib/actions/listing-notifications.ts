@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { requireEditAccess } from "@/lib/actions/listing-edit";
+import { listingSubmittedSubject, renderListingSubmittedEmail } from "@/lib/listing-status-emails";
 
 // Fired from the "new listing" page (dashboard/seller/listings/new/page.tsx)
 // right after a brand-new listing's insert (and all its dependent rows)
@@ -22,7 +23,7 @@ export async function notifyListingSubmitted(listingId: string) {
     const { admin, sellerId } = await requireEditAccess(listingId);
 
     const [{ data: listing }, { data: sellerProfile }, emails] = await Promise.all([
-      admin.from("listings").select("title").eq("id", listingId).single(),
+      admin.from("listings").select("title, price, discounted_price, featured_requested").eq("id", listingId).single(),
       admin.from("profiles").select("full_name").eq("id", sellerId).single(),
       getUserEmails(admin, [sellerId]),
     ]);
@@ -50,14 +51,15 @@ export async function notifyListingSubmitted(listingId: string) {
     );
 
     if (sellerEmail) {
-      await sendEmail(
-        sellerEmail,
-        `"${listing.title}" has been submitted for review`,
-        `<p>Hi ${sellerName},</p>
-         <p>Your business, <strong>${listing.title}</strong>, has been submitted successfully and is now under review.</p>
-         <p>The Durqo team will review it and publish it. This process may take 1-3 business days.</p>
-         <p>We'll email you as soon as it's live.</p>`
-      );
+      // Dec 21, 2026: branded email (src/lib/listing-status-emails.ts).
+      const submitted = {
+        sellerName: sellerProfile?.full_name || "there",
+        title: listing.title as string,
+        price: (listing.discounted_price ?? listing.price) != null ? Number(listing.discounted_price ?? listing.price) : null,
+        featuredRequested: Boolean(listing.featured_requested),
+        dashboardUrl: `${origin}/dashboard/seller`,
+      };
+      await sendEmail(sellerEmail, listingSubmittedSubject(submitted), renderListingSubmittedEmail(submitted));
     }
   } catch (err) {
     console.error("[listing submitted email] failed:", err);
