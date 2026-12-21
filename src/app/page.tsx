@@ -333,7 +333,9 @@ export default async function Home() {
   // diba"): the 6 listings that were on the homepage are kept in Featured
   // listings at all times, in this order. Each paid listing takes one of
   // their places, dropping them from the end. If one of them is sold or
-  // unpublished, the next auto-ranked listing fills the gap.
+  // unpublished, the next auto-ranked listing fills the gap. Every card in
+  // this section shows the Featured badge, house picks included (owner:
+  // "Featured Batch toh dekhassena"); on the marketplace only paid ones do.
   const houseFeatured = HOUSE_FEATURED_SLUGS.map((slug) =>
     listings.find((l) => l.slug === slug && l.status === "published" && !paidFeaturedIdSet.has(l.id))
   ).filter((l): l is (typeof listings)[number] => Boolean(l));
@@ -713,7 +715,7 @@ export default async function Home() {
               <FeaturedPager pageSize={FEATURED_PAGE_SIZE}>
                 {featured.map((l) => (
                   <div key={l.id} data-tilt className="dq-tilt h-full">
-                    <ListingCard listing={l} featured={paidFeaturedIdSet.has(l.id)} />
+                    <ListingCard listing={l} featured />
                   </div>
                 ))}
               </FeaturedPager>
