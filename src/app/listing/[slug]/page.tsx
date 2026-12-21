@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import ListingViewTracker from "@/components/listings/ListingViewTracker";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { headers } from "next/headers";
 import clsx from "clsx";
 import {
   ShieldCheck,
@@ -285,12 +286,15 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // Dec 21, 2026: every buyer in Bangladesh who chose "Pay by Card" since
   // Nov 5 ended up with an expired, unpaid Stripe checkout (10 of 10).
   // Buyers whose profile country is Bangladesh now see "Pay in BDT" first,
-  // marked as recommended (see BuyNowButton's `preferBdt`).
+  // marked as recommended (see BuyNowButton's `preferBdt`). Signed-out
+  // visitors, or a profile with no country, fall back to Vercel's
+  // IP-country header.
   let viewerCountry: string | null = null;
   if (supabase && viewer) {
     const { data: viewerProfile } = await supabase.from("profiles").select("country").eq("id", viewer.id).maybeSingle();
     viewerCountry = (viewerProfile?.country as string | null) ?? null;
   }
+  if (!viewerCountry) viewerCountry = (await headers()).get("x-vercel-ip-country");
 
   // 2026-09-19 request ("Business Overview porjonto login chara dekha
   // jabe... Full listing dekhte hole log in korte hobe"): a signed-out
