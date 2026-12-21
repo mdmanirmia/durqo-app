@@ -57,7 +57,7 @@ export default async function FeatureListingPage({
   }
 
   const nowIso = new Date().toISOString();
-  const [{ data: runs }, start, { bdtAmount }] = await Promise.all([
+  const [{ data: runs }, start, { bdtAmount }, { data: profile }] = await Promise.all([
     admin
       .from("listing_features")
       .select("starts_at, ends_at")
@@ -67,6 +67,7 @@ export default async function FeatureListingPage({
       .order("starts_at", { ascending: true }),
     nextFeaturedStart(admin, listing.id),
     convertUsdToBdt(FEATURED_PRICE_USD),
+    supabase.from("profiles").select("country").eq("id", user.id).maybeSingle(),
   ]);
   const current = (runs ?? []).find((r) => (r.starts_at as string) <= nowIso);
   const queued = (runs ?? []).filter((r) => (r.starts_at as string) > nowIso);
@@ -125,7 +126,7 @@ export default async function FeatureListingPage({
               <div className="flex items-baseline justify-between gap-3">
                 <div>
                   <div className="mono text-3xl font-extrabold text-ink">${FEATURED_PRICE_USD}</div>
-                  <div className="text-xs text-ink-faint">for {FEATURED_DAYS} days &middot; about ৳{Math.round(bdtAmount).toLocaleString("en-US")}</div>
+                  <div className="text-xs text-ink-faint">for {FEATURED_DAYS} days &middot; or ৳{bdtAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })} in BDT</div>
                 </div>
                 {current && (
                   <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand-strong">Featured now</span>
@@ -146,7 +147,11 @@ export default async function FeatureListingPage({
                       ? `Buying again adds ${FEATURED_DAYS} more days, until ${fmt(new Date(start.getTime() + FEATURED_DAYS * 86_400_000))}.`
                       : "Your listing is featured as soon as the payment goes through."}
                   </p>
-                  <FeaturePayButtons listingId={listing.id} />
+                  <FeaturePayButtons
+                    listingId={listing.id}
+                    bdtAmount={bdtAmount}
+                    defaultCurrency={profile?.country === "BD" ? "BDT" : "USD"}
+                  />
                 </>
               ) : (
                 <p className="rounded-xl border border-dashed border-rule-strong px-4 py-3 text-sm text-ink-soft">
