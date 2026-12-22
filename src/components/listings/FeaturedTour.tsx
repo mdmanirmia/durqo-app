@@ -16,11 +16,14 @@ import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 const STEPS = [
   { icon: Check, url: "durqo.com/dashboard/seller/listings/new", title: "Tick Featured" },
   { icon: CreditCard, url: "durqo.com/dashboard/seller/feature", title: "Pay in BDT or USD" },
-  { icon: Home, url: "durqo.com", title: "On the homepage" },
-  { icon: LayoutGrid, url: "durqo.com/buy", title: "Top of the marketplace" },
+  { icon: Home, url: "durqo.com", title: "Featured on the homepage" },
+  { icon: LayoutGrid, url: "durqo.com/buy", title: "First on the marketplace" },
 ] as const;
 
-const SCENE_MS = 3200;
+// The two "where it shows" scenes run longer so they're easy to take in
+// (owner: "valo kore dekahba je home page e featured listing e dekhano
+// hosse and marketplace er first e dekhano hosse").
+const SCENE_MS = [3000, 3200, 4600, 4600];
 
 type CardInfo = { title: string; categoryId: string; price: number };
 
@@ -62,6 +65,17 @@ function MiniCard({ info, featured, className = "", style }: { info?: CardInfo; 
         </div>
       </div>
     </div>
+  );
+}
+
+function Pointer({ label, className = "", delay = "700ms" }: { label: string; className?: string; delay?: string }) {
+  return (
+    <span className={`dq-pop pointer-events-none absolute z-20 flex flex-col items-center ${className}`} style={{ animationDelay: delay }}>
+      <span className="whitespace-nowrap rounded-full bg-[#F59E0B] px-2 py-[3px] text-[0.55rem] font-extrabold text-[#451A03] shadow-[0_6px_14px_-6px_rgba(217,119,6,0.8)]">
+        {label}
+      </span>
+      <span className="dq-bob mt-0.5 text-[0.7rem] leading-none text-[#F59E0B]">&#9660;</span>
+    </span>
   );
 }
 
@@ -124,12 +138,24 @@ function ScenePay() {
 function SceneHome({ info }: { info: CardInfo }) {
   return (
     <div className="h-full">
-      <div className="mb-1 text-[0.5rem] font-bold uppercase tracking-[0.12em] text-[#10B981]">Featured listings</div>
-      <div className="mb-3 text-[0.8rem] font-extrabold text-[#0F172A]">Businesses gaining attention</div>
-      <div className="grid grid-cols-3 gap-2">
-        <MiniCard info={info} featured className="dq-pop" style={{ animationDelay: "200ms" }} />
-        <MiniCard featured className="dq-pop opacity-80" style={{ animationDelay: "320ms" }} />
-        <MiniCard featured className="dq-pop opacity-80" style={{ animationDelay: "440ms" }} />
+      {/* A sliver of the homepage hero, so it reads as durqo.com's front page. */}
+      <div className="mb-2.5 flex items-center justify-between rounded-lg bg-[#0B1324] px-3 py-2">
+        <span className="text-[0.6rem] font-extrabold text-white">
+          durqo<span className="text-[#10B981]">.</span>
+        </span>
+        <span className="flex gap-1.5">
+          <Skel w="28px" className="h-1.5 bg-white/25" />
+          <Skel w="28px" className="h-1.5 bg-white/25" />
+          <Skel w="28px" className="h-1.5 bg-white/25" />
+        </span>
+      </div>
+      <div className="mb-0.5 text-[0.5rem] font-bold uppercase tracking-[0.12em] text-[#10B981]">Homepage &middot; Featured listings</div>
+      <div className="mb-5 text-[0.8rem] font-extrabold text-[#0F172A]">Businesses gaining attention</div>
+      <div className="relative grid grid-cols-3 gap-2">
+        <Pointer label="Your listing" className="-top-5 left-[16.6%] -translate-x-1/2" />
+        <MiniCard info={info} featured className="dq-pop dq-tour-glow rounded-lg" style={{ animationDelay: "200ms, 900ms" }} />
+        <MiniCard featured className="dq-pop opacity-60" style={{ animationDelay: "320ms" }} />
+        <MiniCard featured className="dq-pop opacity-60" style={{ animationDelay: "440ms" }} />
       </div>
     </div>
   );
@@ -138,23 +164,26 @@ function SceneHome({ info }: { info: CardInfo }) {
 function SceneMarket({ info }: { info: CardInfo }) {
   return (
     <div className="h-full">
-      <div className="mb-2 flex items-center gap-1.5">
-        <div className="flex h-6 flex-1 items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2 text-[0.55rem] text-[#94A3B8]">
-          <Search size={9} /> Search businesses
-        </div>
-        <span className="rounded-md bg-[#0B1324] px-2 py-1 text-[0.5rem] font-semibold text-white">Filters</span>
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[0.72rem] font-extrabold text-[#0F172A]">Businesses for sale</span>
+        <span className="flex h-5 items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-1.5 text-[0.5rem] text-[#94A3B8]">
+          <Search size={8} /> Search
+        </span>
       </div>
-      <div className="dq-pop rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-2" style={{ animationDelay: "120ms" }}>
-        <div className="mb-1.5 flex items-center gap-1 text-[0.55rem] font-bold text-[#0F172A]">
+      <div className="dq-pop relative rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-2 pt-2.5" style={{ animationDelay: "120ms" }}>
+        <div className="mb-4 flex items-center gap-1 text-[0.55rem] font-bold text-[#0F172A]">
           <Sparkles size={9} className="text-[#F59E0B]" /> Featured listings
+          <span className="ml-auto rounded-full bg-[#0B1324] px-1.5 py-[2px] text-[0.45rem] font-bold uppercase tracking-wider text-[#FCD34D]">Shown first</span>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="relative grid grid-cols-3 gap-2">
+          <Pointer label="Your listing" className="-top-5 left-[16.6%] -translate-x-1/2" delay="600ms" />
           <MiniCard info={info} featured className="dq-tour-ring rounded-lg" />
-          <MiniCard featured className="opacity-70" />
-          <MiniCard featured className="opacity-70" />
+          <MiniCard featured className="opacity-60" />
+          <MiniCard featured className="opacity-60" />
         </div>
       </div>
-      <div className="mt-2 grid grid-cols-3 gap-2 opacity-50">
+      <div className="mt-1.5 text-[0.45rem] font-semibold uppercase tracking-wider text-[#94A3B8]">All other listings</div>
+      <div className="mt-1 grid grid-cols-3 gap-2 opacity-40">
         <MiniCard />
         <MiniCard />
         <MiniCard />
@@ -171,9 +200,9 @@ export default function FeaturedTour({ title, categoryId, price }: { title: stri
   useEffect(() => {
     if (paused) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setIndex((i) => (i + 1) % STEPS.length), SCENE_MS);
-    return () => window.clearInterval(id);
-  }, [paused]);
+    const id = window.setTimeout(() => setIndex((i) => (i + 1) % STEPS.length), SCENE_MS[index]);
+    return () => window.clearTimeout(id);
+  }, [paused, index]);
 
   const step = STEPS[index];
   const StepIcon = step.icon;
@@ -195,9 +224,9 @@ export default function FeaturedTour({ title, categoryId, price }: { title: stri
           </span>
         </div>
         <div className="h-[2px] bg-[#EEF1F4]">
-          <span key={`${index}-${paused}`} className={`block h-full bg-[#F59E0B] ${paused ? "w-full" : "dq-progress"}`} style={{ animationDuration: `${SCENE_MS}ms` }} />
+          <span key={`${index}-${paused}`} className={`block h-full bg-[#F59E0B] ${paused ? "w-full" : "dq-progress"}`} style={{ animationDuration: `${SCENE_MS[index]}ms` }} />
         </div>
-        <div className="h-[230px] p-4">
+        <div className="h-[262px] p-4">
           <div key={index} className="dq-scene-in h-full">
             {scene}
           </div>

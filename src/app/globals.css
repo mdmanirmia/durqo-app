@@ -359,6 +359,10 @@ h1 {
 @keyframes dq-tour-check { to { background: #F59E0B; border-color: #F59E0B; } }
 .dq-tour-check svg { opacity: 0; animation: dq-fade-in 0.2s ease 1.05s forwards; }
 .dq-tour-check { animation: dq-tour-check 0.2s ease 1s forwards; }
+@keyframes dq-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+.dq-bob { display: inline-block; animation: dq-bob 0.9s ease-in-out infinite; }
+@keyframes dq-tour-glow { to { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 14px 28px -14px rgba(217, 119, 6, 0.7); transform: translateY(-3px); } }
+.dq-tour-glow { animation: dq-pop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both, dq-tour-glow 0.4s ease forwards; }
 
 /* Hero headline: words rise out of a soft blur one by one, then a hand-drawn
    brand underline sweeps in under the second line. */
@@ -454,6 +458,7 @@ button:hover svg.lucide-arrow-right {
   .dq-progress { animation: none !important; width: 100% !important; }
   .dq-tour-cursor { display: none; }
   .dq-tour-cursor-tick { display: none; }
+  .dq-bob, .dq-tour-glow { animation: none !important; }
   .dq-tour-check { background: #F59E0B !important; border-color: #F59E0B !important; }
   .dq-tour-check svg { animation: none !important; opacity: 1 !important; }
   .dq-tour-draw polyline { animation: none !important; stroke-dashoffset: 0 !important; }
