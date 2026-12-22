@@ -107,19 +107,36 @@ export default async function ReferralsPage() {
   return (
     <DashboardShell title={profile?.role === "seller" ? "Seller Dashboard" : "Buyer Dashboard"} nav={nav} {...switchProps}>
       <div className="mx-auto flex max-w-5xl flex-col gap-6">
-        <section className="relative overflow-hidden rounded-2xl bg-brand-strong px-6 py-8 sm:px-8">
-          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand/25 blur-3xl" aria-hidden />
-          <div className="relative grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-emerald-300">
-                <Gift size={13} /> Refer &amp; Earn
-              </span>
-              <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-[32px]">Earn {pct}% of Durqo&rsquo;s fee on every deal you bring</h1>
-              <p className="mt-3 max-w-[56ch] text-justify text-[15px] leading-relaxed text-white/75">
-                Share your link with people who want to buy or sell an online business. When someone joins through your link and completes a deal within 2 years, you earn {pct}% of the fee Durqo makes, whether they buy or sell.
+        <section className="relative overflow-hidden rounded-[28px] bg-brand-strong px-6 py-8 sm:px-9 sm:py-10">
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)",
+              backgroundSize: "48px 48px",
+              maskImage: "radial-gradient(ellipse 80% 80% at 30% 30%, #000 40%, transparent 100%)",
+              WebkitMaskImage: "radial-gradient(ellipse 80% 80% at 30% 30%, #000 40%, transparent 100%)",
+            }}
+            aria-hidden
+          />
+          <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/20 blur-[90px]" aria-hidden />
+          <div className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-emerald-400/15 blur-[90px]" aria-hidden />
+          <div className="relative grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-10">
+            <div className="min-w-0">
+              <h1 className="text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-[40px]">
+                Refer once.
+                <br />
+                <span className="bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-300 bg-clip-text text-transparent">Earn for {Math.round(REFERRAL_WINDOW_DAYS / 365)} years.</span>
+              </h1>
+              <div className="mt-5 inline-flex max-w-full items-center gap-2.5 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] py-1.5 pl-1.5 pr-3.5">
+                <span className="mono rounded-xl bg-emerald-300 px-2 py-0.5 text-base font-extrabold text-brand-strong">{pct}%</span>
+                <span className="text-[13px] font-semibold text-white/85">of Durqo&rsquo;s fee on every deal you bring</span>
+              </div>
+              <p className="mt-4 max-w-[46ch] text-left text-sm leading-relaxed text-white/60 sm:text-[15px]">
+                Share your link with people who want to buy or sell an online business. You earn on every deal they complete, as buyer or seller.
               </p>
             </div>
-            {link ? <ReferralLinkBox link={link} /> : <p className="text-sm text-white/70">Your link couldn&rsquo;t be created. Please refresh the page.</p>}
+            {link ? <div className="min-w-0"><ReferralLinkBox link={link} /></div> : <p className="text-sm text-white/70">Your link couldn&rsquo;t be created. Please refresh the page.</p>}
           </div>
         </section>
 
