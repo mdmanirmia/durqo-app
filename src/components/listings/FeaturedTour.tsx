@@ -150,9 +150,9 @@ function SceneHome({ info }: { info: CardInfo }) {
         </span>
       </div>
       <div className="mb-0.5 text-[0.5rem] font-bold uppercase tracking-[0.12em] text-[#10B981]">Homepage &middot; Featured listings</div>
-      <div className="mb-5 text-[0.8rem] font-extrabold text-[#0F172A]">Businesses gaining attention</div>
+      <div className="mb-8 text-[0.8rem] font-extrabold text-[#0F172A]">Businesses gaining attention</div>
       <div className="relative grid grid-cols-3 gap-2">
-        <Pointer label="Your listing" className="-top-5 left-[16.6%] -translate-x-1/2" />
+        <Pointer label="Your listing" className="-top-8 left-[16.6%] -translate-x-1/2" />
         <MiniCard info={info} featured className="dq-pop dq-tour-glow rounded-lg" style={{ animationDelay: "200ms, 900ms" }} />
         <MiniCard featured className="dq-pop opacity-60" style={{ animationDelay: "320ms" }} />
         <MiniCard featured className="dq-pop opacity-60" style={{ animationDelay: "440ms" }} />
@@ -171,13 +171,13 @@ function SceneMarket({ info }: { info: CardInfo }) {
         </span>
       </div>
       <div className="dq-pop relative rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-2 pt-2.5" style={{ animationDelay: "120ms" }}>
-        <div className="mb-4 flex items-center gap-1 text-[0.55rem] font-bold text-[#0F172A]">
+        <div className="mb-7 flex items-center gap-1 text-[0.55rem] font-bold text-[#0F172A]">
           <Sparkles size={9} className="text-[#F59E0B]" /> Featured listings
           <span className="ml-auto rounded-full bg-[#0B1324] px-1.5 py-[2px] text-[0.45rem] font-bold uppercase tracking-wider text-[#FCD34D]">Shown first</span>
         </div>
         <div className="relative grid grid-cols-3 gap-2">
-          <Pointer label="Your listing" className="-top-5 left-[16.6%] -translate-x-1/2" delay="600ms" />
-          <MiniCard info={info} featured className="dq-tour-ring rounded-lg" />
+          <Pointer label="Your listing" className="-top-8 left-[16.6%] -translate-x-1/2" delay="600ms" />
+          <MiniCard info={info} featured className="dq-tour-glow rounded-lg" style={{ animationDelay: "0ms, 700ms" }} />
           <MiniCard featured className="opacity-60" />
           <MiniCard featured className="opacity-60" />
         </div>
@@ -226,7 +226,7 @@ export default function FeaturedTour({ title, categoryId, price }: { title: stri
         <div className="h-[2px] bg-[#EEF1F4]">
           <span key={`${index}-${paused}`} className={`block h-full bg-[#F59E0B] ${paused ? "w-full" : "dq-progress"}`} style={{ animationDuration: `${SCENE_MS[index]}ms` }} />
         </div>
-        <div className="h-[262px] p-4">
+        <div className="h-[278px] p-4">
           <div key={index} className="dq-scene-in h-full">
             {scene}
           </div>
