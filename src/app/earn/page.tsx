@@ -69,11 +69,12 @@ const STEPS = [
   { icon: Wallet, title: "You get paid", text: `${pct}% of Durqo's fee lands in your balance when the deal completes. Withdraw from $${REFERRAL_MIN_WITHDRAWAL_USD}.` },
 ];
 
-const TRUST = [
-  { icon: Lock, title: "Protected payments", text: "Durqo holds the buyer's payment until they approve the transfer, so both sides are protected." },
-  { icon: FileCheck2, title: "Reviewed listings", text: "Every listing is checked by the Durqo team before it goes live on the marketplace." },
-  { icon: BadgeCheck, title: "Verified sellers", text: "Sellers verify their identity before they can be paid out." },
-  { icon: MessagesSquare, title: "Guided transfer", text: "A Transfer Room walks buyer and seller through the handover, step by step." },
+const JOURNEY = [
+  { icon: FileCheck2, title: "Reviewed listing", text: "Every listing is checked by the Durqo team before it goes live.", hi: false },
+  { icon: Lock, title: "Protected payment", text: "The buyer pays and Durqo holds it until they approve the transfer.", hi: false },
+  { icon: MessagesSquare, title: "Guided handover", text: "The Transfer Room walks buyer and seller through it, step by step.", hi: false },
+  { icon: BadgeCheck, title: "Verified payout", text: "Sellers verify their identity before they can be paid out.", hi: false },
+  { icon: Wallet, title: "You earn", text: `${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee lands in your balance.`, hi: true },
 ];
 
 const AUDIENCE = [
@@ -150,12 +151,7 @@ const RULES: { title: string; summary: string; items: string[] }[] = [
   },
 ];
 
-const DEAL_STEPS = [
-  { t: "Buyer pays", s: "Durqo holds the payment", done: true },
-  { t: "Seller hands over the business", s: "Inside the Transfer Room", done: true },
-  { t: "Buyer approves the transfer", s: "Deal is completed", done: true },
-  { t: "You earn your commission", s: `${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee`, done: false },
-];
+
 
 const FAQ = [
   {
@@ -423,59 +419,41 @@ export default function EarnPage() {
       {/* ---------- Why referrals trust Durqo ---------- */}
       <section className="bg-paper-raised py-16 sm:py-24">
         <Container>
-          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
-            <div>
-              <Eyebrow>Easy to recommend</Eyebrow>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">A marketplace you can put your name behind</h2>
-              <p className="mt-4 text-lg leading-relaxed text-ink-soft">
-                The people you refer get a safe, guided way to buy or sell. That makes your link easy to share and easy to trust.
-              </p>
-              <Link href="/how-to-buy" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-brand-hover hover:underline">
-                See how Durqo works <ArrowRight size={15} />
+          <SplitHeader
+            eyebrow="Easy to recommend"
+            title="A marketplace you can put your name behind"
+            text="The people you refer get a safe, guided way to buy or sell. That makes your link easy to share and easy to trust."
+          />
+          <div className="relative mt-8 overflow-hidden rounded-[28px] bg-brand-strong px-5 py-8 shadow-[0_40px_90px_-45px_rgba(11,19,36,0.8)] sm:mt-10 sm:px-10 sm:py-12" data-reveal>
+            <div className="pointer-events-none absolute inset-0 opacity-80" style={GRID_BG} aria-hidden />
+            <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand/25 blur-[90px]" aria-hidden />
+            <div className="pointer-events-none absolute -bottom-28 left-1/4 h-64 w-64 rounded-full bg-emerald-400/10 blur-[90px]" aria-hidden />
+            <div className="relative flex items-center justify-between gap-4">
+              <div className="text-sm font-bold text-white sm:text-base">How every deal on Durqo works</div>
+              <Link href="/how-to-buy" className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:underline sm:text-sm">
+                Learn more <ArrowRight size={14} />
               </Link>
-              <div className="relative mt-10 overflow-hidden rounded-3xl bg-brand-strong p-6 shadow-[0_30px_70px_-35px_rgba(11,19,36,0.7)]" data-reveal>
-                <div className="pointer-events-none absolute inset-0 opacity-70" style={GRID_BG} aria-hidden />
-                <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand/30 blur-3xl" aria-hidden />
-                <div className="relative">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-bold text-white">Every deal, step by step</div>
-                    <span className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">Example</span>
-                  </div>
-                  <ol className="mt-5 space-y-0">
-                    {DEAL_STEPS.map((d, i) => (
-                      <li key={d.t} className="relative flex gap-3.5 pb-4 last:pb-0">
-                        {i < DEAL_STEPS.length - 1 && <span className="absolute left-[13px] top-7 h-[calc(100%-20px)] w-px bg-white/15" aria-hidden />}
-                        <span className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${d.done ? "bg-brand text-white" : "border border-emerald-300/60 bg-brand-strong text-emerald-300"}`}>
-                          {d.done ? <BadgeCheck size={14} /> : i + 1}
-                        </span>
-                        <div className="pt-0.5">
-                          <div className="text-sm font-semibold text-white">{d.t}</div>
-                          <div className="text-xs text-white/50">{d.s}</div>
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              </div>
             </div>
-            <div className="grid content-center gap-3 sm:grid-cols-2 sm:gap-4">
-              {TRUST.map(({ icon: Icon, title, text }, i) => (
-                <div
-                  key={title}
-                  data-reveal
-                  style={{ ["--reveal-delay" as string]: `${i * 80}ms` }}
-                  className="group flex gap-4 rounded-3xl border border-rule bg-paper p-5 transition-all duration-300 sm:block sm:p-6 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
-                >
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-[0_10px_22px_-10px_rgba(16,185,129,0.8)]">
-                    <Icon size={19} />
+            <ol className="relative mt-8 grid gap-0 lg:grid-cols-5 lg:gap-5">
+              <div className="pointer-events-none absolute left-[10%] right-[10%] top-6 hidden h-px bg-gradient-to-r from-white/10 via-emerald-300/40 to-emerald-300/80 lg:block" aria-hidden />
+              {JOURNEY.map(({ icon: Icon, title, text, hi }, i) => (
+                <li key={title} className="relative flex gap-4 pb-7 last:pb-0 lg:flex-col lg:items-center lg:gap-0 lg:pb-0 lg:text-center">
+                  {i < JOURNEY.length - 1 && <span className="absolute bottom-0 left-6 top-12 w-px bg-white/10 lg:hidden" aria-hidden />}
+                  <span
+                    className={`relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl ring-[6px] ring-brand-strong ${
+                      hi ? "bg-gradient-to-br from-brand to-teal-400 text-white shadow-[0_12px_28px_-8px_rgba(16,185,129,0.8)]" : "border border-white/10 bg-[#16233A] text-emerald-300"
+                    }`}
+                  >
+                    <Icon size={20} />
                   </span>
-                  <div>
-                    <div className="text-base font-bold text-ink sm:mt-5">{title}</div>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-soft sm:mt-1.5">{text}</p>
+                  <div className="lg:mt-5">
+                    <div className="mono text-[11px] font-bold text-white/35">STEP {i + 1}</div>
+                    <div className={`mt-1 text-base font-bold ${hi ? "text-emerald-300" : "text-white"}`}>{title}</div>
+                    <p className="mt-1.5 text-left text-sm leading-relaxed text-white/55 lg:text-center">{text}</p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </Container>
       </section>
