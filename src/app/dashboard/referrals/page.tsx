@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Gift, Link2, Users, Handshake, Wallet, Clock, BadgeCheck, ShieldCheck } from "lucide-react";
+import { Gift, Link2, Users, Handshake, Wallet, Clock, BadgeCheck, ShieldCheck, MousePointerClick } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { BUYER_NAV, SELLER_NAV } from "@/lib/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
@@ -50,7 +50,8 @@ export default async function ReferralsPage() {
       ? { switchHref: "/dashboard/buyer", switchLabel: "Go to Buyer Dashboard" }
       : { switchHref: "/dashboard/seller", switchLabel: "Go to Seller Dashboard" };
 
-  const [{ count: joined }, { data: commissions }, { data: available }, { data: openWithdrawal }, rate] = await Promise.all([
+  const [{ count: visits }, { count: joined }, { data: commissions }, { data: available }, { data: openWithdrawal }, rate] = await Promise.all([
+    admin.from("referral_visits").select("id", { count: "exact", head: true }).eq("referrer_id", user.id),
     admin.from("referrals").select("referred_user_id", { count: "exact", head: true }).eq("referrer_id", user.id),
     admin
       .from("referral_commissions")
@@ -140,8 +141,14 @@ export default async function ReferralsPage() {
           </div>
         </section>
 
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat icon={<Users size={17} />} label="People joined" value={String(joined ?? 0)} />
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          <Stat icon={<MousePointerClick size={17} />} label="Link visits" value={String(visits ?? 0)} hint="Unique visitors" />
+          <Stat
+            icon={<Users size={17} />}
+            label="People joined"
+            value={String(joined ?? 0)}
+            hint={(visits ?? 0) > 0 ? `${Math.round(((joined ?? 0) / (visits ?? 1)) * 100)}% of visitors` : undefined}
+          />
           <Stat icon={<Handshake size={17} />} label="Deals" value={String(sales)} />
           <Stat icon={<Clock size={17} />} label="Pending" value={fmtUSD2(pending)} hint="Deals still in progress" />
           <Stat icon={<Wallet size={17} />} label="Available" value={fmtUSD2(availableUsd)} highlight hint={paid > 0 ? `${fmtUSD2(paid)} paid so far` : undefined} />

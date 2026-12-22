@@ -18,9 +18,10 @@ export default async function AdminReferralsPage() {
   const admin = createAdminClient();
   if (!admin) return null;
 
-  const [{ data: refs }, { data: commissions }] = await Promise.all([
+  const [{ data: refs }, { data: commissions }, { data: visits }] = await Promise.all([
     admin.from("referrals").select("referred_user_id, referrer_id, created_at").order("created_at", { ascending: false }),
     admin.from("referral_commissions").select("*").order("created_at", { ascending: false }),
+    admin.from("referral_visits").select("referrer_id"),
   ]);
   const ids = [...new Set([...(refs ?? []).flatMap((r) => [r.referrer_id as string, r.referred_user_id as string]), ...(commissions ?? []).map((c) => c.referrer_id as string)])];
   const [{ data: profiles }, emails] = await Promise.all([
@@ -29,12 +30,13 @@ export default async function AdminReferralsPage() {
   ]);
   const name = (id: string) => ((profiles ?? []).find((p) => p.id === id)?.full_name as string | undefined) || emails[id] || "Unknown";
 
-  type Agg = { id: string; joined: number; pending: number; payable: number; deals: number };
+  type Agg = { id: string; visits: number; joined: number; pending: number; payable: number; deals: number };
   const byReferrer = new Map<string, Agg>();
   const get = (id: string) => {
-    if (!byReferrer.has(id)) byReferrer.set(id, { id, joined: 0, pending: 0, payable: 0, deals: 0 });
+    if (!byReferrer.has(id)) byReferrer.set(id, { id, visits: 0, joined: 0, pending: 0, payable: 0, deals: 0 });
     return byReferrer.get(id)!;
   };
+  for (const v of visits ?? []) get(v.referrer_id as string).visits++;
   for (const r of refs ?? []) get(r.referrer_id as string).joined++;
   for (const c of commissions ?? []) {
     if (c.status === "void") continue;
@@ -43,7 +45,7 @@ export default async function AdminReferralsPage() {
     if (c.status === "pending") a.pending += Number(c.commission_usd);
     if (c.status === "payable") a.payable += Number(c.commission_usd);
   }
-  const referrers = [...byReferrer.values()].sort((a, b) => b.joined - a.joined || b.payable - a.payable);
+  const referrers = [...byReferrer.values()].sort((a, b) => b.joined - a.joined || b.visits - a.visits || b.payable - a.payable);
   const totalPayable = referrers.reduce((s, r) => s + r.payable, 0);
   const totalPending = referrers.reduce((s, r) => s + r.pending, 0);
 
@@ -57,9 +59,10 @@ export default async function AdminReferralsPage() {
             <Link href="/dashboard/admin/withdrawals" className="font-semibold text-brand-strong hover:underline">Withdrawals</Link> with a Refer &amp; Earn tag.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {[
             ["Referrers", String(referrers.length)],
+            ["Link visits", String((visits ?? []).length)],
             ["People joined", String((refs ?? []).length)],
             ["Pending (deals in progress)", fmtUSD2(totalPending)],
             ["Earned (completed deals)", fmtUSD2(totalPayable)],
@@ -74,11 +77,11 @@ export default async function AdminReferralsPage() {
         <section className="overflow-x-auto rounded-xl border border-rule bg-paper-raised">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="border-b border-rule text-left text-xs text-ink-faint">
-              <tr><th className="px-4 py-3">Referrer</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3">Deals</th><th className="px-4 py-3">Pending</th><th className="px-4 py-3">Earned</th></tr>
+              <tr><th className="px-4 py-3">Referrer</th><th className="px-4 py-3">Visits</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3">Deals</th><th className="px-4 py-3">Pending</th><th className="px-4 py-3">Earned</th></tr>
             </thead>
             <tbody>
               {referrers.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-10 text-center text-ink-faint">No referrals yet.</td></tr>
+                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-faint">No referrals yet.</td></tr>
               )}
               {referrers.map((r) => (
                 <tr key={r.id} className="border-b border-rule last:border-b-0">
@@ -86,6 +89,7 @@ export default async function AdminReferralsPage() {
                     <Link href={`/dashboard/admin/users/${r.id}`} className="font-medium text-ink hover:text-brand-strong">{name(r.id)}</Link>
                     {emails[r.id] && <div className="text-xs text-ink-faint">{emails[r.id]}</div>}
                   </td>
+                  <td className="mono px-4 py-3">{r.visits}</td>
                   <td className="mono px-4 py-3">{r.joined}</td>
                   <td className="mono px-4 py-3">{r.deals}</td>
                   <td className="mono px-4 py-3">{fmtUSD2(r.pending)}</td>
