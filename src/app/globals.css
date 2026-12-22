@@ -351,9 +351,9 @@ h1 {
 @keyframes dq-tour-cursor-tick {
   0% { left: 78%; top: 95%; opacity: 0; }
   15% { opacity: 1; }
-  50% { left: 3.5%; top: 47%; transform: scale(1); }
-  58% { left: 3.5%; top: 47%; transform: scale(0.82); }
-  66%, 100% { left: 3.5%; top: 47%; transform: scale(1); opacity: 1; }
+  50% { left: 3.5%; top: 41%; transform: scale(1); }
+  58% { left: 3.5%; top: 41%; transform: scale(0.82); }
+  66%, 100% { left: 3.5%; top: 41%; transform: scale(1); opacity: 1; }
 }
 .dq-tour-cursor-tick { left: 78%; top: 95%; animation: dq-tour-cursor-tick 1.6s cubic-bezier(0.4, 0, 0.2, 1) 0.15s both; }
 @keyframes dq-tour-check { to { background: #F59E0B; border-color: #F59E0B; } }
