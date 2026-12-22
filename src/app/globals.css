@@ -346,6 +346,19 @@ h1 {
   100% { box-shadow: 0 0 0 18px rgba(16, 185, 129, 0); }
 }
 .dq-tour-ring { animation: dq-pop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both, dq-ring 1.2s ease-out 0.3s 2; }
+/* Featured tour (FeaturedTour.tsx), Dec 21, 2026: the cursor glides to the
+   opt-in checkbox and ticks it. */
+@keyframes dq-tour-cursor-tick {
+  0% { left: 78%; top: 95%; opacity: 0; }
+  15% { opacity: 1; }
+  50% { left: 3.5%; top: 47%; transform: scale(1); }
+  58% { left: 3.5%; top: 47%; transform: scale(0.82); }
+  66%, 100% { left: 3.5%; top: 47%; transform: scale(1); opacity: 1; }
+}
+.dq-tour-cursor-tick { left: 78%; top: 95%; animation: dq-tour-cursor-tick 1.6s cubic-bezier(0.4, 0, 0.2, 1) 0.15s both; }
+@keyframes dq-tour-check { to { background: #F59E0B; border-color: #F59E0B; } }
+.dq-tour-check svg { opacity: 0; animation: dq-fade-in 0.2s ease 1.05s forwards; }
+.dq-tour-check { animation: dq-tour-check 0.2s ease 1s forwards; }
 
 /* Hero headline: words rise out of a soft blur one by one, then a hand-drawn
    brand underline sweeps in under the second line. */
@@ -440,6 +453,9 @@ button:hover svg.lucide-arrow-right {
   .dq-float, .dq-float-alt, .dq-spin-slow, .dq-glow, .dq-marquee, .dq-border::before, .dq-pop { animation: none !important; }
   .dq-progress { animation: none !important; width: 100% !important; }
   .dq-tour-cursor { display: none; }
+  .dq-tour-cursor-tick { display: none; }
+  .dq-tour-check { background: #F59E0B !important; border-color: #F59E0B !important; }
+  .dq-tour-check svg { animation: none !important; opacity: 1 !important; }
   .dq-tour-draw polyline { animation: none !important; stroke-dashoffset: 0 !important; }
   .dq-tour-toast, .dq-tour-status-b { animation: none !important; opacity: 1 !important; }
   .dq-tour-status-a { display: none; }
