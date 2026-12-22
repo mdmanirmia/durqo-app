@@ -29,7 +29,8 @@ import CountUp from "@/components/CountUp";
 import { REFERRAL_MIN_WITHDRAWAL_USD, REFERRAL_RATE, REFERRAL_WINDOW_DAYS, REF_COOKIE_DAYS } from "@/lib/referral-config";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 
-// Dec 21, 2026 (v5.1): hero headline "Share Durqo. Earn 25%." (user picked option B).
+// Dec 21, 2026 (v5.2): hero headline "Refer once. Earn for 2 years." with a 25% chip
+// (user picked it over "Share Durqo. Earn 25%.").
 // Dec 21, 2026 (v4): badge removed, motion (reveal, tilt, mouse glow,
 // count-up, shine), FAQ section, richer cards. v3 notes follow.
 // Dec 21, 2026 (v3): premium /earn page. Dark hero with an illustrated
@@ -203,12 +204,16 @@ export default function EarnPage() {
         <Container>
           <div className="relative grid gap-14 py-16 sm:py-24 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
             <div className="dq-enter">
-              <h1 className="text-[44px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[64px]">
-                Share Durqo.
-                <br /> Earn <span className="bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-300 bg-clip-text text-transparent">{pct}%</span>.
+              <h1 className="text-[42px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[62px]">
+                Refer once.
+                <br /> <span className="bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-300 bg-clip-text text-transparent">Earn for 2 years.</span>
               </h1>
-              <p className="mt-6 max-w-[44ch] text-left text-lg leading-relaxed text-white/70 sm:text-xl">
-                Get {pct}% of Durqo&rsquo;s fee on every deal the people you refer complete, when they buy or sell a website, app, YouTube channel or online store.
+              <div className="mt-6 inline-flex items-center gap-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] py-2 pl-2 pr-4">
+                <span className="mono rounded-xl bg-emerald-300 px-2.5 py-1 text-lg font-extrabold text-brand-strong">{pct}%</span>
+                <span className="text-sm font-semibold text-white/80">of Durqo&rsquo;s fee on every deal they make</span>
+              </div>
+              <p className="mt-5 max-w-[46ch] text-left text-base leading-relaxed text-white/65 sm:text-lg">
+                Introduce people who want to buy or sell a website, app, YouTube channel or online store. When they close a deal on Durqo, you get paid.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Button href="/dashboard/referrals" size="lg" className="dq-shine w-full justify-center shadow-[0_12px_30px_-10px_rgba(16,185,129,0.7)] sm:w-auto">
