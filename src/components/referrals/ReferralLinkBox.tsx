@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, MessageCircle, Share2, Briefcase } from "lucide-react";
 
 // Dec 21, 2026: the referral link with Copy and share buttons (Refer & Earn).
 export default function ReferralLinkBox({ link }: { link: string }) {
@@ -38,30 +38,31 @@ export default function ReferralLinkBox({ link }: { link: string }) {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-[11px] font-semibold text-white/50">Share on</span>
         <a
           href={`https://wa.me/?text=${encodeURIComponent(text)}`}
           target="_blank"
           rel="noreferrer"
-          className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
         >
-          Share on WhatsApp
+          <MessageCircle size={13} /> WhatsApp
         </a>
         <a
           href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`}
           target="_blank"
           rel="noreferrer"
-          className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
         >
-          Share on Facebook
+          <Share2 size={13} /> Facebook
         </a>
         <a
           href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link)}`}
           target="_blank"
           rel="noreferrer"
-          className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
         >
-          Share on LinkedIn
+          <Briefcase size={13} /> LinkedIn
         </a>
       </div>
     </div>

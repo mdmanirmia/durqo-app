@@ -174,7 +174,7 @@ export async function syncReferralCommissions(admin: AdminClient) {
           to,
           `You earned $${n.commission.toFixed(2)} with Durqo Refer & Earn`,
           `<p>Good news! Someone you referred just completed a $${n.sale.toLocaleString("en-US")} deal on Durqo, so you've earned <strong>$${n.commission.toFixed(2)}</strong>.</p>
-           <p>It's now available in <a href="https://www.durqo.com/dashboard/referrals">Refer &amp; Earn</a>. You can withdraw to your bank, bKash, Nagad, Rocket, PayPal or Wise once you have $10 or more.</p>
+           <p>It's now available in <a href="https://www.durqo.com/dashboard/referrals">Refer &amp; Earn</a>. You can withdraw to bank transfer, PayPal, Wise, bKash, Rocket or Nagad once you have $10 or more.</p>
            <p>- Durqo</p>`
         );
       }
