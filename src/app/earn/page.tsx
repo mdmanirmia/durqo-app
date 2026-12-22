@@ -386,7 +386,7 @@ export default function EarnPage() {
       </section>
 
       {/* ---------- Calculator ---------- */}
-      <section id="calculator" className="scroll-mt-20 overflow-hidden border-y border-rule bg-gradient-to-b from-paper-sunk/70 to-paper py-16 sm:py-24">
+      <section id="calculator" className="scroll-mt-20 overflow-hidden border-y border-brand/15 bg-gradient-to-br from-brand-soft via-[#EEFBF5] to-paper-sunk py-16 sm:py-24">
         <Container>
           <div className="grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16">
             <div>
@@ -421,7 +421,7 @@ export default function EarnPage() {
       </section>
 
       {/* ---------- Why referrals trust Durqo ---------- */}
-      <section className="py-16 sm:py-24">
+      <section className="bg-paper-raised py-16 sm:py-24">
         <Container>
           <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
             <div>
@@ -464,7 +464,7 @@ export default function EarnPage() {
                   key={title}
                   data-reveal
                   style={{ ["--reveal-delay" as string]: `${i * 80}ms` }}
-                  className="group flex gap-4 rounded-3xl border border-rule bg-paper-raised p-5 transition-all duration-300 sm:block sm:p-6 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
+                  className="group flex gap-4 rounded-3xl border border-rule bg-paper p-5 transition-all duration-300 sm:block sm:p-6 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
                 >
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-[0_10px_22px_-10px_rgba(16,185,129,0.8)]">
                     <Icon size={19} />
