@@ -15,7 +15,6 @@ import {
   MessagesSquare,
   Share2,
   ShieldCheck,
-  Sparkles,
   UserPlus,
   Users,
   Wallet,
@@ -24,9 +23,14 @@ import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import PayoutMethodIcon from "@/components/ui/PayoutMethodIcon";
 import EarnCalculator from "@/components/referrals/EarnCalculator";
+import HomeFx from "@/components/home/HomeFx";
+import MouseGlow from "@/components/home/MouseGlow";
+import CountUp from "@/components/CountUp";
 import { REFERRAL_MIN_WITHDRAWAL_USD, REFERRAL_RATE, REFERRAL_WINDOW_DAYS, REF_COOKIE_DAYS } from "@/lib/referral-config";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 
+// Dec 21, 2026 (v4): badge removed, motion (reveal, tilt, mouse glow,
+// count-up, shine), FAQ section, richer cards. v3 notes follow.
 // Dec 21, 2026 (v3): premium /earn page. Dark hero with an illustrated
 // Refer & Earn dashboard, payout strip, interactive earnings calculator,
 // "why your referrals trust Durqo", audience cards, at-a-glance band,
@@ -144,6 +148,25 @@ const RULES: { title: string; summary: string; items: string[] }[] = [
   },
 ];
 
+const FAQ = [
+  {
+    q: "Do I need to buy or sell anything to join?",
+    a: "No. Every Durqo account, buyer or seller, gets a referral link for free. You only need an account to share it.",
+  },
+  {
+    q: "Can I refer people from any country?",
+    a: "Yes. Durqo is a global marketplace, so referrals count wherever the buyer or seller is based.",
+  },
+  {
+    q: "Is there a limit to what I can earn?",
+    a: "No. There is no cap on how many people you refer or how much commission you earn.",
+  },
+  {
+    q: "When can I withdraw?",
+    a: `A commission becomes available when the buyer approves the transfer. Once you have $${REFERRAL_MIN_WITHDRAWAL_USD} or more and a verified identity, you can withdraw.`,
+  },
+];
+
 const GRID_BG = {
   backgroundImage:
     "linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)",
@@ -160,19 +183,19 @@ function Eyebrow({ children, dark }: { children: React.ReactNode; dark?: boolean
 
 export default function EarnPage() {
   return (
-    <main className="bg-paper">
+    <main className="overflow-x-clip bg-paper">
       {/* ---------- Hero ---------- */}
+      <HomeFx />
       <section className="relative overflow-hidden bg-brand-strong">
+        <MouseGlow />
         <div className="pointer-events-none absolute inset-0" style={GRID_BG} aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent" aria-hidden />
         <div className="pointer-events-none absolute -left-40 top-10 h-[420px] w-[420px] rounded-full bg-brand/20 blur-[120px]" aria-hidden />
         <div className="pointer-events-none absolute -right-32 -top-20 h-[460px] w-[460px] rounded-full bg-emerald-400/15 blur-[120px]" aria-hidden />
         <Container>
           <div className="relative grid gap-14 py-16 sm:py-24 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
             <div className="dq-enter">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white/80 backdrop-blur">
-                <Sparkles size={13} className="text-emerald-300" /> Durqo Refer &amp; Earn
-              </span>
-              <h1 className="mt-6 text-[40px] font-extrabold leading-[1.05] tracking-[-0.025em] text-white sm:text-[56px]">
+              <h1 className="text-[40px] font-extrabold leading-[1.05] tracking-[-0.025em] text-white sm:text-[56px]">
                 Earn{" "}
                 <span className="bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-300 bg-clip-text text-transparent">{pct}%</span> of Durqo&rsquo;s
                 <br className="hidden sm:block" /> fee on every deal
@@ -182,13 +205,13 @@ export default function EarnPage() {
                 Introduce people who want to buy or sell a website, app, YouTube channel or online store. When they close a deal on Durqo, you get paid.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Button href="/dashboard/referrals" size="lg">
+                <Button href="/dashboard/referrals" size="lg" className="dq-shine w-full justify-center shadow-[0_12px_30px_-10px_rgba(16,185,129,0.7)] sm:w-auto">
                   Get your referral link
                   <ArrowRight size={16} />
                 </Button>
                 <Link
                   href="#calculator"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto"
                 >
                   Estimate your earnings
                 </Link>
@@ -204,8 +227,9 @@ export default function EarnPage() {
 
             {/* Illustrated dashboard */}
             <div className="dq-enter relative mx-auto w-full max-w-[520px]" style={{ ["--d" as string]: "150ms" }}>
-              <div className="absolute -inset-px rounded-[28px] bg-gradient-to-b from-white/20 to-white/0" aria-hidden />
-              <div className="relative rounded-[28px] border border-white/10 bg-[#0F1A2E]/90 p-6 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.7)] backdrop-blur sm:p-7">
+              <div className="pointer-events-none absolute -inset-10 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden />
+              <div className="absolute -inset-px rounded-[28px] bg-gradient-to-b from-emerald-300/40 via-white/10 to-white/0" aria-hidden />
+              <div data-tilt className="dq-tilt relative rounded-[28px] border border-white/10 bg-[#0F1A2E]/90 p-5 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.7)] backdrop-blur sm:p-7">
                 <div className="flex items-center justify-between">
                   <div className="text-sm font-bold text-white">Refer &amp; Earn</div>
                   <span className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">Example</span>
@@ -272,7 +296,10 @@ export default function EarnPage() {
       <section className="border-b border-rule bg-paper-raised">
         <Container>
           <div className="flex flex-col items-center gap-4 py-6 lg:flex-row lg:justify-between">
-            <div className="text-sm font-semibold text-ink-soft">Withdraw your earnings to</div>
+            <div>
+              <div className="text-sm font-bold text-ink">Withdraw your earnings to</div>
+              <div className="mt-0.5 text-xs text-ink-faint">Paid within 3 to 5 business days</div>
+            </div>
             <div className="flex flex-wrap justify-center gap-2.5">
               {PAYOUTS.map((m) => (
                 <div key={m.id} className="flex items-center gap-2 rounded-full border border-rule bg-paper px-3.5 py-1.5">
@@ -288,7 +315,7 @@ export default function EarnPage() {
       {/* ---------- How it works ---------- */}
       <section className="py-20 sm:py-24">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
+          <div className="mx-auto max-w-2xl text-center" data-reveal>
             <Eyebrow>How it works</Eyebrow>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">From one link to real payouts</h2>
             <p className="mt-4 text-center text-lg text-ink-soft">Four steps. No forms to fill, no approval to wait for.</p>
@@ -298,8 +325,11 @@ export default function EarnPage() {
             {STEPS.map(({ icon: Icon, title, text }, i) => (
               <li
                 key={title}
-                className="group relative rounded-3xl border border-rule bg-paper-raised p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_24px_50px_-28px_rgba(11,19,36,0.35)]"
+                data-reveal
+                style={{ ["--reveal-delay" as string]: `${i * 90}ms` }}
+                className="group relative overflow-hidden rounded-3xl border border-rule bg-paper-raised p-6 shadow-[0_1px_0_rgba(11,19,36,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
               >
+                <span className="pointer-events-none absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-gradient-to-r from-brand to-teal-300 transition-transform duration-500 group-hover:scale-x-100" aria-hidden />
                 <div className="flex items-center justify-between">
                   <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-brand-strong text-emerald-300 shadow-[0_10px_24px_-10px_rgba(11,19,36,0.6)]">
                     <Icon size={20} />
@@ -315,7 +345,7 @@ export default function EarnPage() {
       </section>
 
       {/* ---------- Calculator ---------- */}
-      <section id="calculator" className="scroll-mt-20 border-y border-rule bg-gradient-to-b from-paper-sunk/70 to-paper py-20 sm:py-24">
+      <section id="calculator" className="scroll-mt-20 overflow-hidden border-y border-rule bg-gradient-to-b from-paper-sunk/70 to-paper py-20 sm:py-24">
         <Container>
           <div className="grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16">
             <div>
@@ -339,7 +369,12 @@ export default function EarnPage() {
                 ))}
               </div>
             </div>
-            <EarnCalculator />
+            <div className="relative" data-reveal>
+              <div className="pointer-events-none absolute -inset-8 rounded-[40px] bg-gradient-to-br from-brand/25 via-teal-200/10 to-transparent blur-2xl" aria-hidden />
+              <div className="relative">
+                <EarnCalculator />
+              </div>
+            </div>
           </div>
         </Container>
       </section>
@@ -359,9 +394,14 @@ export default function EarnPage() {
               </Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {TRUST.map(({ icon: Icon, title, text }) => (
-                <div key={title} className="rounded-3xl border border-rule bg-paper-raised p-6">
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-soft text-brand-hover">
+              {TRUST.map(({ icon: Icon, title, text }, i) => (
+                <div
+                  key={title}
+                  data-reveal
+                  style={{ ["--reveal-delay" as string]: `${i * 80}ms` }}
+                  className="group rounded-3xl border border-rule bg-paper-raised p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
+                >
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-[0_10px_22px_-10px_rgba(16,185,129,0.8)]">
                     <Icon size={19} />
                   </span>
                   <div className="mt-5 text-base font-bold text-ink">{title}</div>
@@ -380,7 +420,9 @@ export default function EarnPage() {
           <div className="relative grid grid-cols-2 gap-y-8 lg:grid-cols-4 lg:divide-x lg:divide-white/10">
             {GLANCE.map((g) => (
               <div key={g.label} className="text-center">
-                <div className="mono text-4xl font-extrabold tracking-tight text-white sm:text-5xl">{g.value}</div>
+                <div className="mono bg-gradient-to-b from-white to-emerald-200 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl">
+                  <CountUp value={g.value} />
+                </div>
                 <div className="mt-2 text-sm text-white/55">{g.label}</div>
               </div>
             ))}
@@ -391,14 +433,20 @@ export default function EarnPage() {
       {/* ---------- Who it's for ---------- */}
       <section className="py-20 sm:py-24">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
+          <div className="mx-auto max-w-2xl text-center" data-reveal>
             <Eyebrow>Who it&rsquo;s for</Eyebrow>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Made for people with a network</h2>
           </div>
           <div className="mt-14 grid gap-5 lg:grid-cols-3">
-            {AUDIENCE.map(({ icon: Icon, title, text, ideas }) => (
-              <div key={title} className="flex flex-col overflow-hidden rounded-3xl border border-rule bg-paper-raised">
+            {AUDIENCE.map(({ icon: Icon, title, text, ideas }, i) => (
+              <div
+                key={title}
+                data-reveal
+                style={{ ["--reveal-delay" as string]: `${i * 90}ms` }}
+                className="flex flex-col overflow-hidden rounded-3xl border border-rule bg-paper-raised transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.45)]"
+              >
                 <div className="relative overflow-hidden bg-brand-strong px-6 py-6">
+                  <div className="pointer-events-none absolute inset-0 opacity-70" style={GRID_BG} aria-hidden />
                   <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-brand/30 blur-2xl" aria-hidden />
                   <span className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-emerald-300">
                     <Icon size={19} />
@@ -417,6 +465,34 @@ export default function EarnPage() {
                       </li>
                     ))}
                   </ul>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* ---------- FAQ ---------- */}
+      <section className="border-t border-rule py-20 sm:py-24">
+        <Container>
+          <div className="mx-auto max-w-2xl text-center" data-reveal>
+            <Eyebrow>Questions</Eyebrow>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Good to know</h2>
+          </div>
+          <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-2">
+            {FAQ.map((f, i) => (
+              <div
+                key={f.q}
+                data-reveal
+                style={{ ["--reveal-delay" as string]: `${i * 70}ms` }}
+                className="rounded-3xl border border-rule bg-paper-raised p-6"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="mono mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-strong text-xs font-bold text-emerald-300">Q</span>
+                  <div>
+                    <div className="text-base font-bold text-ink">{f.q}</div>
+                    <p className="mt-2 text-left text-sm leading-relaxed text-ink-soft">{f.a}</p>
+                  </div>
                 </div>
               </div>
             ))}
@@ -472,30 +548,36 @@ export default function EarnPage() {
       {/* ---------- Closing ---------- */}
       <section className="py-20 sm:py-24">
         <Container>
-          <div className="relative overflow-hidden rounded-[32px] bg-brand-strong px-6 py-14 sm:px-14 sm:py-16">
+          <div className="relative overflow-hidden rounded-[32px] bg-brand-strong px-5 py-12 sm:px-14 sm:py-16">
             <div className="pointer-events-none absolute inset-0" style={GRID_BG} aria-hidden />
             <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand/25 blur-[100px]" aria-hidden />
             <div className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-emerald-400/20 blur-[100px]" aria-hidden />
-            <div className="relative grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+            <div className="relative grid grid-cols-1 gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
               <div>
                 <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-[44px] sm:leading-[1.1]">Your link is waiting</h2>
                 <p className="mt-4 max-w-[44ch] text-lg leading-relaxed text-white/65">
                   Create a free account or log in, copy your link and start earning {pct}% of Durqo&rsquo;s fee on every deal you bring.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <Button href="/dashboard/referrals" size="lg">
+                  <Button href="/dashboard/referrals" size="lg" className="dq-shine w-full justify-center shadow-[0_12px_30px_-10px_rgba(16,185,129,0.7)] sm:w-auto">
                     Get your referral link
                     <ArrowRight size={16} />
                   </Button>
                   <Link
                     href="/register"
-                    className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                    className="inline-flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto"
                   >
                     Create a free account
                   </Link>
                 </div>
               </div>
-              <div className="rounded-3xl border border-white/10 bg-white/[0.05] p-6 backdrop-blur">
+              <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.05] p-5 backdrop-blur sm:p-6">
+                <div className="mb-5 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] p-2 pl-4">
+                  <span className="mono min-w-0 flex-1 truncate text-sm text-white/75">durqo.com/?ref=yourname</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-bold text-white">
+                    <Copy size={12} /> Copy
+                  </span>
+                </div>
                 <div className="flex items-center gap-3">
                   <span className="grid h-10 w-10 place-items-center rounded-2xl bg-brand text-white">
                     <Landmark size={18} />
@@ -505,7 +587,7 @@ export default function EarnPage() {
                     <div className="text-xs text-white/50">From ${REFERRAL_MIN_WITHDRAWAL_USD}, after identity verification</div>
                   </div>
                 </div>
-                <div className="mt-5 grid grid-cols-3 gap-2">
+                <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {PAYOUTS.map((m) => (
                     <div key={m.id} className="rounded-xl bg-white/[0.06] px-2 py-2.5 text-center text-xs font-semibold text-white/85">
                       {m.label}
