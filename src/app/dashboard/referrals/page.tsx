@@ -1,0 +1,230 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Gift, Link2, Users, Handshake, Wallet, Clock, BadgeCheck, ShieldCheck } from "lucide-react";
+import DashboardShell from "@/components/dashboard/DashboardShell";
+import { BUYER_NAV, SELLER_NAV } from "@/lib/dashboard-nav";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureReferralCode } from "@/lib/referrals";
+import { REFERRAL_MIN_WITHDRAWAL_USD, REFERRAL_RATE, REFERRAL_WINDOW_DAYS, REF_COOKIE_DAYS, referralLink } from "@/lib/referral-config";
+import { getUsdToBdtWithdrawalRate } from "@/lib/currency";
+import { fmtUSD2 } from "@/lib/format";
+import ReferralLinkBox from "@/components/referrals/ReferralLinkBox";
+import ReferralWithdrawForm from "@/components/referrals/ReferralWithdrawForm";
+
+export const dynamic = "force-dynamic";
+
+// Dec 21, 2026: Refer & Earn (migration 087, src/lib/referrals.ts). Every
+// buyer and seller gets a referral link here, sees who joined and what they
+// earned, and withdraws through the usual payout methods.
+
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Dhaka" });
+
+export default async function ReferralsPage() {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) redirect("/");
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login?next=/dashboard/referrals");
+
+  const [{ data: profile }, code] = await Promise.all([
+    admin.from("profiles").select("role, payout_verified").eq("id", user.id).maybeSingle(),
+    ensureReferralCode(admin, user.id),
+  ]);
+  const nav = profile?.role === "seller" ? SELLER_NAV : BUYER_NAV;
+  const switchProps =
+    profile?.role === "seller"
+      ? { switchHref: "/dashboard/buyer", switchLabel: "Go to Buyer Dashboard" }
+      : { switchHref: "/dashboard/seller", switchLabel: "Go to Seller Dashboard" };
+
+  const [{ count: joined }, { data: commissions }, { data: available }, { data: openWithdrawal }, rate] = await Promise.all([
+    admin.from("referrals").select("referred_user_id", { count: "exact", head: true }).eq("referrer_id", user.id),
+    admin
+      .from("referral_commissions")
+      .select("id, order_id, side, sale_amount_usd, commission_usd, status, withdrawal_id, created_at")
+      .eq("referrer_id", user.id)
+      .neq("status", "void")
+      .order("created_at", { ascending: false }),
+    admin.rpc("referral_available_balance", { p_user_id: user.id }),
+    admin
+      .from("withdrawal_requests")
+      .select("id, net_amount, bdt_amount, payout_method, status, requested_at")
+      .eq("seller_id", user.id)
+      .eq("kind", "referral")
+      .not("status", "in", "(paid,rejected,cancelled)")
+      .maybeSingle(),
+    getUsdToBdtWithdrawalRate(),
+  ]);
+
+  const rows = commissions ?? [];
+  const withdrawalIds = [...new Set(rows.map((r) => r.withdrawal_id).filter(Boolean) as string[])];
+  const orderIds = [...new Set(rows.map((r) => r.order_id as string))];
+  const [{ data: withdrawals }, { data: orders }] = await Promise.all([
+    withdrawalIds.length
+      ? admin.from("withdrawal_requests").select("id, status").in("id", withdrawalIds)
+      : Promise.resolve({ data: [] as { id: string; status: string }[] }),
+    orderIds.length
+      ? admin.from("orders").select("id, listing_id").in("id", orderIds)
+      : Promise.resolve({ data: [] as { id: string; listing_id: string }[] }),
+  ]);
+  const listingIds = [...new Set((orders ?? []).map((o) => o.listing_id as string))];
+  const { data: listings } = listingIds.length
+    ? await admin.from("listings").select("id, title").in("id", listingIds)
+    : { data: [] as { id: string; title: string }[] };
+  const wStatus = new Map((withdrawals ?? []).map((w) => [w.id as string, w.status as string]));
+  const titleByOrder = new Map(
+    (orders ?? []).map((o) => [o.id as string, ((listings ?? []).find((l) => l.id === o.listing_id)?.title as string | undefined) ?? "A business"])
+  );
+
+  const label = (r: (typeof rows)[number]) => {
+    if (r.status === "pending") return { text: "Deal in progress", cls: "bg-sky-50 text-sky-700" };
+    const ws = r.withdrawal_id ? wStatus.get(r.withdrawal_id as string) : null;
+    if (ws === "paid") return { text: "Paid", cls: "bg-brand-soft text-brand-strong" };
+    if (ws && ws !== "rejected" && ws !== "cancelled") return { text: "Withdrawal requested", cls: "bg-amber-50 text-amber-800" };
+    return { text: "Available", cls: "bg-brand-soft text-brand-strong" };
+  };
+
+  const pending = rows.filter((r) => r.status === "pending").reduce((s, r) => s + Number(r.commission_usd), 0);
+  const paid = rows.filter((r) => r.withdrawal_id && wStatus.get(r.withdrawal_id as string) === "paid").reduce((s, r) => s + Number(r.commission_usd), 0);
+  const availableUsd = Number(available ?? 0);
+  const sales = rows.length;
+  const link = code ? referralLink(code) : null;
+  const pct = Math.round(REFERRAL_RATE * 100);
+
+  return (
+    <DashboardShell title={profile?.role === "seller" ? "Seller Dashboard" : "Buyer Dashboard"} nav={nav} {...switchProps}>
+      <div className="mx-auto flex max-w-5xl flex-col gap-6">
+        <section className="relative overflow-hidden rounded-2xl bg-brand-strong px-6 py-8 sm:px-8">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand/25 blur-3xl" aria-hidden />
+          <div className="relative grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-emerald-300">
+                <Gift size={13} /> Refer &amp; Earn
+              </span>
+              <h1 className="mt-4 text-2xl font-extrabold text-white sm:text-3xl">Earn {pct}% of Durqo&rsquo;s fee on every deal you bring</h1>
+              <p className="mt-2 max-w-[56ch] text-justify text-sm leading-relaxed text-white/70">
+                Share your link with people who want to buy or sell an online business. When someone joins through your link and completes a deal within 2 years, you earn {pct}% of the fee Durqo makes, whether they buy or sell.
+              </p>
+            </div>
+            {link ? <ReferralLinkBox link={link} /> : <p className="text-sm text-white/70">Your link couldn&rsquo;t be created. Please refresh the page.</p>}
+          </div>
+        </section>
+
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat icon={<Users size={17} />} label="People joined" value={String(joined ?? 0)} />
+          <Stat icon={<Handshake size={17} />} label="Deals" value={String(sales)} />
+          <Stat icon={<Clock size={17} />} label="Pending" value={fmtUSD2(pending)} hint="Deals still in progress" />
+          <Stat icon={<Wallet size={17} />} label="Available" value={fmtUSD2(availableUsd)} highlight hint={paid > 0 ? `${fmtUSD2(paid)} paid so far` : undefined} />
+        </section>
+
+        <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+          <section className="rounded-2xl border border-rule bg-paper-raised p-5 sm:p-6">
+            <h2 className="mb-4 text-base font-bold text-ink">Your earnings</h2>
+            {rows.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-rule-strong px-5 py-10 text-center">
+                <Gift size={22} className="mx-auto text-ink-faint" />
+                <p className="mt-2 text-sm font-semibold text-ink">No earnings yet</p>
+                <p className="mx-auto mt-1 max-w-[40ch] text-sm text-ink-soft">Share your link in Facebook groups, with friends or with clients. Your earnings will show up here.</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-rule">
+                {rows.map((r) => {
+                  const l = label(r);
+                  return (
+                    <li key={r.id as string} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-ink">{titleByOrder.get(r.order_id as string)}</div>
+                        <div className="text-xs text-ink-faint">
+                          {r.side === "buyer" ? "Your referral bought" : "Your referral sold"} &middot; {fmtUSD2(Number(r.sale_amount_usd))} &middot; {fmtDate(r.created_at as string)}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="mono text-sm font-bold text-ink">{fmtUSD2(Number(r.commission_usd))}</div>
+                        <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${l.cls}`}>{l.text}</span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-rule bg-paper-raised p-5 sm:p-6">
+            <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-ink">
+              <Wallet size={17} /> Withdraw
+            </h2>
+            <p className="mb-4 text-sm text-ink-soft">To your bank, bKash, Nagad, Rocket, PayPal or Wise. Minimum {fmtUSD2(REFERRAL_MIN_WITHDRAWAL_USD)}.</p>
+            {openWithdrawal ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-sm text-ink">
+                <strong>Withdrawal in progress:</strong> {fmtUSD2(Number(openWithdrawal.net_amount))}
+                {openWithdrawal.bdt_amount != null && <> (৳{Math.round(Number(openWithdrawal.bdt_amount)).toLocaleString("en-US")})</>} requested on{" "}
+                {fmtDate(openWithdrawal.requested_at as string)}. We normally pay within 3 to 5 business days.
+              </div>
+            ) : !profile?.payout_verified ? (
+              <div className="rounded-xl border border-rule bg-paper px-4 py-3 text-sm text-ink-soft">
+                <div className="flex items-center gap-2 font-semibold text-ink">
+                  <ShieldCheck size={16} className="text-brand-strong" /> Verify your identity to withdraw
+                </div>
+                <p className="mt-1">For everyone&rsquo;s safety, payouts go only to verified accounts. It takes a few minutes.</p>
+                <Link href="/dashboard/seller/verification" className="mt-2 inline-block text-sm font-semibold text-brand-strong hover:underline">
+                  Verify now &rarr;
+                </Link>
+              </div>
+            ) : availableUsd < REFERRAL_MIN_WITHDRAWAL_USD ? (
+              <p className="rounded-xl border border-dashed border-rule-strong px-4 py-4 text-sm text-ink-soft">
+                You have {fmtUSD2(availableUsd)} available. You can withdraw once you reach {fmtUSD2(REFERRAL_MIN_WITHDRAWAL_USD)}.
+              </p>
+            ) : (
+              <ReferralWithdrawForm availableUsd={availableUsd} mfsRate={rate.rate} />
+            )}
+          </section>
+        </div>
+
+        <section className="rounded-2xl border border-rule bg-paper-raised p-5 sm:p-6">
+          <h2 className="mb-4 text-base font-bold text-ink">How it works</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Step n={1} icon={<Link2 size={17} />} title="Share your link" text={`Anyone who opens it is remembered for ${REF_COOKIE_DAYS} days.`} />
+            <Step n={2} icon={<Users size={17} />} title="They join Durqo" text="They create a free account and buy or sell an online business." />
+            <Step n={3} icon={<BadgeCheck size={17} />} title="You earn" text={`${pct}% of Durqo's fee once the buyer approves the transfer, for every deal within ${Math.round(REFERRAL_WINDOW_DAYS / 365)} years.`} />
+          </div>
+          <ul className="mt-5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-ink-faint">
+            <li>Only new accounts created through your link count. You can&rsquo;t refer yourself or earn on a deal you&rsquo;re part of.</li>
+            <li>Cancelled or refunded deals don&rsquo;t earn a commission.</li>
+            <li>Durqo may withhold commissions from spam, fake accounts or misleading promotion. See the full rules on the <Link href="/earn" className="font-semibold text-brand-strong hover:underline">Refer &amp; Earn page</Link>.</li>
+          </ul>
+        </section>
+      </div>
+    </DashboardShell>
+  );
+}
+
+function Stat({ icon, label, value, hint, highlight }: { icon: React.ReactNode; label: string; value: string; hint?: string; highlight?: boolean }) {
+  return (
+    <div className={`rounded-2xl border p-4 ${highlight ? "border-brand/30 bg-brand-soft/50" : "border-rule bg-paper-raised"}`}>
+      <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint">
+        <span className={highlight ? "text-brand-strong" : "text-ink-soft"}>{icon}</span>
+        {label}
+      </div>
+      <div className="mono mt-2 text-2xl font-extrabold text-ink">{value}</div>
+      {hint && <div className="mt-0.5 text-xs text-ink-faint">{hint}</div>}
+    </div>
+  );
+}
+
+function Step({ n, icon, title, text }: { n: number; icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <div className="flex gap-3">
+      <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
+        {icon}
+        <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-brand-strong text-[10px] font-bold text-white">{n}</span>
+      </span>
+      <div>
+        <div className="text-sm font-bold text-ink">{title}</div>
+        <div className="mt-0.5 text-sm leading-relaxed text-ink-soft">{text}</div>
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ReferralClaimer from "@/components/referrals/ReferralClaimer";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 
 // Self-hosted fonts (bundled via npm, no runtime fetch to Google's CDN needed).
@@ -151,6 +152,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Suspense>
         <Header />
         {children}
+        {/* Dec 21, 2026: links new accounts to a Refer & Earn referrer. */}
+        <ReferralClaimer />
         <Footer />
         {GA_MEASUREMENT_ID && <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />}
       </body>

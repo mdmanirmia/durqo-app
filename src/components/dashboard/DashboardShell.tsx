@@ -23,7 +23,7 @@ import {
   TrendingUp,
   X,
   Store,
-  ShoppingBag, History } from "lucide-react";
+  ShoppingBag, History, Gift } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { COUNTS_CHANGED_EVENT } from "@/lib/count-events";
 import { getSellerUnansweredCommentsCount } from "@/lib/data/comments.client";
@@ -65,6 +65,7 @@ const ICONS = {
   shoppingBag: ShoppingBag,
   history: History,
   barChart: BarChart3,
+  gift: Gift,
 } as const;
 
 export type DashboardIconName = keyof typeof ICONS;

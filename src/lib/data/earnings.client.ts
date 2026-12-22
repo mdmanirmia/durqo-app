@@ -102,6 +102,8 @@ export async function getMyWithdrawals(): Promise<WithdrawalRow[]> {
     .from("withdrawal_requests")
     .select("*")
     .eq("seller_id", userData.user.id)
+    // Dec 21, 2026: Refer & Earn payouts live on their own page.
+    .eq("kind", "sales")
     .order("requested_at", { ascending: false });
   if (error || !data) return [];
 
