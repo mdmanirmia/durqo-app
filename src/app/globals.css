@@ -91,6 +91,9 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
+  /* Dec 22, 2026: a very long unbroken word (e.g. in a listing description)
+     wraps instead of pushing the page wider than a phone screen. */
+  overflow-wrap: break-word;
 }
 
 h1, h2, h3, h4 {

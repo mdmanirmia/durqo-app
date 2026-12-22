@@ -502,7 +502,11 @@ export default async function Home() {
           data-parallax="0.25"
         />
         <Container className="relative">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+          {/* Dec 22, 2026 ("Mobile friendly mone hoi venge geche"): a listing
+              description with one 86-character unbroken word made this grid
+              wider than the phone screen. Columns can now shrink (minmax 0)
+              and long words wrap. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
             <div className="@container min-w-0">
               <div className="dq-enter" style={enterDelay(0)}>
                 <DashEyebrow>The marketplace for digital businesses</DashEyebrow>
@@ -559,7 +563,7 @@ export default async function Home() {
                 data too (a computed revenue trend, and this marketplace's
                 actual review/verification process) rather than decorative
                 marketing numbers. */}
-            <div className="relative">
+            <div className="relative min-w-0">
               <div
                 className="dq-glow pointer-events-none absolute -right-10 -top-10 h-64 w-64 rounded-full bg-brand/10 blur-3xl sm:h-72 sm:w-72"
                 aria-hidden

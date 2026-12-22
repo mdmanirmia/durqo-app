@@ -114,7 +114,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
             </span>
           )}
         </h4>
-        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-soft">{listing.overview || "Not disclosed"}</p>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{listing.overview || "Not disclosed"}</p>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-faint">

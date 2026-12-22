@@ -97,7 +97,7 @@ export default function HeroShowcase({ slides }: { slides: ShowcaseSlide[] }) {
             {/* All slides share one grid cell so the card keeps the height of
                 the tallest slide. The outgoing slide fades out quickly before
                 the incoming one fades in, so two listings never overlap. */}
-            <div className="grid">
+            <div className="grid grid-cols-[minmax(0,1fr)]">
               {slides.map((s, i) => {
                 const isActive = i === index;
                 const accent = (s.categoryId && CATEGORY_ACCENTS[s.categoryId]) || "#10B981";
@@ -142,7 +142,7 @@ export default function HeroShowcase({ slides }: { slides: ShowcaseSlide[] }) {
                         </p>
                       </div>
                     </div>
-                    <p className="mt-3 line-clamp-2 min-h-[2.75rem] text-sm leading-relaxed text-ink-soft">{s.description}</p>
+                    <p className="mt-3 line-clamp-2 min-h-[2.75rem] text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{s.description}</p>
 
                     <dl className="mt-4 grid grid-cols-3 divide-x divide-rule rounded-xl border border-rule">
                       {[
