@@ -1,15 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, ChevronDown, Code2, Megaphone, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  ChevronDown,
+  Code2,
+  Copy,
+  FileCheck2,
+  Handshake,
+  Landmark,
+  Link2,
+  Lock,
+  Megaphone,
+  MessagesSquare,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import PayoutMethodIcon from "@/components/ui/PayoutMethodIcon";
+import EarnCalculator from "@/components/referrals/EarnCalculator";
 import { REFERRAL_MIN_WITHDRAWAL_USD, REFERRAL_RATE, REFERRAL_WINDOW_DAYS, REF_COOKIE_DAYS } from "@/lib/referral-config";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 
-// Dec 21, 2026: public "Refer & Earn" page (migration 087). Explains the
-// program to anyone, including people without an account (Facebook group
-// admins, YouTubers, web developers), and holds the program rules.
+// Dec 21, 2026 (v3): premium /earn page. Dark hero with an illustrated
+// Refer & Earn dashboard, payout strip, interactive earnings calculator,
+// "why your referrals trust Durqo", audience cards, at-a-glance band,
+// collapsible rules and a closing band. Every number comes from
+// referral-config / fees so the page can't drift from the real program.
 export const metadata: Metadata = {
   title: "Refer & Earn | Durqo",
   description: `Earn ${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee when people you refer buy or sell an online business. Get paid to bank transfer, PayPal, Wise, bKash, Rocket or Nagad.`,
@@ -24,33 +46,6 @@ export const metadata: Metadata = {
 
 const pct = Math.round(REFERRAL_RATE * 100);
 const years = Math.round(REFERRAL_WINDOW_DAYS / 365);
-const lowRate = SUCCESS_FEE_TIERS[0].rate;
-const example = 1000;
-const exampleFee = example * lowRate;
-const exampleEarn = exampleFee * REFERRAL_RATE;
-const usd = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-
-// Dec 21, 2026 (v2): premium redesign from the user's reference concept:
-// example-commission card in the hero, numbered timeline, key-numbers
-// strip, "Who it's for" columns, collapsible rules and a dark closing band.
-const STEPS = [
-  { title: "Get your link", text: "Every Durqo account has its own referral link in Refer & Earn." },
-  { title: "Share it", text: "Send it to buyers and sellers in your groups, audience or client list." },
-  { title: "They complete a deal", text: `When they buy or sell a business, you earn ${pct}% of Durqo's fee.` },
-  { title: "Withdraw your earnings", text: `Request a payout once you reach $${REFERRAL_MIN_WITHDRAWAL_USD}.` },
-];
-
-const FACTS = [
-  { value: `${REF_COOKIE_DAYS} days`, label: "to sign up after the first click" },
-  { value: `${years} years`, label: "of commission on their deals" },
-  { value: `$${REFERRAL_MIN_WITHDRAWAL_USD}`, label: "minimum withdrawal" },
-];
-
-const AUDIENCE = [
-  { icon: Users, title: "Community admins", text: "Facebook groups and communities where people buy and sell websites, pages and channels." },
-  { icon: Megaphone, title: "Creators", text: "YouTubers and writers covering freelancing, blogging, e-commerce and online income." },
-  { icon: Code2, title: "Developers & agencies", text: "Clients who want to sell a site you built, or buy one you can run for them." },
-];
 
 const PAYOUTS = [
   { id: "bank_transfer", label: "Bank Transfer" },
@@ -59,6 +54,48 @@ const PAYOUTS = [
   { id: "bkash", label: "bKash" },
   { id: "rocket", label: "Rocket" },
   { id: "nagad", label: "Nagad" },
+];
+
+const STEPS = [
+  { icon: Link2, title: "Get your link", text: "Open Refer & Earn in your dashboard. Your personal link is ready the moment you sign up." },
+  { icon: Share2, title: "Share it", text: `Post it in groups, send it to clients or add it to your videos. A click is remembered for ${REF_COOKIE_DAYS} days.` },
+  { icon: Handshake, title: "They make a deal", text: `Your referral buys or sells an online business on Durqo, any time in the next ${years} years.` },
+  { icon: Wallet, title: "You get paid", text: `${pct}% of Durqo's fee lands in your balance when the deal completes. Withdraw from $${REFERRAL_MIN_WITHDRAWAL_USD}.` },
+];
+
+const TRUST = [
+  { icon: Lock, title: "Protected payments", text: "Durqo holds the buyer's payment until they approve the transfer, so both sides are protected." },
+  { icon: FileCheck2, title: "Reviewed listings", text: "Every listing is checked by the Durqo team before it goes live on the marketplace." },
+  { icon: BadgeCheck, title: "Verified sellers", text: "Sellers verify their identity before they can be paid out." },
+  { icon: MessagesSquare, title: "Guided transfer", text: "A Transfer Room walks buyer and seller through the handover, step by step." },
+];
+
+const AUDIENCE = [
+  {
+    icon: Users,
+    title: "Community admins",
+    text: "Run a group where people buy and sell websites, pages or channels? Point serious deals to a safer place.",
+    ideas: ["Pin your link in the group", "Reply to buy and sell posts"],
+  },
+  {
+    icon: Megaphone,
+    title: "Creators",
+    text: "Make content about freelancing, blogging, e-commerce or online income? Your audience already wants this.",
+    ideas: ["Add it to video descriptions", "Mention it in a tutorial"],
+  },
+  {
+    icon: Code2,
+    title: "Developers & agencies",
+    text: "Clients often want to sell a site you built, or buy one you can run for them. Send them to Durqo.",
+    ideas: ["Share it at project handover", "Add it to your proposals"],
+  },
+];
+
+const GLANCE = [
+  { value: `${pct}%`, label: "of Durqo\u2019s fee" },
+  { value: `${REF_COOKIE_DAYS} days`, label: "to sign up after a click" },
+  { value: `${years} years`, label: "of earnings per referral" },
+  { value: `$${REFERRAL_MIN_WITHDRAWAL_USD}`, label: "minimum withdrawal" },
 ];
 
 const RULES: { title: string; summary: string; items: string[] }[] = [
@@ -74,7 +111,7 @@ const RULES: { title: string; summary: string; items: string[] }[] = [
     title: "Qualifying deals",
     summary: "Which deals earn a commission.",
     items: [
-      "Any completed purchase or sale by someone you referred, whether they are the buyer or the seller.",
+      "Any completed purchase or sale by someone you referred, whether they are the buyer or the seller. If you referred both sides of a deal, you earn on both.",
       "A deal counts once the order is completed, which is when the buyer approves the transfer.",
       "Cancelled or refunded deals, and deals you are part of yourself, don't earn a commission.",
     ],
@@ -107,156 +144,320 @@ const RULES: { title: string; summary: string; items: string[] }[] = [
   },
 ];
 
+const GRID_BG = {
+  backgroundImage:
+    "linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)",
+  backgroundSize: "56px 56px",
+  maskImage: "radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%)",
+  WebkitMaskImage: "radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%)",
+} as const;
+
+function Eyebrow({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
+  return (
+    <div className={`text-xs font-bold uppercase tracking-[0.18em] ${dark ? "text-emerald-300" : "text-brand"}`}>{children}</div>
+  );
+}
+
 export default function EarnPage() {
   return (
     <main className="bg-paper">
-      {/* Hero */}
-      <section className="border-b border-rule">
+      {/* ---------- Hero ---------- */}
+      <section className="relative overflow-hidden bg-brand-strong">
+        <div className="pointer-events-none absolute inset-0" style={GRID_BG} aria-hidden />
+        <div className="pointer-events-none absolute -left-40 top-10 h-[420px] w-[420px] rounded-full bg-brand/20 blur-[120px]" aria-hidden />
+        <div className="pointer-events-none absolute -right-32 -top-20 h-[460px] w-[460px] rounded-full bg-emerald-400/15 blur-[120px]" aria-hidden />
         <Container>
-          <div className="grid gap-10 py-14 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-16">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Refer &amp; Earn</div>
-              <h1 className="mt-4 text-[40px] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-[60px]">
-                Earn {pct}% of
-                <br />
-                Durqo&rsquo;s fee
+          <div className="relative grid gap-14 py-16 sm:py-24 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
+            <div className="dq-enter">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white/80 backdrop-blur">
+                <Sparkles size={13} className="text-emerald-300" /> Durqo Refer &amp; Earn
+              </span>
+              <h1 className="mt-6 text-[40px] font-extrabold leading-[1.05] tracking-[-0.025em] text-white sm:text-[56px]">
+                Earn{" "}
+                <span className="bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-300 bg-clip-text text-transparent">{pct}%</span> of Durqo&rsquo;s
+                <br className="hidden sm:block" /> fee on every deal
+                <br className="hidden sm:block" /> you bring
               </h1>
-              <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink-soft">
-                Refer buyers and sellers of online businesses. Earn when they complete a deal on Durqo.
+              <p className="mt-6 max-w-[48ch] text-left text-lg leading-relaxed text-white/70">
+                Introduce people who want to buy or sell a website, app, YouTube channel or online store. When they close a deal on Durqo, you get paid.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-9 flex flex-wrap gap-3">
                 <Button href="/dashboard/referrals" size="lg">
                   Get your referral link
                   <ArrowRight size={16} />
                 </Button>
-                <Button href="/register" variant="secondary" size="lg">
-                  Create a free account
-                </Button>
+                <Link
+                  href="#calculator"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                >
+                  Estimate your earnings
+                </Link>
               </div>
-              <div className="mt-6 flex items-center gap-2 text-sm text-ink-faint">
-                <BadgeCheck size={16} className="text-brand" /> Free to join. Every Durqo account has a link.
-              </div>
+              <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/60">
+                {["Free to join", "Paid in USD or taka", `${years} years per referral`].map((t) => (
+                  <li key={t} className="flex items-center gap-2">
+                    <BadgeCheck size={16} className="text-emerald-300" /> {t}
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div className="relative">
-              <div className="pointer-events-none absolute -inset-6 rounded-[32px] bg-gradient-to-br from-brand-soft/70 via-transparent to-transparent blur-2xl" aria-hidden />
-              <div className="relative rounded-3xl border border-rule bg-paper-raised p-7 shadow-[0_24px_60px_-28px_rgba(15,23,42,0.28)] sm:p-8">
-                <div className="text-lg font-bold tracking-tight text-ink">Example commission</div>
-                <dl className="mt-6 text-[15px]">
-                  <div className="flex items-center justify-between border-b border-rule py-4">
-                    <dt className="text-ink-soft">Sale price</dt>
-                    <dd className="mono font-semibold text-ink">{usd(example)}</dd>
-                  </div>
-                  <div className="flex items-center justify-between border-b border-rule py-4">
-                    <dt className="text-ink-soft">Durqo&rsquo;s fee ({fmtRate(lowRate)})</dt>
-                    <dd className="mono font-semibold text-ink">{usd(exampleFee)}</dd>
-                  </div>
-                  <div className="flex items-center justify-between pt-5">
-                    <dt className="font-bold text-ink">Your commission ({pct}%)</dt>
-                    <dd className="mono text-3xl font-extrabold tracking-tight text-brand">{usd(exampleEarn)}</dd>
-                  </div>
-                </dl>
-                <p className="mt-6 text-xs text-ink-faint">Illustration only. Earnings depend on the deals your referrals complete.</p>
+            {/* Illustrated dashboard */}
+            <div className="dq-enter relative mx-auto w-full max-w-[520px]" style={{ ["--d" as string]: "150ms" }}>
+              <div className="absolute -inset-px rounded-[28px] bg-gradient-to-b from-white/20 to-white/0" aria-hidden />
+              <div className="relative rounded-[28px] border border-white/10 bg-[#0F1A2E]/90 p-6 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.7)] backdrop-blur sm:p-7">
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-bold text-white">Refer &amp; Earn</div>
+                  <span className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">Example</span>
+                </div>
+                <div className="mt-5 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-2 pl-4">
+                  <span className="mono min-w-0 flex-1 truncate text-sm text-white/80">durqo.com/?ref=yourname</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-bold text-white">
+                    <Copy size={13} /> Copy
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  {[
+                    { k: "Joined", v: "12" },
+                    { k: "Deals", v: "3" },
+                    { k: "Earned", v: "$162.50", hi: true },
+                  ].map((x) => (
+                    <div key={x.k} className={`rounded-2xl border px-3.5 py-3 ${x.hi ? "border-emerald-400/30 bg-emerald-400/10" : "border-white/10 bg-white/[0.04]"}`}>
+                      <div className="text-[11px] text-white/50">{x.k}</div>
+                      <div className={`mono mt-1 text-base font-extrabold sm:text-lg ${x.hi ? "text-emerald-300" : "text-white"}`}>{x.v}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 space-y-2.5">
+                  {[
+                    { t: "Website sold for $2,500", c: "+$62.50", s: "Available" },
+                    { t: "App sold for $4,000", c: "+$100.00", s: "Available" },
+                    { t: "Store bought for $1,000", c: "+$25.00", s: "In progress" },
+                  ].map((r) => (
+                    <div key={r.t} className="flex items-center justify-between rounded-xl bg-white/[0.03] px-3.5 py-2.5">
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-medium text-white/85">{r.t}</div>
+                        <div className="text-[11px] text-white/40">{r.s}</div>
+                      </div>
+                      <div className="mono text-sm font-bold text-emerald-300">{r.c}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="dq-float absolute -left-4 -top-5 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand-soft text-brand-hover">
+                  <UserPlus size={15} />
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-ink">New referral joined</div>
+                  <div className="text-[11px] text-ink-faint">via your link</div>
+                </div>
+              </div>
+              <div className="dq-float-alt absolute -bottom-6 -right-3 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-white">
+                  <Wallet size={15} />
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-ink">Commission available</div>
+                  <div className="mono text-[11px] font-semibold text-brand-hover">+$100.00</div>
+                </div>
               </div>
             </div>
           </div>
         </Container>
       </section>
 
-      {/* How it works */}
-      <section className="py-16 sm:py-20">
+      {/* ---------- Payout strip ---------- */}
+      <section className="border-b border-rule bg-paper-raised">
         <Container>
-          <h2 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">How it works</h2>
-          <ol className="relative mt-12 grid gap-8 md:grid-cols-4 md:gap-6">
-            <div className="pointer-events-none absolute left-[12.5%] right-[12.5%] top-5 hidden h-px bg-rule-strong md:block" aria-hidden />
-            <div className="pointer-events-none absolute bottom-5 left-5 top-5 w-px bg-rule-strong md:hidden" aria-hidden />
-            {STEPS.map((st, i) => (
-              <li key={st.title} className="relative flex gap-4 md:flex-col md:items-center md:text-center">
-                <span className="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white shadow-[0_6px_16px_-6px_rgba(16,185,129,0.6)] ring-[6px] ring-paper">
-                  {i + 1}
-                </span>
-                <div>
-                  <div className="text-base font-bold text-ink md:mt-2 md:text-center">{st.title}</div>
-                  <p className="mt-1.5 text-left text-sm leading-relaxed text-ink-soft md:mx-auto md:max-w-[24ch] md:text-center">{st.text}</p>
+          <div className="flex flex-col items-center gap-4 py-6 lg:flex-row lg:justify-between">
+            <div className="text-sm font-semibold text-ink-soft">Withdraw your earnings to</div>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              {PAYOUTS.map((m) => (
+                <div key={m.id} className="flex items-center gap-2 rounded-full border border-rule bg-paper px-3.5 py-1.5">
+                  <PayoutMethodIcon method={m.id} size={12} />
+                  <span className="text-sm font-semibold text-ink">{m.label}</span>
                 </div>
+              ))}
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      {/* ---------- How it works ---------- */}
+      <section className="py-20 sm:py-24">
+        <Container>
+          <div className="mx-auto max-w-2xl text-center">
+            <Eyebrow>How it works</Eyebrow>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">From one link to real payouts</h2>
+            <p className="mt-4 text-center text-lg text-ink-soft">Four steps. No forms to fill, no approval to wait for.</p>
+          </div>
+          <ol className="relative mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <div className="pointer-events-none absolute left-[12%] right-[12%] top-[44px] hidden h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent lg:block" aria-hidden />
+            {STEPS.map(({ icon: Icon, title, text }, i) => (
+              <li
+                key={title}
+                className="group relative rounded-3xl border border-rule bg-paper-raised p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_24px_50px_-28px_rgba(11,19,36,0.35)]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-brand-strong text-emerald-300 shadow-[0_10px_24px_-10px_rgba(11,19,36,0.6)]">
+                    <Icon size={20} />
+                  </span>
+                  <span className="mono text-4xl font-extrabold text-rule-strong/70 transition-colors group-hover:text-brand/40">0{i + 1}</span>
+                </div>
+                <div className="mt-6 text-lg font-bold text-ink">{title}</div>
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">{text}</p>
               </li>
             ))}
           </ol>
-
-          <div className="mt-14 grid divide-y divide-rule border-y border-rule sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {FACTS.map((f) => (
-              <div key={f.label} className="flex items-baseline justify-center gap-2 px-4 py-5 text-center sm:flex-col sm:items-center sm:gap-1">
-                <span className="mono text-xl font-extrabold tracking-tight text-ink">{f.value}</span>
-                <span className="text-sm text-ink-soft">{f.label}</span>
-              </div>
-            ))}
-          </div>
         </Container>
       </section>
 
-      {/* Who it's for */}
-      <section className="border-t border-rule bg-paper-sunk/50 py-16 sm:py-20">
+      {/* ---------- Calculator ---------- */}
+      <section id="calculator" className="scroll-mt-20 border-y border-rule bg-gradient-to-b from-paper-sunk/70 to-paper py-20 sm:py-24">
         <Container>
-          <h2 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Who it&rsquo;s for</h2>
-          <div className="mt-10 grid gap-8 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-rule">
-            {AUDIENCE.map(({ icon: Icon, title, text }, i) => (
-              <div key={title} className={i === 0 ? "sm:pr-8" : i === 2 ? "sm:pl-8" : "sm:px-8"}>
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-brand-strong">
-                  <Icon size={18} />
-                </span>
-                <div className="mt-4 text-lg font-bold text-ink">{title}</div>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{text}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-14 rounded-2xl border border-rule bg-paper-raised p-6 sm:p-7">
-            <div className="flex flex-col gap-5">
-              <div>
-                <div className="text-lg font-bold text-ink">Get paid your way</div>
-                <p className="mt-1 text-sm text-ink-soft">bKash, Rocket and Nagad are paid in taka at the day&rsquo;s rate.</p>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                {PAYOUTS.map((m) => (
-                  <div key={m.id} className="flex items-center gap-2.5 rounded-xl border border-rule bg-paper px-3.5 py-2.5">
-                    <PayoutMethodIcon method={m.id} size={13} />
-                    <span className="whitespace-nowrap text-sm font-semibold text-ink">{m.label}</span>
+          <div className="grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16">
+            <div>
+              <Eyebrow>What you can earn</Eyebrow>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Bigger deals, bigger commissions</h2>
+              <p className="mt-4 text-lg leading-relaxed text-ink-soft">
+                Durqo charges a success fee only when a business sells. You receive {pct}% of it, on the buyer&rsquo;s side and the seller&rsquo;s side if you referred both.
+              </p>
+              <div className="mt-8 overflow-hidden rounded-2xl border border-rule bg-paper-raised">
+                <div className="grid grid-cols-3 border-b border-rule bg-paper-sunk/60 px-5 py-3 text-[11px] font-bold uppercase tracking-[0.1em] text-ink-faint">
+                  <span>Sale price</span>
+                  <span className="text-center">Durqo&rsquo;s fee</span>
+                  <span className="text-right">You earn</span>
+                </div>
+                {SUCCESS_FEE_TIERS.map((t) => (
+                  <div key={t.id} className="grid grid-cols-3 items-center border-b border-rule px-5 py-3.5 text-sm last:border-b-0">
+                    <span className="font-medium text-ink">{t.label.replace("–", "to")}</span>
+                    <span className="mono text-center text-ink-soft">{fmtRate(t.rate)}</span>
+                    <span className="mono text-right font-bold text-brand-hover">{+(t.rate * REFERRAL_RATE * 100).toFixed(2)}% of price</span>
                   </div>
                 ))}
               </div>
             </div>
+            <EarnCalculator />
           </div>
         </Container>
       </section>
 
-      {/* Rules */}
-      <section id="rules" className="border-t border-rule py-16 sm:py-20">
+      {/* ---------- Why referrals trust Durqo ---------- */}
+      <section className="py-20 sm:py-24">
         <Container>
-          <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
+          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <Eyebrow>Easy to recommend</Eyebrow>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">A marketplace you can put your name behind</h2>
+              <p className="mt-4 text-lg leading-relaxed text-ink-soft">
+                The people you refer get a safe, guided way to buy or sell. That makes your link easy to share and easy to trust.
+              </p>
+              <Link href="/how-to-buy" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-brand-hover hover:underline">
+                See how Durqo works <ArrowRight size={15} />
+              </Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {TRUST.map(({ icon: Icon, title, text }) => (
+                <div key={title} className="rounded-3xl border border-rule bg-paper-raised p-6">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-soft text-brand-hover">
+                    <Icon size={19} />
+                  </span>
+                  <div className="mt-5 text-base font-bold text-ink">{title}</div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      {/* ---------- At a glance ---------- */}
+      <section className="relative overflow-hidden bg-brand-strong py-14">
+        <div className="pointer-events-none absolute inset-0" style={GRID_BG} aria-hidden />
+        <Container>
+          <div className="relative grid grid-cols-2 gap-y-8 lg:grid-cols-4 lg:divide-x lg:divide-white/10">
+            {GLANCE.map((g) => (
+              <div key={g.label} className="text-center">
+                <div className="mono text-4xl font-extrabold tracking-tight text-white sm:text-5xl">{g.value}</div>
+                <div className="mt-2 text-sm text-white/55">{g.label}</div>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* ---------- Who it's for ---------- */}
+      <section className="py-20 sm:py-24">
+        <Container>
+          <div className="mx-auto max-w-2xl text-center">
+            <Eyebrow>Who it&rsquo;s for</Eyebrow>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Made for people with a network</h2>
+          </div>
+          <div className="mt-14 grid gap-5 lg:grid-cols-3">
+            {AUDIENCE.map(({ icon: Icon, title, text, ideas }) => (
+              <div key={title} className="flex flex-col overflow-hidden rounded-3xl border border-rule bg-paper-raised">
+                <div className="relative overflow-hidden bg-brand-strong px-6 py-6">
+                  <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-brand/30 blur-2xl" aria-hidden />
+                  <span className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-emerald-300">
+                    <Icon size={19} />
+                  </span>
+                  <div className="relative mt-4 text-xl font-bold text-white">{title}</div>
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <p className="text-sm leading-relaxed text-ink-soft">{text}</p>
+                  <ul className="mt-5 space-y-2 border-t border-rule pt-5">
+                    {ideas.map((it) => (
+                      <li key={it} className="flex items-center gap-2.5 text-sm font-medium text-ink">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-soft text-brand-hover">
+                          <ArrowRight size={11} />
+                        </span>
+                        {it}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* ---------- Rules ---------- */}
+      <section id="rules" className="border-t border-rule bg-paper-sunk/40 py-20 sm:py-24">
+        <Container>
+          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
             <div>
-              <h2 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Program rules</h2>
-              <div className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-ink-soft">
-                <ShieldCheck size={16} className="mt-0.5 shrink-0 text-brand" />
-                <span className="text-left">
-                  Clear rules keep the program fair for everyone. Questions? Write to{" "}
+              <Eyebrow>Program rules</Eyebrow>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Simple and fair</h2>
+              <p className="mt-4 text-base leading-relaxed text-ink-soft">Clear rules keep the program fair for everyone who takes part.</p>
+              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-rule bg-paper-raised px-4 py-3.5">
+                <ShieldCheck size={18} className="shrink-0 text-brand" />
+                <span className="text-sm text-ink-soft">
+                  Questions?{" "}
                   <Link href="mailto:support@durqo.com" className="font-semibold text-ink hover:underline">
                     support@durqo.com
                   </Link>
                 </span>
               </div>
             </div>
-            <div className="divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-paper-raised">
+            <div className="space-y-3">
               {RULES.map((r, i) => (
-                <details key={r.title} className="group" open={i === 0}>
-                  <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 transition-colors hover:bg-paper-sunk/60 sm:px-6 [&::-webkit-details-marker]:hidden">
-                    <span className="w-44 shrink-0 text-sm font-bold text-ink">{r.title}</span>
-                    <span className="hidden flex-1 text-sm text-ink-soft sm:block">{r.summary}</span>
-                    <ChevronDown size={17} className="ml-auto shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
+                <details key={r.title} className="group rounded-2xl border border-rule bg-paper-raised transition-shadow open:shadow-[0_18px_40px_-28px_rgba(11,19,36,0.4)]" open={i === 0}>
+                  <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-bold text-ink">{r.title}</div>
+                      <div className="mt-0.5 text-sm text-ink-faint">{r.summary}</div>
+                    </div>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-sunk text-ink-soft transition-transform group-open:rotate-180">
+                      <ChevronDown size={16} />
+                    </span>
                   </summary>
-                  <ul className="space-y-2 px-5 pb-5 text-sm leading-relaxed text-ink-soft sm:px-6 sm:pl-[13.5rem]">
+                  <ul className="space-y-2.5 border-t border-rule px-5 py-5 text-sm leading-relaxed text-ink-soft sm:px-6">
                     {r.items.map((it) => (
-                      <li key={it} className="flex gap-2.5">
-                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brand-strong" aria-hidden />
+                      <li key={it} className="flex gap-3">
+                        <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden />
                         <span>{it}</span>
                       </li>
                     ))}
@@ -268,22 +469,49 @@ export default function EarnPage() {
         </Container>
       </section>
 
-      {/* Closing band */}
-      <section className="pb-16 sm:pb-20">
+      {/* ---------- Closing ---------- */}
+      <section className="py-20 sm:py-24">
         <Container>
-          <div className="relative overflow-hidden rounded-3xl bg-brand-strong px-6 py-12 text-center sm:py-14">
-            <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-brand/25 blur-3xl" aria-hidden />
-            <div className="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 rounded-full bg-brand/20 blur-3xl" aria-hidden />
-            <div className="relative">
-              <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Get your referral link</h2>
-              <p className="mx-auto mt-3 max-w-[46ch] text-base text-white/70">
-                Refer buyers and sellers and earn {pct}% of Durqo&rsquo;s fee on every deal they complete.
-              </p>
-              <div className="mt-7 flex justify-center">
-                <Button href="/dashboard/referrals" size="lg">
-                  Get your referral link
-                  <ArrowRight size={16} />
-                </Button>
+          <div className="relative overflow-hidden rounded-[32px] bg-brand-strong px-6 py-14 sm:px-14 sm:py-16">
+            <div className="pointer-events-none absolute inset-0" style={GRID_BG} aria-hidden />
+            <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand/25 blur-[100px]" aria-hidden />
+            <div className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-emerald-400/20 blur-[100px]" aria-hidden />
+            <div className="relative grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+              <div>
+                <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-[44px] sm:leading-[1.1]">Your link is waiting</h2>
+                <p className="mt-4 max-w-[44ch] text-lg leading-relaxed text-white/65">
+                  Create a free account or log in, copy your link and start earning {pct}% of Durqo&rsquo;s fee on every deal you bring.
+                </p>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Button href="/dashboard/referrals" size="lg">
+                    Get your referral link
+                    <ArrowRight size={16} />
+                  </Button>
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                  >
+                    Create a free account
+                  </Link>
+                </div>
+              </div>
+              <div className="rounded-3xl border border-white/10 bg-white/[0.05] p-6 backdrop-blur">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-2xl bg-brand text-white">
+                    <Landmark size={18} />
+                  </span>
+                  <div>
+                    <div className="text-sm font-bold text-white">Withdraw your way</div>
+                    <div className="text-xs text-white/50">From ${REFERRAL_MIN_WITHDRAWAL_USD}, after identity verification</div>
+                  </div>
+                </div>
+                <div className="mt-5 grid grid-cols-3 gap-2">
+                  {PAYOUTS.map((m) => (
+                    <div key={m.id} className="rounded-xl bg-white/[0.06] px-2 py-2.5 text-center text-xs font-semibold text-white/85">
+                      {m.label}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
