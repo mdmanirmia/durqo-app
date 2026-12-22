@@ -80,6 +80,7 @@ export default async function AdminWithdrawals({
       bdtAmount: r.bdt_amount != null ? Number(r.bdt_amount) : null,
       bdtRate: r.bdt_rate != null ? Number(r.bdt_rate) : null,
       orderCount: r.order_count,
+      kind: (r.kind as string | null) ?? "sales",
       escrowComOrderCount: escrowComCountByRequest.get(r.id) ?? 0,
       payoutMethod: r.payout_method,
       payoutDetails: r.payout_details,

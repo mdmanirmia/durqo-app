@@ -29,6 +29,8 @@ export interface AdminWithdrawalRow {
   bdtAmount: number | null;
   bdtRate: number | null;
   orderCount: number;
+  // Dec 21, 2026: "referral" = a Refer & Earn payout (migration 087).
+  kind?: string;
   escrowComOrderCount: number;
   payoutMethod: string;
   payoutDetails: string;
@@ -230,7 +232,8 @@ export default function AdminWithdrawalsTable({ rows }: { rows: AdminWithdrawalR
                     {r.sellerEmail && <div className="text-xs text-ink-faint">{r.sellerEmail}</div>}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="mono">{r.orderCount}</div>
+                    <div className="mono">{r.kind === "referral" ? "-" : r.orderCount}</div>
+                    {r.kind === "referral" && <div className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">Refer &amp; Earn</div>}
                     {r.escrowComOrderCount > 0 && (
                       <div className="mt-1 flex items-center gap-1 text-xs text-gold">
                         <AlertTriangle size={12} /> {r.escrowComOrderCount} via Escrow.com
@@ -317,7 +320,8 @@ export default function AdminWithdrawalsTable({ rows }: { rows: AdminWithdrawalR
               <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <div>
                   <div className="text-xs text-ink-faint">Orders</div>
-                  <div className="mono">{r.orderCount}</div>
+                  <div className="mono">{r.kind === "referral" ? "-" : r.orderCount}</div>
+                  {r.kind === "referral" && <div className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">Refer &amp; Earn</div>}
                   {r.escrowComOrderCount > 0 && (
                     <div className="mt-1 flex items-center gap-1 text-xs text-gold">
                       <AlertTriangle size={12} /> {r.escrowComOrderCount} via Escrow.com

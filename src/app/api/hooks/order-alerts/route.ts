@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendOrderAlerts } from "@/lib/order-alerts";
 import { sendBuyerCheckoutReminders } from "@/lib/buyer-checkout-reminders";
 import { sendValuationFollowups } from "@/lib/valuation-followups";
+import { syncReferralCommissions } from "@/lib/referrals";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -33,6 +34,12 @@ export async function POST() {
     await sendValuationFollowups(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] valuation follow-ups failed:", err);
+  }
+  // Dec 21, 2026: Refer & Earn commissions (src/lib/referrals.ts).
+  try {
+    await syncReferralCommissions(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] referral commissions failed:", err);
   }
   return NextResponse.json({ ok: true });
 }

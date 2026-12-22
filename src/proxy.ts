@@ -1,5 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { REF_COOKIE, REF_COOKIE_DAYS } from "@/lib/referral-config";
+
+// Dec 21, 2026: Refer & Earn. A visit with ?ref=<code> remembers the code
+// for 90 days. First click wins: an existing cookie isn't replaced. The
+// code is checked and linked only when an account is created
+// (src/lib/referrals.ts, claimReferral()).
+function rememberReferral(request: NextRequest, response: NextResponse) {
+  const ref = request.nextUrl.searchParams.get("ref")?.toLowerCase();
+  if (!ref || !/^[a-z0-9]{4,24}$/.test(ref) || request.cookies.get(REF_COOKIE)) return response;
+  response.cookies.set(REF_COOKIE, `${ref}.${Date.now()}`, {
+    maxAge: REF_COOKIE_DAYS * 24 * 60 * 60,
+    path: "/",
+    sameSite: "lax",
+    secure: true,
+  });
+  return response;
+}
 
 // Keeps the Supabase auth session cookie fresh on every request so logged-in
 // users stay logged in across page navigations and server components can
@@ -9,7 +26,7 @@ export async function proxy(request: NextRequest) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
+  if (!url || !key) return rememberReferral(request, response);
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -44,7 +61,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return response;
+  return rememberReferral(request, response);
 }
 
 export const config = {

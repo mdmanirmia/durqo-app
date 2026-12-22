@@ -17,6 +17,7 @@ export const BUYER_NAV: DashboardNavItem[] = [
   // side of the same FAQ/Q&A thread (see /dashboard/buyer/comments/page.tsx).
   { href: "/dashboard/buyer/comments", label: "Comments", icon: "helpCircle" },
   { href: "/dashboard/buyer/account", label: "Account Details", icon: "user" },
+  { href: "/dashboard/referrals", label: "Refer & Earn", icon: "gift" },
 ];
 
 export const SELLER_NAV: DashboardNavItem[] = [
@@ -32,6 +33,7 @@ export const SELLER_NAV: DashboardNavItem[] = [
   { href: "/dashboard/seller/verification", label: "Verification", icon: "shieldCheck" },
   { href: "/dashboard/seller/earnings", label: "Earnings", icon: "wallet" },
   { href: "/dashboard/seller/account", label: "Account Details", icon: "user" },
+  { href: "/dashboard/referrals", label: "Refer & Earn", icon: "gift" },
   // Dec 5, 2026 ("seller ta tader account theke profile dekhte parbe"):
   // redirects to the seller's own public profile at /seller/[id].
   { href: "/dashboard/seller/profile", label: "Public Profile", icon: "store" },
@@ -46,6 +48,7 @@ export const ADMIN_NAV: DashboardNavItem[] = [
   { href: "/dashboard/admin/orders", label: "Orders", icon: "clipboardList" },
   { href: "/dashboard/admin/transfers", label: "Asset Transfers", icon: "arrowLeftRight" },
   { href: "/dashboard/admin/withdrawals", label: "Withdrawals", icon: "wallet" },
+  { href: "/dashboard/admin/referrals", label: "Refer & Earn", icon: "gift" },
   // Sep 27, 2026: new /valuation lead-gen tool (src/lib/valuation.ts) —
   // every submission lands in valuation_leads, viewed here.
   { href: "/dashboard/admin/valuation-leads", label: "Valuation Leads", icon: "trendingUp" },
