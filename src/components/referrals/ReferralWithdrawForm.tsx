@@ -8,13 +8,15 @@ import { requestReferralWithdrawal } from "@/lib/actions/referral-withdraw";
 
 // Dec 21, 2026: Refer & Earn withdrawal form. Same methods and fields as
 // the seller Earnings page; the whole available balance is withdrawn.
+// Dec 21, 2026 (polish): order the user asked for: Bank Transfer, PayPal,
+// Wise, bKash, Rocket, Nagad.
 const METHODS = [
-  { id: "bank_transfer", label: "Bank Transfer" },
-  { id: "bkash", label: "bKash" },
-  { id: "nagad", label: "Nagad" },
-  { id: "rocket", label: "Rocket" },
-  { id: "paypal", label: "PayPal" },
-  { id: "wise", label: "Wise" },
+  { id: "bank_transfer", label: "Bank Transfer", sub: "Any bank" },
+  { id: "paypal", label: "PayPal", sub: "Paid in USD" },
+  { id: "wise", label: "Wise", sub: "Paid in USD" },
+  { id: "bkash", label: "bKash", sub: "Paid in taka" },
+  { id: "rocket", label: "Rocket", sub: "Paid in taka" },
+  { id: "nagad", label: "Nagad", sub: "Paid in taka" },
 ] as const;
 type MethodId = (typeof METHODS)[number]["id"];
 const MFS = new Set<MethodId>(["bkash", "nagad", "rocket"]);
@@ -22,9 +24,9 @@ const MFS = new Set<MethodId>(["bkash", "nagad", "rocket"]);
 const FIELDS: Record<MethodId, { key: string; label: string; placeholder: string }[]> = {
   bank_transfer: [
     { key: "bankName", label: "Bank Name", placeholder: "e.g. Dutch-Bangla Bank" },
-    { key: "accountName", label: "Account Name", placeholder: "Account holder's full name" },
+    { key: "accountName", label: "Account Name", placeholder: "Full name" },
     { key: "accountNumber", label: "Account Number", placeholder: "Account number" },
-    { key: "routingSwift", label: "Routing / SWIFT", placeholder: "Routing number or SWIFT code" },
+    { key: "routingSwift", label: "Routing / SWIFT", placeholder: "Routing or SWIFT code" },
   ],
   bkash: [
     { key: "number", label: "bKash Number", placeholder: "01XXXXXXXXX" },
@@ -50,7 +52,7 @@ const FIELDS: Record<MethodId, { key: string; label: string; placeholder: string
 
 export default function ReferralWithdrawForm({ availableUsd, mfsRate }: { availableUsd: number; mfsRate: number }) {
   const router = useRouter();
-  const [method, setMethod] = useState<MethodId>("bkash");
+  const [method, setMethod] = useState<MethodId>("bank_transfer");
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,48 +91,78 @@ export default function ReferralWithdrawForm({ availableUsd, mfsRate }: { availa
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {METHODS.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            onClick={() => {
-              setMethod(m.id);
-              setError(null);
-            }}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium ${
-              method === m.id ? "border-brand-strong bg-brand-soft text-brand-strong" : "border-rule-strong text-ink-soft hover:border-brand-strong"
-            }`}
-          >
-            <PayoutMethodIcon method={m.id} size={13} />
-            {m.label}
-          </button>
-        ))}
+      <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-ink-faint">Payout method</div>
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Payout method">
+        {METHODS.map((m) => {
+          const active = method === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => {
+                setMethod(m.id);
+                setError(null);
+              }}
+              className={`relative flex flex-col items-start gap-2 rounded-xl border px-3 py-3 text-left transition-all ${
+                active
+                  ? "border-brand-strong bg-brand-soft/60 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]"
+                  : "border-rule-strong bg-paper hover:border-brand-strong/60"
+              }`}
+            >
+              <PayoutMethodIcon method={m.id} size={14} />
+              {active && (
+                <span className="absolute right-2.5 top-2.5 grid h-4 w-4 place-items-center rounded-full bg-brand-strong text-[10px] font-bold text-white" aria-hidden>
+                  &#10003;
+                </span>
+              )}
+              <span className="w-full min-w-0">
+                <span className={`block truncate text-[13px] font-semibold leading-tight ${active ? "text-brand-strong" : "text-ink"}`}>{m.label}</span>
+                <span className="mt-0.5 block text-[11px] leading-tight text-ink-faint">{m.sub}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-ink-faint">
+        {METHODS.find((m) => m.id === method)?.label} details
+      </div>
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {fields.map((f) => (
           <div key={f.key}>
-            <label className="mb-1 block text-xs text-ink-faint">{f.label}</label>
+            <label htmlFor={`rw-${method}-${f.key}`} className="mb-1.5 block text-xs font-semibold text-ink-soft">
+              {f.label}
+            </label>
             <input
+              id={`rw-${method}-${f.key}`}
               type="text"
               value={values[`${method}.${f.key}`] ?? ""}
               onChange={(e) => setValues((v) => ({ ...v, [`${method}.${f.key}`]: e.target.value }))}
               placeholder={f.placeholder}
-              className="w-full rounded-lg border border-rule-strong bg-paper px-3 py-2 text-sm focus:border-brand-strong focus:outline-none"
+              className="w-full rounded-xl border border-rule-strong bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint/70 focus:border-brand-strong focus:outline-none focus:ring-4 focus:ring-brand/10"
             />
           </div>
         ))}
       </div>
-      {isMfs && <p className="mb-3 text-xs text-ink-faint">Paid in taka at today&rsquo;s rate. Limits: ৳50,000 a day and ৳300,000 a month per method.</p>}
+      <div className="mb-4 flex items-center justify-between rounded-xl bg-paper-sunk px-4 py-3">
+        <span className="text-sm text-ink-soft">You receive</span>
+        <span className="mono text-base font-extrabold text-ink">
+          {isMfs ? fmtBDTWhole(availableUsd * mfsRate) : fmtUSD2(availableUsd)}
+          {isMfs && <span className="ml-1.5 text-xs font-semibold text-ink-faint">({fmtUSD2(availableUsd)})</span>}
+        </span>
+      </div>
+      {isMfs && <p className="mb-3 text-xs leading-relaxed text-ink-faint">Paid in taka at today&rsquo;s rate. Limits: ৳50,000 a day and ৳300,000 a month per method.</p>}
       {error && <p className="mb-3 text-sm text-danger">{error}</p>}
       <button
         type="button"
         onClick={submit}
         disabled={busy}
-        className="w-full rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+        className="w-full rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover disabled:opacity-60"
       >
-        {busy ? "Submitting…" : `Withdraw ${fmtUSD2(availableUsd)}${isMfs ? ` (${fmtBDTWhole(availableUsd * mfsRate)})` : ""}`}
+        {busy ? "Submitting…" : `Withdraw ${fmtUSD2(availableUsd)}`}
       </button>
+      <p className="mt-2 text-center text-xs text-ink-faint">We normally pay within 3 to 5 business days.</p>
     </div>
   );
 }

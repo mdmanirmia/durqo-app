@@ -11,7 +11,7 @@ import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 // admins, YouTubers, web developers), and holds the program rules.
 export const metadata: Metadata = {
   title: "Refer & Earn | Durqo",
-  description: `Earn ${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee when people you refer buy or sell an online business. Get paid to your bank, bKash, Nagad, Rocket, PayPal or Wise.`,
+  description: `Earn ${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee when people you refer buy or sell an online business. Get paid to bank transfer, PayPal, Wise, bKash, Rocket or Nagad.`,
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
@@ -40,7 +40,7 @@ export default function EarnPage() {
             </span>
             <h1 className="mt-5 text-3xl font-extrabold leading-tight text-white sm:text-5xl">Earn {pct}% of Durqo&rsquo;s fee on every deal you bring</h1>
             <p className="mt-4 max-w-[58ch] text-justify text-base leading-relaxed text-white/75">
-              Know people who want to buy or sell a website, YouTube channel, app or online store? Share your Durqo link. When they complete a deal, you earn {pct}% of the fee Durqo makes, paid to your bank, bKash, Nagad, Rocket, PayPal or Wise.
+              Know people who want to buy or sell a website, YouTube channel, app or online store? Share your Durqo link. When they complete a deal, you earn {pct}% of the fee Durqo makes, paid to bank transfer, PayPal, Wise, bKash, Rocket or Nagad.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button href="/dashboard/referrals" size="lg">
@@ -133,7 +133,7 @@ export default function EarnPage() {
               <li>You earn {pct}% of the success fee Durqo earns on each deal your referral completes, as buyer or seller, within {years} years of joining.</li>
               <li>A commission becomes available when the order is completed (the buyer approves the transfer). Cancelled or refunded deals earn nothing.</li>
               <li>You can&rsquo;t refer yourself, use more than one account, or earn on a deal you are part of.</li>
-              <li>Withdrawals start at ${REFERRAL_MIN_WITHDRAWAL_USD} and need a verified identity, the same as seller payouts. bKash, Nagad and Rocket are paid in taka at the day&rsquo;s rate, within their daily and monthly limits.</li>
+              <li>Withdrawals start at ${REFERRAL_MIN_WITHDRAWAL_USD} and need a verified identity, the same as seller payouts. bKash, Rocket and Nagad are paid in taka at the day&rsquo;s rate, within their daily and monthly limits.</li>
               <li>No spam, fake reviews, paid ads on Durqo&rsquo;s name, or misleading claims (for example, promising profits). Durqo can withhold commissions earned this way and close the referral account.</li>
               <li>Durqo may change these rules or the commission rate. Commissions already available are paid under the rules that applied when they were earned.</li>
             </ol>

@@ -11,6 +11,16 @@ import { getUsdToBdtWithdrawalRate } from "@/lib/currency";
 import { fmtUSD2 } from "@/lib/format";
 import ReferralLinkBox from "@/components/referrals/ReferralLinkBox";
 import ReferralWithdrawForm from "@/components/referrals/ReferralWithdrawForm";
+import PayoutMethodIcon from "@/components/ui/PayoutMethodIcon";
+
+const PAYOUT_METHODS = [
+  { id: "bank_transfer", label: "Bank Transfer" },
+  { id: "paypal", label: "PayPal" },
+  { id: "wise", label: "Wise" },
+  { id: "bkash", label: "bKash" },
+  { id: "rocket", label: "Rocket" },
+  { id: "nagad", label: "Nagad" },
+];
 
 export const dynamic = "force-dynamic";
 
@@ -104,8 +114,8 @@ export default async function ReferralsPage() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-emerald-300">
                 <Gift size={13} /> Refer &amp; Earn
               </span>
-              <h1 className="mt-4 text-2xl font-extrabold text-white sm:text-3xl">Earn {pct}% of Durqo&rsquo;s fee on every deal you bring</h1>
-              <p className="mt-2 max-w-[56ch] text-justify text-sm leading-relaxed text-white/70">
+              <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-[32px]">Earn {pct}% of Durqo&rsquo;s fee on every deal you bring</h1>
+              <p className="mt-3 max-w-[56ch] text-justify text-[15px] leading-relaxed text-white/75">
                 Share your link with people who want to buy or sell an online business. When someone joins through your link and completes a deal within 2 years, you earn {pct}% of the fee Durqo makes, whether they buy or sell.
               </p>
             </div>
@@ -120,9 +130,9 @@ export default async function ReferralsPage() {
           <Stat icon={<Wallet size={17} />} label="Available" value={fmtUSD2(availableUsd)} highlight hint={paid > 0 ? `${fmtUSD2(paid)} paid so far` : undefined} />
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
           <section className="rounded-2xl border border-rule bg-paper-raised p-5 sm:p-6">
-            <h2 className="mb-4 text-base font-bold text-ink">Your earnings</h2>
+            <h2 className="mb-4 text-lg font-bold tracking-tight text-ink">Your earnings</h2>
             {rows.length === 0 ? (
               <div className="rounded-xl border border-dashed border-rule-strong px-5 py-10 text-center">
                 <Gift size={22} className="mx-auto text-ink-faint" />
@@ -153,10 +163,24 @@ export default async function ReferralsPage() {
           </section>
 
           <section className="rounded-2xl border border-rule bg-paper-raised p-5 sm:p-6">
-            <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-ink">
-              <Wallet size={17} /> Withdraw
-            </h2>
-            <p className="mb-4 text-sm text-ink-soft">To your bank, bKash, Nagad, Rocket, PayPal or Wise. Minimum {fmtUSD2(REFERRAL_MIN_WITHDRAWAL_USD)}.</p>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
+                  <Wallet size={18} className="text-brand-strong" /> Withdraw
+                </h2>
+                <p className="mt-0.5 text-sm text-ink-soft">Minimum {fmtUSD2(REFERRAL_MIN_WITHDRAWAL_USD)}, paid in 3 to 5 business days.</p>
+              </div>
+            </div>
+            {(openWithdrawal || !profile?.payout_verified || availableUsd < REFERRAL_MIN_WITHDRAWAL_USD) && (
+              <div className="mb-4 grid grid-cols-3 gap-2">
+                {PAYOUT_METHODS.map((m) => (
+                  <div key={m.id} className="flex items-center gap-2 rounded-xl border border-rule bg-paper px-2.5 py-2">
+                    <PayoutMethodIcon method={m.id} size={13} />
+                    <span className="truncate text-xs font-semibold text-ink">{m.label}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             {openWithdrawal ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-sm text-ink">
                 <strong>Withdrawal in progress:</strong> {fmtUSD2(Number(openWithdrawal.net_amount))}
@@ -184,7 +208,7 @@ export default async function ReferralsPage() {
         </div>
 
         <section className="rounded-2xl border border-rule bg-paper-raised p-5 sm:p-6">
-          <h2 className="mb-4 text-base font-bold text-ink">How it works</h2>
+          <h2 className="mb-5 text-lg font-bold tracking-tight text-ink">How it works</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             <Step n={1} icon={<Link2 size={17} />} title="Share your link" text={`Anyone who opens it is remembered for ${REF_COOKIE_DAYS} days.`} />
             <Step n={2} icon={<Users size={17} />} title="They join Durqo" text="They create a free account and buy or sell an online business." />
@@ -203,13 +227,13 @@ export default async function ReferralsPage() {
 
 function Stat({ icon, label, value, hint, highlight }: { icon: React.ReactNode; label: string; value: string; hint?: string; highlight?: boolean }) {
   return (
-    <div className={`rounded-2xl border p-4 ${highlight ? "border-brand/30 bg-brand-soft/50" : "border-rule bg-paper-raised"}`}>
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint">
-        <span className={highlight ? "text-brand-strong" : "text-ink-soft"}>{icon}</span>
-        {label}
+    <div className={`rounded-2xl border p-4 sm:p-5 ${highlight ? "border-brand/30 bg-gradient-to-br from-brand-soft/80 to-paper-raised" : "border-rule bg-paper-raised"}`}>
+      <div className="flex items-center gap-2.5">
+        <span className={`grid h-8 w-8 place-items-center rounded-lg ${highlight ? "bg-brand text-white" : "bg-paper-sunk text-ink-soft"}`}>{icon}</span>
+        <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-faint">{label}</span>
       </div>
-      <div className="mono mt-2 text-2xl font-extrabold text-ink">{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-ink-faint">{hint}</div>}
+      <div className={`mono mt-3 text-[26px] font-extrabold leading-none tracking-tight ${highlight ? "text-brand-strong" : "text-ink"}`}>{value}</div>
+      {hint && <div className="mt-1.5 text-xs text-ink-faint">{hint}</div>}
     </div>
   );
 }
