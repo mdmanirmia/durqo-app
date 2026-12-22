@@ -40,13 +40,32 @@ import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 // referral-config / fees so the page can't drift from the real program.
 export const metadata: Metadata = {
   title: "Refer & Earn | Durqo",
-  description: `Earn ${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee when people you refer buy or sell an online business. Get paid to bank transfer, PayPal, Wise, bKash, Rocket or Nagad.`,
+  description: `Refer once, earn for ${Math.round(REFERRAL_WINDOW_DAYS / 365)} years: ${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee on every deal you bring. Free to join. Get paid to Bank Transfer, PayPal, Wise, bKash, Rocket or Nagad.`,
+  alternates: { canonical: "/earn" },
   robots: { index: true, follow: true },
+  // Dec 21, 2026: own share image (public/og/durqo-earn.jpg, 1200x630) so
+  // links to /earn on Facebook, WhatsApp, LinkedIn and X show the Refer &
+  // Earn card instead of the homepage image.
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "Refer & Earn | Durqo",
-    description: `Earn ${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee on every deal you bring.`,
+    url: "/earn",
+    title: "Refer once. Earn for 2 years. | Durqo Refer & Earn",
+    description: `Earn ${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee on every deal you bring. Free to join.`,
+    images: [
+      {
+        url: "/og/durqo-earn.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Durqo Refer & Earn: refer once, earn for 2 years, 25% of Durqo's fee on every deal you bring",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Refer once. Earn for 2 years. | Durqo Refer & Earn",
+    description: `Earn ${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee on every deal you bring. Free to join.`,
+    images: ["/og/durqo-earn.jpg"],
   },
 };
 
