@@ -210,10 +210,10 @@ export default function EarnPage() {
               </h1>
               <div className="mt-6 inline-flex items-center gap-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] py-2 pl-2 pr-4">
                 <span className="mono rounded-xl bg-emerald-300 px-2.5 py-1 text-lg font-extrabold text-brand-strong">{pct}%</span>
-                <span className="text-sm font-semibold text-white/80">of Durqo&rsquo;s fee on every deal they make</span>
+                <span className="text-sm font-semibold text-white/80">of Durqo&rsquo;s fee on every deal you bring</span>
               </div>
               <p className="mt-5 max-w-[46ch] text-left text-base leading-relaxed text-white/65 sm:text-lg">
-                Introduce people who want to buy or sell a website, app, YouTube channel or online store. When they close a deal on Durqo, you get paid.
+                Introduce Durqo to people who want to buy or sell a website, app, YouTube channel or online store. When they close a deal, you get paid.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Button href="/dashboard/referrals" size="lg" className="dq-shine w-full justify-center shadow-[0_12px_30px_-10px_rgba(16,185,129,0.7)] sm:w-auto">
