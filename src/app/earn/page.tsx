@@ -190,6 +190,21 @@ function Eyebrow({ children, dark }: { children: React.ReactNode; dark?: boolean
   );
 }
 
+// Dec 21, 2026: left-aligned split section header (title left, short text
+// right, hairline under), replacing the big centred headers the user
+// found empty-looking.
+function SplitHeader({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
+  return (
+    <div className="grid gap-4 border-b border-rule pb-8 lg:grid-cols-[1.45fr_1fr] lg:items-end lg:gap-12" data-reveal>
+      <div>
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h2 className="mt-3 text-[30px] font-extrabold leading-[1.1] tracking-tight text-ink sm:text-[40px]">{title}</h2>
+      </div>
+      <p className="text-left text-base leading-relaxed text-ink-soft sm:text-lg lg:pb-1.5">{text}</p>
+    </div>
+  );
+}
+
 export default function EarnPage() {
   return (
     <main className="overflow-x-clip bg-paper">
@@ -341,12 +356,12 @@ export default function EarnPage() {
       {/* ---------- How it works ---------- */}
       <section className="bg-paper-raised py-16 sm:py-24">
         <Container>
-          <div className="mx-auto max-w-2xl text-center" data-reveal>
-            <Eyebrow>How it works</Eyebrow>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">From one link to real payouts</h2>
-            <p className="mt-4 text-center text-lg text-ink-soft">Four steps. No forms to fill, no approval to wait for.</p>
-          </div>
-          <ol className="relative mt-10 grid gap-3 sm:mt-14 sm:gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <SplitHeader
+            eyebrow="How it works"
+            title="Four steps to your first payout"
+            text="No forms to fill and no approval to wait for. Your link is ready the moment you have a Durqo account."
+          />
+          <ol className="relative mt-8 grid gap-3 sm:mt-10 sm:gap-5 md:grid-cols-2 lg:grid-cols-4">
             <div className="pointer-events-none absolute left-[12%] right-[12%] top-[44px] hidden h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent lg:block" aria-hidden />
             {STEPS.map(({ icon: Icon, title, text }, i) => (
               <li
@@ -485,11 +500,12 @@ export default function EarnPage() {
       {/* ---------- Who it's for ---------- */}
       <section className="py-16 sm:py-24">
         <Container>
-          <div className="mx-auto max-w-2xl text-center" data-reveal>
-            <Eyebrow>Who it&rsquo;s for</Eyebrow>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Made for people with a network</h2>
-          </div>
-          <div className="mt-14 grid gap-5 lg:grid-cols-3">
+          <SplitHeader
+            eyebrow="Who it's for"
+            title="Made for people with a network"
+            text="If the people around you buy or sell websites, apps or channels, your link is worth sharing."
+          />
+          <div className="mt-8 grid gap-5 sm:mt-10 lg:grid-cols-3">
             {AUDIENCE.map(({ icon: Icon, title, text, ideas }, i) => (
               <div
                 key={title}
@@ -506,8 +522,8 @@ export default function EarnPage() {
                   <div className="relative mt-4 text-xl font-bold text-white">{title}</div>
                 </div>
                 <div className="flex flex-1 flex-col p-6">
-                  <p className="text-sm leading-relaxed text-ink-soft">{text}</p>
-                  <ul className="mt-5 space-y-2 border-t border-rule pt-5">
+                  <p className="mb-5 text-sm leading-relaxed text-ink-soft">{text}</p>
+                  <ul className="mt-auto space-y-2 border-t border-rule pt-5">
                     {ideas.map((it) => (
                       <li key={it} className="flex items-center gap-2.5 text-sm font-medium text-ink">
                         <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-soft text-brand-hover">
