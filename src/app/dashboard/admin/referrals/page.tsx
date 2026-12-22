@@ -23,7 +23,7 @@ export default async function AdminReferralsPage() {
     admin.from("referral_commissions").select("*").order("created_at", { ascending: false }),
     admin.from("referral_visits").select("referrer_id"),
   ]);
-  const ids = [...new Set([...(refs ?? []).flatMap((r) => [r.referrer_id as string, r.referred_user_id as string]), ...(commissions ?? []).map((c) => c.referrer_id as string)])];
+  const ids = [...new Set([...(refs ?? []).flatMap((r) => [r.referrer_id as string, r.referred_user_id as string]), ...(commissions ?? []).map((c) => c.referrer_id as string), ...(visits ?? []).map((v) => v.referrer_id as string)].filter(Boolean))];
   const [{ data: profiles }, emails] = await Promise.all([
     ids.length ? admin.from("profiles").select("id, full_name").in("id", ids) : Promise.resolve({ data: [] as { id: string; full_name: string }[] }),
     getUserEmails(admin, ids),
@@ -74,50 +74,77 @@ export default async function AdminReferralsPage() {
           ))}
         </div>
 
-        <section className="overflow-x-auto rounded-xl border border-rule bg-paper-raised">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b border-rule text-left text-xs text-ink-faint">
-              <tr><th className="px-4 py-3">Referrer</th><th className="px-4 py-3">Visits</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3">Deals</th><th className="px-4 py-3">Pending</th><th className="px-4 py-3">Earned</th></tr>
-            </thead>
-            <tbody>
-              {referrers.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-faint">No referrals yet.</td></tr>
-              )}
-              {referrers.map((r) => (
-                <tr key={r.id} className="border-b border-rule last:border-b-0">
-                  <td className="px-4 py-3">
-                    <Link href={`/dashboard/admin/users/${r.id}`} className="font-medium text-ink hover:text-brand-strong">{name(r.id)}</Link>
-                    {emails[r.id] && <div className="text-xs text-ink-faint">{emails[r.id]}</div>}
-                  </td>
-                  <td className="mono px-4 py-3">{r.visits}</td>
-                  <td className="mono px-4 py-3">{r.joined}</td>
-                  <td className="mono px-4 py-3">{r.deals}</td>
-                  <td className="mono px-4 py-3">{fmtUSD2(r.pending)}</td>
-                  <td className="mono px-4 py-3 font-semibold">{fmtUSD2(r.payable)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* Dec 22, 2026 ("Eita o dekho"): on phones the two tables were wider
+            than the screen (Pending / Earned and the empty message were cut
+            off). Phones now get cards; the tables stay from md up. */}
+        <section className="overflow-hidden rounded-xl border border-rule bg-paper-raised">
+          {referrers.length === 0 ? (
+            <p className="px-4 py-10 text-center text-sm text-ink-faint">No referrals yet.</p>
+          ) : (
+            <>
+              <ul className="divide-y divide-rule md:hidden">
+                {referrers.map((r) => (
+                  <li key={r.id} className="px-4 py-3">
+                    <Link href={`/dashboard/admin/users/${r.id}`} className="font-semibold text-ink hover:text-brand-strong">{name(r.id)}</Link>
+                    {emails[r.id] && <div className="truncate text-xs text-ink-faint">{emails[r.id]}</div>}
+                    <dl className="mt-2.5 grid grid-cols-5 gap-1.5 text-center">
+                      {[
+                        ["Visits", String(r.visits)],
+                        ["Joined", String(r.joined)],
+                        ["Deals", String(r.deals)],
+                        ["Pending", fmtUSD2(r.pending)],
+                        ["Earned", fmtUSD2(r.payable)],
+                      ].map(([k, v]) => (
+                        <div key={k} className="min-w-0 rounded-lg bg-paper-sunk px-1 py-1.5">
+                          <dd className="mono truncate text-[13px] font-bold text-ink">{v}</dd>
+                          <dt className="text-[10px] uppercase tracking-wide text-ink-faint">{k}</dt>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <table className="hidden w-full text-sm md:table">
+                <thead className="border-b border-rule text-left text-xs text-ink-faint">
+                  <tr><th className="px-4 py-3">Referrer</th><th className="px-4 py-3">Visits</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3">Deals</th><th className="px-4 py-3">Pending</th><th className="px-4 py-3">Earned</th></tr>
+                </thead>
+                <tbody>
+                  {referrers.map((r) => (
+                    <tr key={r.id} className="border-b border-rule last:border-b-0">
+                      <td className="px-4 py-3">
+                        <Link href={`/dashboard/admin/users/${r.id}`} className="font-medium text-ink hover:text-brand-strong">{name(r.id)}</Link>
+                        {emails[r.id] && <div className="text-xs text-ink-faint">{emails[r.id]}</div>}
+                      </td>
+                      <td className="mono px-4 py-3">{r.visits}</td>
+                      <td className="mono px-4 py-3">{r.joined}</td>
+                      <td className="mono px-4 py-3">{r.deals}</td>
+                      <td className="mono px-4 py-3">{fmtUSD2(r.pending)}</td>
+                      <td className="mono px-4 py-3 font-semibold">{fmtUSD2(r.payable)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
         </section>
 
-        <section className="overflow-x-auto rounded-xl border border-rule bg-paper-raised">
+        <section className="overflow-hidden rounded-xl border border-rule bg-paper-raised">
           <div className="border-b border-rule px-4 py-3 text-sm font-semibold text-ink">Recent sign-ups through referral links</div>
-          <table className="w-full min-w-[560px] text-sm">
-            <tbody>
-              {(refs ?? []).length === 0 && (
-                <tr><td className="px-4 py-8 text-center text-ink-faint">Nobody has joined through a referral link yet.</td></tr>
-              )}
+          {(refs ?? []).length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-ink-faint">Nobody has joined through a referral link yet.</p>
+          ) : (
+            <ul className="divide-y divide-rule">
               {(refs ?? []).slice(0, 50).map((r) => (
-                <tr key={r.referred_user_id as string} className="border-b border-rule last:border-b-0">
-                  <td className="px-4 py-2.5">
-                    <Link href={`/dashboard/admin/users/${r.referred_user_id}`} className="text-ink hover:text-brand-strong">{name(r.referred_user_id as string)}</Link>
-                  </td>
-                  <td className="px-4 py-2.5 text-ink-soft">referred by {name(r.referrer_id as string)}</td>
-                  <td className="px-4 py-2.5 text-right text-ink-faint">{fmtDate(r.created_at as string)}</td>
-                </tr>
+                <li key={r.referred_user_id as string} className="flex flex-col gap-0.5 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:gap-4">
+                  <Link href={`/dashboard/admin/users/${r.referred_user_id}`} className="font-medium text-ink hover:text-brand-strong sm:w-1/3 sm:truncate">
+                    {name(r.referred_user_id as string)}
+                  </Link>
+                  <span className="text-ink-soft sm:flex-1">referred by {name(r.referrer_id as string)}</span>
+                  <span className="text-xs text-ink-faint sm:text-right">{fmtDate(r.created_at as string)}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          )}
         </section>
       </div>
     </DashboardShell>
