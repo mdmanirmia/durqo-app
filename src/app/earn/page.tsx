@@ -211,23 +211,23 @@ export default function EarnPage() {
         <div className="pointer-events-none absolute inset-0" style={GRID_BG} aria-hidden />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent" aria-hidden />
         <div className="pointer-events-none absolute -left-40 top-10 h-[420px] w-[420px] rounded-full bg-brand/20 blur-[120px]" aria-hidden />
-        <div className="pointer-events-none absolute -right-32 -top-20 h-[460px] w-[460px] rounded-full bg-emerald-400/15 blur-[120px]" aria-hidden />
+        <div className="pointer-events-none absolute right-[8%] top-1/2 h-[520px] w-[520px] -translate-y-1/2 rounded-full bg-emerald-400/[0.13] blur-[130px]" aria-hidden />
         <Container>
-          <div className="relative grid gap-14 py-16 sm:py-24 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
+          <div className="relative grid gap-16 py-16 sm:py-24 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-14 lg:py-28">
             <div className="dq-enter">
-              <h1 className="text-[42px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[62px]">
+              <h1 className="text-[35px] font-extrabold leading-[1.06] tracking-[-0.035em] text-white min-[400px]:text-[40px] sm:text-[66px]">
                 Refer once.
                 <br /> <span className="bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-300 bg-clip-text text-transparent">Earn for 2 years.</span>
               </h1>
-              <div className="mt-6 inline-flex items-center gap-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] py-2 pl-2 pr-4">
+              <div className="mt-7 inline-flex items-center gap-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] py-2 pl-2 pr-4 backdrop-blur">
                 <span className="mono rounded-xl bg-emerald-300 px-2.5 py-1 text-lg font-extrabold text-brand-strong">{pct}%</span>
-                <span className="text-sm font-semibold text-white/80">of Durqo&rsquo;s fee on every deal you bring</span>
+                <span className="text-sm font-semibold text-white/85">of Durqo&rsquo;s fee on every deal you bring</span>
               </div>
-              <p className="mt-5 max-w-[46ch] text-left text-base leading-relaxed text-white/65 sm:text-lg">
+              <p className="mt-6 max-w-[44ch] text-left text-base leading-relaxed text-white/60 sm:text-[17px]">
                 Introduce Durqo to people who want to buy or sell a website, app, YouTube channel or online store. When they close a deal, you get paid.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Button href="/dashboard/referrals" size="lg" className="dq-shine w-full justify-center shadow-[0_12px_30px_-10px_rgba(16,185,129,0.7)] sm:w-auto">
+                <Button href="/dashboard/referrals" size="lg" className="dq-shine w-full justify-center shadow-[0_14px_34px_-10px_rgba(16,185,129,0.75)] sm:w-auto">
                   Get your referral link
                   <ArrowRight size={16} />
                 </Button>
@@ -238,66 +238,72 @@ export default function EarnPage() {
                   Estimate your earnings
                 </Link>
               </div>
-              <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/60">
-                {["Free to join", "Paid in USD or taka", `${years} years per referral`].map((t) => (
-                  <li key={t} className="flex items-center gap-2">
+              <ul className="mt-10 flex flex-wrap items-center gap-y-3 border-t border-white/10 pt-6 text-sm text-white/60">
+                {["Free to join", "Paid in USD or taka", `${years} years per referral`].map((t, i) => (
+                  <li key={t} className={`flex items-center gap-2 pr-5 ${i > 0 ? "sm:border-l sm:border-white/10 sm:pl-5" : ""}`}>
                     <BadgeCheck size={16} className="text-emerald-300" /> {t}
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Illustrated dashboard */}
-            <div className="dq-enter relative mx-auto w-full max-w-[520px]" style={{ ["--d" as string]: "150ms" }}>
-              <div className="pointer-events-none absolute -inset-10 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden />
-              <div className="absolute -inset-px rounded-[28px] bg-gradient-to-b from-emerald-300/40 via-white/10 to-white/0" aria-hidden />
-              <div data-tilt className="dq-tilt relative rounded-[28px] border border-white/10 bg-[#0F1A2E]/90 p-5 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.7)] backdrop-blur sm:p-7">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-bold text-white">Refer &amp; Earn</div>
-                  <span className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">Example</span>
+            {/* Illustrated earnings card */}
+            <div className="dq-enter relative mx-auto w-full max-w-[520px] lg:mr-0" style={{ ["--d" as string]: "150ms" }}>
+              <div className="absolute -inset-px rounded-[30px] bg-gradient-to-b from-emerald-300/50 via-white/10 to-white/0" aria-hidden />
+              <div data-tilt className="dq-tilt relative overflow-hidden rounded-[30px] border border-white/10 bg-gradient-to-b from-[#132238] to-[#0E1A2C] p-6 shadow-[0_50px_120px_-40px_rgba(0,0,0,0.85)] sm:p-8">
+                <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
+                <div className="relative flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-300/10 text-emerald-300">
+                      <Wallet size={17} />
+                    </span>
+                    <span className="text-sm font-semibold text-white/80">Your referral earnings</span>
+                  </div>
+                  <span className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">Example</span>
                 </div>
-                <div className="mt-5 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-2 pl-4">
-                  <span className="mono min-w-0 flex-1 truncate text-sm text-white/80">durqo.com/?ref=yourname</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-bold text-white">
-                    <Copy size={13} /> Copy
+
+                <div className="relative mt-7 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <div className="mono text-[44px] font-extrabold leading-none tracking-tight text-white sm:text-[52px]">
+                      $162<span className="text-white/40">.50</span>
+                    </div>
+                    <div className="mt-2.5 text-[13px] text-white/45">12 people joined &middot; 3 deals</div>
+                  </div>
+                  <span className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-300/10 px-3 py-1.5 text-xs font-bold text-emerald-300">
+                    <ArrowRight size={12} className="-rotate-45" /> +$100.00 this month
                   </span>
                 </div>
-                <div className="mt-4 grid grid-cols-3 gap-3">
-                  {[
-                    { k: "Joined", v: "12" },
-                    { k: "Deals", v: "3" },
-                    { k: "Earned", v: "$162.50", hi: true },
-                  ].map((x) => (
-                    <div key={x.k} className={`rounded-2xl border px-3.5 py-3 ${x.hi ? "border-emerald-400/30 bg-emerald-400/10" : "border-white/10 bg-white/[0.04]"}`}>
-                      <div className="text-[11px] text-white/50">{x.k}</div>
-                      <div className={`mono mt-1 text-base font-extrabold sm:text-lg ${x.hi ? "text-emerald-300" : "text-white"}`}>{x.v}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 pb-3 pt-3.5">
-                  <div className="flex items-center justify-between text-[11px] text-white/45">
-                    <span>Earnings, last 6 months</span>
-                    <span className="font-semibold text-emerald-300">+$162.50</span>
+
+                <div className="relative mt-7">
+                  <div className="pointer-events-none absolute inset-x-0 top-0 flex h-32 flex-col justify-between" aria-hidden>
+                    {[0, 1, 2].map((k) => (
+                      <span key={k} className="h-px w-full border-t border-dashed border-white/[0.07]" />
+                    ))}
                   </div>
-                  <div className="mt-3 flex h-14 items-end gap-2" aria-hidden>
-                    {[18, 30, 26, 44, 62, 88].map((h, i) => (
+                  <div className="relative flex h-32 items-end gap-2.5 sm:gap-3" aria-hidden>
+                    {[14, 24, 20, 38, 55, 92].map((h, i) => (
                       <span
                         key={i}
-                        className={`flex-1 origin-bottom rounded-t-md ${i === 5 ? "bg-gradient-to-t from-brand to-emerald-300" : "bg-white/10"}`}
+                        className={`flex-1 origin-bottom rounded-t-lg ${i === 5 ? "bg-gradient-to-t from-brand to-emerald-300 shadow-[0_0_30px_-4px_rgba(52,211,153,0.6)]" : "bg-white/[0.09]"}`}
                         style={{ height: `${h}%`, animation: `dq-bar 0.9s cubic-bezier(0.2,0.7,0.2,1) ${400 + i * 90}ms both` }}
                       />
                     ))}
                   </div>
+                  <div className="mt-2.5 flex gap-2.5 text-center text-[11px] text-white/35 sm:gap-3" aria-hidden>
+                    {["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m, i) => (
+                      <span key={m} className={`flex-1 ${i === 5 ? "font-semibold text-emerald-300" : ""}`}>{m}</span>
+                    ))}
+                  </div>
                 </div>
-                <div className="mt-4 space-y-2.5">
+
+                <div className="relative mt-6 divide-y divide-white/[0.07] border-t border-white/[0.07]">
                   {[
-                    { t: "Website sold for $2,500", c: "+$62.50", s: "Available" },
-                    { t: "App sold for $4,000", c: "+$100.00", s: "Available" },
-                    { t: "Store bought for $1,000", c: "+$25.00", s: "In progress" },
+                    { t: "App sold for $4,000", c: "+$100.00", s: "Your referral sold" },
+                    { t: "Website sold for $2,500", c: "+$62.50", s: "Your referral sold" },
                   ].map((r) => (
-                    <div key={r.t} className="flex items-center justify-between rounded-xl bg-white/[0.03] px-3.5 py-2.5">
+                    <div key={r.t} className="flex items-center justify-between py-3.5">
                       <div className="min-w-0">
-                        <div className="truncate text-[13px] font-medium text-white/85">{r.t}</div>
+                        <div className="truncate text-[13px] font-semibold text-white/85">{r.t}</div>
                         <div className="text-[11px] text-white/40">{r.s}</div>
                       </div>
                       <div className="mono text-sm font-bold text-emerald-300">{r.c}</div>
@@ -306,7 +312,7 @@ export default function EarnPage() {
                 </div>
               </div>
 
-              <div className="dq-float absolute -left-8 -top-9 z-10 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
+              <div className="dq-float absolute -right-5 -top-7 z-10 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
                 <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand-soft text-brand-hover">
                   <UserPlus size={15} />
                 </span>
@@ -315,13 +321,14 @@ export default function EarnPage() {
                   <div className="text-[11px] text-ink-faint">via your link</div>
                 </div>
               </div>
-              <div className="dq-float-alt absolute -bottom-7 -right-5 z-10 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-white">
-                  <Wallet size={15} />
-                </span>
-                <div>
-                  <div className="text-xs font-bold text-ink">Commission available</div>
-                  <div className="mono text-[11px] font-semibold text-brand-hover">+$100.00</div>
+
+              <div className="dq-float-alt absolute -bottom-12 -left-10 z-10 hidden w-[290px] rounded-2xl border border-white/10 bg-white p-3.5 shadow-[0_24px_50px_-18px_rgba(0,0,0,0.65)] sm:block">
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-faint">Your referral link</div>
+                <div className="mt-2 flex items-center gap-2 rounded-xl bg-paper-sunk p-1.5 pl-3">
+                  <span className="mono min-w-0 flex-1 truncate text-[13px] text-ink">durqo.com/?ref=yourname</span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1.5 text-[11px] font-bold text-white">
+                    <Copy size={12} /> Copy
+                  </span>
                 </div>
               </div>
             </div>
