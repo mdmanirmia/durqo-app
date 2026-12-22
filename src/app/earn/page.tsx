@@ -148,6 +148,13 @@ const RULES: { title: string; summary: string; items: string[] }[] = [
   },
 ];
 
+const DEAL_STEPS = [
+  { t: "Buyer pays", s: "Durqo holds the payment", done: true },
+  { t: "Seller hands over the business", s: "Inside the Transfer Room", done: true },
+  { t: "Buyer approves the transfer", s: "Deal is completed", done: true },
+  { t: "You earn your commission", s: `${Math.round(REFERRAL_RATE * 100)}% of Durqo's fee`, done: false },
+];
+
 const FAQ = [
   {
     q: "Do I need to buy or sell anything to join?",
@@ -252,6 +259,21 @@ export default function EarnPage() {
                     </div>
                   ))}
                 </div>
+                <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 pb-3 pt-3.5">
+                  <div className="flex items-center justify-between text-[11px] text-white/45">
+                    <span>Earnings, last 6 months</span>
+                    <span className="font-semibold text-emerald-300">+$162.50</span>
+                  </div>
+                  <div className="mt-3 flex h-14 items-end gap-2" aria-hidden>
+                    {[18, 30, 26, 44, 62, 88].map((h, i) => (
+                      <span
+                        key={i}
+                        className={`flex-1 origin-bottom rounded-t-md ${i === 5 ? "bg-gradient-to-t from-brand to-emerald-300" : "bg-white/10"}`}
+                        style={{ height: `${h}%`, animation: `dq-bar 0.9s cubic-bezier(0.2,0.7,0.2,1) ${400 + i * 90}ms both` }}
+                      />
+                    ))}
+                  </div>
+                </div>
                 <div className="mt-4 space-y-2.5">
                   {[
                     { t: "Website sold for $2,500", c: "+$62.50", s: "Available" },
@@ -269,7 +291,7 @@ export default function EarnPage() {
                 </div>
               </div>
 
-              <div className="dq-float absolute -left-4 -top-5 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
+              <div className="dq-float absolute -left-8 -top-9 z-10 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
                 <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand-soft text-brand-hover">
                   <UserPlus size={15} />
                 </span>
@@ -278,7 +300,7 @@ export default function EarnPage() {
                   <div className="text-[11px] text-ink-faint">via your link</div>
                 </div>
               </div>
-              <div className="dq-float-alt absolute -bottom-6 -right-3 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
+              <div className="dq-float-alt absolute -bottom-7 -right-5 z-10 hidden items-center gap-2.5 rounded-2xl border border-white/10 bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] sm:flex">
                 <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-white">
                   <Wallet size={15} />
                 </span>
@@ -293,7 +315,7 @@ export default function EarnPage() {
       </section>
 
       {/* ---------- Payout strip ---------- */}
-      <section className="border-b border-rule bg-paper-raised">
+      <section className="border-b border-rule bg-paper">
         <Container>
           <div className="flex flex-col items-center gap-4 py-6 lg:flex-row lg:justify-between">
             <div>
@@ -313,30 +335,30 @@ export default function EarnPage() {
       </section>
 
       {/* ---------- How it works ---------- */}
-      <section className="py-20 sm:py-24">
+      <section className="bg-paper-raised py-16 sm:py-24">
         <Container>
           <div className="mx-auto max-w-2xl text-center" data-reveal>
             <Eyebrow>How it works</Eyebrow>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">From one link to real payouts</h2>
             <p className="mt-4 text-center text-lg text-ink-soft">Four steps. No forms to fill, no approval to wait for.</p>
           </div>
-          <ol className="relative mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <ol className="relative mt-10 grid gap-3 sm:mt-14 sm:gap-5 md:grid-cols-2 lg:grid-cols-4">
             <div className="pointer-events-none absolute left-[12%] right-[12%] top-[44px] hidden h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent lg:block" aria-hidden />
             {STEPS.map(({ icon: Icon, title, text }, i) => (
               <li
                 key={title}
                 data-reveal
                 style={{ ["--reveal-delay" as string]: `${i * 90}ms` }}
-                className="group relative overflow-hidden rounded-3xl border border-rule bg-paper-raised p-6 shadow-[0_1px_0_rgba(11,19,36,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
+                className="group relative overflow-hidden rounded-3xl border border-rule bg-paper p-5 shadow-[0_1px_0_rgba(11,19,36,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
               >
                 <span className="pointer-events-none absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-gradient-to-r from-brand to-teal-300 transition-transform duration-500 group-hover:scale-x-100" aria-hidden />
                 <div className="flex items-center justify-between">
                   <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-brand-strong text-emerald-300 shadow-[0_10px_24px_-10px_rgba(11,19,36,0.6)]">
                     <Icon size={20} />
                   </span>
-                  <span className="mono text-4xl font-extrabold text-rule-strong/70 transition-colors group-hover:text-brand/40">0{i + 1}</span>
+                  <span className="mono text-3xl font-extrabold text-rule-strong/70 sm:text-4xl transition-colors group-hover:text-brand/40">0{i + 1}</span>
                 </div>
-                <div className="mt-6 text-lg font-bold text-ink">{title}</div>
+                <div className="mt-4 text-lg font-bold text-ink sm:mt-6">{title}</div>
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">{text}</p>
               </li>
             ))}
@@ -345,7 +367,7 @@ export default function EarnPage() {
       </section>
 
       {/* ---------- Calculator ---------- */}
-      <section id="calculator" className="scroll-mt-20 overflow-hidden border-y border-rule bg-gradient-to-b from-paper-sunk/70 to-paper py-20 sm:py-24">
+      <section id="calculator" className="scroll-mt-20 overflow-hidden border-y border-rule bg-gradient-to-b from-paper-sunk/70 to-paper py-16 sm:py-24">
         <Container>
           <div className="grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16">
             <div>
@@ -380,10 +402,10 @@ export default function EarnPage() {
       </section>
 
       {/* ---------- Why referrals trust Durqo ---------- */}
-      <section className="py-20 sm:py-24">
+      <section className="py-16 sm:py-24">
         <Container>
-          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-            <div className="lg:sticky lg:top-28 lg:self-start">
+          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
+            <div>
               <Eyebrow>Easy to recommend</Eyebrow>
               <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">A marketplace you can put your name behind</h2>
               <p className="mt-4 text-lg leading-relaxed text-ink-soft">
@@ -392,20 +414,46 @@ export default function EarnPage() {
               <Link href="/how-to-buy" className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-brand-hover hover:underline">
                 See how Durqo works <ArrowRight size={15} />
               </Link>
+              <div className="relative mt-10 overflow-hidden rounded-3xl bg-brand-strong p-6 shadow-[0_30px_70px_-35px_rgba(11,19,36,0.7)]" data-reveal>
+                <div className="pointer-events-none absolute inset-0 opacity-70" style={GRID_BG} aria-hidden />
+                <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand/30 blur-3xl" aria-hidden />
+                <div className="relative">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm font-bold text-white">Every deal, step by step</div>
+                    <span className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">Example</span>
+                  </div>
+                  <ol className="mt-5 space-y-0">
+                    {DEAL_STEPS.map((d, i) => (
+                      <li key={d.t} className="relative flex gap-3.5 pb-4 last:pb-0">
+                        {i < DEAL_STEPS.length - 1 && <span className="absolute left-[13px] top-7 h-[calc(100%-20px)] w-px bg-white/15" aria-hidden />}
+                        <span className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${d.done ? "bg-brand text-white" : "border border-emerald-300/60 bg-brand-strong text-emerald-300"}`}>
+                          {d.done ? <BadgeCheck size={14} /> : i + 1}
+                        </span>
+                        <div className="pt-0.5">
+                          <div className="text-sm font-semibold text-white">{d.t}</div>
+                          <div className="text-xs text-white/50">{d.s}</div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid content-center gap-3 sm:grid-cols-2 sm:gap-4">
               {TRUST.map(({ icon: Icon, title, text }, i) => (
                 <div
                   key={title}
                   data-reveal
                   style={{ ["--reveal-delay" as string]: `${i * 80}ms` }}
-                  className="group rounded-3xl border border-rule bg-paper-raised p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
+                  className="group flex gap-4 rounded-3xl border border-rule bg-paper-raised p-5 transition-all duration-300 sm:block sm:p-6 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(11,19,36,0.4)]"
                 >
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-[0_10px_22px_-10px_rgba(16,185,129,0.8)]">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-teal-500 text-white shadow-[0_10px_22px_-10px_rgba(16,185,129,0.8)]">
                     <Icon size={19} />
                   </span>
-                  <div className="mt-5 text-base font-bold text-ink">{title}</div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{text}</p>
+                  <div>
+                    <div className="text-base font-bold text-ink sm:mt-5">{title}</div>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-soft sm:mt-1.5">{text}</p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -431,7 +479,7 @@ export default function EarnPage() {
       </section>
 
       {/* ---------- Who it's for ---------- */}
-      <section className="py-20 sm:py-24">
+      <section className="py-16 sm:py-24">
         <Container>
           <div className="mx-auto max-w-2xl text-center" data-reveal>
             <Eyebrow>Who it&rsquo;s for</Eyebrow>
@@ -472,81 +520,71 @@ export default function EarnPage() {
         </Container>
       </section>
 
-      {/* ---------- FAQ ---------- */}
-      <section className="border-t border-rule py-20 sm:py-24">
+      {/* ---------- FAQ + rules ---------- */}
+      <section id="rules" className="border-t border-rule bg-paper-raised py-16 sm:py-24">
         <Container>
-          <div className="mx-auto max-w-2xl text-center" data-reveal>
-            <Eyebrow>Questions</Eyebrow>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Good to know</h2>
-          </div>
-          <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-2">
-            {FAQ.map((f, i) => (
-              <div
-                key={f.q}
-                data-reveal
-                style={{ ["--reveal-delay" as string]: `${i * 70}ms` }}
-                className="rounded-3xl border border-rule bg-paper-raised p-6"
-              >
-                <div className="flex items-start gap-3">
-                  <span className="mono mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-strong text-xs font-bold text-emerald-300">Q</span>
-                  <div>
-                    <div className="text-base font-bold text-ink">{f.q}</div>
-                    <p className="mt-2 text-left text-sm leading-relaxed text-ink-soft">{f.a}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ---------- Rules ---------- */}
-      <section id="rules" className="border-t border-rule bg-paper-sunk/40 py-20 sm:py-24">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <div className="grid gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
             <div>
-              <Eyebrow>Program rules</Eyebrow>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Simple and fair</h2>
-              <p className="mt-4 text-base leading-relaxed text-ink-soft">Clear rules keep the program fair for everyone who takes part.</p>
-              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-rule bg-paper-raised px-4 py-3.5">
+              <Eyebrow>Good to know</Eyebrow>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-[44px] sm:leading-[1.1]">Questions, answered</h2>
+              <dl className="mt-8 divide-y divide-rule border-y border-rule">
+                {FAQ.map((f, i) => (
+                  <div key={f.q} className="py-5" data-reveal style={{ ["--reveal-delay" as string]: `${i * 70}ms` }}>
+                    <dt className="flex items-start gap-3 text-base font-bold text-ink">
+                      <span className="mono mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand-soft text-[11px] font-bold text-brand-hover">
+                        {i + 1}
+                      </span>
+                      {f.q}
+                    </dt>
+                    <dd className="mt-2 pl-9 text-left text-sm leading-relaxed text-ink-soft">{f.a}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-rule bg-paper px-4 py-3.5">
                 <ShieldCheck size={18} className="shrink-0 text-brand" />
                 <span className="text-sm text-ink-soft">
-                  Questions?{" "}
+                  Still have a question?{" "}
                   <Link href="mailto:support@durqo.com" className="font-semibold text-ink hover:underline">
                     support@durqo.com
                   </Link>
                 </span>
               </div>
             </div>
-            <div className="space-y-3">
-              {RULES.map((r, i) => (
-                <details key={r.title} className="group rounded-2xl border border-rule bg-paper-raised transition-shadow open:shadow-[0_18px_40px_-28px_rgba(11,19,36,0.4)]" open={i === 0}>
-                  <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[15px] font-bold text-ink">{r.title}</div>
-                      <div className="mt-0.5 text-sm text-ink-faint">{r.summary}</div>
-                    </div>
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-sunk text-ink-soft transition-transform group-open:rotate-180">
-                      <ChevronDown size={16} />
-                    </span>
-                  </summary>
-                  <ul className="space-y-2.5 border-t border-rule px-5 py-5 text-sm leading-relaxed text-ink-soft sm:px-6">
-                    {r.items.map((it) => (
-                      <li key={it} className="flex gap-3">
-                        <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden />
-                        <span>{it}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ))}
+            <div>
+              <div className="mb-4 flex items-center justify-between">
+                <div className="text-sm font-bold uppercase tracking-[0.14em] text-ink-faint">Program rules</div>
+                <span className="text-xs text-ink-faint">Tap to expand</span>
+              </div>
+              <div className="space-y-3">
+                {RULES.map((r, i) => (
+                  <details key={r.title} className="group rounded-2xl border border-rule bg-paper transition-shadow open:bg-paper-raised open:shadow-[0_18px_40px_-28px_rgba(11,19,36,0.4)]" open={i === 0}>
+                    <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[15px] font-bold text-ink">{r.title}</div>
+                        <div className="mt-0.5 text-sm text-ink-faint">{r.summary}</div>
+                      </div>
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-sunk text-ink-soft transition-transform group-open:rotate-180">
+                        <ChevronDown size={16} />
+                      </span>
+                    </summary>
+                    <ul className="space-y-2.5 border-t border-rule px-5 py-5 text-sm leading-relaxed text-ink-soft sm:px-6">
+                      {r.items.map((it) => (
+                        <li key={it} className="flex gap-3">
+                          <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden />
+                          <span>{it}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+              </div>
             </div>
           </div>
         </Container>
       </section>
 
       {/* ---------- Closing ---------- */}
-      <section className="py-20 sm:py-24">
+      <section className="py-16 sm:py-24">
         <Container>
           <div className="relative overflow-hidden rounded-[32px] bg-brand-strong px-5 py-12 sm:px-14 sm:py-16">
             <div className="pointer-events-none absolute inset-0" style={GRID_BG} aria-hidden />
