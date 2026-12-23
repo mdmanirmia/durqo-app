@@ -11,6 +11,8 @@ import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { DEFAULT_FILTERS, parseFilters } from "@/lib/marketplace-filters";
 import { getMarketplaceListings } from "@/lib/data/listings.server";
 import MarketplaceMain from "../MarketplaceMain";
+import { categorySeo } from "@/lib/category-seo";
+import GroupedFaq from "@/components/GroupedFaq";
 
 // Sep 8, 2026 technical-SEO pass (Section 7): categories previously existed
 // only as a ?category= filter on /buy — there was no indexable, unique-
@@ -52,8 +54,10 @@ export async function generateMetadata({
   const category = CATEGORY_MAP[slug];
   if (!category) return {};
 
-  const title = `${category.name} for Sale | Durqo`;
-  const description = `Browse available ${category.name} for sale and compare their existing business information and asking prices on Durqo.`;
+  // Dec 23, 2026: keyword-first titles/descriptions (src/lib/category-seo.ts).
+  const seo = categorySeo(slug)!;
+  const title = { absolute: seo.title };
+  const description = seo.description;
   const canonicalBase = `https://www.durqo.com/buy/${slug}`;
 
   const filters = parseFilters(await searchParams);
@@ -83,8 +87,8 @@ export async function generateMetadata({
     description,
     robots: { index: true, follow: true },
     alternates: { canonical },
-    openGraph: { type: "website", siteName: "Durqo", title, description, url: canonical },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { type: "website", siteName: "Durqo", title: seo.title, description, url: canonical },
+    twitter: { card: "summary_large_image", title: seo.title, description },
   };
 }
 
@@ -109,6 +113,12 @@ export default async function CategoryPage({
   // listings MarketplaceMain renders) and passed down so that component
   // doesn't re-query Supabase for the same page.
   const marketplaceData = await getMarketplaceListings(filters);
+  const seo = categorySeo(slug)!;
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: seo.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -143,6 +153,7 @@ export default async function CategoryPage({
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
       <MarketplaceHero headingLevel="h2" />
 
@@ -155,7 +166,8 @@ export default async function CategoryPage({
             <span aria-hidden>/</span>
             <span className="text-ink-soft">{category.name}</span>
           </nav>
-          <h1 className="text-2xl sm:text-3xl">{category.name} for sale</h1>
+          <h1 className="text-2xl sm:text-3xl">{seo.h1}</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft sm:text-base">{seo.intro}</p>
         </Container>
       </div>
 
@@ -169,6 +181,31 @@ export default async function CategoryPage({
           </div>
         </Container>
       </div>
+
+      {/* Dec 23, 2026: real on-page text + FAQs so the category page ranks
+          for "<category> for sale" searches, not just a grid of cards. */}
+      <section className="border-b border-rule py-12 sm:py-16">
+        <Container>
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold text-ink sm:text-2xl">{seo.aboutHeading}</h2>
+              <div className="mt-4 space-y-4 text-justify hyphens-auto leading-relaxed text-ink-soft">
+                {seo.about.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3 text-sm font-semibold">
+                <Link href="/how-to-buy" className="text-brand-strong hover:underline">How buying works →</Link>
+                <Link href="/verify-before-buying" className="text-brand-strong hover:underline">What to check before buying →</Link>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <h2 className="mb-4 text-xl font-bold text-ink sm:text-2xl">Frequently asked questions</h2>
+              <GroupedFaq groups={[{ heading: `${category.name} FAQ`, items: seo.faqs.map((f) => ({ question: f.q, answer: f.a })) }]} />
+            </div>
+          </div>
+        </Container>
+      </section>
 
       <BottomCTA />
     </main>
