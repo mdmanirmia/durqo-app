@@ -19,6 +19,7 @@ import {
   BarChart3,
   Info,
   LineChart,
+  BadgeCheck,
   TrendingUp,
   Coins,
   Layers,
@@ -174,14 +175,14 @@ function SectionCard({
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-4 sm:px-6">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
           {Icon && (
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-hover">
               <Icon size={17} />
             </span>
           )}
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-semibold text-ink sm:text-lg">{title}</h2>
             {subtitle && <p className="mt-0.5 text-xs text-ink-faint">{subtitle}</p>}
           </div>
@@ -198,8 +199,11 @@ function SectionCard({
  *  (Google Analytics, Channel Analytics) per earlier design feedback. */
 function ConnectedIndicator() {
   return (
-    <span className="flex items-center gap-1.5 text-xs font-medium text-ink-soft">
-      <span className="h-1.5 w-1.5 rounded-full bg-brand" /> Connected
+    // Dec 22, 2026 ("sundor symbol e dekhabe", "right e connected thakbe"):
+    // a green pill with the same filled tick as "Data Verified", kept on the
+    // right of the header on phones too.
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 py-1 pl-1.5 pr-2.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:pr-3">
+      <BadgeCheck size={16} fill="#10B981" className="text-white" aria-hidden /> Connected
     </span>
   );
 }
@@ -873,7 +877,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   subtitle="Engagement statistics, last 12 months"
                   action={
                     listing.gaVerified ? (
-                      <span className="flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-hover">
+                      <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-hover">
                         <ShieldCheck size={12} /> Reviewed by Durqo
                       </span>
                     ) : undefined
