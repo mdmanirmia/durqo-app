@@ -100,22 +100,22 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <div className="text-xs text-ink-faint">Last 3 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w3.average)}</div>
+              <div className={`mono text-lg font-semibold ${w3.average > 0 ? "text-brand-hover" : "text-ink"}`}>{fmtUSD(w3.average)}</div>
             </div>
             <div>
               <div className="text-xs text-ink-faint">Last 6 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w6.average)}</div>
+              <div className={`mono text-lg font-semibold ${w6.average > 0 ? "text-brand-hover" : "text-ink"}`}>{fmtUSD(w6.average)}</div>
             </div>
             <div>
               <div className="text-xs text-ink-faint">Last 12 Month Average</div>
-              <div className="mono text-lg font-semibold text-brand-hover">{fmtUSD(w12.average)}</div>
+              <div className={`mono text-lg font-semibold ${w12.average > 0 ? "text-brand-hover" : "text-ink"}`}>{fmtUSD(w12.average)}</div>
             </div>
           </div>
         </div>
 
         <div className="mt-5 flex items-center justify-between border-t border-rule pt-5">
           <span className="text-sm font-semibold text-ink">Total Income (Last 12 Months)</span>
-          <span className="mono text-lg font-bold text-brand-hover">{fmtUSD(w12.total)}</span>
+          <span className={`mono text-lg font-bold ${w12.total > 0 ? "text-brand-hover" : "text-ink"}`}>{fmtUSD(w12.total)}</span>
         </div>
       </div>
 

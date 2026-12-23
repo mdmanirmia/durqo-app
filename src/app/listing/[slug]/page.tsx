@@ -183,7 +183,7 @@ function SectionCard({
       <div className={`flex items-center justify-between border-b border-rule px-5 py-4 sm:gap-3 sm:px-6 ${actionInline ? "gap-2" : "flex-wrap gap-3"}`}>
         <div className={`flex min-w-0 items-center ${actionInline ? "gap-2 sm:gap-3" : "gap-3"}`}>
           {Icon && (
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-hover">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F3F5F7] text-brand-hover ring-1 ring-[#E8EBEF]">
               <Icon size={17} />
             </span>
           )}
@@ -229,7 +229,7 @@ function StatGrid({ items, colsDesktop = 4 }: { items: StatItem[]; colsDesktop?:
           <Tile
             key={item.label}
             {...(item.href ? { href: item.href, target: "_blank", rel: "noreferrer" } : {})}
-            className={`rounded-xl border border-brand/10 bg-brand-soft/25 p-4 ${item.href ? "transition-colors hover:border-brand/30 hover:bg-brand-soft/50" : ""}`}
+            className={`rounded-xl border border-[#EBEEF2] bg-[#F7F8FA] p-4 ${item.href ? "transition-colors hover:border-[#CBD2DC] hover:bg-white" : ""}`}
           >
             {/* Sep 16 2026 (site owner request): was text-lg/sm:text-xl font-bold —
                 read as oversized once a tile's value is a wrapped two-line phrase
@@ -238,8 +238,8 @@ function StatGrid({ items, colsDesktop = 4 }: { items: StatItem[]; colsDesktop?:
                 long values sit comfortably at two lines without dominating the
                 tile; short numeric values (450K, 6, $180,000) still read fine
                 at this size. */}
-            <div className="mono text-sm font-semibold leading-snug tracking-tight text-brand-strong sm:text-base">{typeof item.value === "number" ? fmtNumber(item.value) : item.value}</div>
-            <div className="mono mt-1.5 flex items-center gap-1 text-[0.7rem] font-medium uppercase tracking-wider text-brand-hover/60">
+            <div className="mono text-sm font-semibold leading-snug tracking-tight text-ink sm:text-base">{typeof item.value === "number" ? fmtNumber(item.value) : item.value}</div>
+            <div className="mono mt-1.5 flex items-center gap-1 text-[0.68rem] font-medium uppercase tracking-wider text-ink-faint">
               {item.label}
               {item.href && <ExternalLink size={10} className="shrink-0" />}
             </div>
@@ -259,7 +259,7 @@ function LabelGrid({ labels, colsDesktop = 3 }: { labels: string[]; colsDesktop?
   return (
     <div className={`grid grid-cols-2 gap-3 ${desktopColsClass}`}>
       {labels.map((label) => (
-        <div key={label} className="rounded-xl border border-brand/10 bg-brand-soft/25 px-4 py-3.5 text-sm font-medium text-brand-strong">
+        <div key={label} className="rounded-xl border border-[#EBEEF2] bg-[#F7F8FA] px-4 py-3.5 text-sm font-medium text-ink">
           {label}
         </div>
       ))}
@@ -979,12 +979,12 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
             {/* Sales Includes */}
             <SectionCard title="Sale Includes" icon={Package}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-brand/10 bg-brand-soft/25 p-4">
-                  <h5 className="mono mb-1.5 text-xs uppercase tracking-wide text-brand-hover/60">Assets</h5>
+                <div className="rounded-xl border border-[#EBEEF2] bg-[#F7F8FA] p-4">
+                  <h5 className="mono mb-1.5 text-xs uppercase tracking-wide text-ink-faint">Assets</h5>
                   <p className="text-sm text-ink-soft">{listing.saleIncludesAssets}</p>
                 </div>
-                <div className="rounded-xl border border-brand/10 bg-brand-soft/25 p-4">
-                  <h5 className="mono mb-1.5 text-xs uppercase tracking-wide text-brand-hover/60">Post-sale support</h5>
+                <div className="rounded-xl border border-[#EBEEF2] bg-[#F7F8FA] p-4">
+                  <h5 className="mono mb-1.5 text-xs uppercase tracking-wide text-ink-faint">Post-sale support</h5>
                   <p className="text-sm text-ink-soft">{listing.saleIncludesSupport}</p>
                 </div>
               </div>
