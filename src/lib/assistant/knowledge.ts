@@ -30,7 +30,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "what-is-durqo",
     q: "What is Durqo?",
     keys: ["what is durqo", "durqo ki", "about durqo", "marketplace", "who are you", "tumi ke", "ki kore"],
-    a: "Durqo is a marketplace to buy and sell digital businesses: websites, SaaS, apps, YouTube channels, social media accounts, e-commerce stores, domains and more. Every listing is reviewed by our team before it goes live, and the seller is paid only after the buyer approves the handover.",
+    a: "Durqo is a marketplace to buy and sell digital businesses: websites, SaaS, apps, YouTube channels, social media accounts, e-commerce stores, domains and more. Every listing is reviewed by our team before it goes live, and the seller is paid only after the buyer approves the handover. You can buy and sell in both USD and BDT.",
     links: [{ href: "/buy", label: "Browse listings" }, { href: "/about", label: "About Durqo" }],
   },
   {
@@ -71,8 +71,16 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "payment-methods",
     q: "What payment methods can I use?",
     keys: ["payment", "pay", "payment method", "card", "stripe", "bkash", "nagad", "rocket", "bank", "sslcommerz", "bdt", "ki diye pay", "kivabe pay", "taka dibo", "visa", "mastercard"],
-    a: "Card via Stripe, bKash / Rocket / Nagad / Bank via SSLCommerz (for buyers paying in Bangladeshi Taka), or Escrow.com for extra protection on a single purchase.",
+    a: "You can pay in USD or BDT: card via Stripe (USD), Escrow.com (USD) for extra protection on a single purchase, or bKash / Rocket / Nagad / Bank via SSLCommerz for buyers paying in Bangladeshi Taka (BDT).",
     links: [{ href: "/payments", label: "Payment & Withdrawal" }],
+  },
+  {
+    // Dec 23, 2026 ("BDT and USD buy sell kora jai amader website e, only BDT nah").
+    id: "currency",
+    q: "Can I buy and sell in USD and BDT?",
+    keys: ["usd", "dollar", "dollars", "bdt", "taka", "currency", "both currency", "usd and bdt", "dollar e", "takay", "taka te", "mudra"],
+    a: "Yes, both. Listings are priced in US dollars (USD). Buyers can pay in USD by card through Stripe or through Escrow.com, or pay in Bangladeshi Taka (BDT) with bKash, Nagad, Rocket or bank through SSLCommerz. Sellers can withdraw by Bank Transfer, bKash, Rocket or Nagad, or internationally through PayPal or Wise.",
+    links: [{ href: "/payments", label: "Payment & Withdrawal" }, { href: "/buy-and-sell-digital-businesses-in-bdt", label: "Buying and selling in BDT" }],
   },
   {
     id: "outside-bd",
@@ -215,7 +223,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
 
 export const GREETING_RE = /^(hi+|hello+|hey+|salam|assalamu ?alaikum|asalamualaikum|hola|good (morning|evening|afternoon)|নমস্কার|হ্যালো|সালাম)[!. ]*$/i;
 
-export const SUGGESTED_IDS = ["how-to-buy", "how-to-sell", "seller-fee", "payment-methods", "transfer-room", "withdraw-when"];
+export const SUGGESTED_IDS = ["how-to-buy", "how-to-sell", "seller-fee", "currency", "transfer-room", "withdraw-when"];
 
 const STOP = new Set(["the", "a", "an", "is", "are", "i", "my", "to", "do", "does", "can", "how", "what", "of", "for", "in", "on", "it", "and", "ki", "kivabe", "ami", "amar", "er", "e", "te", "ta", "hobe", "kore", "korte", "please", "plz", "durqo"]);
 
