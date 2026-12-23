@@ -699,3 +699,19 @@ export const getTrendingCategories = cache(async (limit = 5): Promise<{ id: stri
     return [];
   }
 });
+
+// Dec 23, 2026: live counts for the Durqo Assistant ("koita website ache"),
+// using the exact same visibility rules as the marketplace grid.
+export const getMarketplaceRows = cache(async (): Promise<{ category_id: string; price: number | null; discounted_price: number | null }[] | null> => {
+  try {
+    const supabase = await createClient();
+    if (!supabase) return null;
+    let q = supabase.from("listings").select("category_id, price, discounted_price").limit(2000);
+    q = applyCommonFilters(q, { ...DEFAULT_FILTERS });
+    const { data, error } = await q;
+    if (error || !data) return null;
+    return data as { category_id: string; price: number | null; discounted_price: number | null }[];
+  } catch {
+    return null;
+  }
+});

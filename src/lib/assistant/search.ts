@@ -1,6 +1,7 @@
 import "server-only";
 import { matchQuestion, type AssistantEntry, type AssistantLink } from "./knowledge";
 import { getSiteIndex, type SiteSection } from "./site-index";
+import { liveListingAnswer } from "./live-data";
 
 // Answers a visitor's question from (1) the hand-written entries in
 // knowledge.ts, which also cover dashboard-only features, and (2) every
@@ -96,6 +97,9 @@ const rel = (es: AssistantEntry[]) => es.map((e) => ({ id: e.id, q: e.q }));
 
 export async function answerQuestion(question: string): Promise<AssistantReply> {
   const curated = matchQuestion(question);
+  // Questions about what's for sale right now come from live listings.
+  const live = await liveListingAnswer(question);
+  if (live) return { kind: "answer", title: live.title, text: live.text, links: live.links, related: [] };
   const bestCurated = curated[0];
   const index = await getSiteIndex();
   const toks = tokens(question);
