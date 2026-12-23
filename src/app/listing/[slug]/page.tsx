@@ -554,8 +554,9 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
           <Link href="/buy" className="hover:text-ink">Marketplace</Link>
           <ChevronRight size={12} />
           <Link href={`/buy/${listing.categoryId}`} className="hover:text-ink">{category?.name ?? listing.categoryId}</Link>
-          <ChevronRight size={12} />
-          <span className="max-w-[16rem] truncate text-ink-soft sm:max-w-md">{listing.title}</span>
+          {/* The title is right below, so phones skip repeating it here. */}
+          <ChevronRight size={12} className="hidden sm:block" />
+          <span className="hidden max-w-md truncate text-ink-soft sm:inline">{listing.title}</span>
         </nav>
 
         {isPreview && (
