@@ -12,6 +12,7 @@
 // starting with "*" marks a strong intent word ("tulbo" = withdraw).
 
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
+import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 
 export type AssistantLink = { href: string; label: string };
 export type AssistantEntry = {
@@ -150,7 +151,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
   {
     id: "review-time",
     q: "How long does listing review take?",
-    keys: ["review", "approve", "kotodin", "koto din", "how long", "pending", "live hobe", "publish", "kokhon live"],
+    keys: ["review", "approve", "review kotodin", "review koto din", "listing review", "how long does review", "pending", "live hobe", "publish", "kokhon live"],
     a: "Our team manually reviews every submission for accuracy and completeness before it goes live. There's no fixed turnaround time, but we email you as soon as a decision is made.",
   },
   {
@@ -194,8 +195,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
   {
     id: "categories",
     q: "What kinds of businesses can I buy or sell?",
-    keys: ["category", "categories", "types", "kind of business", "ki ki business", "kon kon business", "what can i buy", "what can i sell"],
-    a: "Websites, E-commerce, YouTube Channels, Social Media Accounts, SaaS, AI Apps & Tools, Android & iOS Apps, Startups, Plugins/Themes/Extensions, Domains, Amazon Stores & KDP, Service Businesses, Digital Agencies, Games, Newsletters, and Crypto & Blockchain.",
+    keys: ["category", "categories", "types", "kind of business", "ki ki business", "kon kon business", "what can i buy", "what can i sell", "facebook page", "instagram account", "tiktok account", "youtube channel", "sell a website", "sell an app", "domain sell", "page bikri", "channel bikri"],
+    a: "You can buy and sell: Websites, E-commerce, YouTube Channels, Social Media Accounts (Facebook pages, Instagram, TikTok and more), SaaS, AI Apps & Tools, Android & iOS Apps, Startups, Plugins/Themes/Extensions, Domains, Amazon Stores & KDP, Service Businesses, Digital Agencies, Games, Newsletters, and Crypto & Blockchain.",
     links: [{ href: "/buy", label: "Browse all categories" }],
   },
   {
@@ -207,10 +208,48 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
   },
   {
     id: "refer",
-    q: "Is there a referral program?",
-    keys: ["refer", "referral", "affiliate", "earn", "invite", "commission for referring"],
-    a: "Yes, Durqo has a Refer & Earn program. See the Refer & Earn page for how it works.",
+    q: "How does Refer & Earn work?",
+    keys: ["*refer", "*referral", "affiliate", "invite", "refer korle", "refer kore", "referral link", "commission for referring"],
+    a: "Every Durqo account gets a free referral link (Refer & Earn in your dashboard). When someone you referred buys or sells a business on Durqo within 2 years, you earn 25% of Durqo's fee on that deal (on both sides if you referred both). A click is remembered for 90 days. Commissions become available when the buyer approves the transfer, and you can withdraw from $10 after identity verification, by Bank Transfer, PayPal, Wise, bKash, Rocket or Nagad.",
     links: [{ href: "/earn", label: "Refer & Earn" }],
+  },
+  {
+    // Dec 23, 2026: dashboard-only feature, not on any public page.
+    id: "featured",
+    q: `What do I get from Featured (boost) for $${FEATURED_PRICE_USD}?`,
+    keys: ["*featured", "*feature", "*boost", "*promote", "boost korle", "feature korle", "featured listing", "7 days", "5 usd", "$5", "5 dollar", "ki lav", "ki labh", "benefit", "top e", "upore dekhabe", "homepage e dekhabe"],
+    a: `Featured costs $${FEATURED_PRICE_USD} for ${FEATURED_DAYS} days (or the same amount in BDT). While it runs, your listing is shown in Featured listings on the Durqo homepage, shown first on the marketplace above every other listing, and gets a gold Featured badge on its card so it stands out. It switches off by itself after ${FEATURED_DAYS} days, and you can buy it again any time to extend. Tick "Featured" when you add a listing, or open your listing's Feature page in the seller dashboard.`,
+    links: [{ href: "/dashboard/seller", label: "Seller dashboard" }],
+  },
+  {
+    id: "wishlist",
+    q: "How does the wishlist work?",
+    keys: ["*wishlist", "save listing", "favourite", "favorite", "heart", "pore dekhbo", "save korbo"],
+    a: "Tap the heart on any listing to save it to your wishlist. You need to be logged in; your saved listings are in your buyer dashboard under Wishlist, and the heart in the header shows how many you've saved.",
+  },
+  {
+    id: "notifications",
+    q: "Will I get notified about new messages?",
+    keys: ["*notification", "*notifications", "notify", "alert", "push", "message miss", "reply janbo"],
+    a: "Yes. Turn on browser notifications when Durqo asks (or from your dashboard) and you'll get an alert for new messages, even when the Durqo tab is closed. Durqo also emails you a reminder if a message is still unread after about an hour.",
+  },
+  {
+    id: "email-code",
+    q: "I didn't get my verification email",
+    keys: ["verification code", "6 digit", "otp", "code pai nai", "email pai nai", "confirm email", "verify email", "spam"],
+    a: "After signing up, Durqo emails a 6-digit code to confirm your email. Check your spam or promotions folder too. If it still hasn't arrived, contact support@durqo.com and we'll help.",
+  },
+  {
+    id: "listing-rejected",
+    q: "Why was my listing rejected or marked Action required?",
+    keys: ["rejected", "reject", "action required", "unpublished", "listing off", "bondho", "approve hoy nai"],
+    a: "When a listing needs changes, Durqo's team tells you exactly what to fix: you'll see the reasons on the listing in your seller dashboard and get an email. Update the listing and it goes back for review; a live listing marked Action required is paused until it's fixed and then goes live again.",
+  },
+  {
+    id: "seller-profile",
+    q: "Do sellers have a public profile and reviews?",
+    keys: ["seller profile", "profile", "rating", "review", "reviews", "star"],
+    a: "Yes. Every seller has a public profile showing their verification, active listings, completed sales and buyer reviews. Open it from \"View seller profile\" on any listing.",
   },
   {
     id: "contact",
@@ -223,7 +262,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
 
 export const GREETING_RE = /^(hi+|hello+|hey+|salam|assalamu ?alaikum|asalamualaikum|hola|good (morning|evening|afternoon)|নমস্কার|হ্যালো|সালাম)[!. ]*$/i;
 
-export const SUGGESTED_IDS = ["how-to-buy", "how-to-sell", "seller-fee", "currency", "transfer-room", "withdraw-when"];
+export const SUGGESTED_IDS = ["how-to-buy", "how-to-sell", "seller-fee", "currency", "featured", "withdraw-when"];
 
 const STOP = new Set(["the", "a", "an", "is", "are", "i", "my", "to", "do", "does", "can", "how", "what", "of", "for", "in", "on", "it", "and", "ki", "kivabe", "ami", "amar", "er", "e", "te", "ta", "hobe", "kore", "korte", "please", "plz", "durqo"]);
 
@@ -256,8 +295,7 @@ export function matchQuestion(question: string): AssistantMatch[] {
       if (key.includes(" ")) {
         if (text.includes(` ${key} `) || text.includes(key)) score += 3;
       } else if (!STOP.has(key)) {
-        if (tokens.includes(key)) score += 2;
-        else if (key.length >= 4 && tokens.some((t) => t.length >= 4 && (t.startsWith(key) || key.startsWith(t)))) score += 1;
+        if (tokens.includes(key) || tokens.includes(`${key}s`) || tokens.some((t) => t === key.replace(/s$/, ""))) score += 2;
       }
     }
     if (score > 0) {

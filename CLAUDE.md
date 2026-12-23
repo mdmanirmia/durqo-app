@@ -16,3 +16,14 @@ Never run a blanket `grant all on all tables in schema public` to fix this:
 `orders` deliberately has table-level UPDATE revoked from `authenticated`
 (column allowlist, migration 034), and a blanket grant would undo it.
 Existing tables keep their grants and are unaffected.
+
+## Durqo Assistant must stay up to date
+
+The "Ask Durqo" chat (src/components/assistant/DurqoAssistant.tsx) answers
+only from Durqo's own content. Public pages are read automatically
+(src/lib/assistant/site-index.ts crawls sitemap.xml plus the help pages
+every 6 hours and after each deploy). Anything that is NOT on a public page
+(dashboard-only features, prices, limits, flows) must be added or updated
+in src/lib/assistant/knowledge.ts in the same change that ships it. When a
+fee, limit, payout time or price changes, update the matching entry too.
+New public help pages that aren't in sitemap.ts go in EXTRA_ROUTES.

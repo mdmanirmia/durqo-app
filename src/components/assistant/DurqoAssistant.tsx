@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X, Send, ArrowUpRight, UserRound, CheckCircle2 } from "lucide-react";
-import { ASSISTANT_ENTRIES, GREETING_RE, SUGGESTED_IDS, entryById, matchQuestion, type AssistantEntry } from "@/lib/assistant/knowledge";
+import { GREETING_RE, SUGGESTED_IDS, entryById, matchQuestion, type AssistantEntry, type AssistantLink } from "@/lib/assistant/knowledge";
 import { submitContactForm } from "@/app/contact/actions";
 
 // Durqo Assistant (Dec 23, 2026): a live-chat style helper that answers only
@@ -15,7 +15,7 @@ import { submitContactForm } from "@/app/contact/actions";
 
 type NewMsg =
   | { from: "user"; text: string }
-  | { from: "bot"; text: string; entry?: AssistantEntry; related?: AssistantEntry[]; notFound?: boolean };
+  | { from: "bot"; text: string; title?: string; links?: AssistantLink[]; related?: AssistantEntry[]; notFound?: boolean };
 type Msg = NewMsg & { id: number };
 
 const HIDDEN_PREFIXES = ["/dashboard/admin", "/dashboard/messages", "/checkout"];
@@ -29,6 +29,7 @@ export default function DurqoAssistant() {
   const [human, setHuman] = useState<"closed" | "form" | "sending" | "sent">("closed");
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [formError, setFormError] = useState("");
+  const [thinking, setThinking] = useState(false);
   const nextId = useRef(1);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -49,37 +50,40 @@ export default function DurqoAssistant() {
       .map((m) => m.entry)
       .filter((e) => e.id !== entry.id)
       .slice(0, 2);
-    push({ from: "bot", text: entry.a, entry, related });
+    push({ from: "bot", text: entry.a, title: entry.q, links: entry.links, related });
   }
 
-  function ask(raw: string) {
+  async function ask(raw: string) {
     const q = raw.trim();
-    if (!q) return;
+    if (!q || thinking) return;
     setInput("");
+    push({ from: "user", text: q });
     if (GREETING_RE.test(q)) {
-      push({ from: "user", text: q });
       push({ from: "bot", text: "Hi! Ask me anything about buying or selling on Durqo, or pick a question below." });
       return;
     }
-    const matches = matchQuestion(q);
-    const best = matches[0];
-    if (!best || best.score < 2) {
-      push({ from: "user", text: q });
-      push({
-        from: "bot",
-        notFound: true,
-        text: "I couldn't find that in Durqo's help pages. You can try asking another way, or send your question to our team.",
-        related: matches.slice(0, 2).map((m) => m.entry),
-      });
-      return;
+    // Answers come from Durqo's own pages via /api/assistant
+    // (src/lib/assistant/search.ts).
+    setThinking(true);
+    try {
+      const res = await fetch("/api/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q }) });
+      const data = (await res.json()) as
+        | { kind: "answer"; title: string; text: string; links: AssistantLink[]; related: { id: string }[] }
+        | { kind: "none"; related: { id: string }[] };
+      const related = data.related.map((r) => entryById(r.id)).filter((e): e is AssistantEntry => !!e);
+      if (data.kind === "answer") {
+        push({ from: "bot", title: data.title, text: data.text, links: data.links, related });
+      } else {
+        push({ from: "bot", notFound: true, text: "I couldn't find that on Durqo's website. You can try asking another way, or send your question to our team.", related });
+      }
+    } catch {
+      // Offline fallback: the hand-written entries only.
+      const best = matchQuestion(q)[0];
+      if (best && best.score >= 2) push({ from: "bot", title: best.entry.q, text: best.entry.a, links: best.entry.links });
+      else push({ from: "bot", notFound: true, text: "I couldn't find that right now. You can send your question to our team." });
+    } finally {
+      setThinking(false);
     }
-    push({ from: "user", text: q });
-    const related = matches
-      .slice(1)
-      .filter((m) => m.score >= 2)
-      .map((m) => m.entry)
-      .slice(0, 2);
-    push({ from: "bot", text: best.entry.a, entry: best.entry, related });
   }
 
   async function sendToHuman(e: React.FormEvent) {
@@ -132,7 +136,7 @@ export default function DurqoAssistant() {
               <div className="min-w-0">
                 <p className="text-sm font-semibold leading-tight">Durqo Assistant</p>
                 <p className="flex items-center gap-1.5 text-[0.72rem] text-white/60">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden /> Answers from Durqo&rsquo;s help pages
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden /> Answers from Durqo&rsquo;s own website
                 </p>
               </div>
             </div>
@@ -144,7 +148,7 @@ export default function DurqoAssistant() {
           {/* Messages */}
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#F7F8FA] px-4 py-4">
             <div className="max-w-[88%] rounded-2xl rounded-tl-md bg-paper-raised px-3.5 py-2.5 text-sm leading-relaxed text-ink shadow-[0_1px_2px_rgba(11,19,36,0.06)] ring-1 ring-rule">
-              Hi! I&rsquo;m the Durqo Assistant. Ask about buying, selling, fees, payments or payouts, or pick a question:
+              Hi! I&rsquo;m the Durqo Assistant. Ask me anything about Durqo (buying, selling, fees, payments, payouts, Featured and more) or pick a question:
             </div>
             {msgs.length === 0 && (
               <div className="flex flex-wrap gap-2">
@@ -164,11 +168,11 @@ export default function DurqoAssistant() {
               ) : (
                 <div key={m.id} className="space-y-2">
                   <div className="max-w-[92%] rounded-2xl rounded-tl-md bg-paper-raised px-3.5 py-2.5 text-sm leading-relaxed text-ink shadow-[0_1px_2px_rgba(11,19,36,0.06)] ring-1 ring-rule">
-                    {m.entry && <p className="mb-1 text-[0.72rem] font-semibold uppercase tracking-wide text-ink-faint">{m.entry.q}</p>}
+                    {m.title && <p className="mb-1 text-[0.72rem] font-semibold uppercase tracking-wide text-ink-faint">{m.title}</p>}
                     <p>{m.text}</p>
-                    {m.entry?.links && (
+                    {m.links && m.links.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-                        {m.entry.links.map((l) => (
+                        {m.links.map((l) => (
                           <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="inline-flex items-center gap-0.5 text-[0.8rem] font-semibold text-brand-hover hover:underline">
                             {l.label} <ArrowUpRight size={13} aria-hidden />
                           </Link>
@@ -196,6 +200,14 @@ export default function DurqoAssistant() {
                   )}
                 </div>
               )
+            )}
+
+            {thinking && (
+              <div className="flex w-16 items-center justify-center gap-1 rounded-2xl rounded-tl-md bg-paper-raised px-3.5 py-3 ring-1 ring-rule" aria-label="Searching">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-faint" style={{ animationDelay: `${i * 120}ms` }} />
+                ))}
+              </div>
             )}
 
             {(human === "form" || human === "sending") && (
@@ -262,7 +274,7 @@ export default function DurqoAssistant() {
               </button>
             </div>
             <div className="mt-2 flex items-center justify-between text-[0.7rem] text-ink-faint">
-              <span>{ASSISTANT_ENTRIES.length} topics from Durqo&rsquo;s help pages</span>
+              <span>Answers from across durqo.com</span>
               {human === "closed" && (
                 <button type="button" onClick={() => setHuman("form")} className="font-semibold text-ink-soft hover:text-ink">
                   Talk to a person
