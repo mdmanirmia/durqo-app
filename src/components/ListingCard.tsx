@@ -7,6 +7,7 @@ import { stripOverviewMarkup } from "@/lib/overview-format";
 import { MONETIZATION_MAP } from "@/lib/monetization-types";
 import { fmtUSD, fmtUSDOrNA, fmtAgeOrNA } from "@/lib/format";
 import WishlistButton from "./WishlistButton";
+import SoldSeal from "./listings/SoldSeal";
 import { CATEGORY_ACCENTS } from "@/lib/category-accents";
 
 // The one card used everywhere a listing is shown — homepage, /buy grid,
@@ -71,6 +72,13 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           in a small tinted icon chip. Featured keeps its gold rule. */}
       {showFeatured && <span className="h-[3px] w-full bg-amber-500" aria-hidden />}
 
+      {/* Dec 23, 2026: sold cards carry a stamped "SOLD" seal instead of the small pill. */}
+      {isSold && (
+        <span className="pointer-events-none absolute right-5 top-[128px] z-[5] rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
+          <SoldSeal size={100} />
+        </span>
+      )}
+
       <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
@@ -84,7 +92,6 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           </span>
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-2">
-          {isSold && <span className="rounded-full bg-brand-strong px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-wide text-white">Sold</span>}
 
           <span className="rounded-full">
             <WishlistButton listingId={listing.id} size="lg" />
