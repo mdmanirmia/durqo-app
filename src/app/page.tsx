@@ -561,8 +561,9 @@ export default async function Home() {
               {/* Dec 22, 2026 (design comparison with Flippa/Acquire): real
                   trust signals only, the same payment options the footer
                   lists, no invented numbers. */}
-              <div className="dq-enter mt-5 flex flex-wrap items-center gap-2" style={enterDelay(420)}>
-                <span className="mr-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">Ways to pay</span>
+              <div className="dq-enter mt-5" style={enterDelay(420)}>
+                <p className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-ink-faint">Ways to pay</p>
+                <div className="flex flex-wrap items-center gap-1.5">
                 {PAYMENT_BADGES.map(({ icon: Icon, label, iconClassName }) => (
                   <span
                     key={label}
@@ -572,6 +573,7 @@ export default async function Home() {
                     {label}
                   </span>
                 ))}
+                </div>
               </div>
             </div>
 
