@@ -738,47 +738,9 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
               </SectionCard>
             )}
 
-            {/* Proof of Income */}
-            <IncomeHistoryPanel data={incomeSeries} images={incomeImageUrls} />
-
-            {/* Monthly Expenses. Nov 4, 2026 ("Monthly Expense data seller
-                dibena oita live howar por No Expense dekhabe and amount 0
-                dekhabe"): always shown; an empty list reads "No Expense, $0". */}
-            <SectionCard title="Monthly Expenses" icon={Coins} bodyClassName="p-0">
-              <div className="flex flex-col">
-                {listing.monthlyExpenses.length > 0 ? (
-                  <>
-                    {listing.monthlyExpenses.map((e) => (
-                      <div key={e.label} className="mono flex justify-between border-b border-rule px-5 py-3 text-sm sm:px-6">
-                        <span className="text-ink-soft">{e.label}</span>
-                        <span className="text-ink">{fmtUSD(e.amount)}</span>
-                      </div>
-                    ))}
-                    {/* Nov 16, 2026 ("monthly expense e total monthly expense add
-                        kore dekhabao"): sum of every expense row. */}
-                    <div className="flex items-center justify-between bg-paper px-5 py-4 sm:px-6">
-                      <span className="font-semibold text-ink">Total Monthly Expenses</span>
-                      <span className="mono text-lg font-semibold text-ink">
-                        {fmtUSD(listing.monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0))}
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="mono flex justify-between px-5 py-3 text-sm sm:px-6">
-                    <span className="text-ink-soft">No Expense</span>
-                    <span className="text-ink">{fmtUSD(0)}</span>
-                  </div>
-                )}
-              </div>
-            </SectionCard>
-
-            {/* Monetization Methods */}
-            {listing.monetizationTypeIds.length > 0 && (
-              <SectionCard title="Monetization Methods" icon={Layers}>
-                <LabelGrid labels={listing.monetizationTypeIds.map((mid) => MONETIZATION_MAP[mid] ?? mid)} />
-              </SectionCard>
-            )}
-
+            {/* Dec 22, 2026 ("Channel analytics er nichei Copyright Notes r all
+                time top performing videos thakbena?"): these two now sit
+                directly under Channel Analytics. */}
             {/* Copyright Notes — YouTube Channels only (Design & Development
                 New.pdf, Sep 4 2026). Renders whenever there's a note or a
                 proof screenshot, same "don't gate on one field alone"
@@ -849,6 +811,48 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 </div>
               </SectionCard>
             )}
+
+            {/* Proof of Income */}
+            <IncomeHistoryPanel data={incomeSeries} images={incomeImageUrls} />
+
+            {/* Monthly Expenses. Nov 4, 2026 ("Monthly Expense data seller
+                dibena oita live howar por No Expense dekhabe and amount 0
+                dekhabe"): always shown; an empty list reads "No Expense, $0". */}
+            <SectionCard title="Monthly Expenses" icon={Coins} bodyClassName="p-0">
+              <div className="flex flex-col">
+                {listing.monthlyExpenses.length > 0 ? (
+                  <>
+                    {listing.monthlyExpenses.map((e) => (
+                      <div key={e.label} className="mono flex justify-between border-b border-rule px-5 py-3 text-sm sm:px-6">
+                        <span className="text-ink-soft">{e.label}</span>
+                        <span className="text-ink">{fmtUSD(e.amount)}</span>
+                      </div>
+                    ))}
+                    {/* Nov 16, 2026 ("monthly expense e total monthly expense add
+                        kore dekhabao"): sum of every expense row. */}
+                    <div className="flex items-center justify-between bg-paper px-5 py-4 sm:px-6">
+                      <span className="font-semibold text-ink">Total Monthly Expenses</span>
+                      <span className="mono text-lg font-semibold text-ink">
+                        {fmtUSD(listing.monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0))}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="mono flex justify-between px-5 py-3 text-sm sm:px-6">
+                    <span className="text-ink-soft">No Expense</span>
+                    <span className="text-ink">{fmtUSD(0)}</span>
+                  </div>
+                )}
+              </div>
+            </SectionCard>
+
+            {/* Monetization Methods */}
+            {listing.monetizationTypeIds.length > 0 && (
+              <SectionCard title="Monetization Methods" icon={Layers}>
+                <LabelGrid labels={listing.monetizationTypeIds.map((mid) => MONETIZATION_MAP[mid] ?? mid)} />
+              </SectionCard>
+            )}
+
 
             {/* Google Analytics Data — one card covers both cases. A seller
                 who has connected their real GA4 account live (see
