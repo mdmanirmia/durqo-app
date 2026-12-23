@@ -5,8 +5,17 @@ import { useRouter, usePathname } from "next/navigation";
 import {
   Heart,
   Menu,
-  Sparkles,
   ArrowRight,
+  ArrowUpRight,
+  FileText,
+  Calculator,
+  ListChecks,
+  Wallet,
+  HelpCircle,
+  CreditCard,
+  ClipboardCheck,
+  MapPin,
+  BookOpen,
   X,
   ChevronDown,
   LayoutDashboard,
@@ -19,14 +28,39 @@ import clsx from "clsx";
 import { createClient } from "@/lib/supabase/client";
 import { getWishlistCount } from "@/lib/data/wishlist.client";
 import { COUNTS_CHANGED_EVENT } from "@/lib/count-events";
+import { CATEGORIES } from "@/lib/categories";
+import { categoryIcon } from "@/lib/category-icons";
 
-const NAV = [
-  { href: "/buy", label: "Marketplace" },
+// Dec 23, 2026 (second pass, "AI made and khub e basic… other marketplace
+// gulo valo kore dekhe nao"): modelled on Flippa / Acquire.com / Empire
+// Flippers. Flat text navigation left-aligned beside the logo, dropdowns
+// that open a full-width panel (categories like Flippa's "Browse", icon
+// cards like Acquire's "Sellers"), a quiet text link plus one strong CTA
+// on the right. No pill containers.
+type MegaKey = "buy" | "sell" | "resources";
+const NAV: { href: string; label: string; mega?: MegaKey }[] = [
+  { href: "/buy", label: "Marketplace", mega: "buy" },
+  { href: "/sell", label: "Sell a Business", mega: "sell" },
   { href: "/#how-it-works", label: "How It Works" },
-  { href: "/sell", label: "Sell a Business" },
+  { href: "/how-to-buy", label: "Resources", mega: "resources" },
   { href: "/about", label: "About" },
-  // Dec 23, 2026: Flippa and Acquire keep "Free Valuation" in the top bar.
-  { href: "/valuation", label: "Free Valuation" },
+];
+
+const SELL_CARDS = [
+  { href: "/sell", icon: FileText, title: "List your business", body: "Create a free listing. Our team reviews it before it goes live.", note: "You only pay a success fee when it sells." },
+  { href: "/valuation", icon: Calculator, title: "Free valuation", body: "See what your business could be worth before you list.", note: "Takes a few minutes." },
+  { href: "/how-to-sell", icon: ListChecks, title: "How selling works", body: "From listing to Transfer Room to payout, step by step.", note: "Guided at every stage." },
+  { href: "/seller-payouts", icon: Wallet, title: "Seller payouts", body: "Withdraw by bank, bKash, Nagad, Rocket, PayPal or Wise.", note: "Paid after the buyer approves." },
+];
+
+const RESOURCE_LINKS = [
+  { href: "/how-to-buy", icon: BookOpen, title: "How to buy", body: "The buyer's guide, start to finish." },
+  { href: "/verify-before-buying", icon: ClipboardCheck, title: "Verify before buying", body: "What to check on any listing." },
+  { href: "/payments", icon: CreditCard, title: "Payments", body: "Card, BDT and Escrow.com options." },
+  { href: "/transfer-room", icon: ShieldCheck, title: "Transfer Room", body: "How handovers and approvals work." },
+  { href: "/buyer-faq", icon: HelpCircle, title: "Buyer FAQ", body: "Answers before you make an offer." },
+  { href: "/seller-faq", icon: HelpCircle, title: "Seller FAQ", body: "Fees, payouts and listing rules." },
+  { href: "/durqo-bangladesh", icon: MapPin, title: "Durqo for Bangladesh", body: "Buy and sell in BDT." },
 ];
 
 // Oct 5, 2026 ("header er design ta aro premium kora jai kina dekho"):
@@ -81,6 +115,21 @@ export default function Header() {
   // so no extra round trip.
   const [isAdmin, setIsAdmin] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // Remembers which page the panel was opened on, so it is closed after a
+  // navigation without a set-state-in-effect.
+  const [megaState, setMegaState] = useState<{ key: MegaKey; path: string } | null>(null);
+  const mega = megaState && megaState.path === pathname ? megaState.key : null;
+  const setMega = (key: MegaKey | null) => setMegaState(key ? { key, path: pathname } : null);
+  const [mobileSection, setMobileSection] = useState<MegaKey | null>(null);
+  const megaTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function openMega(key: MegaKey) {
+    if (megaTimer.current) clearTimeout(megaTimer.current);
+    setMega(key);
+  }
+  function scheduleClose() {
+    if (megaTimer.current) clearTimeout(megaTimer.current);
+    megaTimer.current = setTimeout(() => setMegaState(null), 140);
+  }
 
   useEffect(() => {
     function onScroll() {
@@ -209,6 +258,15 @@ export default function Header() {
     setOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!mega) return;
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMegaState(null);
+    }
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [mega]);
+
   async function handleLogOut() {
     const supabase = createClient();
     if (!supabase) return;
@@ -221,61 +279,82 @@ export default function Header() {
   const menuItemClass =
     "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-sunk hover:text-ink";
 
+  const megaLink = "group flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-paper-sunk";
+
   return (
     <header
+      onMouseLeave={scheduleClose}
       className={clsx(
         "sticky top-0 z-40 border-b bg-paper-raised transition-[box-shadow,border-color] duration-200",
-        scrolled ? "border-rule shadow-[0_2px_10px_-6px_rgba(15,23,42,0.08)]" : "border-rule/70"
+        scrolled || mega ? "border-rule shadow-[0_2px_10px_-6px_rgba(15,23,42,0.08)]" : "border-rule/70"
       )}
     >
       {/* Fixed height lives on this row, not on <header>, so the mobile
           dropdown below can grow the header (Sep 21, 2026 fix). */}
-      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-6 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex shrink-0 items-baseline font-display text-[1.45rem] font-bold tracking-tight text-ink"
+          onMouseEnter={scheduleClose}
+          className="flex shrink-0 items-baseline font-display text-[1.5rem] font-bold tracking-tight text-ink"
         >
           durqo<span className="text-brand">.</span>
         </Link>
 
-        <nav className="mx-auto hidden items-center gap-0.5 rounded-full border border-rule bg-paper-sunk/70 p-1 md:flex">
+        <nav className="ml-8 hidden h-full items-stretch md:flex lg:ml-10" aria-label="Main">
           {NAV.map((item) => {
-            const active = isActive(pathname, item.href);
-            const isValuation = item.href === "/valuation";
+            const active = isActive(pathname, item.href) || (item.mega === "buy" && pathname.startsWith("/listing"));
+            const isOpen = item.mega !== undefined && mega === item.mega;
+            const cls = clsx(
+              "relative flex h-full items-center gap-1 whitespace-nowrap px-3 text-[0.92rem] font-medium transition-colors lg:px-3.5",
+              active || isOpen ? "text-ink" : "text-ink-soft hover:text-ink"
+            );
+            const underline = (active || isOpen) && (
+              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-ink lg:inset-x-3.5" aria-hidden />
+            );
+            if (!item.mega) {
+              return (
+                <Link key={item.href} href={item.href} onMouseEnter={scheduleClose} aria-current={active ? "page" : undefined} className={cls}>
+                  {item.label}
+                  {underline}
+                </Link>
+              );
+            }
+            const key = item.mega;
             return (
-              <Link
+              <button
                 key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={clsx(
-                  "flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[0.84rem] font-medium transition-all",
-                  // Free Valuation shows from lg up so tablet headers don't wrap.
-                  isValuation && "hidden lg:flex",
-                  active
-                    ? "bg-paper-raised text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08),0_2px_8px_-4px_rgba(15,23,42,0.12)]"
-                    : isValuation
-                      ? "text-brand-strong hover:bg-paper-raised/70"
-                      : "text-ink-soft hover:bg-paper-raised/70 hover:text-ink"
-                )}
+                type="button"
+                aria-expanded={isOpen}
+                aria-haspopup="true"
+                onMouseEnter={() => openMega(key)}
+                onClick={() => setMega(isOpen ? null : key)}
+                className={cls}
               >
-                {isValuation && <Sparkles size={13} aria-hidden />}
                 {item.label}
-              </Link>
+                <ChevronDown size={14} className={clsx("text-ink-faint transition-transform", isOpen && "rotate-180")} aria-hidden />
+                {underline}
+              </button>
             );
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2" onMouseEnter={scheduleClose}>
+          <Link
+            href="/valuation"
+            className="mr-1 hidden whitespace-nowrap px-2 text-[0.92rem] font-medium text-ink-soft transition-colors hover:text-ink xl:inline-block"
+          >
+            Free valuation
+          </Link>
           {name && (
             <Link
               href="/dashboard/buyer/wishlist"
               aria-label="Wishlist"
               title="Wishlist"
-              className="relative hidden h-10 w-10 place-items-center rounded-full border border-rule-strong text-ink-soft transition-colors hover:border-brand-strong hover:text-ink sm:grid"
+              className="relative hidden h-10 w-10 place-items-center rounded-full text-ink-soft transition-colors hover:bg-paper-sunk hover:text-ink sm:grid"
             >
-              <Heart size={17} />
+              <Heart size={19} />
               {wishlistCount > 0 && (
-                <span className="mono absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[0.62rem] font-semibold leading-none text-white ring-2 ring-paper-raised">
+                <span className="mono absolute right-0.5 top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-brand px-1 text-[0.6rem] font-semibold leading-none text-white ring-2 ring-paper-raised">
                   {wishlistCount > 99 ? "99+" : wishlistCount}
                 </span>
               )}
@@ -290,22 +369,19 @@ export default function Header() {
                 aria-haspopup="menu"
                 className={clsx(
                   "flex h-10 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm font-medium text-ink transition-colors",
-                  userMenuOpen ? "border-brand-strong bg-paper-sunk" : "border-rule-strong hover:border-brand-strong"
+                  userMenuOpen ? "border-ink/40 bg-paper-sunk" : "border-rule-strong hover:border-ink/40"
                 )}
               >
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-strong">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-ink text-[0.7rem] font-bold text-white">
                   {initials(name)}
                 </span>
                 <span className="max-w-[140px] truncate">{name}</span>
-                <ChevronDown
-                  size={14}
-                  className={clsx("text-ink-faint transition-transform", userMenuOpen && "rotate-180")}
-                />
+                <ChevronDown size={14} className={clsx("text-ink-faint transition-transform", userMenuOpen && "rotate-180")} />
               </button>
               {userMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-rule bg-paper-raised shadow-[0_16px_40px_-12px_rgba(15,23,42,0.25)]"
+                  className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-rule bg-paper-raised shadow-[0_16px_40px_-12px_rgba(15,23,42,0.25)]"
                 >
                   <div className="border-b border-rule px-4 py-3">
                     <p className="text-xs text-ink-faint">Signed in as</p>
@@ -313,52 +389,27 @@ export default function Header() {
                   </div>
                   <div className="p-1.5">
                     {isAdmin && (
-                      <Link
-                        href="/dashboard/admin"
-                        role="menuitem"
-                        onClick={() => setUserMenuOpen(false)}
-                        className={menuItemClass}
-                      >
+                      <Link href="/dashboard/admin" role="menuitem" onClick={() => setUserMenuOpen(false)} className={menuItemClass}>
                         <ShieldCheck size={16} className="text-brand" />
                         Admin Dashboard
                       </Link>
                     )}
-                    <Link
-                      href="/dashboard/buyer"
-                      role="menuitem"
-                      onClick={() => setUserMenuOpen(false)}
-                      className={menuItemClass}
-                    >
+                    <Link href="/dashboard/buyer" role="menuitem" onClick={() => setUserMenuOpen(false)} className={menuItemClass}>
                       <LayoutDashboard size={16} className="text-brand" />
                       Buyer Dashboard
                     </Link>
-                    <Link
-                      href="/dashboard/buyer/wishlist"
-                      role="menuitem"
-                      onClick={() => setUserMenuOpen(false)}
-                      className={menuItemClass}
-                    >
+                    <Link href="/dashboard/seller" role="menuitem" onClick={() => setUserMenuOpen(false)} className={menuItemClass}>
+                      <Store size={16} className="text-brand" />
+                      Seller Dashboard
+                    </Link>
+                    <Link href="/dashboard/buyer/wishlist" role="menuitem" onClick={() => setUserMenuOpen(false)} className={menuItemClass}>
                       <Heart size={16} className="text-brand" />
                       Wishlist
                       {wishlistCount > 0 && <span className="mono ml-auto text-xs text-ink-faint">{wishlistCount}</span>}
                     </Link>
-                    <Link
-                      href="/dashboard/seller"
-                      role="menuitem"
-                      onClick={() => setUserMenuOpen(false)}
-                      className={menuItemClass}
-                    >
-                      <Store size={16} className="text-brand" />
-                      Seller Dashboard
-                    </Link>
                   </div>
                   <div className="border-t border-rule p-1.5">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={handleLogOut}
-                      className={clsx(menuItemClass, "w-full")}
-                    >
+                    <button type="button" role="menuitem" onClick={handleLogOut} className={clsx(menuItemClass, "w-full")}>
                       <LogOut size={16} className="text-ink-faint" />
                       Log out
                     </button>
@@ -370,22 +421,21 @@ export default function Header() {
             <>
               <Link
                 href="/login"
-                className="hidden whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper-sunk sm:inline-block"
+                className="hidden whitespace-nowrap px-3 py-2 text-[0.92rem] font-medium text-ink transition-colors hover:text-brand-strong sm:inline-block"
               >
                 Log in
               </Link>
               <Link
                 href="/register"
-                className="group hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgba(11,19,36,0.7)] transition-colors hover:bg-brand-hover sm:inline-flex"
+                className="hidden whitespace-nowrap rounded-lg bg-brand px-5 py-2.5 text-[0.92rem] font-semibold text-white transition-colors hover:bg-brand-hover sm:inline-block"
               >
                 Register
-                <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
               </Link>
             </>
           ) : null}
           <button
             aria-label="Menu"
-            className="grid h-10 w-10 place-items-center rounded-full border border-rule-strong text-ink md:hidden"
+            className="grid h-10 w-10 place-items-center rounded-lg border border-rule-strong text-ink md:hidden"
             onClick={() => setOpen((v) => !v)}
           >
             {open ? <X size={18} /> : <Menu size={18} />}
@@ -393,38 +443,144 @@ export default function Header() {
         </div>
       </div>
 
+      {/* Full-width dropdown panels (desktop). */}
+      {mega && (
+        <div
+          onMouseEnter={() => openMega(mega)}
+          className="absolute inset-x-0 top-full hidden border-b border-rule bg-paper-raised shadow-[0_24px_40px_-24px_rgba(15,23,42,0.25)] md:block"
+        >
+          <div className="mx-auto max-w-[1280px] px-4 py-7 sm:px-6 lg:px-8">
+            {mega === "buy" && (
+              <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-10">
+                <div>
+                  <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-ink-faint">Browse by category</p>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-0.5 lg:grid-cols-3">
+                    {CATEGORIES.map((c) => {
+                      const Icon = categoryIcon(c.id);
+                      return (
+                        <Link key={c.id} href={`/buy/${c.id}`} className="group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-sunk hover:text-ink">
+                          <Icon size={16} className="shrink-0 text-ink-faint transition-colors group-hover:text-brand-strong" aria-hidden />
+                          {c.name}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="flex flex-col justify-between rounded-xl bg-[#0b1324] p-5 text-white">
+                  <div>
+                    <p className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-emerald-400">Marketplace</p>
+                    <p className="mt-2 text-lg font-semibold leading-snug">Every listing is reviewed before it goes live.</p>
+                    <p className="mt-2 text-sm leading-relaxed text-white/65">Compare real numbers, ask the seller anything, and pay by card, BDT or Escrow.com.</p>
+                  </div>
+                  <Link href="/buy" className="mt-5 inline-flex items-center gap-1.5 self-start rounded-lg bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-emerald-50">
+                    Browse all listings <ArrowRight size={15} aria-hidden />
+                  </Link>
+                </div>
+              </div>
+            )}
+            {mega === "sell" && (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {SELL_CARDS.map(({ href, icon: Icon, title, body, note }) => (
+                  <Link key={href} href={href} className="group flex flex-col rounded-xl border border-rule bg-paper-sunk/50 p-5 transition-colors hover:border-ink/20 hover:bg-paper-sunk">
+                    <span className="grid h-10 w-10 place-items-center rounded-lg bg-paper-raised text-brand-strong ring-1 ring-rule">
+                      <Icon size={18} aria-hidden />
+                    </span>
+                    <span className="mt-4 flex items-center gap-1 text-[0.95rem] font-semibold text-ink">
+                      {title}
+                      <ArrowUpRight size={15} className="text-ink-faint opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                    </span>
+                    <span className="mt-1 text-sm leading-relaxed text-ink-soft">{body}</span>
+                    <span className="mt-3 text-xs italic text-ink-faint">{note}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+            {mega === "resources" && (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 lg:grid-cols-4">
+                {RESOURCE_LINKS.map(({ href, icon: Icon, title, body }) => (
+                  <Link key={href} href={href} className={megaLink}>
+                    <Icon size={18} className="mt-0.5 shrink-0 text-brand-strong" aria-hidden />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">{title}</span>
+                      <span className="block text-[0.8rem] leading-snug text-ink-soft">{body}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {open && (
-        <nav className="flex flex-col gap-1 border-t border-rule px-5 pb-4 md:hidden">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="rounded-lg px-2 py-2 text-sm font-medium text-ink-soft" onClick={() => setOpen(false)}>
-              {item.label}
-            </Link>
-          ))}
+        <nav className="flex max-h-[calc(100vh-72px)] flex-col overflow-y-auto border-t border-rule px-4 pb-5 pt-2 md:hidden">
+          {NAV.map((item) => {
+            const key = item.mega;
+            if (!key) {
+              return (
+                <Link key={item.href} href={item.href} className="border-b border-rule px-1 py-3.5 text-[0.95rem] font-medium text-ink" onClick={() => setOpen(false)}>
+                  {item.label}
+                </Link>
+              );
+            }
+            const expanded = mobileSection === key;
+            const links =
+              key === "buy"
+                ? [{ href: "/buy", title: "Browse all listings" }, ...CATEGORIES.map((c) => ({ href: `/buy/${c.id}`, title: c.name }))]
+                : key === "sell"
+                  ? SELL_CARDS.map((c) => ({ href: c.href, title: c.title }))
+                  : RESOURCE_LINKS.map((c) => ({ href: c.href, title: c.title }));
+            return (
+              <div key={item.href} className="border-b border-rule">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setMobileSection(expanded ? null : key)}
+                  className="flex w-full items-center justify-between px-1 py-3.5 text-[0.95rem] font-medium text-ink"
+                >
+                  {item.label}
+                  <ChevronDown size={16} className={clsx("text-ink-faint transition-transform", expanded && "rotate-180")} />
+                </button>
+                {expanded && (
+                  <div className="grid grid-cols-2 gap-x-3 pb-3">
+                    {links.map((l) => (
+                      <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="truncate rounded-md px-1 py-1.5 text-sm text-ink-soft">
+                        {l.title}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <Link href="/valuation" className="border-b border-rule px-1 py-3.5 text-[0.95rem] font-medium text-ink" onClick={() => setOpen(false)}>
+            Free valuation
+          </Link>
           {name ? (
-            <div className="mt-2 flex flex-col gap-2">
-              <p className="px-2 text-sm font-semibold text-ink">Hi, {name}</p>
+            <div className="mt-4 flex flex-col gap-2">
+              <p className="px-1 text-sm font-semibold text-ink">Hi, {name}</p>
               {isAdmin && (
-                <Link href="/dashboard/admin" className="rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
+                <Link href="/dashboard/admin" className="rounded-lg border border-rule-strong px-4 py-2.5 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
                   Admin Dashboard
                 </Link>
               )}
-              <Link href="/dashboard/buyer" className="rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
+              <Link href="/dashboard/buyer" className="rounded-lg border border-rule-strong px-4 py-2.5 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
                 Buyer Dashboard
               </Link>
-              <Link href="/dashboard/buyer/wishlist" className="rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
-                Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
-              </Link>
-              <Link href="/dashboard/seller" className="rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
+              <Link href="/dashboard/seller" className="rounded-lg border border-rule-strong px-4 py-2.5 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
                 Seller Dashboard
               </Link>
-              <button type="button" onClick={handleLogOut} className="rounded-full bg-brand px-4 py-2 text-center text-sm font-semibold text-white">
+              <Link href="/dashboard/buyer/wishlist" className="rounded-lg border border-rule-strong px-4 py-2.5 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
+                Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
+              </Link>
+              <button type="button" onClick={handleLogOut} className="rounded-lg bg-ink px-4 py-2.5 text-center text-sm font-semibold text-white">
                 Log out
               </button>
             </div>
           ) : name === null ? (
-            <div className="mt-2 flex gap-2">
-              <Link href="/login" className="flex-1 rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>Log in</Link>
-              <Link href="/register" className="flex-1 rounded-full bg-ink px-4 py-2 text-center text-sm font-semibold text-white" onClick={() => setOpen(false)}>Register</Link>
+            <div className="mt-4 flex gap-2">
+              <Link href="/login" className="flex-1 rounded-lg border border-rule-strong px-4 py-2.5 text-center text-sm font-semibold" onClick={() => setOpen(false)}>Log in</Link>
+              <Link href="/register" className="flex-1 rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white" onClick={() => setOpen(false)}>Register</Link>
             </div>
           ) : null}
         </nav>
