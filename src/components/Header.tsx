@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Heart,
-  ShoppingCart,
   Menu,
+  Sparkles,
+  ArrowRight,
   X,
   ChevronDown,
   LayoutDashboard,
@@ -17,7 +18,6 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { createClient } from "@/lib/supabase/client";
 import { getWishlistCount } from "@/lib/data/wishlist.client";
-import { getCartCount } from "@/lib/data/cart.client";
 import { COUNTS_CHANGED_EVENT } from "@/lib/count-events";
 
 const NAV = [
@@ -41,6 +41,14 @@ const NAV = [
 // - The bar gains a soft shadow once the page is scrolled. Background is
 //   fully opaque (a translucent/blurred version let dark sections show
 //   through while scrolling).
+// Dec 23, 2026 ("header ta aro premium korte chassi… cart er toh apatoto
+// kono kaj nei… login kora chara wishlist dekhate chassina"):
+// - Cart button removed from the header (the /cart page itself still works).
+// - Wishlist shows only when signed in, next to the account pill, and is
+//   also in the account dropdown and the mobile menu.
+// - Navigation sits centred in a soft segmented pill; the active page gets
+//   a raised white tab. Free Valuation is marked with a sparkle.
+// - Logged out: "Log in" plus a dark "Register" button with an arrow.
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
@@ -59,7 +67,6 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState<string | null | undefined>(undefined); // undefined = still checking, null = logged out
   const [wishlistCount, setWishlistCount] = useState(0);
-  const [cartCount, setCartCount] = useState(0);
   // Sep 16, 2026 ("Drowpdown e Seller Dashboard and Buyer Dashboard diba"):
   // the "Hi, {name}" pill now opens a small dropdown so a seller who's also
   // browsing as a buyer (or vice versa) can jump straight to either
@@ -96,17 +103,11 @@ export default function Header() {
 
     async function refreshCounts(signedIn: boolean) {
       if (!signedIn) {
-        if (!cancelled) {
-          setWishlistCount(0);
-          setCartCount(0);
-        }
+        if (!cancelled) setWishlistCount(0);
         return;
       }
-      const [wishlist, cart] = await Promise.all([getWishlistCount(), getCartCount()]);
-      if (!cancelled) {
-        setWishlistCount(wishlist);
-        setCartCount(cart);
-      }
+      const wishlist = await getWishlistCount();
+      if (!cancelled) setWishlistCount(wishlist);
     }
 
     supabase.auth.getUser().then(({ data }) => refreshCounts(!!data.user));
@@ -237,36 +238,49 @@ export default function Header() {
           durqo<span className="text-brand">.</span>
         </Link>
 
-        <nav className="ml-auto hidden items-center gap-0.5 md:flex">
+        <nav className="mx-auto hidden items-center gap-0.5 rounded-full border border-rule bg-paper-sunk/70 p-1 md:flex">
           {NAV.map((item) => {
             const active = isActive(pathname, item.href);
+            const isValuation = item.href === "/valuation";
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "relative whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[0.84rem] font-medium transition-all",
                   // Free Valuation shows from lg up so tablet headers don't wrap.
-                  item.href === "/valuation" && "hidden lg:inline-block",
-                  active ? "text-ink" : "text-ink-soft hover:bg-paper-sunk hover:text-ink"
+                  isValuation && "hidden lg:flex",
+                  active
+                    ? "bg-paper-raised text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08),0_2px_8px_-4px_rgba(15,23,42,0.12)]"
+                    : isValuation
+                      ? "text-brand-strong hover:bg-paper-raised/70"
+                      : "text-ink-soft hover:bg-paper-raised/70 hover:text-ink"
                 )}
               >
+                {isValuation && <Sparkles size={13} aria-hidden />}
                 {item.label}
-                {active && (
-                  <span
-                    className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-brand"
-                    aria-hidden
-                  />
-                )}
               </Link>
             );
           })}
         </nav>
 
-        <span className="hidden h-6 w-px bg-rule md:block" aria-hidden />
-
         <div className="ml-auto flex items-center gap-2 md:ml-0">
+          {name && (
+            <Link
+              href="/dashboard/buyer/wishlist"
+              aria-label="Wishlist"
+              title="Wishlist"
+              className="relative hidden h-10 w-10 place-items-center rounded-full border border-rule-strong text-ink-soft transition-colors hover:border-brand-strong hover:text-ink sm:grid"
+            >
+              <Heart size={17} />
+              {wishlistCount > 0 && (
+                <span className="mono absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[0.62rem] font-semibold leading-none text-white ring-2 ring-paper-raised">
+                  {wishlistCount > 99 ? "99+" : wishlistCount}
+                </span>
+              )}
+            </Link>
+          )}
           {name ? (
             <div className="relative hidden sm:block" ref={userMenuRef}>
               <button
@@ -319,6 +333,16 @@ export default function Header() {
                       Buyer Dashboard
                     </Link>
                     <Link
+                      href="/dashboard/buyer/wishlist"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className={menuItemClass}
+                    >
+                      <Heart size={16} className="text-brand" />
+                      Wishlist
+                      {wishlistCount > 0 && <span className="mono ml-auto text-xs text-ink-faint">{wishlistCount}</span>}
+                    </Link>
+                    <Link
                       href="/dashboard/seller"
                       role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
@@ -352,36 +376,13 @@ export default function Header() {
               </Link>
               <Link
                 href="/register"
-                className="hidden rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_6px_16px_-8px_rgba(16,185,129,0.7)] transition-colors hover:bg-brand-hover sm:inline-block"
+                className="group hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgba(11,19,36,0.7)] transition-colors hover:bg-brand-hover sm:inline-flex"
               >
                 Register
+                <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
               </Link>
             </>
           ) : null}
-          <Link
-            href="/dashboard/buyer/wishlist"
-            aria-label="Wishlist"
-            className="relative grid h-10 w-10 place-items-center rounded-full text-ink-soft transition-colors hover:bg-paper-sunk hover:text-ink"
-          >
-            <Heart size={18} />
-            {wishlistCount > 0 && (
-              <span className="mono absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-strong px-1 text-[0.62rem] font-semibold leading-none text-white ring-2 ring-paper-raised">
-                {wishlistCount > 99 ? "99+" : wishlistCount}
-              </span>
-            )}
-          </Link>
-          <Link
-            href="/cart"
-            aria-label="Cart"
-            className="relative grid h-10 w-10 place-items-center rounded-full bg-brand text-white shadow-[0_6px_16px_-8px_rgba(16,185,129,0.7)] transition-colors hover:bg-brand-hover"
-          >
-            <ShoppingCart size={18} />
-            {cartCount > 0 && (
-              <span className="mono absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[0.62rem] font-semibold leading-none text-white ring-2 ring-paper-raised">
-                {cartCount > 99 ? "99+" : cartCount}
-              </span>
-            )}
-          </Link>
           <button
             aria-label="Menu"
             className="grid h-10 w-10 place-items-center rounded-full border border-rule-strong text-ink md:hidden"
@@ -410,6 +411,9 @@ export default function Header() {
               <Link href="/dashboard/buyer" className="rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
                 Buyer Dashboard
               </Link>
+              <Link href="/dashboard/buyer/wishlist" className="rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
+                Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
+              </Link>
               <Link href="/dashboard/seller" className="rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>
                 Seller Dashboard
               </Link>
@@ -420,7 +424,7 @@ export default function Header() {
           ) : name === null ? (
             <div className="mt-2 flex gap-2">
               <Link href="/login" className="flex-1 rounded-full border border-rule-strong px-4 py-2 text-center text-sm font-semibold" onClick={() => setOpen(false)}>Log in</Link>
-              <Link href="/register" className="flex-1 rounded-full bg-brand px-4 py-2 text-center text-sm font-semibold text-white" onClick={() => setOpen(false)}>Register</Link>
+              <Link href="/register" className="flex-1 rounded-full bg-ink px-4 py-2 text-center text-sm font-semibold text-white" onClick={() => setOpen(false)}>Register</Link>
             </div>
           ) : null}
         </nav>
