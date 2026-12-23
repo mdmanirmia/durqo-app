@@ -8,7 +8,8 @@
 // contact form instead of guessing.
 //
 // `keys` are matched against the visitor's question: English, Banglish and a
-// few Bangla words. Multi-word keys count more than single words.
+// few Bangla words. Multi-word keys count more than single words; a key
+// starting with "*" marks a strong intent word ("tulbo" = withdraw).
 
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 
@@ -121,7 +122,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
   {
     id: "withdraw-when",
     q: "When can I withdraw my earnings?",
-    keys: ["withdraw", "withdrawal", "payout", "tulbo", "tolbo", "tulte", "tolte", "taka tulbo", "taka tolbo", "kobe pabo", "earning", "earnings", "get paid", "paid kobe"],
+    keys: ["*withdraw", "*withdrawal", "*payout", "*tulbo", "*tolbo", "*tulte", "*tolte", "kobe tulbo", "payout koto din", "taka pete koto din", "taka tulbo", "taka tolbo", "kobe pabo", "earning", "earnings", "get paid", "paid kobe"],
     a: "Once the buyer approves the transfer and any required review is complete, request a withdrawal from your Earnings dashboard. Before your very first withdrawal you need identity verification (KYC). Durqo normally processes eligible payout requests within 3–5 business days; your bank or payout provider may take extra time.",
     links: [{ href: "/seller-payouts", label: "How seller payouts work" }],
   },
@@ -237,8 +238,13 @@ export function matchQuestion(question: string): AssistantMatch[] {
   for (const entry of ASSISTANT_ENTRIES) {
     let score = 0;
     for (const raw of entry.keys) {
-      const key = norm(raw);
+      const strong = raw.startsWith("*");
+      const key = norm(strong ? raw.slice(1) : raw);
       if (!key) continue;
+      if (strong) {
+        if (tokens.includes(key)) score += 3;
+        continue;
+      }
       if (key.includes(" ")) {
         if (text.includes(` ${key} `) || text.includes(key)) score += 3;
       } else if (!STOP.has(key)) {
