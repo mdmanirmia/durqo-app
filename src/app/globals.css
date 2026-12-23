@@ -80,9 +80,9 @@
   --color-danger-soft: var(--danger-soft);
   /* Dec 8, 2026: Montserrat sitewide, matching flippa.com (headings,
      body, buttons and the old monospace numbers/labels alike). */
-  --font-display: "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
-  --font-sans: "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
-  --font-mono: "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+  --font-display: "Roboto Variable", "Roboto", "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+  --font-sans: "Roboto Variable", "Roboto", "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+  --font-mono: "Roboto Variable", "Roboto", "Montserrat Variable", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
 }
 
 * { box-sizing: border-box; }
