@@ -551,7 +551,7 @@ export default async function Home() {
                   <input
                     type="search"
                     name="q"
-                    placeholder="Search websites, SaaS, YouTube channels…"
+                    placeholder="Search businesses for sale"
                     aria-label="Search businesses for sale"
                     className="h-12 w-full rounded-lg border border-white/15 bg-white pl-10 pr-3 text-sm text-ink placeholder:text-ink-faint focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
                   />
