@@ -532,6 +532,8 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
         }
       : null;
 
+  const titleWords = listing.title.trim().split(/\s+/);
+
   return (
     <main className="py-8 sm:py-10">
       {/* Nov 21, 2026: listing page view counter (admin "Most viewed listings"). */}
@@ -559,10 +561,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
           {/* Dec 23, 2026 ("business title 5 word er beshi nah dekhanoi valo"):
               the breadcrumb shows at most the first 5 words of the title. */}
           <span className="hidden text-ink-soft sm:inline" title={listing.title}>
-            {(() => {
-              const words = listing.title.trim().split(/\s+/);
-              return words.length > 5 ? `${words.slice(0, 5).join(" ")}…` : listing.title;
-            })()}
+            {titleWords.length > 5 ? `${titleWords.slice(0, 5).join(" ")}…` : listing.title}
           </span>
         </nav>
 
@@ -576,7 +575,21 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
         )}
 
         <div className="mb-8 sm:mb-10">
-          <h1 className="text-[1.9rem] font-bold leading-tight tracking-tight text-ink sm:text-[2.4rem]">{listing.title}</h1>
+          {/* Dec 23, 2026 ("title ta onek boro… only 5 words porjonto dekhabo
+              tarpor..."): the heading shows the first 5 words then "…". The
+              rest stays in the h1 for screen readers and search engines, and
+              the full title is on hover. */}
+          <h1 className="text-[1.9rem] font-bold leading-tight tracking-tight text-ink sm:text-[2.4rem]" title={listing.title}>
+            {titleWords.length > 5 ? (
+              <>
+                {titleWords.slice(0, 5).join(" ")}
+                <span aria-hidden>…</span>
+                <span className="sr-only"> {titleWords.slice(5).join(" ")}</span>
+              </>
+            ) : (
+              listing.title
+            )}
+          </h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-soft">
             <Link href={`/buy/${listing.categoryId}`} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-ink">
               {createElement(categoryIcon(listing.categoryId), { size: 15, className: "text-ink-faint", "aria-hidden": true })}
