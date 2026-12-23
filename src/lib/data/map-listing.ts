@@ -1,3 +1,4 @@
+import { formatLocation } from "@/lib/format-location";
 import type {
   Listing,
   MonthlyStat,
@@ -106,6 +107,10 @@ export function buildQuickStats(row: Row, quickStatKeys: QuickStatKey[]): Partia
     const column = QUICK_STAT_COLUMNS[key];
     const value = row[column];
     if (value === null || value === undefined || value === "") continue;
+    if (key === "location" && typeof value === "string") {
+      stats[key] = formatLocation(value);
+      continue;
+    }
     // "business_type" is stored as a comma-separated string of ids (see
     // QUICK_STAT_COLUMNS above) — turn it into a comma-space-joined string
     // of display names (e.g. "shopify,dropshipping" -> "Shopify,
@@ -208,7 +213,7 @@ export function mapSeller(
     id: profile.id,
     slug: profile.seller_slug ?? undefined,
     name: profile.full_name ?? "Durqo Seller",
-    location: profile.location ?? undefined,
+    location: profile.location ? formatLocation(profile.location) : undefined,
     country: profile.country ?? undefined,
     isVerified: !!profile.is_verified,
     verificationMethod: profile.verification_method ?? undefined,
@@ -519,7 +524,7 @@ export function mapListing(
     categoryId: row.category_id,
     title: row.title,
     businessUrl: row.business_url ?? undefined,
-    location: row.location ?? undefined,
+    location: row.location ? formatLocation(row.location) : undefined,
     price: Number(row.price),
     discountedPrice: row.discounted_price != null ? Number(row.discounted_price) : undefined,
     // Sep 5 2026: YouTube Channels listings leave business_age_years null —
