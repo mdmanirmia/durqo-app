@@ -19,6 +19,9 @@ Existing tables keep their grants and are unaffected.
 
 ## Durqo Assistant must stay up to date
 
+(Currently turned off: not mounted in src/app/layout.tsx since Dec 23, 2026. Keep
+knowledge.ts current anyway so it can be switched back on.)
+
 The "Ask Durqo" chat (src/components/assistant/DurqoAssistant.tsx) answers
 only from Durqo's own content. Public pages are read automatically
 (src/lib/assistant/site-index.ts crawls sitemap.xml plus the help pages

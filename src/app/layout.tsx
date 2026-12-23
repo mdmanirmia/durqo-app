@@ -1,4 +1,3 @@
-import DurqoAssistant from "@/components/assistant/DurqoAssistant";
 import type { Metadata } from "next";
 import ReferralClaimer from "@/components/referrals/ReferralClaimer";
 import ReferralVisitTracker from "@/components/referrals/ReferralVisitTracker";
@@ -161,7 +160,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ReferralClaimer />
         <ReferralVisitTracker />
         <Footer />
-        <DurqoAssistant />
+        {/* Durqo Assistant turned off Dec 23, 2026 (keyword matching missed too many questions). Code kept in src/components/assistant; re-add <DurqoAssistant /> here to bring it back. */}
         {GA_MEASUREMENT_ID && <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />}
       </body>
     </html>
