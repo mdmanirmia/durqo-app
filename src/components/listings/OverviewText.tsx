@@ -26,7 +26,7 @@ export function OverviewText({ text }: { text: string }) {
     <div className="space-y-4 leading-relaxed text-ink-soft [overflow-wrap:anywhere]">
       {blocks.map((b, i) =>
         b.kind === "heading" ? (
-          <h3 key={i} className={`text-[15px] font-semibold text-ink ${i > 0 ? "pt-2" : ""}`}>
+          <h3 key={i} className={`text-base font-bold text-ink ${i > 0 ? "pt-2" : ""}`}>
             <Inline parts={b.parts} />
           </h3>
         ) : (
