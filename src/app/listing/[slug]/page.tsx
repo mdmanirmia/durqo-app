@@ -135,13 +135,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title,
       description,
       url: canonical,
-      images: [{ url: "/og/durqo-home.jpg", width: 1200, height: 630, alt: "Durqo marketplace for buying and selling digital businesses" }],
+      // Image comes from ./opengraph-image.tsx (one per listing, Dec 23, 2026).
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/og/durqo-home.jpg"],
+      // Image comes from ./twitter-image.tsx (same per-listing picture).
     },
   };
 }
