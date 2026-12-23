@@ -686,7 +686,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   whitespace-pre-line keeps each line break the seller typed
                   as a real line break here, without needing to guess at a
                   single/double-newline paragraph convention. */}
-              <p className="max-w-[70ch] whitespace-pre-line text-justify hyphens-auto leading-relaxed text-ink-soft [overflow-wrap:anywhere] [text-wrap:pretty]">{listing.overview}</p>
+              <p className="whitespace-pre-line text-justify hyphens-auto leading-relaxed text-ink-soft [overflow-wrap:anywhere] [text-wrap:pretty]">{listing.overview}</p>
               {category?.note && (
                 <p className="mt-4 rounded-lg border border-gold/40 bg-gold-soft px-4 py-3 text-sm text-ink-soft">{category.note}</p>
               )}
