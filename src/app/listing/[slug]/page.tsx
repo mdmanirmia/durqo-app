@@ -19,7 +19,6 @@ import {
   BarChart3,
   Info,
   LineChart,
-  BadgeCheck,
   TrendingUp,
   Coins,
   Layers,
@@ -199,11 +198,15 @@ function SectionCard({
  *  (Google Analytics, Channel Analytics) per earlier design feedback. */
 function ConnectedIndicator() {
   return (
-    // Dec 22, 2026 ("sundor symbol e dekhabe", "right e connected thakbe"):
-    // a green pill with the same filled tick as "Data Verified", kept on the
+    // Dec 22, 2026 ("sundor symbol e dekhabe", "2 no but right e Connected
+    // thakbe"): a green pill with a softly pulsing live dot, kept on the
     // right of the header on phones too.
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 py-1 pl-1.5 pr-2.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:pr-3">
-      <BadgeCheck size={16} fill="#10B981" className="text-white" aria-hidden /> Connected
+    <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+      <span className="relative flex h-2 w-2" aria-hidden>
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:hidden" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+      </span>
+      Connected
     </span>
   );
 }
