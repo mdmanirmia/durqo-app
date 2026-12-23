@@ -74,8 +74,8 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
 
       {/* Dec 23, 2026: sold cards carry a stamped "SOLD" seal instead of the small pill. */}
       {isSold && (
-        <span className="pointer-events-none absolute right-5 top-[128px] z-[5] rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
-          <SoldSeal size={100} />
+        <span className="pointer-events-none absolute right-4 top-[122px] z-[5] rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
+          <SoldSeal size={112} />
         </span>
       )}
 
