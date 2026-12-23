@@ -495,8 +495,10 @@ export default async function Home() {
 
       <HomeFx />
 
-      {/* HERO */}
-      <section className="hbg-hero relative overflow-hidden py-14 sm:py-20">
+      {/* HERO — Dec 23, 2026 ("eder ei part er design ta onek sundor", about
+          Acquire.com's dark hero): now a dark navy hero in Durqo's own navy
+          and green, with the live listing card floating on the right. */}
+      <section className="hbg-hero hbg-hero-dark relative overflow-hidden py-14 sm:py-24">
         <div
           className="dq-glow pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/10 blur-3xl"
           aria-hidden
@@ -510,22 +512,22 @@ export default async function Home() {
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
             <div className="@container min-w-0">
               <div className="dq-enter" style={enterDelay(0)}>
-                <DashEyebrow>The marketplace for digital businesses</DashEyebrow>
+                <DashEyebrow onDark>The marketplace for digital businesses</DashEyebrow>
               </div>
 
               {/* Dec 15, 2026 ("3 line hoye geche"): the headline must always be
                   exactly two lines. Its size now follows the column width
                   (container query units), capped at the old 3rem, and each
                   line is kept from wrapping. */}
-              <h1 className="whitespace-nowrap text-[min(3rem,8.5cqi)] leading-[1.1]">
+              <h1 className="whitespace-nowrap text-[min(3.25rem,8.5cqi)] leading-[1.1] text-white">
                 <HeadlineWords words={["Buy", "what\u2019s", "next."]} start={90} />
                 <br />
-                <span className="relative inline-block text-brand">
+                <span className="relative inline-block text-emerald-400">
                   <HeadlineWords words={["Sell", "what", "you\u2019ve", "built."]} start={330} />
                   <svg
                     viewBox="0 0 300 12"
                     preserveAspectRatio="none"
-                    className="dq-underline pointer-events-none absolute -bottom-2 left-0 h-3 w-full text-brand/50"
+                    className="dq-underline pointer-events-none absolute -bottom-2 left-0 h-3 w-full text-emerald-400/50"
                     fill="none"
                     aria-hidden
                   >
@@ -534,7 +536,7 @@ export default async function Home() {
                 </span>
               </h1>
 
-              <p className="dq-enter mt-5 max-w-[50ch] text-lg leading-relaxed text-ink-soft" style={enterDelay(180)}>
+              <p className="dq-enter mt-5 max-w-[50ch] text-lg leading-relaxed text-white/70" style={enterDelay(180)}>
                 Buy and sell websites, SaaS and apps. Every listing is reviewed before it goes live, and the seller is
                 paid only after you confirm the handover.
               </p>
@@ -544,15 +546,15 @@ export default async function Home() {
                   Explore businesses
                   <ArrowRight size={16} />
                 </Button>
-                <Button href="/sell" variant="secondary" size="lg" className="w-full sm:w-auto">
+                <Button href="/sell" variant="secondary" size="lg" className="w-full border-white/25 bg-white/5 text-white hover:border-emerald-400 hover:bg-white/10 sm:w-auto">
                   Sell your business
                 </Button>
               </div>
 
-              <div className="dq-enter mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-rule pt-6" style={enterDelay(360)}>
+              <div className="dq-enter mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-white/10 pt-6" style={enterDelay(360)}>
                 {["Verified Listings", "Clear performance data", "Guided deal process"].map((label) => (
-                  <span key={label} className="flex items-center gap-1.5 text-sm text-ink-soft">
-                    <CheckCircle2 size={15} className="text-brand" />
+                  <span key={label} className="flex items-center gap-1.5 text-sm text-white/75">
+                    <CheckCircle2 size={15} className="text-emerald-400" />
                     {label}
                   </span>
                 ))}
@@ -562,12 +564,12 @@ export default async function Home() {
                   trust signals only, the same payment options the footer
                   lists, no invented numbers. */}
               <div className="dq-enter mt-5" style={enterDelay(420)}>
-                <p className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-ink-faint">Ways to pay</p>
+                <p className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-white/45">Ways to pay</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                 {PAYMENT_BADGES.map(({ icon: Icon, label, iconClassName }) => (
                   <span
                     key={label}
-                    className="flex items-center gap-1.5 rounded-full border border-rule bg-paper-raised/80 px-2.5 py-1 text-xs font-medium text-ink-soft shadow-[0_1px_2px_rgba(11,19,36,0.04)]"
+                    className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-white/75"
                   >
                     <Icon size={13} className={iconClassName} />
                     {label}
@@ -604,7 +606,7 @@ export default async function Home() {
 
                 </div>
               ) : (
-                <div className="relative rounded-2xl border border-dashed border-rule-strong bg-paper-raised p-10 text-center text-sm text-ink-faint">
+                <div className="relative rounded-2xl border border-dashed border-white/20 bg-white/5 p-10 text-center text-sm text-white/60">
                   New listings are on their way. Check back soon.
                 </div>
               )}
