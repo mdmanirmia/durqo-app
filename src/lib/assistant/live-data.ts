@@ -14,7 +14,7 @@ const ALIASES: Record<string, string[]> = {
   websites: ["website", "websites", "site", "sites", "blog", "blogs", "web site"],
   "e-commerce": ["ecommerce", "e-commerce", "online store", "store", "stores", "shop", "shopify", "dokan"],
   "youtube-channels": ["youtube", "youtube channel", "channel", "channels", "yt"],
-  "social-media-accounts": ["social media", "facebook", "facebook page", "page", "pages", "instagram", "tiktok", "twitter", "social"],
+  "social-media-accounts": ["social media", "facebook", "facebook page", "instagram", "tiktok", "twitter", "social"],
   saas: ["saas", "software"],
   "ai-apps-tools": ["ai", "ai tool", "ai tools", "ai app", "ai apps"],
   "apps-tools": ["app", "apps", "android", "ios", "mobile app"],
@@ -46,6 +46,9 @@ export type LiveAnswer = { title: string; text: string; links: AssistantLink[] }
 
 export async function liveListingAnswer(question: string): Promise<LiveAnswer | null> {
   if (!COUNT_WORDS.test(question)) return null;
+  // Sellers asking about their own business ("amar website ache, bikri korbo")
+  // and how-to questions are not stock questions.
+  if (/\b(amar|my|sell|selling|bikri|bechbo|bechte|becha|list korbo|kivabe|kibhabe|how (?:do|can|to)|fee|charge|lage)\b/i.test(question)) return null;
   const categoryId = findCategory(question);
   // "ache" alone is too common to mean a count question without a category
   // or an explicit count word.
