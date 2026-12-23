@@ -279,14 +279,24 @@ export default function Header() {
   const menuItemClass =
     "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-sunk hover:text-ink";
 
+  // Dec 23, 2026 (third pass, after Mercury / Linear / Stripe / Ramp): on
+  // the homepage the header sits transparently on the navy hero with white
+  // type, then turns solid white once you scroll or open a menu.
+  const overlay = pathname === "/" && !scrolled && !mega && !open && !userMenuOpen;
+
   const megaLink = "group flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-paper-sunk";
 
   return (
     <header
       onMouseLeave={scheduleClose}
       className={clsx(
-        "sticky top-0 z-40 border-b bg-paper-raised transition-[box-shadow,border-color] duration-200",
-        scrolled || mega ? "border-rule shadow-[0_2px_10px_-6px_rgba(15,23,42,0.08)]" : "border-rule/70"
+        "sticky top-0 z-40 border-b transition-[background-color,box-shadow,border-color] duration-300",
+        overlay
+          ? "border-white/[0.08] bg-transparent"
+          : clsx(
+              "bg-paper-raised/95 backdrop-blur-md",
+              scrolled || mega ? "border-rule shadow-[0_1px_0_rgba(15,23,42,0.04),0_8px_24px_-16px_rgba(15,23,42,0.25)]" : "border-rule/70"
+            )
       )}
     >
       {/* Fixed height lives on this row, not on <header>, so the mobile
@@ -295,7 +305,7 @@ export default function Header() {
         <Link
           href="/"
           onMouseEnter={scheduleClose}
-          className="flex shrink-0 items-baseline font-display text-[1.5rem] font-bold tracking-tight text-ink"
+          className={clsx("flex shrink-0 items-baseline font-display text-[1.5rem] font-bold tracking-tight transition-colors", overlay ? "text-white" : "text-ink")}
         >
           durqo<span className="text-brand">.</span>
         </Link>
@@ -306,10 +316,16 @@ export default function Header() {
             const isOpen = item.mega !== undefined && mega === item.mega;
             const cls = clsx(
               "relative flex h-full items-center gap-1 whitespace-nowrap px-3 text-[0.92rem] font-medium transition-colors lg:px-3.5",
-              active || isOpen ? "text-ink" : "text-ink-soft hover:text-ink"
+              overlay
+                ? active || isOpen
+                  ? "text-white"
+                  : "text-white/70 hover:text-white"
+                : active || isOpen
+                  ? "text-ink"
+                  : "text-ink-soft hover:text-ink"
             );
             const underline = (active || isOpen) && (
-              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-ink lg:inset-x-3.5" aria-hidden />
+              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-brand lg:inset-x-3.5" aria-hidden />
             );
             if (!item.mega) {
               return (
@@ -331,7 +347,7 @@ export default function Header() {
                 className={cls}
               >
                 {item.label}
-                <ChevronDown size={14} className={clsx("text-ink-faint transition-transform", isOpen && "rotate-180")} aria-hidden />
+                <ChevronDown size={14} className={clsx("transition-transform", overlay ? "text-white/50" : "text-ink-faint", isOpen && "rotate-180")} aria-hidden />
                 {underline}
               </button>
             );
@@ -341,7 +357,10 @@ export default function Header() {
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2" onMouseEnter={scheduleClose}>
           <Link
             href="/valuation"
-            className="mr-1 hidden whitespace-nowrap px-2 text-[0.92rem] font-medium text-ink-soft transition-colors hover:text-ink xl:inline-block"
+            className={clsx(
+              "mr-1 hidden whitespace-nowrap px-2 text-[0.92rem] font-medium transition-colors xl:inline-block",
+              overlay ? "text-white/70 hover:text-white" : "text-ink-soft hover:text-ink"
+            )}
           >
             Free valuation
           </Link>
@@ -350,7 +369,10 @@ export default function Header() {
               href="/dashboard/buyer/wishlist"
               aria-label="Wishlist"
               title="Wishlist"
-              className="relative hidden h-10 w-10 place-items-center rounded-full text-ink-soft transition-colors hover:bg-paper-sunk hover:text-ink sm:grid"
+              className={clsx(
+                "relative hidden h-10 w-10 place-items-center rounded-full transition-colors sm:grid",
+                overlay ? "text-white/80 hover:bg-white/10 hover:text-white" : "text-ink-soft hover:bg-paper-sunk hover:text-ink"
+              )}
             >
               <Heart size={19} />
               {wishlistCount > 0 && (
@@ -369,14 +391,18 @@ export default function Header() {
                 aria-haspopup="menu"
                 className={clsx(
                   "flex h-10 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm font-medium text-ink transition-colors",
-                  userMenuOpen ? "border-ink/40 bg-paper-sunk" : "border-rule-strong hover:border-ink/40"
+                  overlay
+                    ? "border-white/20 text-white hover:border-white/40"
+                    : userMenuOpen
+                      ? "border-ink/40 bg-paper-sunk"
+                      : "border-rule-strong hover:border-ink/40"
                 )}
               >
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-ink text-[0.7rem] font-bold text-white">
+                <span className={clsx("grid h-8 w-8 place-items-center rounded-full text-[0.7rem] font-bold", overlay ? "bg-white text-ink" : "bg-ink text-white")}>
                   {initials(name)}
                 </span>
                 <span className="max-w-[140px] truncate">{name}</span>
-                <ChevronDown size={14} className={clsx("text-ink-faint transition-transform", userMenuOpen && "rotate-180")} />
+                <ChevronDown size={14} className={clsx("transition-transform", overlay ? "text-white/60" : "text-ink-faint", userMenuOpen && "rotate-180")} />
               </button>
               {userMenuOpen && (
                 <div
@@ -421,21 +447,33 @@ export default function Header() {
             <>
               <Link
                 href="/login"
-                className="hidden whitespace-nowrap px-3 py-2 text-[0.92rem] font-medium text-ink transition-colors hover:text-brand-strong sm:inline-block"
+                className={clsx(
+                  "hidden whitespace-nowrap rounded-lg px-3.5 py-2 text-[0.92rem] font-medium transition-colors sm:inline-block",
+                  overlay ? "text-white hover:bg-white/10" : "text-ink hover:bg-paper-sunk"
+                )}
               >
                 Log in
               </Link>
               <Link
                 href="/register"
-                className="hidden whitespace-nowrap rounded-lg bg-brand px-5 py-2.5 text-[0.92rem] font-semibold text-white transition-colors hover:bg-brand-hover sm:inline-block"
+                className={clsx(
+                  "group hidden items-center gap-1.5 whitespace-nowrap rounded-full px-5 py-2.5 text-[0.9rem] font-semibold transition-all sm:inline-flex",
+                  overlay
+                    ? "bg-white text-ink shadow-[0_8px_24px_-12px_rgba(16,185,129,0.6)] hover:bg-emerald-50"
+                    : "bg-[#0b1324] text-white shadow-[0_8px_20px_-12px_rgba(11,19,36,0.8)] hover:bg-[#16213a]"
+                )}
               >
                 Register
+                <ArrowRight size={15} className="text-brand transition-transform group-hover:translate-x-0.5" aria-hidden />
               </Link>
             </>
           ) : null}
           <button
             aria-label="Menu"
-            className="grid h-10 w-10 place-items-center rounded-lg border border-rule-strong text-ink md:hidden"
+            className={clsx(
+              "grid h-10 w-10 place-items-center rounded-lg border md:hidden",
+              overlay ? "border-white/20 text-white" : "border-rule-strong text-ink"
+            )}
             onClick={() => setOpen((v) => !v)}
           >
             {open ? <X size={18} /> : <Menu size={18} />}

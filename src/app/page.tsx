@@ -502,7 +502,7 @@ export default async function Home() {
       {/* HERO — Dec 23, 2026 ("eder ei part er design ta onek sundor", about
           Acquire.com's dark hero): now a dark navy hero in Durqo's own navy
           and green, with the live listing card floating on the right. */}
-      <section className="hbg-hero hbg-hero-dark relative overflow-hidden py-14 sm:py-24">
+      <section className="hbg-hero hbg-hero-dark relative overflow-hidden -mt-[72px] pb-14 pt-[8rem] sm:pb-24 sm:pt-[10.5rem]">
         <div
           className="dq-glow pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/10 blur-3xl"
           aria-hidden
