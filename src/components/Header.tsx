@@ -294,7 +294,8 @@ export default function Header() {
         overlay
           ? "border-white/[0.08] bg-transparent"
           : clsx(
-              "bg-paper-raised/95 backdrop-blur-md",
+              // Opaque: a translucent bar turned grey over the navy page bands.
+              "bg-paper-raised",
               scrolled || mega ? "border-rule shadow-[0_1px_0_rgba(15,23,42,0.04),0_8px_24px_-16px_rgba(15,23,42,0.25)]" : "border-rule/70"
             )
       )}

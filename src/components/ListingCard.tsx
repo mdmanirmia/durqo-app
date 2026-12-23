@@ -63,39 +63,36 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
   const card = (
     <div
       style={{ "--acc": accent } as React.CSSProperties}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-paper-raised shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_24px_-18px_rgba(11,19,36,0.2)] transition duration-300 ${showFeatured ? "border-[1.5px] border-amber-500 hover:border-amber-500" : "border-rule hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--acc)_70%,#CBD5E1)]"} hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--acc)_10%,transparent),0_30px_60px_-34px_rgba(11,19,36,0.4)]`}
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-paper-raised shadow-[0_1px_2px_rgba(11,19,36,0.04),0_4px_16px_-12px_rgba(11,19,36,0.14)] transition duration-300 ${showFeatured ? "border-[1.5px] border-amber-500 hover:border-amber-500" : "border-[#E4E7EC] hover:-translate-y-1 hover:border-[#CBD2DC]"} hover:shadow-[0_1px_2px_rgba(11,19,36,0.04),0_28px_56px_-30px_rgba(11,19,36,0.35)]`}
     >
-      <span className="h-[3px] w-full" style={{ backgroundColor: showFeatured ? "#F59E0B" : accent }} aria-hidden />
+      {/* Dec 23, 2026 ("listing gulo dekhanor background color… aro premium and
+          professional"): the rainbow of category top rules and tinted headers
+          is gone. Cards are neutral white; the category colour now lives only
+          in a small tinted icon chip. Featured keeps its gold rule. */}
+      {showFeatured && <span className="h-[3px] w-full bg-amber-500" aria-hidden />}
 
-      {/* Soft category header. */}
-      <div
-        className="flex items-center justify-between gap-3 border-b px-5 py-3.5"
-        style={{
-          background: "linear-gradient(180deg, color-mix(in srgb, var(--acc) 5%, #fff), #fff)",
-          borderColor: "#EEF1F4",
-        }}
-      >
+      <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white ring-1 ring-black/[0.06] transition-transform duration-300 group-hover:scale-105"
-            style={{ color: accent }}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-transform duration-300 group-hover:scale-105"
+            style={{ color: accent, backgroundColor: "color-mix(in srgb, var(--acc) 9%, #fff)" }}
           >
             <Icon size={18} aria-hidden />
           </span>
-          <span className="truncate text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-soft">
+          <span className="truncate text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-ink-faint">
             {category?.name ?? listing.categoryId}
           </span>
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-2">
           {isSold && <span className="rounded-full bg-brand-strong px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-wide text-white">Sold</span>}
 
-          <span className="rounded-full bg-white">
+          <span className="rounded-full">
             <WishlistButton listingId={listing.id} size="lg" />
           </span>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-3">
         <h4 className="flex min-w-0 items-center gap-1.5 text-[1.08rem] font-semibold leading-snug tracking-tight text-ink">
           <Link href={href} className="truncate after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
             {listing.title}
@@ -150,7 +147,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
               seita o pre revenue"): no income and no expenses recorded is shown
               as Pre-revenue too, worded as "not reported" since nobody said $0. */}
           {revenue === 0 || (revenue === undefined && listing.monthlyExpenses.length === 0) ? (
-            <dl className="rounded-xl border border-rule px-4 py-2.5">
+            <dl className="rounded-xl bg-[#F6F7F9] px-4 py-2.5">
               <dt className="text-[0.6rem] font-semibold uppercase tracking-[0.06em] text-ink-faint">Revenue/mo</dt>
               <dd className="mt-0.5 truncate text-[0.95rem] font-semibold text-ink">
                 Pre-revenue{" "}
@@ -158,7 +155,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
               </dd>
             </dl>
           ) : (
-          <dl className="grid grid-cols-2 divide-x divide-rule rounded-xl border border-rule">
+          <dl className="grid grid-cols-2 divide-x divide-[#E4E7EC] rounded-xl bg-[#F6F7F9]">
             {[
               { label: "Revenue/mo", value: fmtUSDOrNA(revenue), missing: revenue === undefined, good: false, bad: false },
               {
@@ -182,7 +179,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-rule px-5 py-4">
+      <div className="flex items-center justify-between gap-3 border-t border-[#EEF0F3] px-5 py-4">
         <div className="min-w-0">
           <span className="block text-[0.58rem] font-semibold uppercase tracking-[0.08em] text-ink-faint">Asking price</span>
           <div className="mono flex flex-wrap items-baseline gap-x-2">
