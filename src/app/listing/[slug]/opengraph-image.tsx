@@ -161,7 +161,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
           <div style={{ display: "flex", alignItems: "center", marginTop: "auto", fontSize: 20, color: "#A5B4C8" }}>
             <Ico n="_shield" size={22} color={GREEN} sw={2.2} />
-            <div style={{ display: "flex", marginLeft: 10 }}>Secure payment by card, bKash or Escrow.com</div>
+            <div style={{ display: "flex", marginLeft: 10 }}>Secure payment by Stripe, Escrow.com, PayPal and SSLCommerz</div>
           </div>
         </div>
 
