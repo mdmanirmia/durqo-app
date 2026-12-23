@@ -84,7 +84,7 @@ export default function HeroShowcase({ slides }: { slides: ShowcaseSlide[] }) {
         )}
 
         <div className="dq-float relative lg:mr-8">
-          <div className="dq-border relative rounded-2xl border border-rule bg-paper-raised p-5 shadow-[0_1px_2px_rgba(11,19,36,0.05),0_8px_20px_-14px_rgba(11,19,36,0.18)] sm:p-6">
+          <div className="dq-border relative rounded-2xl border border-rule bg-paper-raised p-5 shadow-[0_1px_2px_rgba(11,19,36,0.05),0_30px_60px_-30px_rgba(11,19,36,0.35)] sm:p-6">
             <div className="mb-5 flex items-center justify-between gap-3">
               <span className="inline-flex items-center rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong">Featured opportunity</span>
               {count > 1 && (
@@ -207,7 +207,10 @@ export default function HeroShowcase({ slides }: { slides: ShowcaseSlide[] }) {
 
       {/* Revenue trend for the active slide. Keyed by slide so the bars
           replay their grow-in each time the showcase advances. */}
-      {(active.trendPercent !== null || active.sparkPoints.length > 0) && (
+      {/* Dec 22, 2026: the hero only shows this chip for growing revenue
+          (or history without a trend); a falling trend on the first screen
+          put buyers off. The listing page still shows the full figures. */}
+      {(active.trendPercent !== null ? active.trendPercent > 0 : active.sparkPoints.length > 0) && (
         <div
           key={active.id}
           className="dq-pop relative z-10 mt-9 flex items-center gap-4 rounded-xl border border-rule bg-paper-raised px-4 py-3 shadow-[0_1px_2px_rgba(11,19,36,0.05),0_6px_14px_-10px_rgba(11,19,36,0.18)] lg:absolute lg:-right-3 lg:-top-7 lg:mt-0"

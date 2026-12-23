@@ -32,6 +32,7 @@ import DealTour from "@/components/home/DealTour";
 import MouseGlow from "@/components/home/MouseGlow";
 import HomeFx from "@/components/home/HomeFx";
 import { fmtUSD } from "@/lib/format";
+import { PAYMENT_BADGES } from "@/components/payment-badges";
 
 // Sep 8, 2026 (technical SEO pass, Section 3): explicit homepage metadata
 // rather than relying on the root layout's fallback title/description —
@@ -552,6 +553,22 @@ export default async function Home() {
                 {["Verified Listings", "Clear performance data", "Guided deal process"].map((label) => (
                   <span key={label} className="flex items-center gap-1.5 text-sm text-ink-soft">
                     <CheckCircle2 size={15} className="text-brand" />
+                    {label}
+                  </span>
+                ))}
+              </div>
+
+              {/* Dec 22, 2026 (design comparison with Flippa/Acquire): real
+                  trust signals only, the same payment options the footer
+                  lists, no invented numbers. */}
+              <div className="dq-enter mt-5 flex flex-wrap items-center gap-2" style={enterDelay(420)}>
+                <span className="mr-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">Ways to pay</span>
+                {PAYMENT_BADGES.map(({ icon: Icon, label, iconClassName }) => (
+                  <span
+                    key={label}
+                    className="flex items-center gap-1.5 rounded-full border border-rule bg-paper-raised/80 px-2.5 py-1 text-xs font-medium text-ink-soft shadow-[0_1px_2px_rgba(11,19,36,0.04)]"
+                  >
+                    <Icon size={13} className={iconClassName} />
                     {label}
                   </span>
                 ))}

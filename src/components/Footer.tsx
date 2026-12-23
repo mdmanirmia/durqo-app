@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Eye, LifeBuoy, Mail, ShieldCheck, Smartphone, Landmark, Rocket as RocketGlyph } from "lucide-react";
+import { Eye, LifeBuoy, Mail } from "lucide-react";
 import Container from "./ui/Container";
 import { FacebookIcon, InstagramIcon } from "./icons/SocialIcons";
-import { StripeIcon, BkashIcon } from "./icons/PaymentIcons";
+import { PAYMENT_BADGES } from "./payment-badges";
 
 function ColumnHeading({ children }: { children: React.ReactNode }) {
   return <h4 className="mb-4 text-sm font-semibold text-white/50">{children}</h4>;
@@ -40,14 +40,6 @@ function ColumnHeading({ children }: { children: React.ReactNode }) {
 //             best-effort approximation from the logo's visual color
 // "Bank Transfer" was never brand-specific, so it keeps the site's own
 // accent color instead of a made-up one.
-const PAYMENT_BADGES = [
-  { icon: StripeIcon, label: "Stripe", iconClassName: "text-[#635BFF]" },
-  { icon: ShieldCheck, label: "Escrow.com", iconClassName: "text-[#42C31D]" },
-  { icon: Landmark, label: "Bank Transfer", iconClassName: "text-brand" },
-  { icon: BkashIcon, label: "bKash", iconClassName: "text-[#E2136E]" },
-  { icon: RocketGlyph, label: "Rocket", iconClassName: "text-[#7B1E3F]" },
-  { icon: Smartphone, label: "Nagad", iconClassName: "text-[#ED1C24]" },
-];
 
 // Sep 6, 2026: "Every deal held in escrow" / "Payments secured by Stripe"
 // were removed — Stripe Checkout currently runs on test-mode keys only (see

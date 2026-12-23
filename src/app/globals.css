@@ -579,10 +579,23 @@ html:has(.dash-bg) {
 /* Hero: luminous white with soft light sources. */
 .hbg-hero {
   background:
-    radial-gradient(36% 70% at 78% 38%, rgba(16, 185, 129, 0.16), transparent 70%),
+    radial-gradient(36% 70% at 78% 38%, rgba(16, 185, 129, 0.2), transparent 70%),
     radial-gradient(30% 60% at 4% 0%, rgba(99, 102, 241, 0.09), transparent 70%),
     radial-gradient(25% 40% at 60% 105%, rgba(212, 167, 44, 0.1), transparent 70%),
     linear-gradient(180deg, #ffffff 0%, #f6f8fb 100%);
+}
+/* Dec 22, 2026: a little more depth in the hero: a faint navy dot grid
+   that fades out towards the edges. */
+.hbg-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(11, 19, 36, 0.09) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(70% 80% at 70% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(70% 80% at 70% 40%, #000 20%, transparent 75%);
 }
 .hbg-hero::after {
   left: 0;
