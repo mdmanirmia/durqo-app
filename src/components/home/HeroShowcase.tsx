@@ -207,10 +207,9 @@ export default function HeroShowcase({ slides }: { slides: ShowcaseSlide[] }) {
 
       {/* Revenue trend for the active slide. Keyed by slide so the bars
           replay their grow-in each time the showcase advances. */}
-      {/* Dec 22, 2026: the hero only shows this chip for growing revenue
-          (or history without a trend); a falling trend on the first screen
-          put buyers off. The listing page still shows the full figures. */}
-      {(active.trendPercent !== null ? active.trendPercent > 0 : active.sparkPoints.length > 0) && (
+      {/* Dec 23, 2026: shown for every slide again, falling trends included
+          ("kom hole o problem nei"). */}
+      {(active.trendPercent !== null || active.sparkPoints.length > 0) && (
         <div
           key={active.id}
           className="dq-pop relative z-10 mt-9 flex items-center gap-4 rounded-xl border border-rule bg-paper-raised px-4 py-3 shadow-[0_1px_2px_rgba(11,19,36,0.05),0_6px_14px_-10px_rgba(11,19,36,0.18)] lg:absolute lg:-right-3 lg:-top-7 lg:mt-0"
