@@ -31,6 +31,7 @@ import { QUICK_STAT_COLUMNS } from "@/lib/data/map-listing";
 import { parseDurationToSeconds } from "@/lib/format";
 import { trackListingSubmitted, trackListingStarted } from "@/lib/analytics";
 import { sanitizeFileName } from "@/lib/sanitize-filename";
+import { OverviewEditor } from "@/components/listings/OverviewEditor";
 
 // How long the post-submit "Connect Google Analytics now?" screen waits
 // before auto-redirecting to the seller dashboard on its own (see the
@@ -1230,11 +1231,9 @@ export default function AddNewBusinessPage() {
         )}
 
         <Section invalid={bad("overview")} title={overviewLabel}>
-          <textarea
-            required
-            rows={5}
+          <OverviewEditor
             value={overview}
-            onChange={(e) => setOverview(e.target.value)}
+            onChange={setOverview}
             placeholder={
               categoryId === "websites"
                 ? "What does the website do, how is it monetized, and why are you selling?"

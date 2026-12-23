@@ -33,6 +33,7 @@ import MouseGlow from "@/components/home/MouseGlow";
 import HomeFx from "@/components/home/HomeFx";
 import { fmtUSD } from "@/lib/format";
 import { PAYMENT_BADGES } from "@/components/payment-badges";
+import { stripOverviewMarkup } from "@/lib/overview-format";
 
 // Sep 8, 2026 (technical SEO pass, Section 3): explicit homepage metadata
 // rather than relying on the root layout's fallback title/description —
@@ -454,7 +455,7 @@ export default async function Home() {
       categoryId: l.categoryId,
       isVerified: Boolean(l.isVerified),
       categoryName: CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId,
-      description: SPOTLIGHT_EXCERPTS[l.title] ?? excerpt(l.overview || "Not disclosed"),
+      description: SPOTLIGHT_EXCERPTS[l.title] ?? excerpt(l.overview ? stripOverviewMarkup(l.overview) : "Not disclosed"),
       revenue,
       profit: l.monthlyExpenses.length > 0 ? revenue - expenseTotal : revenue,
       ageLabel: l.businessAgeYears ? `${l.businessAgeYears} ${l.businessAgeYears <= 1 ? "Year" : "Years"}` : "New",

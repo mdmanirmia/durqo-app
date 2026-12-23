@@ -24,6 +24,7 @@ import { updateListingFull, addListingImages, deleteListingImage, type ListingFu
 import { setListingStatus } from "@/app/dashboard/admin/actions";
 import AssetListEditor, { type AssetRow } from "@/components/listings/AssetListEditor";
 import QaListEditor, { type QaRow } from "@/components/listings/QaListEditor";
+import { OverviewEditor } from "@/components/listings/OverviewEditor";
 
 // Same 12-month proof-of-income window as the seller "new listing" form
 // (dashboard/seller/listings/new/page.tsx) — deliberately duplicated rather
@@ -1118,7 +1119,7 @@ export default function ListingEditForm({
       )}
 
       <Section invalid={bad("overview")} title={overviewLabel}>
-        <textarea required rows={5} value={overview} onChange={(e) => setOverview(e.target.value)} className={`${inputCls} w-full`} />
+        <OverviewEditor value={overview} onChange={setOverview} className={`${inputCls} w-full`} />
       </Section>
 
       <Section invalid={bad("income_images")} title="Proof of Income" hint="Monthly income for the last 12 months (leave empty if there is no income yet, it will show as $0). If you enter income, upload at least one proof image.">

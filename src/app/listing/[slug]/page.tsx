@@ -63,6 +63,8 @@ import GatedContent from "@/components/GatedContent";
 import ConnectedBadge from "@/components/ConnectedBadge";
 import Container from "@/components/ui/Container";
 import { Badge, StatusBadge, statusLabel } from "@/components/ui/Badge";
+import { OverviewText } from "@/components/listings/OverviewText";
+import { stripOverviewMarkup } from "@/lib/overview-format";
 
 // Listings are now real, changing data from Supabase (with a mock-data
 // fallback baked into getListingById) rather than a fixed set known at
@@ -493,7 +495,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
     "@type": "Product",
     name: listing.title,
     category: category?.name ?? listing.categoryId,
-    description: listing.overview || undefined,
+    description: listing.overview ? stripOverviewMarkup(listing.overview) : undefined,
     url: listingUrl,
     offers: {
       "@type": "Offer",
@@ -686,7 +688,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   whitespace-pre-line keeps each line break the seller typed
                   as a real line break here, without needing to guess at a
                   single/double-newline paragraph convention. */}
-              <p className="whitespace-pre-line text-justify hyphens-auto leading-relaxed text-ink-soft [overflow-wrap:anywhere] [text-wrap:pretty]">{listing.overview}</p>
+              <OverviewText text={listing.overview} />
               {category?.note && (
                 <p className="mt-4 rounded-lg border border-gold/40 bg-gold-soft px-4 py-3 text-sm text-ink-soft">{category.note}</p>
               )}

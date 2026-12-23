@@ -3,6 +3,7 @@ import { BadgeCheck, MapPin, Globe, ArrowUpRight, CalendarClock, Sparkles } from
 import { Listing } from "@/lib/types";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
+import { stripOverviewMarkup } from "@/lib/overview-format";
 import { MONETIZATION_MAP } from "@/lib/monetization-types";
 import { fmtUSD, fmtUSDOrNA, fmtAgeOrNA } from "@/lib/format";
 import WishlistButton from "./WishlistButton";
@@ -114,7 +115,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
             </span>
           )}
         </h4>
-        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{listing.overview || "Not disclosed"}</p>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{listing.overview ? stripOverviewMarkup(listing.overview) : "Not disclosed"}</p>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-faint">
