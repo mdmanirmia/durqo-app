@@ -5,6 +5,7 @@ import { Loader2, TrendingUp } from "lucide-react";
 import TrendChart from "@/components/charts/TrendChart";
 import { fmtNumber } from "@/lib/format";
 import type { GaLiveStats } from "@/lib/types";
+import ConnectedBadge from "@/components/ConnectedBadge";
 
 function fmtDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -127,16 +128,14 @@ export default function GoogleAnalyticsLivePanel({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-4 sm:px-6">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2 border-b border-rule px-5 py-4 sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-hover">
             <TrendingUp size={17} />
           </span>
           <h2 className="text-base font-semibold text-ink sm:text-lg">Google Analytics Data</h2>
         </div>
-        <span className="flex items-center gap-1.5 text-xs font-medium text-ink-soft">
-          <span className="h-1.5 w-1.5 rounded-full bg-brand" /> Connected
-        </span>
+        <ConnectedBadge />
       </div>
 
       <div className="p-5 sm:p-6">

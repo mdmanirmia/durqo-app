@@ -19,7 +19,6 @@ import {
   BarChart3,
   Info,
   LineChart,
-  BadgeCheck,
   TrendingUp,
   Coins,
   Layers,
@@ -61,6 +60,7 @@ import WishlistButton from "@/components/WishlistButton";
 import ChatWithSellerButton from "@/components/ChatWithSellerButton";
 import { sellerProfilePath } from "@/lib/seller-url";
 import GatedContent from "@/components/GatedContent";
+import ConnectedBadge from "@/components/ConnectedBadge";
 import Container from "@/components/ui/Container";
 import { Badge, StatusBadge, statusLabel } from "@/components/ui/Badge";
 
@@ -201,14 +201,8 @@ function SectionCard({
  *  solid pill badge, used consistently for every live-data connection
  *  (Google Analytics, Channel Analytics) per earlier design feedback. */
 function ConnectedIndicator() {
-  return (
-    // Dec 22, 2026 ("sundor symbol e dekhabe", then the user picked the
-    // green tick pill): same filled tick as "Data Verified", kept on the
-    // right of the header on phones too.
-    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 py-1 pl-1 pr-2 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:gap-1.5 sm:pl-1.5 sm:pr-3 sm:text-xs">
-      <BadgeCheck size={15} fill="#10B981" className="text-white" aria-hidden /> Connected
-    </span>
-  );
+  // Dec 22, 2026: shared badge (src/components/ConnectedBadge.tsx).
+  return <ConnectedBadge />;
 }
 
 // `href` is optional (Sep 19, 2026: Social Media Accounts tiles can link out

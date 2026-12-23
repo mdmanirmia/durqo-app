@@ -14,6 +14,7 @@ import { getAvailableBalance } from "@/lib/data/earnings.client";
 import { getGaConnectionStatuses, type GaConnectionStatus } from "@/lib/data/ga-connection.client";
 import { StatusBadge } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import ConnectedBadge from "@/components/ConnectedBadge";
 
 // Module-level (not defined inside SellerOverview's render body) so its
 // identity never changes across renders — a function component created
@@ -73,9 +74,7 @@ function GaStatusCell({
   }
   return (
     <div className="flex items-center gap-1.5">
-      <span className="flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-hover">
-        <CheckCircle2 size={11} /> Connected
-      </span>
+      <ConnectedBadge size="sm" />
       <button type="button" onClick={() => onSync(listingId)} aria-label="Sync now" className="text-ink-faint hover:text-ink">
         <RefreshCw size={12} />
       </button>
