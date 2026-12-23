@@ -162,6 +162,7 @@ function SectionCard({
   icon: Icon,
   subtitle,
   action,
+  actionInline = false,
   bodyClassName,
   children,
 }: {
@@ -169,13 +170,15 @@ function SectionCard({
   icon?: LucideIcon;
   subtitle?: string;
   action?: React.ReactNode;
+  /** Keep `action` on the right of the title even on phones (Dec 22, 2026). */
+  actionInline?: boolean;
   bodyClassName?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className={`flex items-center justify-between border-b border-rule px-5 py-4 sm:gap-3 sm:px-6 ${actionInline ? "gap-2" : "flex-wrap gap-3"}`}>
+        <div className={`flex min-w-0 items-center ${actionInline ? "gap-2.5 sm:gap-3" : "gap-3"}`}>
           {Icon && (
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-hover">
               <Icon size={17} />
@@ -201,7 +204,7 @@ function ConnectedIndicator() {
     // Dec 22, 2026 ("sundor symbol e dekhabe", "2 no but right e Connected
     // thakbe"): a green pill with a softly pulsing live dot, kept on the
     // right of the header on phones too.
-    <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:gap-2 sm:px-3">
       <span className="relative flex h-2 w-2" aria-hidden>
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:hidden" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
@@ -713,7 +716,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 `channelOverview` has been fetched from the YouTube API, so
                 "Connected" is unconditional here. */}
             {listing.categoryId === "youtube-channels" && channelOverview && (
-              <SectionCard title="Channel Analytics" icon={LineChart} action={<ConnectedIndicator />} bodyClassName="p-0">
+              <SectionCard title="Channel Analytics" icon={LineChart} action={<ConnectedIndicator />} actionInline bodyClassName="p-0">
                 <div className="flex flex-wrap items-center gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
                   {channelOverview.channelAvatarUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -880,7 +883,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   subtitle="Engagement statistics, last 12 months"
                   action={
                     listing.gaVerified ? (
-                      <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-hover">
+                      <span className="flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-hover">
                         <ShieldCheck size={12} /> Reviewed by Durqo
                       </span>
                     ) : undefined
