@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og";
+import { createElement } from "react";
+import { OG_ICONS } from "@/lib/og-icons";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getListingBySlug } from "@/lib/data/listings.server";
@@ -10,7 +12,7 @@ import { formatLocation } from "@/lib/format-location";
 
 // Dec 23, 2026 ("protota business er jonno alada alada photo ase jeno social
 // media te share korle"): every listing gets its own share image built from
-// its real listing data (title, category, price, income), instead of the
+// its real listing data (title, category, income; no price, Dec 23), instead of the
 // one generic Durqo picture. Only figures the seller entered are shown.
 
 export const alt = "Business for sale on Durqo";
@@ -21,7 +23,6 @@ export const revalidate = 3600;
 
 const NAVY = "#0B1324";
 const GREEN = "#34D399";
-const MUTED = "#94A3B8";
 const INK = "#0B1324";
 
 async function font(weight: number) {
@@ -81,131 +82,132 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const overview = stripOverviewMarkup(listing.overview ?? "").replace(/^#+\s*/gm, "").replace(/\s+/g, " ").trim();
   const teaser = overview.length > 0 ? (overview.length > 95 ? `${overview.slice(0, 92).replace(/\s+\S*$/, "")}…` : overview) : "";
 
-  const original = listing.price;
-  const asking = listing.discountedPrice ?? listing.price;
-  const discounted = listing.discountedPrice != null && listing.discountedPrice < listing.price && listing.price > 0;
-  const savePct = discounted ? Math.round((1 - (listing.discountedPrice as number) / original) * 100) : 0;
   const revenue = listing.quickStats.monthly_income as number | undefined;
   const expenseTotal = listing.monthlyExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const profit = revenue !== undefined ? (listing.monthlyExpenses.length > 0 ? revenue - expenseTotal : revenue) : undefined;
   const preRevenue = revenue === 0 || (revenue === undefined && listing.monthlyExpenses.length === 0);
   const age = ageText(listing.businessAgeYears);
 
-  type Row = { label: string; value: string; color?: string };
+  type Row = { icon: string; label: string; value: string; color?: string };
   const rows: Row[] = [];
-  if (preRevenue) rows.push({ label: "Income", value: "Pre-revenue" });
+  if (preRevenue) rows.push({ icon: "_prerev", label: "Income", value: "Pre-revenue" });
   else {
-    if (revenue !== undefined) rows.push({ label: "Revenue / mo", value: fmtUSD(revenue) });
+    if (revenue !== undefined) rows.push({ icon: "_revenue", label: "Revenue / mo", value: fmtUSD(revenue) });
     if (profit !== undefined)
-      rows.push(profit < 0 ? { label: "Loss / mo", value: `-${fmtUSD(-profit)}`, color: "#DC2626" } : { label: "Profit / mo", value: fmtUSD(profit), color: profit > 0 ? "#059669" : INK });
+      rows.push(
+        profit < 0
+          ? { icon: "_loss", label: "Loss / mo", value: `-${fmtUSD(-profit)}`, color: "#DC2626" }
+          : { icon: "_profit", label: "Profit / mo", value: fmtUSD(profit), color: profit > 0 ? "#059669" : INK },
+      );
   }
-  if (age) rows.push({ label: "Business age", value: age });
-  // Keep the price card full even when the seller shared few numbers.
+  if (age) rows.push({ icon: "_age", label: "Business age", value: age });
   const loc = listing.location ? formatLocation(listing.location) : "";
-  if (rows.length < 4 && loc && loc.length <= 18) rows.push({ label: "Location", value: loc });
-  if (rows.length < 4 && listing.createdAt) {
+  if (rows.length < 5 && loc && loc.length <= 18) rows.push({ icon: "_location", label: "Location", value: loc });
+  if (rows.length < 5 && listing.createdAt) {
     const d = new Date(listing.createdAt);
-    if (!Number.isNaN(d.getTime())) rows.push({ label: "Listed", value: d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) });
+    if (!Number.isNaN(d.getTime())) rows.push({ icon: "_listed", label: "Listed", value: d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) });
   }
+  const catIcon = OG_ICONS[listing.categoryId] ? listing.categoryId : "websites";
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          fontFamily: "Roboto",
-          color: "white",
-          position: "relative",
-          backgroundColor: NAVY,
-          backgroundImage: "radial-gradient(circle at 78% 18%, rgba(52,211,153,0.22) 0%, rgba(11,19,36,0) 46%), radial-gradient(circle at 8% 100%, rgba(37,99,235,0.18) 0%, rgba(11,19,36,0) 40%)",
-        }}
-      >
-        {/* fine dot texture */}
-        <div style={{ position: "absolute", inset: 0, display: "flex", backgroundImage: "radial-gradient(rgba(255,255,255,0.07) 1.5px, transparent 1.5px)", backgroundSize: "28px 28px" }} />
-        {/* brand line on top */}
-        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 8, display: "flex", backgroundImage: `linear-gradient(90deg, ${GREEN}, #2DD4BF 50%, ${accent})` }} />
+      <div style={{ width: "100%", height: "100%", display: "flex", fontFamily: "Roboto", color: "white", position: "relative", backgroundColor: NAVY }}>
+        {/* soft glows */}
+        <div style={{ position: "absolute", left: -260, bottom: -320, width: 760, height: 760, display: "flex", backgroundImage: "radial-gradient(circle, rgba(16,185,129,0.30) 0%, rgba(16,185,129,0) 62%)" }} />
+        <div style={{ position: "absolute", right: -200, top: -260, width: 760, height: 760, display: "flex", backgroundImage: `radial-gradient(circle, ${accent}38 0%, rgba(11,19,36,0) 60%)` }} />
+        {/* fine grid */}
+        <div style={{ position: "absolute", inset: 0, display: "flex", backgroundImage: "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)", backgroundSize: "48px 48px" }} />
 
         {/* left column */}
-        <div style={{ display: "flex", flexDirection: "column", width: 700, padding: "58px 0 50px 64px" }}>
+        <div style={{ display: "flex", flexDirection: "column", width: 700, padding: "56px 0 52px 64px" }}>
           <div style={{ display: "flex", alignItems: "center" }}>
-            <div style={{ display: "flex", fontSize: 42, fontWeight: 900, letterSpacing: -1 }}>
+            <div style={{ display: "flex", fontSize: 44, fontWeight: 900, letterSpacing: -1 }}>
               durqo<span style={{ color: GREEN }}>.</span>
             </div>
             <div
               style={{
                 display: "flex",
+                alignItems: "center",
                 marginLeft: 22,
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: 700,
                 letterSpacing: 2.5,
-                padding: "8px 16px",
+                padding: "8px 16px 8px 13px",
                 borderRadius: 9999,
-                background: sold ? "#334155" : "rgba(52,211,153,0.14)",
-                color: sold ? "#E2E8F0" : GREEN,
-                border: sold ? "1.5px solid #475569" : "1.5px solid rgba(52,211,153,0.5)",
+                background: sold ? "#334155" : "#10B981",
+                color: sold ? "#E2E8F0" : "#03251A",
               }}
             >
-              {sold ? "SOLD" : "FOR SALE"}
+              <Ico n="_tag" size={18} color={sold ? "#E2E8F0" : "#03251A"} sw={2.6} />
+              <div style={{ display: "flex", marginLeft: 7 }}>{sold ? "SOLD" : "FOR SALE"}</div>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", marginTop: 44, fontSize: 24, fontWeight: 500 }}>
-            <div style={{ display: "flex", width: 12, height: 12, borderRadius: 9999, background: accent, marginRight: 12, boxShadow: `0 0 0 5px ${accent}33` }} />
-            <div style={{ display: "flex", color: "#E2E8F0" }}>{category}</div>
+          <div style={{ display: "flex", alignItems: "center", marginTop: 40 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 50, height: 50, borderRadius: 14, background: `${accent}2E`, border: `1.5px solid ${accent}66` }}>
+              <Ico n={catIcon} size={26} color={tint(accent)} sw={2.2} />
+            </div>
+            <div style={{ display: "flex", marginLeft: 14, fontSize: 25, fontWeight: 500, color: "#E2E8F0" }}>{category}</div>
             {listing.isVerified ? (
-              <div style={{ display: "flex", alignItems: "center", marginLeft: 18, color: GREEN }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={GREEN} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                Verified
+              <div style={{ display: "flex", alignItems: "center", marginLeft: 16, padding: "6px 14px 6px 10px", borderRadius: 9999, background: "rgba(52,211,153,0.13)", color: GREEN, fontSize: 19, fontWeight: 700 }}>
+                <Ico n="_verified" size={20} color={GREEN} sw={2.4} />
+                <div style={{ display: "flex", marginLeft: 6 }}>Verified</div>
               </div>
             ) : null}
           </div>
 
-          <div style={{ display: "flex", marginTop: 16, fontSize: titleSize, fontWeight: 900, lineHeight: 1.08, letterSpacing: -1.5 }}>{title}</div>
-          {teaser ? <div style={{ display: "flex", marginTop: 18, fontSize: 23, lineHeight: 1.4, color: MUTED, maxWidth: 600 }}>{teaser}</div> : null}
+          <div style={{ display: "flex", marginTop: 20, fontSize: titleSize, fontWeight: 900, lineHeight: 1.08, letterSpacing: -1.5 }}>{title}</div>
+          {teaser ? <div style={{ display: "flex", marginTop: 16, fontSize: 23, lineHeight: 1.4, color: "#A5B4C8", maxWidth: 590 }}>{teaser}</div> : null}
 
-          <div style={{ display: "flex", alignItems: "center", marginTop: "auto", fontSize: 20, color: MUTED }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={GREEN} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 10 }}>
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-            Secure payment by card, bKash or Escrow.com
+          <div style={{ display: "flex", alignItems: "center", marginTop: "auto", fontSize: 20, color: "#A5B4C8" }}>
+            <Ico n="_shield" size={22} color={GREEN} sw={2.2} />
+            <div style={{ display: "flex", marginLeft: 10 }}>Secure payment by card, bKash or Escrow.com</div>
           </div>
         </div>
 
         {/* right: price card */}
-        <div style={{ display: "flex", flexDirection: "column", position: "absolute", right: 56, top: 64, bottom: 64, width: 400, borderRadius: 28, background: "white", color: INK, padding: "34px 34px 30px", boxShadow: "0 30px 80px rgba(0,0,0,0.45)" }}>
-          <div style={{ display: "flex", fontSize: 17, fontWeight: 700, letterSpacing: 2, color: "#64748B" }}>ASKING PRICE</div>
-          <div style={{ display: "flex", alignItems: "baseline", marginTop: 6 }}>
-            <div style={{ display: "flex", fontSize: asking >= 1_000_000 ? 52 : 62, fontWeight: 900, letterSpacing: -2 }}>{asking > 0 ? fmtUSD(asking) : "Make an offer"}</div>
-          </div>
-          {discounted ? (
-            <div style={{ display: "flex", alignItems: "center", marginTop: 4 }}>
-              <div style={{ display: "flex", fontSize: 22, color: "#94A3B8", textDecoration: "line-through" }}>{fmtUSD(original)}</div>
-              <div style={{ display: "flex", marginLeft: 12, fontSize: 17, fontWeight: 700, color: "#B45309", background: "#FEF3C7", padding: "4px 10px", borderRadius: 9999 }}>Save {savePct}%</div>
-            </div>
-          ) : null}
-
-          <div style={{ display: "flex", flexDirection: "column", marginTop: 22, borderTop: "1.5px solid #E5E7EB" }}>
-            {rows.map((r) => (
-              <div key={r.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "15px 0", borderBottom: "1.5px solid #F1F5F9" }}>
-                <div style={{ display: "flex", fontSize: 22, color: "#475569" }}>{r.label}</div>
-                <div style={{ display: "flex", fontSize: 26, fontWeight: 700, color: r.color ?? INK }}>{r.value}</div>
+        <div style={{ display: "flex", flexDirection: "column", position: "absolute", right: 56, top: 60, bottom: 60, width: 404, borderRadius: 28, background: "white", color: INK, padding: "32px 32px 28px", boxShadow: "0 30px 80px rgba(0,0,0,0.5)" }}>
+          {/* Dec 23, 2026: no price on the share image ("price kom beshi kore"),
+              buyers see the current price on the listing page. */}
+          <div style={{ display: "flex", fontSize: 16, fontWeight: 700, letterSpacing: 2.2, color: "#64748B" }}>AT A GLANCE</div>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 14 }}>
+            {rows.slice(0, 5).map((r) => (
+              <div key={r.label} style={{ display: "flex", alignItems: "center", padding: "17px 0", borderTop: "1.5px solid #EEF2F6" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: "#F1F5F9" }}>
+                  <Ico n={r.icon} size={20} color={r.color && r.color !== INK ? r.color : "#475569"} sw={2.2} />
+                </div>
+                <div style={{ display: "flex", marginLeft: 12, fontSize: 21, color: "#475569" }}>{r.label}</div>
+                <div style={{ display: "flex", marginLeft: "auto", fontSize: 24, fontWeight: 700, color: r.color ?? INK }}>{r.value}</div>
               </div>
             ))}
           </div>
 
-          <div style={{ display: "flex", marginTop: "auto", alignItems: "center", justifyContent: "center", height: 62, borderRadius: 16, background: NAVY, color: "white", fontSize: 22, fontWeight: 700 }}>
-            View details on durqo.com
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={GREEN} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 10 }}>
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
+          <div style={{ display: "flex", marginTop: "auto", alignItems: "center", justifyContent: "center", height: 60, borderRadius: 16, backgroundImage: "linear-gradient(90deg, #10B981, #059669)", color: "white", fontSize: 22, fontWeight: 700 }}>
+            See price &amp; details
+            <div style={{ display: "flex", marginLeft: 10 }}>
+              <Ico n="_arrow" size={24} color="white" sw={2.6} />
+            </div>
           </div>
         </div>
       </div>
     ),
     { ...size, fonts },
   );
+}
+
+function Ico({ n, size, color, sw }: { n: string; size: number; color: string; sw: number }) {
+  const node = OG_ICONS[n] ?? [];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
+      {node.map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
+    </svg>
+  );
+}
+
+// Lighter version of a category accent so the icon reads on navy.
+function tint(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * 0.45);
+  const r = mix((n >> 16) & 255), g = mix((n >> 8) & 255), b = mix(n & 255);
+  return `rgb(${r},${g},${b})`;
 }
