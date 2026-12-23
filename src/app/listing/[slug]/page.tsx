@@ -118,8 +118,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const askingPrice = listing.discountedPrice ?? listing.price;
   const description =
     askingPrice != null
-      ? `${listing.title} is a ${categoryName} listed for sale on Durqo. Review its available business information and asking price of ${fmtUSD(askingPrice)}.`
-      : `${listing.title} is a ${categoryName} listed for sale on Durqo. Review its available business information and asking price.`;
+      ? `${listing.title} is for sale on Durqo for ${fmtUSD(askingPrice)}. See its numbers, proof and what is included, then buy safely by card, bKash or Escrow.com.`
+      : `${listing.title} is for sale on Durqo. See its numbers, proof and what is included, then buy safely by card, bKash or Escrow.com.`;
 
   return {
     title,
