@@ -556,7 +556,14 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
           <Link href={`/buy/${listing.categoryId}`} className="hover:text-ink">{category?.name ?? listing.categoryId}</Link>
           {/* The title is right below, so phones skip repeating it here. */}
           <ChevronRight size={12} className="hidden sm:block" />
-          <span className="hidden max-w-md truncate text-ink-soft sm:inline">{listing.title}</span>
+          {/* Dec 23, 2026 ("business title 5 word er beshi nah dekhanoi valo"):
+              the breadcrumb shows at most the first 5 words of the title. */}
+          <span className="hidden text-ink-soft sm:inline" title={listing.title}>
+            {(() => {
+              const words = listing.title.trim().split(/\s+/);
+              return words.length > 5 ? `${words.slice(0, 5).join(" ")}…` : listing.title;
+            })()}
+          </span>
         </nav>
 
         {isPreview && (
