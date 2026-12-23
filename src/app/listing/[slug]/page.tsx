@@ -19,6 +19,7 @@ import {
   BarChart3,
   Info,
   LineChart,
+  BadgeCheck,
   TrendingUp,
   Coins,
   Layers,
@@ -178,7 +179,7 @@ function SectionCard({
   return (
     <section className="overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className={`flex items-center justify-between border-b border-rule px-5 py-4 sm:gap-3 sm:px-6 ${actionInline ? "gap-2" : "flex-wrap gap-3"}`}>
-        <div className={`flex min-w-0 items-center ${actionInline ? "gap-2.5 sm:gap-3" : "gap-3"}`}>
+        <div className={`flex min-w-0 items-center ${actionInline ? "gap-2 sm:gap-3" : "gap-3"}`}>
           {Icon && (
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-hover">
               <Icon size={17} />
@@ -201,15 +202,11 @@ function SectionCard({
  *  (Google Analytics, Channel Analytics) per earlier design feedback. */
 function ConnectedIndicator() {
   return (
-    // Dec 22, 2026 ("sundor symbol e dekhabe", "2 no but right e Connected
-    // thakbe"): a green pill with a softly pulsing live dot, kept on the
+    // Dec 22, 2026 ("sundor symbol e dekhabe", then the user picked the
+    // green tick pill): same filled tick as "Data Verified", kept on the
     // right of the header on phones too.
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:gap-2 sm:px-3">
-      <span className="relative flex h-2 w-2" aria-hidden>
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:hidden" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-      </span>
-      Connected
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 py-1 pl-1 pr-2 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:gap-1.5 sm:pl-1.5 sm:pr-3 sm:text-xs">
+      <BadgeCheck size={15} fill="#10B981" className="text-white" aria-hidden /> Connected
     </span>
   );
 }
