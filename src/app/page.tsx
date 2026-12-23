@@ -14,11 +14,12 @@ import {
   LayoutGrid,
   Users,
   Search,
+  TrendingUp,
 } from "lucide-react";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
 import { CATEGORY_ACCENTS } from "@/lib/category-accents";
-import { getPublishedListings, getSellerAndBuyerCount } from "@/lib/data/listings.server";
+import { getPublishedListings, getSellerAndBuyerCount, getTrendingCategories } from "@/lib/data/listings.server";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 import ListingCard from "@/components/ListingCard";
 import FeaturedPager from "@/components/home/FeaturedPager";
@@ -292,10 +293,11 @@ const PINNED_HOME_SLUGS = [
 
 export default async function Home() {
   const featuredAdmin = createAdminClient();
-  const [listings, sellerAndBuyerCount, paidFeaturedIds] = await Promise.all([
+  const [listings, sellerAndBuyerCount, paidFeaturedIds, trending] = await Promise.all([
     getPublishedListings(),
     getSellerAndBuyerCount(),
     featuredAdmin ? getActiveFeaturedListingIds(featuredAdmin).catch(() => [] as string[]) : Promise.resolve([] as string[]),
+    getTrendingCategories(5),
   ]);
 
   // "Businesses gaining attention" — Sep 16 2026 change ("jei gulor price or
@@ -561,7 +563,27 @@ export default async function Home() {
                 </button>
               </form>
 
-              <div className="dq-enter mt-5 flex flex-wrap gap-3" style={enterDelay(270)}>
+              {/* Dec 23, 2026: Flippa-style "Trending this month" under the
+                  search, from real listing views in the last 30 days. */}
+              {trending.length > 0 && (
+                <div className="dq-enter mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm" style={enterDelay(250)}>
+                  <span className="flex items-center gap-1 font-medium text-white/60">
+                    <TrendingUp size={14} className="text-emerald-400" aria-hidden />
+                    Trending this month:
+                  </span>
+                  {trending.map((t) => (
+                    <Link
+                      key={t.id}
+                      href={`/buy/${t.id}`}
+                      className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[0.8rem] text-white/80 transition-colors hover:border-emerald-400 hover:text-white"
+                    >
+                      {t.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              <div className="dq-enter mt-6 flex flex-wrap gap-3" style={enterDelay(270)}>
                 <Button href="/buy" size="lg" className="dq-shine w-full sm:w-auto">
                   Explore businesses
                   <ArrowRight size={16} />

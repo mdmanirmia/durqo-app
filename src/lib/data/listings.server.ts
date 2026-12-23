@@ -665,3 +665,37 @@ export const getCategoryPriceStats = cache(async (categoryId: string): Promise<{
     return null;
   }
 });
+
+// Dec 23, 2026 ("flippa er moto trending this month"): the categories
+// whose listings had the most unique visitors in the last 30 days, from
+// real listing_views rows. Aggregate counts only; nothing personal leaves
+// the server.
+export const getTrendingCategories = cache(async (limit = 5): Promise<{ id: string; name: string; visitors: number }[]> => {
+  try {
+    const admin = createAdminClient();
+    if (!admin) return [];
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: views, error } = await admin
+      .from("listing_views")
+      .select("listing_id, visitor_key")
+      .gte("viewed_at", since)
+      .limit(50000);
+    if (error || !views?.length) return [];
+    const ids = [...new Set((views as Row[]).map((v) => v.listing_id))];
+    const { data: rows } = await admin.from("listings").select("id, category_id").in("id", ids);
+    const catOf = new Map<string, string>((rows as Row[] | null ?? []).map((r) => [r.id, r.category_id]));
+    const visitors = new Map<string, Set<string>>();
+    for (const v of views as Row[]) {
+      const c = catOf.get(v.listing_id);
+      if (!c || !CATEGORY_MAP[c]) continue;
+      if (!visitors.has(c)) visitors.set(c, new Set());
+      visitors.get(c)!.add(v.visitor_key ?? v.listing_id);
+    }
+    return [...visitors.entries()]
+      .map(([id, s]) => ({ id, name: CATEGORY_MAP[id].name, visitors: s.size }))
+      .sort((a, b) => b.visitors - a.visitors)
+      .slice(0, limit);
+  } catch {
+    return [];
+  }
+});
