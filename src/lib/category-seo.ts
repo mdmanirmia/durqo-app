@@ -462,16 +462,20 @@ export const RELATED_CATEGORIES: Record<string, string[]> = {
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
 /** "How much does it cost" answer from live listing prices (never invented). */
-export function costFaq(slug: string, stats: { count: number; min: number; max: number } | null): CategoryFaq {
+export function costFaq(slug: string, stats: { count: number; min: number; max: number; p25: number; p75: number } | null): CategoryFaq {
   const noun = CATEGORY_NOUN[slug] ?? "business";
   const base = `Prices depend on income, audience, age and what is included in the sale.`;
   if (!stats || stats.count === 0 || stats.max === 0) {
     return { q: `How much does it cost to buy a ${noun}?`, a: `${base} Each listing shows its asking price, and you can message the seller before you decide.` };
   }
+  // With 5+ listings, quote the middle half so one test or outlier price
+  // doesn't make the range look odd; still computed from real prices.
   const range =
     stats.count === 1 || stats.min === stats.max
       ? `The ${noun} listed on Durqo right now is priced at ${usd(stats.max)}.`
-      : `The ${stats.count} listings on Durqo right now range from ${usd(stats.min)} to ${usd(stats.max)}.`;
+      : stats.count >= 5 && stats.p25 !== stats.p75
+        ? `Of the ${stats.count} listings on Durqo right now, most are priced between ${usd(stats.p25)} and ${usd(stats.p75)}.`
+        : `The ${stats.count} listings on Durqo right now range from ${usd(stats.min)} to ${usd(stats.max)}.`;
   return { q: `How much does it cost to buy a ${noun}?`, a: `${base} ${range}` };
 }
 

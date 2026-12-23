@@ -646,17 +646,21 @@ export async function getSellerPublicListings(sellerId: string): Promise<Listing
 
 // Dec 23, 2026: live, real numbers for category SEO copy ("N listings from
 // $X to $Y"). Same visibility rules as the marketplace grid.
-export const getCategoryPriceStats = cache(async (categoryId: string): Promise<{ count: number; min: number; max: number } | null> => {
+export const getCategoryPriceStats = cache(async (categoryId: string): Promise<{ count: number; min: number; max: number; p25: number; p75: number } | null> => {
   try {
     const supabase = await createClient();
     if (!supabase) return null;
-    let q = supabase.from("listings").select("price").limit(1000);
+    let q = supabase.from("listings").select("price, discounted_price").limit(1000);
     q = applyCommonFilters(q, { ...DEFAULT_FILTERS, categoryIds: [categoryId] });
     const { data, error } = await q;
     if (error || !data?.length) return null;
-    const prices = (data as Row[]).map((r) => Number(r.price)).filter((p) => Number.isFinite(p) && p > 0);
-    if (!prices.length) return { count: data.length, min: 0, max: 0 };
-    return { count: data.length, min: Math.min(...prices), max: Math.max(...prices) };
+    const prices = (data as Row[])
+      .map((r) => Number(r.discounted_price ?? r.price))
+      .filter((p) => Number.isFinite(p) && p > 0)
+      .sort((a, b) => a - b);
+    if (!prices.length) return { count: data.length, min: 0, max: 0, p25: 0, p75: 0 };
+    const at = (f: number) => prices[Math.min(prices.length - 1, Math.max(0, Math.round(f * (prices.length - 1))))];
+    return { count: data.length, min: prices[0], max: prices[prices.length - 1], p25: at(0.25), p75: at(0.75) };
   } catch {
     return null;
   }
