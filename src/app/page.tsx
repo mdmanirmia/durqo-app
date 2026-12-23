@@ -297,7 +297,7 @@ export default async function Home() {
     getPublishedListings(),
     getSellerAndBuyerCount(),
     featuredAdmin ? getActiveFeaturedListingIds(featuredAdmin).catch(() => [] as string[]) : Promise.resolve([] as string[]),
-    getTrendingCategories(5),
+    getTrendingCategories(4),
   ]);
 
   // "Businesses gaining attention" — Sep 16 2026 change ("jei gulor price or
