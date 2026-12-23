@@ -144,6 +144,16 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
         )}
 
         <div className="mt-auto pt-4">
+          {/* Dec 23, 2026 (homepage comparison): "$0 / $0" boxes read as a
+              dead business; a listing with no income yet now says so plainly. */}
+          {revenue === 0 ? (
+            <dl className="rounded-xl border border-rule px-4 py-2.5">
+              <dt className="text-[0.6rem] font-semibold uppercase tracking-[0.06em] text-ink-faint">Revenue/mo</dt>
+              <dd className="mt-0.5 truncate text-[0.95rem] font-semibold text-ink">
+                Pre-revenue <span className="text-xs font-medium text-ink-faint">· no income yet</span>
+              </dd>
+            </dl>
+          ) : (
           <dl className="grid grid-cols-2 divide-x divide-rule rounded-xl border border-rule">
             {[
               { label: "Revenue/mo", value: fmtUSDOrNA(revenue), missing: revenue === undefined, good: false },
@@ -157,6 +167,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
               </div>
             ))}
           </dl>
+          )}
         </div>
       </div>
 

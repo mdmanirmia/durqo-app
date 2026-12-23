@@ -25,6 +25,8 @@ const NAV = [
   { href: "/#how-it-works", label: "How It Works" },
   { href: "/sell", label: "Sell a Business" },
   { href: "/about", label: "About" },
+  // Dec 23, 2026: Flippa and Acquire keep "Free Valuation" in the top bar.
+  { href: "/valuation", label: "Free Valuation" },
 ];
 
 // Oct 5, 2026 ("header er design ta aro premium kora jai kina dekho"):

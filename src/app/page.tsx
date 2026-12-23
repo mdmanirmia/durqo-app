@@ -13,6 +13,7 @@ import {
   Coins,
   LayoutGrid,
   Users,
+  Search,
 } from "lucide-react";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
@@ -542,7 +543,25 @@ export default async function Home() {
                 paid only after you confirm the handover.
               </p>
 
-              <div className="dq-enter mt-8 flex flex-wrap gap-3" style={enterDelay(270)}>
+              {/* Dec 23, 2026: Flippa-style search right in the hero; plain
+                  GET to /buy?q=, the marketplace's own search parameter. */}
+              <form action="/buy" method="get" role="search" className="dq-enter mt-7 flex max-w-[34rem] gap-2" style={enterDelay(230)}>
+                <div className="relative min-w-0 flex-1">
+                  <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden />
+                  <input
+                    type="search"
+                    name="q"
+                    placeholder="Search websites, SaaS, YouTube channels…"
+                    aria-label="Search businesses for sale"
+                    className="h-12 w-full rounded-lg border border-white/15 bg-white pl-10 pr-3 text-sm text-ink placeholder:text-ink-faint focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
+                  />
+                </div>
+                <button type="submit" className="h-12 shrink-0 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
+                  Search
+                </button>
+              </form>
+
+              <div className="dq-enter mt-5 flex flex-wrap gap-3" style={enterDelay(270)}>
                 <Button href="/buy" size="lg" className="dq-shine w-full sm:w-auto">
                   Explore businesses
                   <ArrowRight size={16} />
