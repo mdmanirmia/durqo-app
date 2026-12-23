@@ -156,12 +156,19 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           ) : (
           <dl className="grid grid-cols-2 divide-x divide-rule rounded-xl border border-rule">
             {[
-              { label: "Revenue/mo", value: fmtUSDOrNA(revenue), missing: revenue === undefined, good: false },
-              { label: "Profit/mo", value: fmtUSDOrNA(profit), missing: profit === undefined, good: profit !== undefined && profit > 0 },
-            ].map(({ label, value, missing, good }) => (
+              { label: "Revenue/mo", value: fmtUSDOrNA(revenue), missing: revenue === undefined, good: false, bad: false },
+              {
+                label: profit !== undefined && profit < 0 ? "Loss/mo" : "Profit/mo",
+                // Dec 23, 2026: costs above income showed as "$-50"; now "-$50" in red.
+                value: profit !== undefined && profit < 0 ? `-${fmtUSD(-profit)}` : fmtUSDOrNA(profit),
+                missing: profit === undefined,
+                good: profit !== undefined && profit > 0,
+                bad: profit !== undefined && profit < 0,
+              },
+            ].map(({ label, value, missing, good, bad }) => (
               <div key={label} className="min-w-0 px-4 py-2.5">
                 <dt className="whitespace-nowrap text-[0.6rem] font-semibold uppercase tracking-[0.06em] text-ink-faint">{label}</dt>
-                <dd className={`mono mt-0.5 truncate text-[0.95rem] font-semibold ${missing ? "text-ink-faint" : good ? "text-brand-hover" : "text-ink"}`}>
+                <dd className={`mono mt-0.5 truncate text-[0.95rem] font-semibold ${missing ? "text-ink-faint" : good ? "text-brand-hover" : bad ? "text-[#B91C1C]" : "text-ink"}`}>
                   {value}
                 </dd>
               </div>
