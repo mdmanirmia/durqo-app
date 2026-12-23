@@ -9,9 +9,9 @@ import ResultsSkeleton from "@/components/buy/ResultsSkeleton";
 import BottomCTA from "@/components/buy/BottomCTA";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { DEFAULT_FILTERS, parseFilters } from "@/lib/marketplace-filters";
-import { getMarketplaceListings } from "@/lib/data/listings.server";
+import { getMarketplaceListings, getCategoryPriceStats } from "@/lib/data/listings.server";
 import MarketplaceMain from "../MarketplaceMain";
-import { categorySeo } from "@/lib/category-seo";
+import { categorySeo, costFaq, worthFaq, howToSteps, RELATED_CATEGORIES } from "@/lib/category-seo";
 import GroupedFaq from "@/components/GroupedFaq";
 
 // Sep 8, 2026 technical-SEO pass (Section 7): categories previously existed
@@ -114,10 +114,16 @@ export default async function CategoryPage({
   // doesn't re-query Supabase for the same page.
   const marketplaceData = await getMarketplaceListings(filters);
   const seo = categorySeo(slug)!;
+  const priceStats = await getCategoryPriceStats(slug);
+  // Competitor review (Dec 23): Acquire/Quiet Light category pages answer
+  // "how much does it cost" and "is it worth it"; ours use live prices.
+  const faqs = [worthFaq(slug, seo), costFaq(slug, priceStats), ...seo.faqs];
+  const steps = howToSteps(slug);
+  const related = (RELATED_CATEGORIES[slug] ?? []).map((id) => CATEGORY_MAP[id]).filter(Boolean);
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: seo.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
 
   const breadcrumbJsonLd = {
@@ -154,6 +160,17 @@ export default async function CategoryPage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "HowTo",
+            name: `How to buy ${seo.h1.replace(/ for Sale$/, "").toLowerCase()} on Durqo`,
+            step: steps.map((st, i) => ({ "@type": "HowToStep", position: i + 1, name: st.title, text: st.body })),
+          }),
+        }}
+      />
 
       <MarketplaceHero headingLevel="h2" />
 
@@ -194,14 +211,45 @@ export default async function CategoryPage({
                   <p key={p}>{p}</p>
                 ))}
               </div>
-              <div className="mt-6 flex flex-wrap gap-3 text-sm font-semibold">
+              <h3 className="mt-8 text-lg font-bold text-ink">How to buy on Durqo</h3>
+              <ol className="mt-3 space-y-3">
+                {steps.map((st, i) => (
+                  <li key={st.title} className="flex gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand-strong">{i + 1}</span>
+                    <p className="text-sm leading-relaxed text-ink-soft">
+                      <span className="font-semibold text-ink">{st.title}.</span> {st.body}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-5 text-sm leading-relaxed text-ink-soft">
+                Buying from Bangladesh? Pay in BDT with bKash, Nagad, Rocket or your bank. Buying from anywhere else? Pay by card or through Escrow.com.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
                 <Link href="/how-to-buy" className="text-brand-strong hover:underline">How buying works →</Link>
                 <Link href="/verify-before-buying" className="text-brand-strong hover:underline">What to check before buying →</Link>
               </div>
+              <div className="mt-6 rounded-xl border border-rule bg-paper-raised p-4 text-sm text-ink-soft">
+                <span className="font-semibold text-ink">Thinking of selling?</span> Get a{" "}
+                <Link href="/valuation" className="font-semibold text-brand-strong hover:underline">free valuation</Link> or{" "}
+                <Link href="/sell" className="font-semibold text-brand-strong hover:underline">list your business</Link>. You only pay a success fee when it sells.
+              </div>
+              {related.length > 0 && (
+                <div className="mt-6">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-ink-faint">Related categories</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {related.map((c) => (
+                      <Link key={c.id} href={`/buy/${c.id}`} className="rounded-full border border-rule bg-paper px-3 py-1.5 text-sm text-ink-soft hover:border-brand-strong hover:text-ink">
+                        {c.name} for sale
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <div className="min-w-0">
               <h2 className="mb-4 text-xl font-bold text-ink sm:text-2xl">Frequently asked questions</h2>
-              <GroupedFaq groups={[{ heading: `${category.name} FAQ`, items: seo.faqs.map((f) => ({ question: f.q, answer: f.a })) }]} />
+              <GroupedFaq groups={[{ heading: `${category.name} FAQ`, items: faqs.map((f) => ({ question: f.q, answer: f.a })) }]} />
             </div>
           </div>
         </Container>

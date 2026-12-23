@@ -5,7 +5,7 @@ import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { MOCK_LISTINGS, getListingById as getMockListingById, getListingBySlug as getMockListingBySlug } from "@/lib/mock-data";
 import type { Listing } from "@/lib/types";
 import { mapListing } from "./map-listing";
-import { MarketplaceFilters, PAGE_SIZE } from "@/lib/marketplace-filters";
+import { DEFAULT_FILTERS, MarketplaceFilters, PAGE_SIZE } from "@/lib/marketplace-filters";
 import { listAllAuthUsers } from "@/lib/notifications";
 
 // Every function here is defensive on purpose: if Supabase isn't
@@ -643,3 +643,21 @@ export async function getSellerPublicListings(sellerId: string): Promise<Listing
     return [];
   }
 }
+
+// Dec 23, 2026: live, real numbers for category SEO copy ("N listings from
+// $X to $Y"). Same visibility rules as the marketplace grid.
+export const getCategoryPriceStats = cache(async (categoryId: string): Promise<{ count: number; min: number; max: number } | null> => {
+  try {
+    const supabase = await createClient();
+    if (!supabase) return null;
+    let q = supabase.from("listings").select("price").limit(1000);
+    q = applyCommonFilters(q, { ...DEFAULT_FILTERS, categoryIds: [categoryId] });
+    const { data, error } = await q;
+    if (error || !data?.length) return null;
+    const prices = (data as Row[]).map((r) => Number(r.price)).filter((p) => Number.isFinite(p) && p > 0);
+    if (!prices.length) return { count: data.length, min: 0, max: 0 };
+    return { count: data.length, min: Math.min(...prices), max: Math.max(...prices) };
+  } catch {
+    return null;
+  }
+});

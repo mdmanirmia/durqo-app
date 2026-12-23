@@ -418,3 +418,76 @@ export function categorySeo(slug: string): CategorySeo | null {
     faqs: [PAY_FAQ, SAFE_FAQ, SELL_FAQ(lower.replace(/s$/, ""))],
   };
 }
+
+// Singular noun per category, for generated FAQ/step copy.
+export const CATEGORY_NOUN: Record<string, string> = {
+  websites: "website",
+  "e-commerce": "online store",
+  "youtube-channels": "YouTube channel",
+  "social-media-accounts": "social media account",
+  saas: "SaaS business",
+  "ai-apps-tools": "AI tool",
+  "apps-tools": "app",
+  "startup-business": "startup",
+  "plugins-themes-extensions": "plugin or extension",
+  domains: "domain",
+  "amazon-stores-kdp": "Amazon or KDP business",
+  "service-business": "service business",
+  "digital-agencies": "digital agency",
+  games: "game",
+  newsletters: "newsletter",
+  "crypto-blockchain": "crypto project",
+};
+
+// Internal links between close categories (helps Google and buyers).
+export const RELATED_CATEGORIES: Record<string, string[]> = {
+  websites: ["e-commerce", "domains", "newsletters"],
+  "e-commerce": ["websites", "amazon-stores-kdp", "social-media-accounts"],
+  "youtube-channels": ["social-media-accounts", "websites", "newsletters"],
+  "social-media-accounts": ["youtube-channels", "e-commerce", "newsletters"],
+  saas: ["ai-apps-tools", "apps-tools", "startup-business"],
+  "ai-apps-tools": ["saas", "apps-tools", "startup-business"],
+  "apps-tools": ["games", "saas", "ai-apps-tools"],
+  "startup-business": ["saas", "ai-apps-tools", "digital-agencies"],
+  "plugins-themes-extensions": ["saas", "websites", "apps-tools"],
+  domains: ["websites", "startup-business", "e-commerce"],
+  "amazon-stores-kdp": ["e-commerce", "websites", "social-media-accounts"],
+  "service-business": ["digital-agencies", "websites", "saas"],
+  "digital-agencies": ["service-business", "websites", "saas"],
+  games: ["apps-tools", "youtube-channels", "websites"],
+  newsletters: ["websites", "social-media-accounts", "youtube-channels"],
+  "crypto-blockchain": ["saas", "websites", "startup-business"],
+};
+
+const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+
+/** "How much does it cost" answer from live listing prices (never invented). */
+export function costFaq(slug: string, stats: { count: number; min: number; max: number } | null): CategoryFaq {
+  const noun = CATEGORY_NOUN[slug] ?? "business";
+  const base = `Prices depend on income, audience, age and what is included in the sale.`;
+  if (!stats || stats.count === 0 || stats.max === 0) {
+    return { q: `How much does it cost to buy a ${noun}?`, a: `${base} Each listing shows its asking price, and you can message the seller before you decide.` };
+  }
+  const range =
+    stats.count === 1 || stats.min === stats.max
+      ? `The ${noun} listed on Durqo right now is priced at ${usd(stats.max)}.`
+      : `The ${stats.count} listings on Durqo right now range from ${usd(stats.min)} to ${usd(stats.max)}.`;
+  return { q: `How much does it cost to buy a ${noun}?`, a: `${base} ${range}` };
+}
+
+/** "Is it worth it" answer, from the category's own first about paragraph. */
+export function worthFaq(slug: string, seo: CategorySeo): CategoryFaq {
+  const noun = CATEGORY_NOUN[slug] ?? "business";
+  const article = /^[aeiou]/i.test(noun) ? "an" : "a";
+  return { q: `Is it worth buying ${article} ${noun} instead of starting one?`, a: seo.about[0] };
+}
+
+export function howToSteps(slug: string): { title: string; body: string }[] {
+  const noun = CATEGORY_NOUN[slug] ?? "business";
+  return [
+    { title: "Browse and compare", body: `Filter ${noun} listings by price, income and age, and compare the figures side by side.` },
+    { title: "Check the proof", body: "Read the overview, numbers and proof on each listing, and ask the seller anything by message or in the comments." },
+    { title: "Pay your way", body: "Pay by card through Stripe, in BDT with bKash, Nagad, Rocket or bank, or through Escrow.com. Buyers pay no marketplace fee." },
+    { title: "Take over safely", body: "The seller hands everything over in the Transfer Room. You get 7 days to check, and the seller is paid only after you approve." },
+  ];
+}
