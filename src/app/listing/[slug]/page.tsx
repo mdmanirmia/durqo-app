@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import type { Metadata } from "next";
 import ListingViewTracker from "@/components/listings/ListingViewTracker";
 import { notFound } from "next/navigation";
@@ -33,6 +34,7 @@ import {
   CreditCard,
   HelpCircle,
   MessageCircle,
+  BadgeCheck,
   type LucideIcon,
 } from "lucide-react";
 import { permanentRedirect } from "next/navigation";
@@ -40,6 +42,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getListingById, getListingBySlug } from "@/lib/data/listings.server";
 import { isUuid } from "@/lib/slug";
 import { CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey } from "@/lib/categories";
+import { categoryIcon } from "@/lib/category-icons";
 import { NICHE_MAP } from "@/lib/niches";
 import { INDUSTRY_MAP } from "@/lib/industries";
 import { INDUSTRY_ID_SPACE_CATEGORIES } from "@/lib/categories";
@@ -530,14 +533,14 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
       : null;
 
   return (
-    <main className="pb-8 sm:pb-10">
+    <main className="py-8 sm:py-10">
       {/* Nov 21, 2026: listing page view counter (admin "Most viewed listings"). */}
       {!isPreview && !isListingSeller && <ListingViewTracker listingId={listing.id} />}
-      {/* Dec 23, 2026 ("full page er color niye kaj"): the title area sits on
-          its own white band, like Flippa/Acquire listing pages, so the page
-          reads as header band → grey workspace → white sections. */}
-      <div className="border-b border-rule bg-paper-raised">
-      <Container className="pb-8 pt-6 sm:pb-10 sm:pt-8">
+      {/* Dec 23, 2026 ("page er background color ek rokom hobe… heading part
+          khub e hijibiji"): one background for the whole page, and a calm
+          heading: small breadcrumb, the title, then a single quiet meta line
+          (category · verified · website) instead of three rows of pills. */}
+      <Container>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
         {softwareApplicationJsonLd && (
@@ -545,14 +548,14 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
         )}
 
         {/* Breadcrumbs */}
-        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-ink-faint">
+        <nav aria-label="Breadcrumb" className="mb-4 flex min-w-0 flex-wrap items-center gap-1.5 text-[0.8rem] text-ink-faint">
           <Link href="/" className="hover:text-ink">Home</Link>
           <ChevronRight size={12} />
           <Link href="/buy" className="hover:text-ink">Marketplace</Link>
           <ChevronRight size={12} />
           <Link href={`/buy/${listing.categoryId}`} className="hover:text-ink">{category?.name ?? listing.categoryId}</Link>
           <ChevronRight size={12} />
-          <span className="text-ink-soft">{listing.title}</span>
+          <span className="max-w-[16rem] truncate text-ink-soft sm:max-w-md">{listing.title}</span>
         </nav>
 
         {isPreview && (
@@ -564,31 +567,46 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
           </div>
         )}
 
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Badge tone="neutral">{category?.name ?? listing.categoryId}</Badge>
-          {listing.isVerified && <Badge tone="brand">Verified</Badge>}
-          {listing.gaVerified && <Badge tone="brand">Google Analytics Verified</Badge>}
-          {listing.status === "sold" && <StatusBadge status="sold" />}
+        <div className="mb-8 sm:mb-10">
+          <h1 className="text-[1.9rem] font-bold leading-tight tracking-tight text-ink sm:text-[2.4rem]">{listing.title}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-soft">
+            <Link href={`/buy/${listing.categoryId}`} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-ink">
+              {createElement(categoryIcon(listing.categoryId), { size: 15, className: "text-ink-faint", "aria-hidden": true })}
+              {category?.name ?? listing.categoryId}
+            </Link>
+            {listing.isVerified && (
+              <>
+                <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
+                <span className="inline-flex items-center gap-1 font-medium text-brand-hover">
+                  <BadgeCheck size={16} fill="#10B981" className="text-white" aria-hidden />
+                  Verified
+                </span>
+              </>
+            )}
+            {listing.gaVerified && (
+              <>
+                <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
+                <span className="font-medium text-brand-hover">Google Analytics verified</span>
+              </>
+            )}
+            {listing.status === "sold" && <StatusBadge status="sold" />}
+            {listing.businessUrl && (
+              <>
+                <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
+                <a
+                  href={toHref(listing.businessUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="inline-flex min-w-0 items-center gap-1 font-medium text-ink-soft underline decoration-rule-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+                >
+                  <span className="truncate">{fmtDisplayUrl(listing.businessUrl)}</span>
+                  <ExternalLink size={13} className="shrink-0" />
+                </a>
+              </>
+            )}
+          </div>
         </div>
 
-        <div>
-          <h1 className="mb-3 text-3xl tracking-tight sm:text-4xl">{listing.title}</h1>
-          {listing.businessUrl && (
-            <a
-              href={toHref(listing.businessUrl)}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              className="mono inline-flex items-center gap-1.5 rounded-full border border-rule-strong bg-paper-raised px-3 py-1 text-sm text-ink-soft transition-colors hover:border-brand-strong hover:text-ink"
-            >
-              {fmtDisplayUrl(listing.businessUrl)}
-              <ExternalLink size={13} className="shrink-0" />
-            </a>
-          )}
-        </div>
-      </Container>
-      </div>
-
-      <Container className="pt-8 sm:pt-10">
         {/*
           Mobile order request (Sep 2026): on small screens this grid
           collapses to a single implicit column, so items stack in DOM
