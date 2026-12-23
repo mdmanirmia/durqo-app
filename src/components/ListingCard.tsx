@@ -146,11 +146,15 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
         <div className="mt-auto pt-4">
           {/* Dec 23, 2026 (homepage comparison): "$0 / $0" boxes read as a
               dead business; a listing with no income yet now says so plainly. */}
-          {revenue === 0 ? (
+          {/* Dec 23 follow-up ("income data and khoroch er data nah dei tahole
+              seita o pre revenue"): no income and no expenses recorded is shown
+              as Pre-revenue too, worded as "not reported" since nobody said $0. */}
+          {revenue === 0 || (revenue === undefined && listing.monthlyExpenses.length === 0) ? (
             <dl className="rounded-xl border border-rule px-4 py-2.5">
               <dt className="text-[0.6rem] font-semibold uppercase tracking-[0.06em] text-ink-faint">Revenue/mo</dt>
               <dd className="mt-0.5 truncate text-[0.95rem] font-semibold text-ink">
-                Pre-revenue <span className="text-xs font-medium text-ink-faint">· no income yet</span>
+                Pre-revenue{" "}
+                <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no income yet" : "no income reported"}</span>
               </dd>
             </dl>
           ) : (
