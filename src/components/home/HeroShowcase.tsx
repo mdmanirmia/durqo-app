@@ -217,11 +217,12 @@ export default function HeroShowcase({ slides }: { slides: ShowcaseSlide[] }) {
           <div>
             {active.trendPercent !== null ? (
               <>
-                <p className="mono text-lg font-bold text-brand">
+                {/* Dec 23: a falling trend reads as "Revenue change" in red, not green "growth". */}
+                <p className={`mono text-lg font-bold ${active.trendPercent < 0 ? "text-[#B91C1C]" : "text-brand"}`}>
                   {active.trendPercent > 0 ? "+" : ""}
                   {active.trendPercent}%
                 </p>
-                <p className="text-[0.65rem] text-ink-faint">Revenue growth</p>
+                <p className="text-[0.65rem] text-ink-faint">{active.trendPercent < 0 ? "Revenue change" : "Revenue growth"}</p>
                 <p className="text-[0.6rem] text-ink-faint">
                   {active.periodLabel}
                 </p>
