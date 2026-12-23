@@ -530,10 +530,14 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
       : null;
 
   return (
-    <main className="py-8 sm:py-10">
+    <main className="pb-8 sm:pb-10">
       {/* Nov 21, 2026: listing page view counter (admin "Most viewed listings"). */}
       {!isPreview && !isListingSeller && <ListingViewTracker listingId={listing.id} />}
-      <Container>
+      {/* Dec 23, 2026 ("full page er color niye kaj"): the title area sits on
+          its own white band, like Flippa/Acquire listing pages, so the page
+          reads as header band → grey workspace → white sections. */}
+      <div className="border-b border-rule bg-paper-raised">
+      <Container className="pb-8 pt-6 sm:pb-10 sm:pt-8">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
         {softwareApplicationJsonLd && (
@@ -567,8 +571,8 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
           {listing.status === "sold" && <StatusBadge status="sold" />}
         </div>
 
-        <div className="mb-10">
-          <h1 className="mb-2 text-3xl sm:text-4xl">{listing.title}</h1>
+        <div>
+          <h1 className="mb-3 text-3xl tracking-tight sm:text-4xl">{listing.title}</h1>
           {listing.businessUrl && (
             <a
               href={toHref(listing.businessUrl)}
@@ -581,7 +585,10 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
             </a>
           )}
         </div>
+      </Container>
+      </div>
 
+      <Container className="pt-8 sm:pt-10">
         {/*
           Mobile order request (Sep 2026): on small screens this grid
           collapses to a single implicit column, so items stack in DOM
@@ -1265,7 +1272,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
             <div className="shrink-0 overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <div className="flex items-start justify-between gap-3 border-b border-rule px-5 py-4 sm:px-6">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="mono grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-hover">
+                  <span className="mono grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#0b1324] text-sm font-bold text-white">
                     {listing.seller.name
                       .split(" ")
                       .filter(Boolean)
@@ -1280,7 +1287,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                     <Link
                       href={sellerProfilePath(listing.seller)}
                       title="View seller profile"
-                      className="group inline-flex max-w-full items-center gap-0.5 font-semibold text-brand-hover underline decoration-brand/40 decoration-2 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
+                      className="group inline-flex max-w-full items-center gap-0.5 font-semibold text-ink underline decoration-brand/50 decoration-2 underline-offset-4 transition-colors hover:text-brand-hover hover:decoration-brand"
                     >
                       <span className="truncate">{listing.seller.name}</span>
                       <ChevronRight size={15} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
@@ -1375,7 +1382,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                     color sundor koro"): soft green button with icons. */}
                 <Link
                   href={sellerProfilePath(listing.seller)}
-                  className="group mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-brand/30 bg-gradient-to-r from-brand-soft to-[#D1FAE5] px-4 py-2.5 text-sm font-semibold text-brand-hover shadow-[0_1px_2px_rgba(16,185,129,0.15)] transition-all hover:border-brand hover:from-brand hover:to-brand-hover hover:text-white hover:shadow-[0_6px_16px_-8px_rgba(16,185,129,0.8)] dark:to-brand-soft"
+                  className="group mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-rule-strong bg-paper-raised px-4 py-2.5 text-sm font-semibold text-ink transition-all hover:border-ink/30 hover:bg-[#F7F8FA]"
                 >
                   <UserRound size={16} />
                   View seller profile
