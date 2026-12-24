@@ -15,11 +15,15 @@ import {
   Users,
   Search,
   TrendingUp,
+  Wallet,
+  Lock,
+  BadgeCheck,
+  Star,
 } from "lucide-react";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
 import { CATEGORY_ACCENTS } from "@/lib/category-accents";
-import { getPublishedListings, getSellerAndBuyerCount, getTrendingCategories } from "@/lib/data/listings.server";
+import { getPublishedListings, getSellerAndBuyerCount, getTrendingCategories, getHomeReviews } from "@/lib/data/listings.server";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 import ListingCard from "@/components/ListingCard";
 import FeaturedPager from "@/components/home/FeaturedPager";
@@ -338,11 +342,12 @@ const PINNED_HOME_SLUGS = [
 
 export default async function Home() {
   const featuredAdmin = createAdminClient();
-  const [listings, sellerAndBuyerCount, paidFeaturedIds, trending] = await Promise.all([
+  const [listings, sellerAndBuyerCount, paidFeaturedIds, trending, homeReviews] = await Promise.all([
     getPublishedListings(),
     getSellerAndBuyerCount(),
     featuredAdmin ? getActiveFeaturedListingIds(featuredAdmin).catch(() => [] as string[]) : Promise.resolve([] as string[]),
     getTrendingCategories(4),
+    getHomeReviews(3),
   ]);
 
   // "Businesses gaining attention" — Sep 16 2026 change ("jei gulor price or
@@ -702,6 +707,77 @@ export default async function Home() {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* BUYER PROTECTION + REAL REVIEWS. Dec 24, 2026 (trust, after comparing
+          with Flippa / Acquire / Empire Flippers): how the money is protected,
+          in three plain steps, next to real reviews from completed deals.
+          Reviews come from order_reviews (double-blind rule); nothing invented. */}
+      <section className="relative border-b border-rule bg-white py-14 sm:py-16">
+        <Container>
+          <div className={`grid items-start gap-10 ${homeReviews.length ? "lg:grid-cols-[1.35fr_1fr]" : ""}`}>
+            <div data-reveal>
+              <DashEyebrow>Buyer protection</DashEyebrow>
+              <h2 className="max-w-[24ch] text-2xl sm:text-3xl">Your money is safe until the handover is done</h2>
+              <p className="mt-3 max-w-[60ch] text-ink-soft">
+                The seller is paid only after you confirm you have received everything you bought.
+              </p>
+              <ol className="mt-7 grid gap-3 sm:grid-cols-3">
+                {[
+                  { icon: Wallet, title: "You pay", body: "By card, or bKash, Rocket, Nagad and bank in Bangladesh. Or through Escrow.com." },
+                  { icon: Lock, title: "Durqo holds the payment", body: "The seller is not paid yet. You check every asset in the Transfer Room." },
+                  { icon: BadgeCheck, title: "You approve, seller is paid", body: "Something wrong? Report an issue and the payment stays held." },
+                ].map(({ icon: Icon, title, body }, i) => (
+                  <li key={title} className="relative rounded-2xl border border-[#E4E7EC] bg-[#F7F8FA] p-5" data-reveal style={revealDelay(i * 90)}>
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-brand-hover ring-1 ring-[#E4E7EC]">
+                        <Icon size={19} />
+                      </span>
+                      <span className="mono text-xs font-semibold text-ink-faint">0{i + 1}</span>
+                    </div>
+                    <div className="mt-3 font-semibold text-ink">{title}</div>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{body}</p>
+                  </li>
+                ))}
+              </ol>
+              <Link href="/payments" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-hover hover:underline">
+                How payments work <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            {homeReviews.length > 0 && (
+              <div data-reveal style={revealDelay(150)}>
+                <div className="mb-3 text-sm font-semibold text-ink">From completed deals on Durqo</div>
+                <div className="space-y-3">
+                  {homeReviews.map((r) => (
+                    <figure key={r.id} className="rounded-2xl border border-[#E4E7EC] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                      <div className="flex gap-0.5 text-amber-400" aria-label={`${r.rating} out of 5 stars`}>
+                        {Array.from({ length: 5 }, (_, k) => (
+                          <Star key={k} size={15} fill={k < r.rating ? "currentColor" : "none"} strokeWidth={1.6} />
+                        ))}
+                      </div>
+                      <blockquote className="mt-2.5 text-[0.95rem] text-ink">&ldquo;{r.comment}&rdquo;</blockquote>
+                      <figcaption className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint">
+                        <span className="font-semibold text-ink-soft">{r.name}</span>
+                        <span aria-hidden>·</span>
+                        <span>{r.role === "seller" ? "Seller" : "Buyer"}</span>
+                        {r.listingTitle && (
+                          <>
+                            <span aria-hidden>·</span>
+                            <span className="truncate">{r.listingTitle.split(/\s+/).slice(0, 3).join(" ")}</span>
+                          </>
+                        )}
+                        <span className="ml-auto inline-flex items-center gap-1 text-brand-hover">
+                          <CheckCircle2 size={13} /> Completed deal
+                        </span>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </Container>
       </section>
 
       {/* STATS BAR */}

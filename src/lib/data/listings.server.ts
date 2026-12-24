@@ -715,3 +715,74 @@ export const getMarketplaceRows = cache(async (): Promise<{ category_id: string;
     return null;
   }
 });
+
+// Dec 24, 2026 (homepage trust section, "akta review ache"): real reviews
+// from completed Durqo deals. Same double-blind rule as the seller profile
+// (shown once both sides reviewed, or 14 days after completion); hidden
+// reviews never show. Reviewer names are shortened ("Najla T.").
+export type HomeReview = { id: string; rating: number; comment: string; role: "buyer" | "seller"; name: string; country: string | null; listingTitle: string | null; createdAt: string };
+export const getHomeReviews = cache(async (limit = 4): Promise<HomeReview[]> => {
+  try {
+    const admin = createAdminClient();
+    if (!admin) return [];
+    const { data: raw } = await admin
+      .from("order_reviews")
+      .select("id, order_id, reviewer_id, reviewer_role, rating, comment, created_at")
+      .is("hidden_at", null)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    const rows = (raw ?? []).filter((r) => (r.comment as string | null)?.trim());
+    if (!rows.length) return [];
+    const orderIds = [...new Set(rows.map((r) => r.order_id as string))];
+    const [{ data: sides }, { data: orders }] = await Promise.all([
+      admin.from("order_reviews").select("order_id, reviewer_role").in("order_id", orderIds),
+      admin.from("orders").select("id, listing_id, completed_at, status").in("id", orderIds),
+    ]);
+    const roles = new Map<string, Set<string>>();
+    for (const s of sides ?? []) {
+      const k = s.order_id as string;
+      if (!roles.has(k)) roles.set(k, new Set());
+      roles.get(k)!.add(s.reviewer_role as string);
+    }
+    const orderById = new Map((orders ?? []).map((o) => [o.id as string, o]));
+    const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+    const shown = rows
+      .filter((r) => {
+        const o = orderById.get(r.order_id as string);
+        if (!o || o.status !== "completed") return false;
+        if ((roles.get(r.order_id as string)?.size ?? 0) >= 2) return true;
+        return !!o.completed_at && new Date(o.completed_at as string).getTime() < cutoff;
+      })
+      .slice(0, limit);
+    if (!shown.length) return [];
+    const reviewerIds = [...new Set(shown.map((r) => r.reviewer_id as string))];
+    const listingIds = [...new Set(shown.map((r) => orderById.get(r.order_id as string)?.listing_id as string).filter(Boolean))];
+    const [{ data: people }, { data: ls }] = await Promise.all([
+      admin.from("profiles").select("id, full_name, country").in("id", reviewerIds),
+      listingIds.length ? admin.from("listings").select("id, title").in("id", listingIds) : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+    ]);
+    const personById = new Map((people ?? []).map((p) => [p.id as string, p]));
+    const titleById = new Map((ls ?? []).map((l) => [l.id as string, l.title as string]));
+    const short = (full: string | null | undefined, fallback: string) => {
+      const parts = (full ?? "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return fallback;
+      return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
+    };
+    return shown.map((r) => {
+      const who = personById.get(r.reviewer_id as string);
+      const role = r.reviewer_role === "seller" ? "seller" : "buyer";
+      return {
+        id: r.id as string,
+        rating: Number(r.rating) || 0,
+        comment: (r.comment as string).trim(),
+        role,
+        name: short(who?.full_name as string | null, role === "seller" ? "Seller" : "Buyer"),
+        country: (who?.country as string | null) ?? null,
+        listingTitle: titleById.get(orderById.get(r.order_id as string)?.listing_id as string) ?? null,
+        createdAt: r.created_at as string,
+      };
+    });
+  } catch {
+    return [];
+  }
+});
