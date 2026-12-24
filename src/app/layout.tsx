@@ -10,8 +10,6 @@ import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 // everywhere. Montserrat stays installed as a fallback only.
 import "@fontsource-variable/roboto";
 import "@fontsource-variable/montserrat";
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/instrument-serif/400-italic.css";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
