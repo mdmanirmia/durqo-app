@@ -260,17 +260,20 @@ function HeroIntro() {
       </div>
       {/* Always exactly two lines ("2 line e sob likhte hobe"): each line is
           kept whole and the size follows the column width. */}
-      <h1 className="whitespace-nowrap text-[min(3.4rem,7.3cqi)] font-black leading-[1.08] tracking-[-0.03em] text-white">
-        <HeadlineWords words={["Where", "digital", "businesses"]} start={90} />
+      {/* Flippa-type title ("ei type hole valo hoi", owner's screenshot of
+          "Great Founders Deserve Great Exits."): Title Case, all white, a wide
+          geometric font, exactly two lines. */}
+      <h1
+        className="whitespace-nowrap text-[min(3.4rem,6.9cqi)] font-semibold leading-[1.14] tracking-[-0.015em] text-white"
+        style={{ fontFamily: '"Montserrat Variable", "Montserrat", sans-serif' }}
+      >
+        <HeadlineWords words={["Where", "Digital", "Businesses"]} start={90} />
         <br />
-        <HeadlineWords words={["find", "their"]} start={330} />{" "}
-        <span className="text-emerald-400 [&_.dq-word]:bg-gradient-to-r [&_.dq-word]:from-emerald-300 [&_.dq-word]:to-teal-300 [&_.dq-word]:bg-clip-text [&_.dq-word]:text-transparent">
-          <HeadlineWords words={["next", "owner."]} start={490} />
-        </span>
+        <HeadlineWords words={["Find", "Their", "Next", "Owner."]} start={330} />
       </h1>
-      <p className="dq-enter mt-5 max-w-[46ch] text-lg leading-relaxed text-white/65" style={enterDelay(180)}>
-        Buy and sell websites, SaaS, apps and others. Every listing is reviewed before it goes live, and the seller is
-        paid only after you confirm the handover.
+      <p className="dq-enter mt-6 max-w-[52ch] text-lg leading-relaxed text-white/75" style={enterDelay(180)}>
+        <strong className="font-semibold text-white">Buy and sell websites, SaaS, apps and others.</strong> Every
+        listing is reviewed before it goes live, and the seller is paid only after you confirm the handover.
       </p>
     </>
   );
