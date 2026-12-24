@@ -610,7 +610,27 @@ export default async function Home() {
                 </Button>
               </div>
 
-              <div className="dq-enter mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-white/10 pt-6" style={enterDelay(360)}>
+              {/* Dec 24, 2026 (competitor comparison: Empire Flippers and Acquire
+                  show proof numbers in the hero): Durqo's own live numbers,
+                  the same real figures as the stats band below the hero. */}
+              <div className="dq-enter mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t border-white/10 pt-6 text-white" style={enterDelay(330)}>
+                <span className="flex items-baseline gap-1.5">
+                  <span className="mono text-[1.35rem] font-semibold">{activeListings.length}</span>
+                  <span className="text-sm text-white/60">businesses for sale</span>
+                </span>
+                <span className="text-white/25" aria-hidden>|</span>
+                <span className="flex items-baseline gap-1.5">
+                  <span className="mono text-[1.35rem] font-semibold">{fmtCompactUSD(totalListedValue)}</span>
+                  <span className="text-sm text-white/60">listed value</span>
+                </span>
+                <span className="text-white/25" aria-hidden>|</span>
+                <span className="flex items-baseline gap-1.5">
+                  <span className="mono text-[1.35rem] font-semibold">{activeCategoryCount}</span>
+                  <span className="text-sm text-white/60">business types</span>
+                </span>
+              </div>
+
+              <div className="dq-enter mt-4 flex flex-wrap gap-x-6 gap-y-2.5" style={enterDelay(360)}>
                 {["Verified Listings", "Clear performance data", "Transfer Room"].map((label) => (
                   <span key={label} className="flex items-center gap-1.5 text-sm text-white/75">
                     <CheckCircle2 size={15} className="text-emerald-400" />
