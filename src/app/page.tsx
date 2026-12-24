@@ -516,33 +516,40 @@ export default async function Home() {
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
             <div className="@container min-w-0">
               <div className="dq-enter" style={enterDelay(0)}>
-                <DashEyebrow onDark>The marketplace for digital businesses</DashEyebrow>
+                {/* Dec 23, 2026 hero v2 ("ei part tar kotha and design… better
+                    version"): a live pill instead of a plain eyebrow, like
+                    Acquire's "Join 500k+" line, but with Durqo's real live count. */}
+                <span className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/[0.06] py-1.5 pl-2.5 pr-3.5 text-[0.82rem] text-white/75 backdrop-blur">
+                  <span className="relative flex h-2 w-2" aria-hidden>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  </span>
+                  <span>
+                    <strong className="font-semibold text-white">{activeListings.length}</strong> businesses for sale now
+                  </span>
+                  <span className="hidden h-3 w-px bg-white/20 sm:inline-block" aria-hidden />
+                  <span className="hidden sm:inline">Pay in USD or BDT</span>
+                </span>
               </div>
 
               {/* Dec 15, 2026 ("3 line hoye geche"): the headline must always be
                   exactly two lines. Its size now follows the column width
                   (container query units), capped at the old 3rem, and each
                   line is kept from wrapping. */}
-              <h1 className="whitespace-nowrap text-[min(3.25rem,8.5cqi)] leading-[1.1] text-white">
-                <HeadlineWords words={["Buy", "what\u2019s", "next."]} start={90} />
+              {/* Hero v2: says plainly what Durqo is (as Flippa, Acquire and
+                  Empire Flippers all do) instead of the "Buy what's next" slogan.
+                  Still exactly two lines, sized by the column width. */}
+              <h1 className="whitespace-nowrap text-[min(4rem,10.5cqi)] font-extrabold leading-[1.04] tracking-[-0.03em] text-white">
+                <HeadlineWords words={["Buy", "and", "sell"]} start={90} />
                 <br />
-                <span className="relative inline-block text-emerald-400">
-                  <HeadlineWords words={["Sell", "what", "you\u2019ve", "built."]} start={330} />
-                  <svg
-                    viewBox="0 0 300 12"
-                    preserveAspectRatio="none"
-                    className="dq-underline pointer-events-none absolute -bottom-2 left-0 h-3 w-full text-emerald-400/50"
-                    fill="none"
-                    aria-hidden
-                  >
-                    <path d="M2 8 C 60 2, 140 2, 200 6 S 280 10, 298 4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength={1} />
-                  </svg>
+                <span className="relative inline-block pb-1 text-emerald-400 [&_.dq-word]:bg-gradient-to-r [&_.dq-word]:from-emerald-300 [&_.dq-word]:to-teal-300 [&_.dq-word]:bg-clip-text [&_.dq-word]:text-transparent">
+                  <HeadlineWords words={["digital", "businesses"]} start={300} />
                 </span>
               </h1>
 
               <p className="dq-enter mt-5 max-w-[50ch] text-lg leading-relaxed text-white/70" style={enterDelay(180)}>
-                Buy and sell websites, SaaS and apps. Every listing is reviewed before it goes live, and the seller is
-                paid only after you confirm the handover.
+                Websites, SaaS, apps and more. Every listing is reviewed before it goes live, and the seller is paid only
+                after you confirm the handover.
               </p>
 
               {/* Dec 23, 2026: Flippa-style search right in the hero; plain
