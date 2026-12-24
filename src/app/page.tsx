@@ -264,26 +264,12 @@ function HeroIntro() {
           "Great Founders Deserve Great Exits."): Title Case, all white, a wide
           geometric font, exactly two lines. */}
       <h1
-        className="whitespace-nowrap text-[min(3.2rem,5.85cqi)] font-bold leading-[1.16] tracking-[-0.02em] text-white"
+        className="whitespace-nowrap text-[min(3.2rem,5.85cqi)] font-semibold leading-[1.16] tracking-[-0.015em] text-white"
         style={{ fontFamily: '"Montserrat Variable", "Montserrat", sans-serif' }}
       >
         <HeadlineWords words={["The", "Marketplace", "to", "Buy", "and", "Sell"]} start={90} />
         <br />
-        <HeadlineWords words={["Online", "Businesses"]} start={520} />{" "}
-        {/* "aro jorale vabe" (owner keeps the wording): the promise word is
-            set apart in green with the hand-drawn underline. */}
-        <span className="relative inline-block text-emerald-400">
-          <HeadlineWords words={["Safely."]} start={700} />
-          <svg
-            viewBox="0 0 300 12"
-            preserveAspectRatio="none"
-            className="dq-underline pointer-events-none absolute -bottom-1.5 left-0 h-2.5 w-[96%] text-emerald-400/70"
-            fill="none"
-            aria-hidden
-          >
-            <path d="M2 8 C 60 2, 140 2, 200 6 S 280 10, 298 4" stroke="currentColor" strokeWidth="4" strokeLinecap="round" pathLength={1} />
-          </svg>
-        </span>
+        <HeadlineWords words={["Online", "Businesses,", "Safely."]} start={520} />
       </h1>
       <p className="dq-enter mt-6 max-w-[52ch] text-lg leading-relaxed text-white/75" style={enterDelay(180)}>
         <strong className="font-semibold text-white">Buy and sell websites, SaaS, apps and others.</strong> Every
