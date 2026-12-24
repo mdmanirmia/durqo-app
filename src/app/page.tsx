@@ -264,12 +264,12 @@ function HeroIntro() {
           "Great Founders Deserve Great Exits."): Title Case, all white, a wide
           geometric font, exactly two lines. */}
       <h1
-        className="whitespace-nowrap text-[min(3.4rem,6.9cqi)] font-semibold leading-[1.14] tracking-[-0.015em] text-white"
+        className="whitespace-nowrap text-[min(3.2rem,5.85cqi)] font-semibold leading-[1.16] tracking-[-0.015em] text-white"
         style={{ fontFamily: '"Montserrat Variable", "Montserrat", sans-serif' }}
       >
-        <HeadlineWords words={["Where", "Digital", "Businesses"]} start={90} />
+        <HeadlineWords words={["The", "Marketplace", "to", "Buy", "and", "Sell"]} start={90} />
         <br />
-        <HeadlineWords words={["Find", "Their", "Next", "Owner."]} start={330} />
+        <HeadlineWords words={["Online", "Businesses", "Safely."]} start={520} />
       </h1>
       <p className="dq-enter mt-6 max-w-[52ch] text-lg leading-relaxed text-white/75" style={enterDelay(180)}>
         <strong className="font-semibold text-white">Buy and sell websites, SaaS, apps and others.</strong> Every
