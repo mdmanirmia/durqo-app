@@ -269,8 +269,8 @@ function HeroIntro() {
         </span>
       </h1>
       <p className="dq-enter mt-5 max-w-[46ch] text-lg leading-relaxed text-white/65" style={enterDelay(180)}>
-        Buy reviewed websites, SaaS and apps, or list yours for free. Pay in USD or BDT, and the seller is paid only
-        after you confirm the handover.
+        Buy and sell websites, SaaS and apps. Every listing is reviewed before it goes live, and the seller is paid
+        only after you confirm the handover.
       </p>
     </>
   );
