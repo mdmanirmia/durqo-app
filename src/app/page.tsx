@@ -258,10 +258,14 @@ function HeroIntro() {
         <span className="h-7 w-1 shrink-0 rounded-full bg-gradient-to-b from-emerald-300 to-emerald-500" aria-hidden />
         <span className="text-[0.98rem] font-medium italic text-white/85">&ldquo;Don&rsquo;t start from zero. Buy what&rsquo;s already working.&rdquo;</span>
       </div>
-      <h1 className="max-w-[21ch] text-[clamp(2.1rem,6cqi,3.5rem)] font-black leading-[1.06] tracking-[-0.03em] text-white [text-wrap:balance]">
-        <HeadlineWords words={["The", "marketplace", "where", "digital", "businesses", "find", "their"]} start={90} />{" "}
+      {/* Always exactly two lines ("2 line e sob likhte hobe"): each line is
+          kept whole and the size follows the column width. */}
+      <h1 className="whitespace-nowrap text-[min(3.4rem,7.3cqi)] font-black leading-[1.08] tracking-[-0.03em] text-white">
+        <HeadlineWords words={["Where", "digital", "businesses"]} start={90} />
+        <br />
+        <HeadlineWords words={["find", "their"]} start={330} />{" "}
         <span className="text-emerald-400 [&_.dq-word]:bg-gradient-to-r [&_.dq-word]:from-emerald-300 [&_.dq-word]:to-teal-300 [&_.dq-word]:bg-clip-text [&_.dq-word]:text-transparent">
-          <HeadlineWords words={["next", "owner."]} start={650} />
+          <HeadlineWords words={["next", "owner."]} start={490} />
         </span>
       </h1>
       <p className="dq-enter mt-5 max-w-[46ch] text-lg leading-relaxed text-white/65" style={enterDelay(180)}>
