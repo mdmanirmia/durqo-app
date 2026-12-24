@@ -837,7 +837,7 @@ export default async function Home() {
                   <ArrowRight size={16} />
                 </Button>
                 <div className="mt-6 flex flex-col gap-2.5">
-                  {["Reviewed listings", "Performance data", "Direct seller communication"].map((t) => (
+                  {["Reviewed listings", "Performance data", "Direct seller communication", "Payment held until you approve the handover"].map((t) => (
                     <span key={t} className="flex items-center gap-2 text-sm text-white/80">
                       <CheckCircle2 size={15} className="text-brand" />
                       {t}
@@ -966,7 +966,7 @@ export default async function Home() {
         <Container className="relative">
           <div className="mx-auto max-w-[1240px]">
             <div className="grid items-start gap-10 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[0.42fr_0.58fr] lg:gap-x-16">
-              <div className="md:sticky md:top-28">
+              <div>
                 <DashEyebrow onDark>Our commitment</DashEyebrow>
                 <h2 className="text-4xl font-extrabold leading-[1.1] text-white sm:text-[2.75rem]">
                   Confidence at every step.
@@ -1047,46 +1047,6 @@ export default async function Home() {
               </div>
 
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                {/* Dec 24, 2026 (trust, "sothik jaiga… aro premium"): the money
-                    promise leads Durqo's trust section, as one wide card with
-                    an emerald edge, instead of a separate section that would
-                    repeat the How it works tour. */}
-                <div
-                  data-reveal
-                  className="relative overflow-hidden rounded-2xl p-px sm:col-span-2"
-                  style={{ background: "linear-gradient(135deg, rgba(52,211,153,0.75), rgba(52,211,153,0.08) 45%, rgba(255,255,255,0.10))" }}
-                >
-                  <div className="relative rounded-[15px] bg-[#0d1a2b] p-6 sm:p-7">
-                    <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
-                    <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
-                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-300 to-emerald-600 text-[#04261b] shadow-[0_12px_28px_-10px_rgba(16,185,129,0.8)]">
-                        <ShieldCheck size={28} strokeWidth={2} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">Buyer protection</div>
-                        <h3 className="mt-1.5 text-xl font-bold leading-snug text-white sm:text-[1.45rem]">
-                          Your payment is held until you approve the handover.
-                        </h3>
-                        <p className="mt-2 text-[0.92rem] leading-relaxed text-white/65">
-                          The seller is paid only after you confirm you received everything. If something is wrong,
-                          report an issue and the payment stays held while our team reviews it.
-                        </p>
-                        <div className="mt-5 flex flex-wrap items-center gap-2 text-[0.8rem] font-medium text-white/85">
-                          {["You pay", "Durqo holds it", "You inspect and approve", "Seller is paid"].map((step, k, arr) => (
-                            <span key={step} className="flex items-center gap-2">
-                              <span className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5">{step}</span>
-                              {k < arr.length - 1 && <ArrowRight size={14} className="text-emerald-300/80" aria-hidden />}
-                            </span>
-                          ))}
-                        </div>
-                        <Link href="/payments" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 hover:text-emerald-200">
-                          How payments work <ArrowRight size={14} />
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
                 {CONFIDENCE.map(({ icon: Icon, title, body }, i) => (
                   <div
                     key={title}
