@@ -966,7 +966,7 @@ export default async function Home() {
         <Container className="relative">
           <div className="mx-auto max-w-[1240px]">
             <div className="grid items-start gap-10 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[0.42fr_0.58fr] lg:gap-x-16">
-              <div>
+              <div className="md:sticky md:top-28">
                 <DashEyebrow onDark>Our commitment</DashEyebrow>
                 <h2 className="text-4xl font-extrabold leading-[1.1] text-white sm:text-[2.75rem]">
                   Confidence at every step.
