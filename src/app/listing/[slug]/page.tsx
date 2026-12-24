@@ -59,6 +59,7 @@ import FaqAccordion from "@/components/FaqAccordion";
 import CommentsPanel from "@/components/CommentsPanel";
 import ProofGalleryButton from "@/components/ProofGalleryButton";
 import BuyNowButton from "@/components/BuyNowButton";
+import SoldSeal from "@/components/listings/SoldSeal";
 import WishlistButton from "@/components/WishlistButton";
 import ChatWithSellerButton from "@/components/ChatWithSellerButton";
 import { sellerProfilePath } from "@/lib/seller-url";
@@ -1270,12 +1271,28 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 Comments (bottom block) instead — see those GatedContent
                 wraps below. */}
             <div className="z-10 shrink-0 overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:sticky lg:top-0">
-              <div className="border-b border-rule px-5 py-3 text-center sm:px-6">
-                {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
-                  <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
-                )}
-                <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
-              </div>
+              {listing.status === "sold" ? (
+                // Dec 23, 2026 ("sold kora business e ei jaia te o seal chassi"):
+                // same green SOLD seal as the listing cards, beside the price.
+                <div className="flex min-h-[112px] items-center justify-between gap-3 border-b border-rule py-3 pl-6 pr-4">
+                  <div className="min-w-0">
+                    {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
+                      <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
+                    )}
+                    <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
+                  </div>
+                  <span className="shrink-0 rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
+                    <SoldSeal size={100} />
+                  </span>
+                </div>
+              ) : (
+                <div className="border-b border-rule px-5 py-3 text-center sm:px-6">
+                  {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
+                    <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
+                  )}
+                  <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
+                </div>
+              )}
               <div className="flex flex-col gap-1.5 px-5 py-3 sm:px-6">
                 <BuyNowButton
                   listingId={listing.id}
