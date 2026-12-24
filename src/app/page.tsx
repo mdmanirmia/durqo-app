@@ -611,7 +611,7 @@ export default async function Home() {
               </div>
 
               <div className="dq-enter mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-white/10 pt-6" style={enterDelay(360)}>
-                {["Verified Listings", "Clear performance data", "Guided deal process"].map((label) => (
+                {["Verified Listings", "Clear performance data", "Transfer Room"].map((label) => (
                   <span key={label} className="flex items-center gap-1.5 text-sm text-white/75">
                     <CheckCircle2 size={15} className="text-emerald-400" />
                     {label}

@@ -48,7 +48,7 @@ const NAV: { href: string; label: string; mega?: MegaKey }[] = [
 
 const SELL_CARDS = [
   { href: "/sell", icon: FileText, title: "List your business", body: "Create a free listing. Our team reviews it before it goes live.", note: "You only pay a success fee when it sells." },
-  { href: "/valuation", icon: Calculator, title: "Free valuation", body: "See what your business could be worth before you list.", note: "Takes a few minutes." },
+  { href: "/valuation", icon: Calculator, title: "Free Valuation", body: "See what your business could be worth before you list.", note: "Takes a few minutes." },
   { href: "/how-to-sell", icon: ListChecks, title: "How selling works", body: "From listing to Transfer Room to payout, step by step.", note: "Guided at every stage." },
   { href: "/seller-payouts", icon: Wallet, title: "Seller payouts", body: "Withdraw by bank, bKash, Nagad, Rocket, PayPal or Wise.", note: "Paid after the buyer approves." },
 ];
@@ -363,7 +363,7 @@ export default function Header() {
               overlay ? "text-white/70 hover:text-white" : "text-ink-soft hover:text-ink"
             )}
           >
-            Free valuation
+            Free Valuation
           </Link>
           {name && (
             <Link
@@ -593,7 +593,7 @@ export default function Header() {
             );
           })}
           <Link href="/valuation" className="border-b border-rule px-1 py-3.5 text-[0.95rem] font-medium text-ink" onClick={() => setOpen(false)}>
-            Free valuation
+            Free Valuation
           </Link>
           {name ? (
             <div className="mt-4 flex flex-col gap-2">
