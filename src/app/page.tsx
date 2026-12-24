@@ -15,9 +15,6 @@ import {
   Users,
   Search,
   TrendingUp,
-  Wallet,
-  Lock,
-  BadgeCheck,
   Star,
 } from "lucide-react";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
@@ -709,77 +706,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* BUYER PROTECTION + REAL REVIEWS. Dec 24, 2026 (trust, after comparing
-          with Flippa / Acquire / Empire Flippers): how the money is protected,
-          in three plain steps, next to real reviews from completed deals.
-          Reviews come from order_reviews (double-blind rule); nothing invented. */}
-      <section className="relative border-b border-rule bg-white py-14 sm:py-16">
-        <Container>
-          <div className={`grid items-start gap-10 ${homeReviews.length ? "lg:grid-cols-[1.35fr_1fr]" : ""}`}>
-            <div data-reveal>
-              <DashEyebrow>Buyer protection</DashEyebrow>
-              <h2 className="max-w-[24ch] text-2xl sm:text-3xl">Your money is safe until the handover is done</h2>
-              <p className="mt-3 max-w-[60ch] text-ink-soft">
-                The seller is paid only after you confirm you have received everything you bought.
-              </p>
-              <ol className="mt-7 grid gap-3 sm:grid-cols-3">
-                {[
-                  { icon: Wallet, title: "You pay", body: "By card, or bKash, Rocket, Nagad and bank in Bangladesh. Or through Escrow.com." },
-                  { icon: Lock, title: "Durqo holds the payment", body: "The seller is not paid yet. You check every asset in the Transfer Room." },
-                  { icon: BadgeCheck, title: "You approve, seller is paid", body: "Something wrong? Report an issue and the payment stays held." },
-                ].map(({ icon: Icon, title, body }, i) => (
-                  <li key={title} className="relative rounded-2xl border border-[#E4E7EC] bg-[#F7F8FA] p-5" data-reveal style={revealDelay(i * 90)}>
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-brand-hover ring-1 ring-[#E4E7EC]">
-                        <Icon size={19} />
-                      </span>
-                      <span className="mono text-xs font-semibold text-ink-faint">0{i + 1}</span>
-                    </div>
-                    <div className="mt-3 font-semibold text-ink">{title}</div>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{body}</p>
-                  </li>
-                ))}
-              </ol>
-              <Link href="/payments" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-hover hover:underline">
-                How payments work <ArrowRight size={14} />
-              </Link>
-            </div>
-
-            {homeReviews.length > 0 && (
-              <div data-reveal style={revealDelay(150)}>
-                <div className="mb-3 text-sm font-semibold text-ink">From completed deals on Durqo</div>
-                <div className="space-y-3">
-                  {homeReviews.map((r) => (
-                    <figure key={r.id} className="rounded-2xl border border-[#E4E7EC] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-                      <div className="flex gap-0.5 text-amber-400" aria-label={`${r.rating} out of 5 stars`}>
-                        {Array.from({ length: 5 }, (_, k) => (
-                          <Star key={k} size={15} fill={k < r.rating ? "currentColor" : "none"} strokeWidth={1.6} />
-                        ))}
-                      </div>
-                      <blockquote className="mt-2.5 text-[0.95rem] text-ink">&ldquo;{r.comment}&rdquo;</blockquote>
-                      <figcaption className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint">
-                        <span className="font-semibold text-ink-soft">{r.name}</span>
-                        <span aria-hidden>·</span>
-                        <span>{r.role === "seller" ? "Seller" : "Buyer"}</span>
-                        {r.listingTitle && (
-                          <>
-                            <span aria-hidden>·</span>
-                            <span className="truncate">{r.listingTitle.split(/\s+/).slice(0, 3).join(" ")}</span>
-                          </>
-                        )}
-                        <span className="ml-auto inline-flex items-center gap-1 text-brand-hover">
-                          <CheckCircle2 size={13} /> Completed deal
-                        </span>
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </Container>
-      </section>
-
       {/* STATS BAR */}
       <section className="hbg-navy relative overflow-hidden py-7 sm:py-9">
         <Container>
@@ -1096,9 +1022,71 @@ export default async function Home() {
                     </div>
                   </div>
                 </div>
+
+                {/* Real reviews from completed deals between real users (deals
+                    involving Durqo's own admin account are left out). The block
+                    stays hidden until there is one. */}
+                {homeReviews.length > 0 && (
+                  <div className="mt-6 space-y-3">
+                    <p className="text-sm font-semibold text-white/60">From completed deals</p>
+                    {homeReviews.map((r) => (
+                      <figure key={r.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                        <div className="flex gap-0.5 text-amber-300" aria-label={`${r.rating} out of 5 stars`}>
+                          {Array.from({ length: 5 }, (_, k) => (
+                            <Star key={k} size={14} fill={k < r.rating ? "currentColor" : "none"} strokeWidth={1.6} />
+                          ))}
+                        </div>
+                        <blockquote className="mt-2 text-[0.95rem] text-white/90">&ldquo;{r.comment}&rdquo;</blockquote>
+                        <figcaption className="mt-2.5 text-xs text-white/50">
+                          <span className="font-semibold text-white/75">{r.name}</span> · {r.role === "seller" ? "Seller" : "Buyer"}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {/* Dec 24, 2026 (trust, "sothik jaiga… aro premium"): the money
+                    promise leads Durqo's trust section, as one wide card with
+                    an emerald edge, instead of a separate section that would
+                    repeat the How it works tour. */}
+                <div
+                  data-reveal
+                  className="relative overflow-hidden rounded-2xl p-px sm:col-span-2"
+                  style={{ background: "linear-gradient(135deg, rgba(52,211,153,0.75), rgba(52,211,153,0.08) 45%, rgba(255,255,255,0.10))" }}
+                >
+                  <div className="relative rounded-[15px] bg-[#0d1a2b] p-6 sm:p-7">
+                    <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
+                    <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
+                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-300 to-emerald-600 text-[#04261b] shadow-[0_12px_28px_-10px_rgba(16,185,129,0.8)]">
+                        <ShieldCheck size={28} strokeWidth={2} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">Buyer protection</div>
+                        <h3 className="mt-1.5 text-xl font-bold leading-snug text-white sm:text-[1.45rem]">
+                          Your payment is held until you approve the handover.
+                        </h3>
+                        <p className="mt-2 text-[0.92rem] leading-relaxed text-white/65">
+                          The seller is paid only after you confirm you received everything. If something is wrong,
+                          report an issue and the payment stays held while our team reviews it.
+                        </p>
+                        <div className="mt-5 flex flex-wrap items-center gap-2 text-[0.8rem] font-medium text-white/85">
+                          {["You pay", "Durqo holds it", "You inspect and approve", "Seller is paid"].map((step, k, arr) => (
+                            <span key={step} className="flex items-center gap-2">
+                              <span className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5">{step}</span>
+                              {k < arr.length - 1 && <ArrowRight size={14} className="text-emerald-300/80" aria-hidden />}
+                            </span>
+                          ))}
+                        </div>
+                        <Link href="/payments" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 hover:text-emerald-200">
+                          How payments work <ArrowRight size={14} />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {CONFIDENCE.map(({ icon: Icon, title, body }, i) => (
                   <div
                     key={title}

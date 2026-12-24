@@ -736,8 +736,15 @@ export const getHomeReviews = cache(async (limit = 4): Promise<HomeReview[]> => 
     const orderIds = [...new Set(rows.map((r) => r.order_id as string))];
     const [{ data: sides }, { data: orders }] = await Promise.all([
       admin.from("order_reviews").select("order_id, reviewer_role").in("order_id", orderIds),
-      admin.from("orders").select("id, listing_id, completed_at, status").in("id", orderIds),
+      admin.from("orders").select("id, listing_id, completed_at, status, buyer_id, seller_id").in("id", orderIds),
     ]);
+    // Deals with Durqo's own admin account on either side are tests, not
+    // customer deals, so their reviews never show on the homepage.
+    const partyIds = [...new Set((orders ?? []).flatMap((o) => [o.buyer_id as string, o.seller_id as string]).filter(Boolean))];
+    const { data: admins } = partyIds.length
+      ? await admin.from("profiles").select("id").in("id", partyIds).eq("role", "admin")
+      : { data: [] as { id: string }[] };
+    const adminIds = new Set((admins ?? []).map((a) => a.id as string));
     const roles = new Map<string, Set<string>>();
     for (const s of sides ?? []) {
       const k = s.order_id as string;
@@ -750,6 +757,7 @@ export const getHomeReviews = cache(async (limit = 4): Promise<HomeReview[]> => 
       .filter((r) => {
         const o = orderById.get(r.order_id as string);
         if (!o || o.status !== "completed") return false;
+        if (adminIds.has(o.buyer_id as string) || adminIds.has(o.seller_id as string) || adminIds.has(r.reviewer_id as string)) return false;
         if ((roles.get(r.order_id as string)?.size ?? 0) >= 2) return true;
         return !!o.completed_at && new Date(o.completed_at as string).getTime() < cutoff;
       })
