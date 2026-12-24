@@ -1282,7 +1282,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 )}
                 <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
                 {listing.status === "sold" && (
-                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
+                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
                     <SoldSeal size={84} />
                   </span>
                 )}
