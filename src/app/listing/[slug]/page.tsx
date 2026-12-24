@@ -1271,14 +1271,21 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 Comments (bottom block) instead — see those GatedContent
                 wraps below. */}
             <div className="z-10 shrink-0 overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:sticky lg:top-0">
-              {listing.status === "sold" ? (
-                // Dec 23, 2026 ("sold kora business e ei jaia te o seal chassi"):
-                // same green SOLD seal as the listing cards, beside the price.
-                <div className="flex min-h-[112px] items-center justify-between gap-3 border-b border-rule py-3 pl-6 pr-4">
-                  <div className="min-w-0">
-                    {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
-                      <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
-                    )}
+              {listing.status === "sold" && (
+                // Dec 23, 2026 ("sold kora business e ei jaia te o seal chassi";
+                // "price ager position ei thakbe… japsa kore seal"): a faded
+                // watermark-style seal in the corner. The price stays centred
+                // and nothing underneath is hidden or blocked.
+                <span className="pointer-events-none absolute right-2 top-2 z-0 rotate-[-12deg] opacity-[0.22]" aria-hidden>
+                  <SoldSeal size={104} />
+                </span>
+              )}
+              <div className="relative border-b border-rule px-5 py-3 text-center sm:px-6">
+                {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
+                  <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
+                )}
+                <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
+              </div>
                     <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
                   </div>
                   <span className="shrink-0 rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
