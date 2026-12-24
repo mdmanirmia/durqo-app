@@ -1271,35 +1271,22 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 Comments (bottom block) instead — see those GatedContent
                 wraps below. */}
             <div className="z-10 shrink-0 overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:sticky lg:top-0">
-              {listing.status === "sold" && (
-                // Dec 23, 2026 ("sold kora business e ei jaia te o seal chassi";
-                // "price ager position ei thakbe… japsa kore seal"): a faded
-                // watermark-style seal in the corner. The price stays centred
-                // and nothing underneath is hidden or blocked.
-                <span className="pointer-events-none absolute right-2 top-2 z-0 rotate-[-12deg] opacity-[0.22]" aria-hidden>
-                  <SoldSeal size={104} />
-                </span>
-              )}
-              <div className="relative border-b border-rule px-5 py-3 text-center sm:px-6">
+              {/* Dec 23, 2026 ("sold kora business e ei jaia te o seal chassi";
+                  "ei seal tai rakho but price er position change korbana"): the
+                  price stays centred exactly as before; sold listings get the
+                  same green seal in the right corner of this box, clear of the
+                  price and the buttons. */}
+              <div className={`relative border-b border-rule px-5 py-3 text-center sm:px-6 ${listing.status === "sold" ? "flex min-h-[100px] flex-col items-center justify-center" : ""}`}>
                 {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
                   <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
                 )}
                 <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
-              </div>
-                    <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
-                  </div>
-                  <span className="shrink-0 rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
-                    <SoldSeal size={100} />
+                {listing.status === "sold" && (
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
+                    <SoldSeal size={84} />
                   </span>
-                </div>
-              ) : (
-                <div className="border-b border-rule px-5 py-3 text-center sm:px-6">
-                  {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
-                    <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
-                  )}
-                  <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
-                </div>
-              )}
+                )}
+              </div>
               <div className="flex flex-col gap-1.5 px-5 py-3 sm:px-6">
                 <BuyNowButton
                   listingId={listing.id}
