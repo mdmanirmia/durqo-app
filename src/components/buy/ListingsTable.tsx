@@ -41,8 +41,20 @@ export default function ListingsTable({ listings }: { listings: Listing[] }) {
                   </div>
                 </td>
                 <td className="px-4 py-3 text-ink-soft">{category?.name ?? l.categoryId}</td>
-                <td className="mono px-4 py-3 text-right">{fmtUSDOrNA(revenue)}</td>
-                <td className="mono px-4 py-3 text-right">{fmtUSDOrNA(profit)}</td>
+                {/* Dec 23, 2026: no income data reads "Pre-revenue", same as the cards. */}
+                {revenue === undefined || revenue === 0 ? (
+                  <>
+                    <td className="px-4 py-3 text-right text-ink-soft">Pre-revenue</td>
+                    <td className="mono px-4 py-3 text-right text-ink-faint">-</td>
+                  </>
+                ) : (
+                  <>
+                    <td className="mono px-4 py-3 text-right">{fmtUSDOrNA(revenue)}</td>
+                    <td className={`mono px-4 py-3 text-right ${profit !== undefined && profit < 0 ? "text-red-600" : ""}`}>
+                      {profit !== undefined && profit < 0 ? `-${fmtUSD(-profit)}` : fmtUSDOrNA(profit)}
+                    </td>
+                  </>
+                )}
                 <td className="mono px-4 py-3 text-right">{fmtAgeOrNA(l.businessAgeYears)}</td>
                 <td className="mono px-4 py-3 text-right">{fmtUSD(l.discountedPrice ?? l.price)}</td>
                 <td className="px-4 py-3 text-center">

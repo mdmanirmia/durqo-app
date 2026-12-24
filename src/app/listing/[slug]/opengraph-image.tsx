@@ -85,7 +85,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const revenue = listing.quickStats.monthly_income as number | undefined;
   const expenseTotal = listing.monthlyExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const profit = revenue !== undefined ? (listing.monthlyExpenses.length > 0 ? revenue - expenseTotal : revenue) : undefined;
-  const preRevenue = revenue === 0 || (revenue === undefined && listing.monthlyExpenses.length === 0);
+  const preRevenue = revenue === undefined || revenue === 0;
   const age = ageText(listing.businessAgeYears);
 
   type Row = { icon: string; label: string; value: string; color?: string };
