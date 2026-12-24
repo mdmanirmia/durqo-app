@@ -248,6 +248,78 @@ const REVIEW_STANDARD_ITEMS = ["Listings reviewed", "Identity verification", "Co
 export const dynamic = "force-dynamic";
 
 // Hero headline words: each rises out of a soft blur in turn (.dq-word).
+
+// Dec 23, 2026 hero options ("kotha, font, rong, layout" all to change):
+// three directions to compare on the preview with ?hero=1|2|3.
+function HeroIntro({ variant }: { variant: string }) {
+  if (variant === "2") {
+    // Editorial: serif italic accent, quote mark eyebrow.
+    return (
+      <>
+        <div className="dq-enter mb-6 flex items-center gap-3" style={enterDelay(0)}>
+          <span className="-mb-5 font-['Instrument_Serif'] text-[4.5rem] leading-none text-emerald-400" aria-hidden>&ldquo;</span>
+          <span className="text-[0.95rem] text-white/70">Every great business deserves its next chapter.</span>
+        </div>
+        <h1 className="text-[clamp(2.4rem,7.2cqi,4.1rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-white">
+          <HeadlineWords words={["Buy", "and", "sell"]} start={90} />
+          <br />
+          <span className="font-['Instrument_Serif'] text-[1.12em] font-normal italic tracking-[-0.01em] text-emerald-300">
+            <HeadlineWords words={["digital", "businesses"]} start={330} />
+          </span>
+          <br />
+          <HeadlineWords words={["with", "confidence."]} start={520} />
+        </h1>
+        <p className="dq-enter mt-6 max-w-[46ch] text-[1.05rem] leading-relaxed text-white/65" style={enterDelay(180)}>
+          Reviewed websites, SaaS and apps from sellers around the world. Pay in USD or BDT, and the seller is paid only
+          after you confirm the handover.
+        </p>
+      </>
+    );
+  }
+  if (variant === "3") {
+    // Quote card: Flippa-style quote line set as a glass card with a green rule.
+    return (
+      <>
+        <div className="dq-enter mb-7 inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.05] py-2.5 pl-3 pr-5 backdrop-blur" style={enterDelay(0)}>
+          <span className="h-7 w-1 rounded-full bg-gradient-to-b from-emerald-300 to-emerald-500" aria-hidden />
+          <span className="text-[0.98rem] font-medium italic text-white/85">&ldquo;Don&rsquo;t start from zero. Buy what&rsquo;s already working.&rdquo;</span>
+        </div>
+        <h1 className="max-w-[17ch] text-[clamp(2.2rem,6.2cqi,3.6rem)] font-black leading-[1.05] tracking-[-0.03em] text-white [text-wrap:balance]">
+          <HeadlineWords words={["The", "trusted", "marketplace", "for"]} start={90} />{" "}
+          <span className="text-emerald-400 [&_.dq-word]:bg-gradient-to-r [&_.dq-word]:from-emerald-300 [&_.dq-word]:to-teal-300 [&_.dq-word]:bg-clip-text [&_.dq-word]:text-transparent">
+            <HeadlineWords words={["digital", "businesses"]} start={420} />
+          </span>
+        </h1>
+        <p className="dq-enter mt-5 max-w-[46ch] text-lg leading-relaxed text-white/65" style={enterDelay(180)}>
+          Buy reviewed websites, SaaS and apps, or list yours for free. The seller is paid only after you confirm the
+          handover.
+        </p>
+      </>
+    );
+  }
+  // 1: Acquire-style bold statement with a live proof line under it.
+  return (
+    <>
+      <p className="dq-enter mb-5 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-400" style={enterDelay(0)}>
+        Websites · SaaS · Apps · Stores
+      </p>
+      <h1 className="text-[clamp(2.3rem,7cqi,4rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-white">
+        <HeadlineWords words={["Where", "digital"]} start={90} />
+        <br />
+        <HeadlineWords words={["businesses"]} start={250} />
+        <br />
+        <span className="text-emerald-400">
+          <HeadlineWords words={["change", "hands."]} start={380} />
+        </span>
+      </h1>
+      <p className="dq-enter mt-6 max-w-[44ch] text-lg leading-relaxed text-white/65" style={enterDelay(180)}>
+        Buy a business that already works, or sell the one you built. Every listing is reviewed, and the seller is paid
+        only after you confirm the handover.
+      </p>
+    </>
+  );
+}
+
 function HeadlineWords({ words, start }: { words: string[]; start: number }) {
   return (
     <>
@@ -291,7 +363,8 @@ const PINNED_HOME_SLUGS = [
   "sons-of-appalachia-season",
 ];
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const heroVariant = String((await searchParams).hero ?? "1");
   const featuredAdmin = createAdminClient();
   const [listings, sellerAndBuyerCount, paidFeaturedIds, trending] = await Promise.all([
     getPublishedListings(),
@@ -515,33 +588,7 @@ export default async function Home() {
               and long words wrap. */}
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
             <div className="@container min-w-0">
-              <div className="dq-enter" style={enterDelay(0)}>
-                {/* Dec 23, 2026 hero v3 ("Flippa er moto quote type hole valo"):
-                    a short quote-style line above a plain statement headline,
-                    like Flippa's "Great Founders Deserve Great Exits." */}
-                <p className="mb-4 text-[1.05rem] font-semibold tracking-[-0.005em] text-emerald-400">
-                  Great businesses deserve great new owners.
-                </p>
-              </div>
-
-              {/* Dec 15, 2026 ("3 line hoye geche"): the headline must always be
-                  exactly two lines. Its size now follows the column width
-                  (container query units), capped at the old 3rem, and each
-                  line is kept from wrapping. */}
-              {/* Hero v3: a plain statement of what Durqo is (Flippa: "The exit
-                  platform built for founders of tech and online businesses").
-                  Balanced wrapping so the lines stay even at every width. */}
-              <h1 className="max-w-[15ch] text-[clamp(2.1rem,5.4cqi,3.35rem)] font-bold leading-[1.1] tracking-[-0.025em] text-white [text-wrap:balance]">
-                <HeadlineWords words={["The", "marketplace", "to", "buy", "and", "sell"]} start={90} />{" "}
-                <span className="text-emerald-400">
-                  <HeadlineWords words={["digital", "businesses."]} start={570} />
-                </span>
-              </h1>
-
-              <p className="dq-enter mt-5 max-w-[50ch] text-lg leading-relaxed text-white/70" style={enterDelay(180)}>
-                Discover reviewed websites, SaaS and apps, or list yours for free. Pay in USD or BDT, and the seller is
-                paid only after you confirm the handover.
-              </p>
+              <HeroIntro variant={heroVariant} />
 
               {/* Dec 23, 2026: Flippa-style search right in the hero; plain
                   GET to /buy?q=, the marketplace's own search parameter. */}
