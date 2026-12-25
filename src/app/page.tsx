@@ -127,15 +127,6 @@ const WEBSITE_JSON_LD = {
 function enterDelay(ms: number): CSSProperties {
   return { "--d": `${ms}ms` } as CSSProperties;
 }
-function timeAgo(iso: string): string {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 30) return `${days} days ago`;
-  const months = Math.floor(days / 30);
-  return months === 1 ? "1 month ago" : `${months} months ago`;
-}
-
 function revealDelay(ms: number): CSSProperties {
   return { "--reveal-delay": `${ms}ms` } as CSSProperties;
 }
@@ -431,9 +422,6 @@ export default async function Home() {
   for (const l of activeListings) {
     categoryCounts.set(l.categoryId, (categoryCounts.get(l.categoryId) ?? 0) + 1);
   }
-  const justListed = [...activeListings]
-    .sort((x, y) => new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime())
-    .slice(0, 3);
   const totalListedValue = activeListings.reduce((sum, l) => sum + (l.discountedPrice ?? l.price), 0);
 
   // Categories sorted by how much real inventory they carry — both the
@@ -857,43 +845,6 @@ export default async function Home() {
                   ))}
                 </div>
 
-                <div className="mt-6 rounded-xl border border-white/10 bg-white/5 p-4 sm:p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-[0.7rem] uppercase tracking-wide text-white/50">Just listed</p>
-                    <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold text-brand">
-                      <span className="relative flex h-1.5 w-1.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-70" />
-                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
-                      </span>
-                      Live
-                    </span>
-                  </div>
-                  {/* Dec 24, 2026 ("ei info toh upore o deya ache"): the counts
-                      already show in the stats band, so this panel now shows the
-                      newest real listings instead. */}
-                  <ul className="mt-3 divide-y divide-white/10">
-                    {justListed.map((l) => {
-                      const Icon = CATEGORY_ICONS[l.categoryId];
-                      const accent = CATEGORY_ACCENTS[l.categoryId] ?? "#10B981";
-                      return (
-                        <li key={l.id}>
-                          <Link href={`/listing/${l.slug}`} className="group flex items-center gap-3 py-3">
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: `${accent}26`, color: accent }}>
-                              {Icon && <Icon size={17} />}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-semibold text-white group-hover:text-emerald-300">{l.title}</span>
-                              <span className="block truncate text-[0.72rem] text-white/50">
-                                {CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId} · {timeAgo(l.createdAt)}
-                              </span>
-                            </span>
-                            <span className="mono shrink-0 text-sm font-semibold text-white">{fmtUSD(l.discountedPrice ?? l.price)}</span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
               </div>
             </div>
 
