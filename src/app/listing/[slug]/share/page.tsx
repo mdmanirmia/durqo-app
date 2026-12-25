@@ -47,11 +47,12 @@ export default async function ShareListingPage({ params }: { params: Promise<{ s
           <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint">Share your listing</div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-[28px]">{msg.title}</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-            Tap <b className="text-ink">Copy post</b>, then paste it in your Facebook group, page or WhatsApp. Your listing&apos;s share image appears automatically with the link.
+            Copy your link or the whole post with one tap, then paste it in your Facebook group, page or WhatsApp. Your listing&apos;s share image appears automatically with the link.
           </p>
           <div className="mt-6">
             <SharePostCopy
               text={text}
+              link={listingUrl}
               facebookUrl={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(listingUrl)}`}
               whatsappUrl={`https://wa.me/?text=${encodeURIComponent(text)}`}
             />

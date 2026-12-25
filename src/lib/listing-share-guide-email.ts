@@ -140,7 +140,7 @@ function postBox(text: string, copyUrl: string) {
         <a href="${copyUrl}" style="display:block;padding:13px 20px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px">&#128203; Copy this post</a>
       </td>
     </tr></table>
-    <div style="margin-top:8px;font-size:13px;line-height:19px;color:${MUTED}">Opens a page where one tap copies the whole post. Add a personal line if you like, and post.</div>`;
+    <div style="margin-top:8px;font-size:13px;line-height:19px;color:${MUTED}">Opens a page where one tap copies the whole post or just your link. Add a personal line if you like, and post.</div>`;
 }
 
 function tiles() {
