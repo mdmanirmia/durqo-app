@@ -49,23 +49,30 @@ const row = (inner: string, top = 26) => `<tr><td class="px" style="padding:${to
 const label = (t: string) => `<div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:${MUTED};margin-bottom:12px">${t}</div>`;
 
 function heroFlow() {
-  const step = (n: string, t: string, last = false) => `<td class="flow" valign="top" width="33%" style="padding:0 ${last ? 0 : 6}px 0 0">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)"><tr>
-        <td valign="top" style="width:30px;padding:11px 0 11px 11px"><div style="width:22px;height:22px;border-radius:999px;background:${GREEN};color:#ffffff;font-size:12px;font-weight:800;line-height:22px;text-align:center">${n}</div></td>
-        <td valign="top" style="padding:11px 11px 12px 8px;font-size:13px;line-height:18px;font-weight:600;color:#E2E8F0">${t}</td>
-      </tr></table>
+  const node = (bg: string, glyph: string, title: string, sub: string) => `<td class="fn" valign="top" align="center" width="30%">
+      <div style="width:52px;height:52px;margin:0 auto;border-radius:16px;background:${bg};color:#ffffff;font-size:24px;font-weight:800;line-height:52px;text-align:center;font-family:Arial,Helvetica,sans-serif">${glyph}</div>
+      <div style="margin-top:10px;font-size:14px;line-height:18px;font-weight:700;color:#ffffff">${title}</div>
+      <div class="fs" style="margin-top:3px;font-size:12px;line-height:16px;color:#94A3B8">${sub}</div>
     </td>`;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr>
-      ${step("1", "You share your listing on Facebook")}
-      ${step("2", "Buyers open it on Durqo")}
-      ${step("3", "The deal happens safely on Durqo", true)}
-    </tr></table>`;
+  const arrow = `<td valign="top" align="center" width="5%" style="padding-top:16px;font-size:18px;line-height:20px;color:${MINT}">&rarr;</td>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10)">
+      <tr><td style="padding:18px 10px 16px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          ${node("#1877F2", "f", "You share", "in Facebook groups")}
+          ${arrow}
+          ${node("#7C3AED", "&#128065;", "Buyers visit", "your Durqo listing")}
+          ${arrow}
+          ${node(GREEN, "&#10003;", "Safe deal", "payment held by Durqo")}
+        </tr></table>
+      </td></tr>
+    </table>`;
 }
 
-function hero() {
-  return `<tr><td class="hx" bgcolor="${NAVY}" style="background:${NAVY};background-image:linear-gradient(135deg,${NAVY} 0%,${NAVY2} 100%);padding:30px 32px 28px">
-      <span style="display:inline-block;padding:6px 13px;border-radius:999px;background:#DBEAFE;color:#1D4ED8;font-size:12px;font-weight:700">Seller guide</span>
-      <div style="margin-top:16px;font-size:26px;line-height:32px;font-weight:800;color:#ffffff;letter-spacing:-.01em">Your listing is live on Durqo.<br/><span style="color:${MINT}">Now reach even more buyers.</span></div>
+function hero(a: ListingShareGuideEmail) {
+  return `<tr><td class="hx" bgcolor="${NAVY}" style="background:${NAVY};background-image:radial-gradient(circle at 100% 0%,rgba(16,185,129,.28) 0%,rgba(16,185,129,0) 55%),linear-gradient(135deg,${NAVY} 0%,${NAVY2} 100%);padding:30px 32px 28px">
+      <span style="display:inline-block;padding:6px 13px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#A7F3D0;font-size:12px;font-weight:700;letter-spacing:.02em">&#10022; Seller guide &middot; 2-minute read</span>
+      <div style="margin-top:16px;font-size:27px;line-height:33px;font-weight:800;color:#ffffff;letter-spacing:-.01em">Bring more buyers to<br/><span style="color:${MINT}">${esc(a.title)}</span></div>
+      <div style="margin-top:10px;font-size:15px;line-height:23px;color:#CBD5E1">Share it in the right Facebook groups. More people see it, they click through to Durqo, and the deal stays safe here.</div>
       ${heroFlow()}
     </td></tr>`;
 }
@@ -162,7 +169,7 @@ export function renderListingShareGuideEmail(a: ListingShareGuideEmail) {
     .outer{padding:14px 6px !important}
     .px{padding-left:18px !important;padding-right:18px !important}
     .hx{padding:24px 18px 22px !important}
-    .flow{display:block !important;width:100% !important;padding:0 0 6px 0 !important}
+    .fs{display:none !important}
     .tile{display:block !important;width:100% !important;padding:0 0 10px 0 !important}
   }
 </style></head>
@@ -175,9 +182,9 @@ export function renderListingShareGuideEmail(a: ListingShareGuideEmail) {
       <span style="font-size:12px;font-weight:600;color:${MUTED};letter-spacing:0;margin-left:6px">Seller guide</span></td></tr>
     <tr><td style="background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(11,19,36,.35)">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        ${hero()}
+        ${hero(a)}
         ${row(`<p style="margin:0 0 10px;font-size:16px;line-height:24px;font-weight:600;color:${INK}">Hi ${esc(firstName(a.sellerName))},</p>
-          <p style="margin:0;font-size:15px;line-height:24px;color:${BODY}">Buyers can already find <b style="color:${INK}">${esc(a.title)}</b> on the Durqo marketplace. You can bring in even more by sharing it where your audience spends time, like Facebook groups. It takes two minutes.</p>`)}
+          <p style="margin:0;font-size:15px;line-height:24px;color:${BODY}">Here's everything you need: your share link, a ready-made post, the best groups to use, and one important rule that keeps every deal safe.</p>`)}
         ${row(linkCard(a), 22)}
         ${row(label("Ready-to-post text") + postBox(sharePostText(a)))}
         ${row(label("Where to share") + tiles())}
