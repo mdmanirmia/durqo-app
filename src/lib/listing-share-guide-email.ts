@@ -130,17 +130,12 @@ function linkCard(a: ListingShareGuideEmail) {
     </table>`;
 }
 
-function postBox(text: string, copyUrl: string) {
+function postBox(text: string) {
   const html = esc(text).replace(/\n/g, "<br/>");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:16px;background:${SOFT};border:1px solid ${LINE}">
       <tr><td style="padding:16px 18px;font-size:15px;line-height:23px;color:${INK};text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto">${html}</td></tr>
     </table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr>
-      <td align="center" bgcolor="${NAVY}" style="border-radius:12px;background:${NAVY}">
-        <a href="${copyUrl}" style="display:block;padding:13px 20px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px">&#128203; Copy this post</a>
-      </td>
-    </tr></table>
-    <div style="margin-top:8px;font-size:13px;line-height:19px;color:${MUTED}">Opens a page where one tap copies the whole post or just your link. Add a personal line if you like, and post.</div>`;
+    <div style="margin-top:8px;font-size:13px;line-height:19px;color:${MUTED}">Built from your listing. Copy it, add a personal line if you like, and post.</div>`;
 }
 
 function tiles() {
@@ -193,7 +188,6 @@ function rulesBox() {
 }
 
 export function renderListingShareGuideEmail(a: ListingShareGuideEmail) {
-  const fb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(a.listingUrl)}`;
   return `<!doctype html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1"/><meta charset="utf-8"/>
 <style>
@@ -218,14 +212,15 @@ export function renderListingShareGuideEmail(a: ListingShareGuideEmail) {
         ${row(`<p style="margin:0 0 10px;font-size:16px;line-height:24px;font-weight:600;color:${INK}">Hi ${esc(firstName(a.sellerName))},</p>
           <p style="margin:0;font-size:15px;line-height:24px;color:${BODY}">Here's everything you need: your share link, a ready-made post, the best groups to use, and one important rule that keeps every deal safe.</p>`)}
         ${row(linkCard(a), 22)}
-        ${row(label("Ready-to-post text") + postBox(sharePostText(a), `${a.listingUrl}/share`))}
+        ${row(label("Ready-to-post text") + postBox(sharePostText(a)))}
         ${row(label("Where to share") + tiles())}
         ${row(label("Post the right way") + dos(), 16)}
         ${row(rulesBox(), 22)}
-        <tr><td class="px" align="center" style="padding:24px 32px 6px">
+        <tr><td class="px" align="center" style="padding:36px 32px 6px">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${GREEN}" style="border-radius:12px;background:${GREEN}">
-            <a href="${fb}" style="display:inline-block;padding:14px 30px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px">Share my listing now &rarr;</a>
+            <a href="${a.listingUrl}/share" style="display:inline-block;padding:15px 32px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px">&#128203; Copy this post</a>
           </td></tr></table>
+          <div style="margin-top:10px;font-size:13px;line-height:19px;color:${MUTED}">One tap copies the whole post or just your link.</div>
         </td></tr>
         <tr><td class="px" style="padding:20px 32px 26px">
           <div style="border-top:1px solid #EEF2F7;padding-top:16px;font-size:13px;line-height:21px;color:${MUTED}">Questions about selling? Just reply to this email or write to <a href="mailto:support@durqo.com" style="color:${GREEN_D};text-decoration:none;font-weight:600">support@durqo.com</a>.</div>
