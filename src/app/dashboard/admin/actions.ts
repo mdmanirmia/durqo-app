@@ -1,5 +1,6 @@
 "use server";
 
+import { cleanUrl } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { sendListingChangeEmail, statusLabel, snapshotListing, diffSnapshots } from "@/lib/listing-change-log";
 import { headers } from "next/headers";
@@ -548,7 +549,7 @@ export async function updateListing(
     .update({
       title: fields.title,
       category_id: fields.categoryId,
-      business_url: fields.businessUrl,
+      business_url: fields.businessUrl ? cleanUrl(fields.businessUrl) : fields.businessUrl,
       location: fields.location,
       price: fields.price,
       discounted_price: fields.discountedPrice,

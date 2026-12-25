@@ -60,7 +60,7 @@ export function fmtNumber(n: number | undefined | null): string {
 // underlying value used for the actual href — long URLs (a Facebook page,
 // a deep e-commerce link, etc.) shouldn't blow out the listing header.
 export function fmtDisplayUrl(url: string, maxLen = 42): string {
-  const display = url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
+  const display = cleanUrl(url).replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
   if (display.length <= maxLen) return display;
   return display.slice(0, maxLen - 1) + "…";
 }
@@ -69,7 +69,17 @@ export function fmtDisplayUrl(url: string, maxLen = 42): string {
 // already include the protocol, but this covers any that were saved as a
 // bare domain.
 export function toHref(url: string): string {
-  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+  const u = cleanUrl(url);
+  return /^https?:\/\//i.test(u) ? u : `https://${u}`;
+}
+
+// Tidies a seller-typed URL: drops spaces/tabs around it (a pasted
+// "\thttps://site.com" used to become "https://\thttps://site.com") and
+// fixes a missing colon or slash ("https//site.com", "https:/site.com").
+export function cleanUrl(url: string): string {
+  return url
+    .replace(/\s+/g, "")
+    .replace(/^(https?)(?::\/*|\/+)/i, (_m, p: string) => `${p.toLowerCase()}://`);
 }
 
 // Parses a seller-typed duration ("1m 26s", "1m26s", "26s", "1:26", or a

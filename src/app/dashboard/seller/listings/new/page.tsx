@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanUrl } from "@/lib/format";
 import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY, type ListingFieldKey } from "@/lib/listing-requirements";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -535,7 +536,7 @@ export default function AddNewBusinessPage() {
             slug: nextSlugAttempt(baseSlug, attempt),
             category_id: categoryId,
             title,
-            business_url: businessUrl || null,
+            business_url: businessUrl ? cleanUrl(businessUrl) : null,
             // Websites and Domains don't collect location (field is hidden
             // above for both — see the visibility condition below), so never
             // submit a stale value left over from switching categories. Was

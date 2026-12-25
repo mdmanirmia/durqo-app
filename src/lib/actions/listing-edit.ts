@@ -1,5 +1,6 @@
 "use server";
 
+import { cleanUrl } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -175,7 +176,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
     .update({
       title: fields.title,
       category_id: fields.categoryId,
-      business_url: fields.businessUrl,
+      business_url: fields.businessUrl ? cleanUrl(fields.businessUrl) : fields.businessUrl,
       location: fields.location,
       price: fields.price,
       discounted_price: fields.discountedPrice,
