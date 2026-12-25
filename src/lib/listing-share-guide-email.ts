@@ -134,7 +134,7 @@ function linkCard(a: ListingShareGuideEmail) {
 function postBox(text: string) {
   const html = esc(text).replace(/\n/g, "<br/>");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:16px;background:${SOFT};border:1px solid ${LINE}">
-      <tr><td style="padding:16px 18px;font-size:15px;line-height:23px;color:${INK}">${html}</td></tr>
+      <tr><td style="padding:16px 18px;font-size:15px;line-height:23px;color:${INK};text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto">${html}</td></tr>
     </table>
     <div style="margin-top:8px;font-size:13px;line-height:19px;color:${MUTED}">Built from your listing. Copy it, add a personal line if you like, and post.</div>`;
 }
