@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Eye, PlaySquare, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { Eye, EyeOff, PlaySquare, AlertTriangle, CheckCircle2, XCircle, Pencil, MoreHorizontal, BarChart3, BadgeCheck, RotateCcw, Trash2 } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 import { fmtUSD } from "@/lib/format";
-import { Badge, StatusBadge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/Badge";
 import { Tag } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
@@ -113,137 +113,179 @@ function actionState(l: AdminListingRow) {
   );
 }
 
-const BTN_NEUTRAL =
-  "rounded-md border border-rule-strong px-3 py-1.5 text-xs font-semibold text-ink-soft hover:border-brand-strong hover:text-brand-strong disabled:opacity-60";
-const BTN_CONFIRM =
-  "rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60";
-const BTN_ACTION =
-  "rounded-md border border-[#F59E0B] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:bg-[#FEF3C7] disabled:opacity-60";
-const BTN_DANGER =
-  "rounded-md border border-danger px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-60";
+const BTN_ICON =
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rule text-ink-soft transition-colors hover:border-rule-strong hover:bg-paper-sunk hover:text-ink";
+const BTN_BASE = "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors disabled:opacity-60";
+const BTN_TONE = {
+  go: "bg-brand text-white hover:bg-brand-hover",
+  warn: "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200",
+  neutral: "border border-rule text-ink-soft hover:border-rule-strong hover:text-ink",
+} as const;
 
-// Shared between the desktop table cell and the mobile card layout below so
-// the GA badge/Loom-link/verify-button logic isn't duplicated between the
-// two. Plain functions called as `{gaSection(...)}` rather than JSX
-// components (`<GaSection />`) — the latter, defined inside a component's
-// render body, would trip react-hooks/static-components.
-function gaSection(l: AdminListingRow, busy: boolean, toggleGaVerified: (id: string, verified: boolean) => void) {
+type RowAct = { label: string; onClick: () => void; tone?: "danger" | "warn"; icon?: React.ReactNode };
+type RowPrimary = { label: string; onClick: () => void; tone: keyof typeof BTN_TONE };
+
+// Dec 25, 2026 ("ei part er design khub e sundor kore koro, khub e hijibiji
+// lagse"): each row keeps Preview, Edit and at most two main buttons; every
+// other action lives in the "More" menu. Same actions as before, none removed.
+function rowActions(
+  l: AdminListingRow,
+  updateStatus: (id: string, status: string) => void,
+  requestArchive: (id: string, title: string, kind: "reject" | "delete") => void,
+  actionHandlers: { open: (l: AdminListingRow) => void; follow: (l: AdminListingRow) => void; resolve: (l: AdminListingRow) => void },
+  toggleGaVerified: (id: string, verified: boolean) => void
+) {
+  const primary: RowPrimary[] = [];
+  const menu: RowAct[] = [];
+  const canRequest = l.status === "draft" || l.status === "pending_review" || l.status === "published";
+
+  if (l.status === "pending_review") primary.push({ label: "Approve", tone: "go", onClick: () => updateStatus(l.id, "published") });
+  if (l.status === "draft") primary.push({ label: "Publish", tone: "go", onClick: () => updateStatus(l.id, "published") });
+  if (l.status === "archived") primary.push({ label: "Restore", tone: "neutral", onClick: () => updateStatus(l.id, "draft") });
+
+  if (l.action) {
+    primary.push({ label: "Follow up", tone: "warn", onClick: () => actionHandlers.follow(l) });
+    menu.push({ label: "Mark resolved", icon: <CheckCircle2 size={14} />, onClick: () => actionHandlers.resolve(l) });
+  } else if (canRequest) {
+    menu.push({ label: "Action required", tone: "warn", icon: <AlertTriangle size={14} />, onClick: () => actionHandlers.open(l) });
+  }
+  if (l.gaAccessConfirmed) {
+    menu.push({
+      label: l.gaVerified ? "Remove GA verified" : "Mark GA verified",
+      icon: <BarChart3 size={14} />,
+      onClick: () => toggleGaVerified(l.id, !l.gaVerified),
+    });
+  }
+  if (l.status === "published") {
+    menu.push({ label: "Mark as sold", icon: <BadgeCheck size={14} />, onClick: () => updateStatus(l.id, "sold") });
+    menu.push({ label: "Unpublish", icon: <EyeOff size={14} />, onClick: () => updateStatus(l.id, "draft") });
+  }
+  if (l.status === "sold") menu.push({ label: "Revert to published", icon: <RotateCcw size={14} />, onClick: () => updateStatus(l.id, "published") });
+  if (l.status === "pending_review") menu.push({ label: "Reject", tone: "danger", icon: <XCircle size={14} />, onClick: () => requestArchive(l.id, l.title, "reject") });
+  if (l.status !== "archived" && l.status !== "pending_review")
+    menu.push({ label: "Delete", tone: "danger", icon: <Trash2 size={14} />, onClick: () => requestArchive(l.id, l.title, "delete") });
+  return { primary, menu };
+}
+
+// "More" menu. Positioned fixed so the table's horizontal scroll can't clip it.
+function RowMenu({ items, disabled }: { items: RowAct[]; disabled: boolean }) {
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!pos) return;
+    const close = () => setPos(null);
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (!t.closest("[data-row-menu]")) close();
+    };
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [pos]);
+  if (items.length === 0) return null;
   return (
     <>
-      {l.gaVerified ? (
-        <Badge tone="brand">GA Verified</Badge>
-      ) : l.gaAccessConfirmed ? (
-        <Badge tone="gold">Access confirmed</Badge>
-      ) : (
-        <Badge tone="neutral">No access yet</Badge>
-      )}
-      {l.loomVideoUrl && (
-        <a
-          href={l.loomVideoUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center gap-1 text-xs font-semibold text-brand-strong hover:text-brand-hover"
+      <button
+        ref={btnRef}
+        type="button"
+        data-row-menu
+        disabled={disabled}
+        aria-label="More actions"
+        title="More actions"
+        onClick={() => {
+          if (pos) return setPos(null);
+          const r = btnRef.current!.getBoundingClientRect();
+          setPos({ top: r.bottom + 6, right: window.innerWidth - r.right });
+        }}
+        className={`${BTN_ICON} ${pos ? "border-rule-strong bg-paper-sunk text-ink" : ""} disabled:opacity-60`}
+      >
+        <MoreHorizontal size={16} />
+      </button>
+      {pos && (
+        <div
+          data-row-menu
+          role="menu"
+          style={{ top: pos.top, right: pos.right }}
+          className="fixed z-50 w-52 overflow-hidden rounded-xl border border-rule bg-paper-raised py-1.5 shadow-xl"
         >
-          <PlaySquare size={12} /> Loom
-        </a>
-      )}
-      {l.gaAccessConfirmed && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => toggleGaVerified(l.id, !l.gaVerified)}
-          className={`${BTN_NEUTRAL} !px-2 !py-1`}
-        >
-          {l.gaVerified ? "Unverify" : "Mark GA Verified"}
-        </button>
+          {items.map((it) => (
+            <button
+              key={it.label}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPos(null);
+                it.onClick();
+              }}
+              className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-paper-sunk ${
+                it.tone === "danger" ? "text-danger" : it.tone === "warn" ? "text-amber-700 dark:text-amber-300" : "text-ink"
+              }`}
+            >
+              <span className="opacity-80">{it.icon}</span>
+              {it.label}
+            </button>
+          ))}
+        </div>
       )}
     </>
   );
 }
 
-function actionButtons(
-  l: AdminListingRow,
-  busy: boolean,
-  updateStatus: (id: string, status: string) => void,
-  requestArchive: (id: string, title: string, kind: "reject" | "delete") => void,
-  actionHandlers: { open: (l: AdminListingRow) => void; follow: (l: AdminListingRow) => void; resolve: (l: AdminListingRow) => void }
-) {
-  const canRequest = l.status === "draft" || l.status === "pending_review" || l.status === "published";
+function rowButtons(l: AdminListingRow, busy: boolean, acts: ReturnType<typeof rowActions>) {
   return (
     <>
-      {/* Sep 21, 2026 ("listing publish korar age, pore, admin theke ...
-          preview dekhar system" — an all-status preview system): works for
-          every status, not just Live — getListingBySlug (listings.server.ts)
-          now lets a confirmed admin load any listing regardless of its own
-          RLS-scoped visibility rules. Opens in a new tab so reviewing a
-          pending listing doesn't lose this filtered table view. */}
-      <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className={`${BTN_NEUTRAL} flex items-center gap-1`}>
-        <Eye size={13} /> Preview
+      <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className={BTN_ICON} title="Preview" aria-label="Preview">
+        <Eye size={15} />
       </Link>
-      <Link href={`/dashboard/admin/listings/${l.id}/edit`} className={BTN_NEUTRAL}>
-        Edit
+      <Link href={`/dashboard/admin/listings/${l.id}/edit`} className={BTN_ICON} title="Edit" aria-label="Edit">
+        <Pencil size={14} />
       </Link>
-      {l.action ? (
-        <>
-          <button type="button" disabled={busy} onClick={() => actionHandlers.follow(l)} className={BTN_ACTION}>
-            Follow up
-          </button>
-          <button type="button" disabled={busy} onClick={() => actionHandlers.resolve(l)} className={BTN_NEUTRAL}>
-            Mark resolved
-          </button>
-        </>
-      ) : (
-        canRequest && (
-          <button type="button" disabled={busy} onClick={() => actionHandlers.open(l)} className={`${BTN_ACTION} flex items-center gap-1`}>
-            <AlertTriangle size={12} /> Action required
-          </button>
-        )
-      )}
-      {l.status === "draft" && (
-        <button type="button" disabled={busy} onClick={() => updateStatus(l.id, "published")} className={BTN_CONFIRM}>
-          Publish
+      {acts.primary.map((p) => (
+        <button key={p.label} type="button" disabled={busy} onClick={p.onClick} className={`${BTN_BASE} ${BTN_TONE[p.tone]}`}>
+          {busy ? "…" : p.label}
         </button>
-      )}
-      {l.status === "pending_review" && (
-        <>
-          <button type="button" disabled={busy} onClick={() => updateStatus(l.id, "published")} className={BTN_CONFIRM}>
-            Approve
-          </button>
-          <button type="button" disabled={busy} onClick={() => requestArchive(l.id, l.title, "reject")} className={BTN_DANGER}>
-            Reject
-          </button>
-        </>
-      )}
-      {l.status === "published" && (
-        <>
-          <button type="button" disabled={busy} onClick={() => updateStatus(l.id, "sold")} className={BTN_NEUTRAL}>
-            Mark as Sold
-          </button>
-          <button type="button" disabled={busy} onClick={() => updateStatus(l.id, "draft")} className={BTN_NEUTRAL}>
-            Unpublish
-          </button>
-        </>
-      )}
-      {l.status === "sold" && (
-        <button type="button" disabled={busy} onClick={() => updateStatus(l.id, "published")} className={BTN_NEUTRAL}>
-          Revert to Published
-        </button>
-      )}
-      {/* pending_review already has its own "Reject" button right above,
-          which does exactly the same thing (archive) — showing "Delete" too
-          for that status was a redundant second button with a confusingly
-          different label for the same action (2026-09-13 audit fix). */}
-      {l.status !== "archived" && l.status !== "pending_review" && (
-        <button type="button" disabled={busy} onClick={() => requestArchive(l.id, l.title, "delete")} className={BTN_DANGER}>
-          Delete
-        </button>
-      )}
-      {l.status === "archived" && (
-        <button type="button" disabled={busy} onClick={() => updateStatus(l.id, "draft")} className={BTN_NEUTRAL}>
-          Restore
-        </button>
-      )}
+      ))}
+      <RowMenu items={acts.menu} disabled={busy} />
     </>
+  );
+}
+
+// Compact GA state: one small pill, plus a Loom link when there is one.
+function gaPill(l: AdminListingRow) {
+  const pill = l.gaVerified
+    ? { text: "Verified", cls: "bg-brand-soft text-brand-strong", icon: <CheckCircle2 size={12} /> }
+    : l.gaAccessConfirmed
+      ? { text: "Access given", cls: "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200", icon: <BarChart3 size={12} /> }
+      : { text: "No access", cls: "bg-paper-sunk text-ink-faint", icon: <BarChart3 size={12} /> };
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.72rem] font-semibold ${pill.cls}`}>
+        {pill.icon} {pill.text}
+      </span>
+      {l.loomVideoUrl && (
+        <a href={l.loomVideoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[0.72rem] font-semibold text-ink-soft hover:text-ink">
+          <PlaySquare size={12} /> Loom video
+        </a>
+      )}
+    </div>
+  );
+}
+
+function metaLine(l: AdminListingRow) {
+  const listed = new Date(l.createdAt + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-faint">
+      <span className="font-medium text-ink-soft">{l.sellerName}</span>
+      <span>&middot;</span>
+      <span>{CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId}</span>
+      <span>&middot;</span>
+      <span>{listed}</span>
+    </div>
   );
 }
 
@@ -320,45 +362,41 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
 
   return (
     <>
-      {/* Desktop: unchanged table, horizontal-scroll fallback only. */}
-      <div className="hidden overflow-x-auto rounded-xl border border-rule md:block">
-        <table className="w-full min-w-[820px] border-collapse text-sm">
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto rounded-2xl border border-rule bg-paper-raised md:block">
+        <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-rule bg-paper-raised text-left text-ink-faint">
-              <th className="px-4 py-3 font-medium">Name</th>
-              <th className="px-4 py-3 font-medium">Seller</th>
-              <th className="px-4 py-3 font-medium">Category</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">GA</th>
-              <th className="px-4 py-3 font-medium">Price</th>
-              <th className="px-4 py-3 font-medium">Listed</th>
-              <th className="px-4 py-3 font-medium"></th>
+            <tr className="border-b border-rule text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+              <th className="px-5 py-3.5 font-semibold">Listing</th>
+              <th className="px-4 py-3.5 font-semibold">Status</th>
+              <th className="px-4 py-3.5 font-semibold">Google Analytics</th>
+              <th className="px-4 py-3.5 text-right font-semibold">Price</th>
+              <th className="px-5 py-3.5 text-right font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((l) => {
               const busy = isPending && pendingId === l.id;
+              const acts = rowActions(l, updateStatus, requestArchive, actionHandlers, toggleGaVerified);
               return (
-                <tr key={l.id} className="border-b border-rule align-top last:border-b-0 hover:bg-paper-sunk">
-                  <td className="px-4 py-3 font-medium text-ink">
-                    <Link href={`/listing/${l.slug}`} className="hover:text-brand-strong">{l.title}</Link>
+                <tr key={l.id} className="border-b border-rule align-top transition-colors last:border-b-0 hover:bg-paper-sunk/60">
+                  <td className="max-w-[360px] px-5 py-4">
+                    <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="line-clamp-2 font-semibold leading-snug text-ink hover:text-brand">
+                      {l.title}
+                    </Link>
+                    {metaLine(l)}
                   </td>
-                  <td className="px-4 py-3 text-ink-soft">{l.sellerName}</td>
-                  <td className="px-4 py-3 text-ink-soft">{CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-4">
                     <StatusBadge status={l.status} />
                     {actionState(l)}
                     {rejectionState(l)}
                     {featuredState(l)}
                     {errorId === l.id && <div className="mt-1 text-xs text-danger">Action failed - try again.</div>}
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-col items-start gap-1.5">{gaSection(l, busy, toggleGaVerified)}</div>
-                  </td>
-                  <td className="mono px-4 py-3">{fmtUSD(l.price)}</td>
-                  <td className="mono px-4 py-3 text-ink-faint">{l.createdAt}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap justify-end gap-2">{actionButtons(l, busy, updateStatus, requestArchive, actionHandlers)}</div>
+                  <td className="px-4 py-4">{gaPill(l)}</td>
+                  <td className="mono whitespace-nowrap px-4 py-4 text-right font-semibold text-ink">{fmtUSD(l.price)}</td>
+                  <td className="px-5 py-4">
+                    <div className="flex items-center justify-end gap-1.5">{rowButtons(l, busy, acts)}</div>
                   </td>
                 </tr>
               );
@@ -367,39 +405,35 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
         </table>
       </div>
 
-      {/* Mobile: same data as a stacked card list. */}
+      {/* Mobile cards */}
       <div className="grid gap-3 md:hidden">
         {rows.map((l) => {
           const busy = isPending && pendingId === l.id;
+          const acts = rowActions(l, updateStatus, requestArchive, actionHandlers, toggleGaVerified);
           return (
-            <div key={l.id} className="min-w-0 rounded-xl border border-rule bg-paper-raised p-4">
-              <div className="mb-2 flex items-start justify-between gap-2">
+            <div key={l.id} className="min-w-0 rounded-2xl border border-rule bg-paper-raised p-4">
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <Link href={`/listing/${l.slug}`} className="block truncate font-medium text-ink hover:text-brand-strong">
+                  <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="line-clamp-2 font-semibold leading-snug text-ink">
                     {l.title}
                   </Link>
-                  <div className="text-xs text-ink-faint">
-                    {l.sellerName} &middot; {CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId}
-                  </div>
+                  {metaLine(l)}
                 </div>
-                <StatusBadge className="shrink-0" status={l.status} />
+                <div className="mono shrink-0 font-semibold text-ink">{fmtUSD(l.price)}</div>
               </div>
-              {l.action && <div className="-mt-1 mb-3">{actionState(l)}</div>}
-              {l.rejection && <div className="-mt-1 mb-3">{rejectionState(l)}</div>}
-              {l.featured && <div className="-mt-1 mb-3">{featuredState(l)}</div>}
-              {errorId === l.id && <div className="mb-2 text-xs text-danger">Action failed - try again.</div>}
-              <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <div>
-                  <div className="text-xs text-ink-faint">Price</div>
-                  <div className="mono">{fmtUSD(l.price)}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-ink-faint">Listed</div>
-                  <div className="mono text-ink-faint">{l.createdAt}</div>
-                </div>
+              <div className="mt-3 flex flex-wrap items-start gap-2">
+                <StatusBadge status={l.status} />
+                {gaPill(l)}
               </div>
-              <div className="mb-3 flex flex-wrap items-center gap-1.5">{gaSection(l, busy, toggleGaVerified)}</div>
-              <div className="flex flex-wrap gap-2 border-t border-rule pt-3">{actionButtons(l, busy, updateStatus, requestArchive, actionHandlers)}</div>
+              {(l.action || l.rejection || l.featured) && (
+                <div className="mt-1">
+                  {actionState(l)}
+                  {rejectionState(l)}
+                  {featuredState(l)}
+                </div>
+              )}
+              {errorId === l.id && <div className="mt-2 text-xs text-danger">Action failed - try again.</div>}
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-rule pt-3">{rowButtons(l, busy, acts)}</div>
             </div>
           );
         })}
