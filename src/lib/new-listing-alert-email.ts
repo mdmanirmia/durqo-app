@@ -157,7 +157,7 @@ export function renderNewListingAlertEmail(a: NewListingAlertEmail) {
     <tr><td style="padding:18px 10px;text-align:center;font-size:12px;line-height:19px;color:#94A3B8">
       You're receiving this because you're subscribed to Durqo new-listing emails.<br/>
       <a href="https://www.durqo.com/buy" style="color:#64748B;text-decoration:underline">Browse the marketplace</a> &middot; <a href="${a.unsubscribeUrl}" style="color:#64748B;text-decoration:underline">Unsubscribe</a><br/>
-      <span style="color:#A0AEC0">Durqo Marketplace Inc. &middot; 40A Rutledge Crescent, St. John's, NL A1A 3J6, Canada</span>
+      <div style="margin-top:10px;text-align:center;color:#A0AEC0"><strong style="color:#64748B">Durqo Marketplace Inc.</strong><br/>40A Rutledge Crescent, St. John's, NL A1A 3J6, Canada</div>
     </td></tr>
   </table>
 </td></tr></table>
@@ -225,7 +225,7 @@ export function renderNewListingsDigestEmail(buyerName: string, listings: AlertL
     <tr><td style="padding:18px 10px;text-align:center;font-size:12px;line-height:19px;color:#94A3B8">
       You're receiving this because you're subscribed to Durqo new-listing emails.<br/>
       <a href="https://www.durqo.com/buy" style="color:#64748B;text-decoration:underline">Browse the marketplace</a> &middot; <a href="${unsubscribeUrl}" style="color:#64748B;text-decoration:underline">Unsubscribe</a><br/>
-      <span style="color:#A0AEC0">Durqo Marketplace Inc. &middot; 40A Rutledge Crescent, St. John's, NL A1A 3J6, Canada</span>
+      <div style="margin-top:10px;text-align:center;color:#A0AEC0"><strong style="color:#64748B">Durqo Marketplace Inc.</strong><br/>40A Rutledge Crescent, St. John's, NL A1A 3J6, Canada</div>
     </td></tr>
   </table>
 </td></tr></table>
