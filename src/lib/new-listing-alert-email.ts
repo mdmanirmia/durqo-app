@@ -69,9 +69,9 @@ function facts(a: AlertListing) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:16px;background:${SOFT}"><tr>
     ${cells
       .map(
-        (c, i) => `<td class="fc" valign="top" width="${w}%" style="padding:16px 16px;${i ? `border-left:1px solid ${LINE};` : ""}">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:${MUTED}">${c.label}</div>
-        <div style="margin-top:6px;font-size:19px;line-height:24px;font-weight:800;color:${c.color ?? INK}">${esc(c.value)}</div>
+        (c, i) => `<td class="fc" valign="top" width="${w}%" style="padding:14px 14px;${i ? `border-left:1px solid ${LINE};` : ""}">
+        <div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${MUTED};white-space:nowrap">${c.label}</div>
+        <div style="margin-top:5px;font-size:16px;line-height:21px;font-weight:700;color:${c.color ?? INK};white-space:nowrap">${esc(c.value)}</div>
       </td>`
       )
       .join("")}
