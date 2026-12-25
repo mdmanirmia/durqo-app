@@ -48,7 +48,7 @@ export function sharePostText(a: ListingShareGuideEmail) {
   if (a.revenue && a.revenue > 0) {
     facts.push(`✅ Revenue: ${money(a.revenue)}/month`);
     if (a.profit != null && a.profit > 0) facts.push(`✅ Profit: ${money(a.profit)}/month`);
-  } else if (a.revenue === 0) {
+  } else {
     facts.push("✅ Pre-revenue, ready to grow");
   }
   return [

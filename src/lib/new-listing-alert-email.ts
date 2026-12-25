@@ -61,7 +61,7 @@ function facts(a: AlertListing) {
   if (a.revenue && a.revenue > 0) {
     cells.push({ label: "Revenue / mo", value: money(a.revenue) });
     if (a.profit != null && a.profit > 0) cells.push({ label: "Profit / mo", value: money(a.profit), color: GREEN_D });
-  } else if (a.revenue === 0) {
+  } else {
     cells.push({ label: "Income", value: "Pre-revenue" });
   }
   if (a.category) cells.push({ label: "Category", value: a.category });
@@ -165,8 +165,8 @@ function digestCard(l: AlertListing) {
   const short = desc && desc.length > 200 ? `${desc.slice(0, 197).replace(/\s+\S*$/, "")}…` : desc;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:16px;background:#ffffff">
     <tr><td style="padding:20px 20px 18px">
-      <div style="font-size:12px;font-weight:700;color:${GREEN_D}">${l.category ? esc(l.category) : "New listing"}${l.verifiedSeller ? ` &middot; &#10003; Verified seller` : ""}</div>
-      <div style="margin-top:6px;font-size:19px;line-height:25px;font-weight:800;color:${NAVY};text-wrap:balance;">${esc(l.title)}</div>
+      <div><span style="display:inline-block;padding:5px 11px;border-radius:999px;background:#ECFDF5;border:1px solid #A7F3D0;color:${GREEN_D};font-size:12px;font-weight:700">Just listed${l.category ? ` &middot; ${esc(l.category)}` : ""}</span>${l.verifiedSeller ? `<span style="display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:${GREEN_D}">&#10003; Verified seller</span>` : ""}</div>
+      <div style="margin-top:10px;font-size:19px;line-height:25px;font-weight:800;color:${NAVY};text-wrap:balance;">${esc(l.title)}</div>
       <div style="margin-top:14px">${facts({ ...l, category: null })}</div>
       ${short ? `<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:${BODY};text-align:justify;text-justify:inter-word">${esc(short)}</p>` : ""}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td align="center" bgcolor="${GREEN}" style="border-radius:11px;background:${GREEN}">
