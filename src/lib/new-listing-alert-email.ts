@@ -78,6 +78,16 @@ function facts(a: AlertListing) {
   </tr></table>`;
 }
 
+// Small editorial label (no pill): green dot, JUST LISTED, then the category.
+function justListed(category: string | null | undefined) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+    <td valign="middle" style="padding-right:8px"><div style="width:7px;height:7px;border-radius:7px;background:${GREEN};font-size:0;line-height:0">&nbsp;</div></td>
+    <td valign="middle" style="font-size:11px;line-height:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${GREEN_D}">Just listed</td>
+    ${category ? `<td valign="middle" style="padding:0 10px"><div style="width:1px;height:12px;background:#CBD5E1;font-size:0;line-height:0">&nbsp;</div></td>
+    <td valign="middle" style="font-size:11px;line-height:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${MUTED}">${esc(category)}</td>` : ""}
+  </tr></table>`;
+}
+
 function trustRow() {
   const t = (icon: string, text: string) => `<td class="tr" valign="top" width="33%" style="padding:0 6px;text-align:center">
       <div style="font-size:20px;line-height:22px">${icon}</div>
@@ -119,7 +129,7 @@ export function renderNewListingAlertEmail(a: NewListingAlertEmail) {
           ${a.verifiedSeller ? `<div style="margin-top:12px;font-size:13px;font-weight:700;color:${MINT}">&#10003; Verified seller</div>` : ""}
         </td></tr>
         <tr><td class="px" style="padding:26px 32px 0">
-          <div style="margin:0 0 16px"><span style="display:inline-block;padding:5px 11px;border-radius:999px;background:#ECFDF5;border:1px solid #A7F3D0;color:${GREEN_D};font-size:12px;font-weight:700">Just listed${a.category ? ` &middot; ${esc(a.category)}` : ""}</span></div>
+          <div style="margin:0 0 18px">${justListed(a.category)}</div>
           <p style="margin:0 0 10px;font-size:16px;line-height:24px;font-weight:600;color:${INK}">Hi ${esc(firstName(a.buyerName))},</p>
           <p style="margin:0;font-size:15px;line-height:24px;color:${BODY};text-align:justify;text-justify:inter-word;">A new business just went live on Durqo. Here are the key details.</p>
         </td></tr>
@@ -165,7 +175,7 @@ function digestCard(l: AlertListing) {
   const short = desc && desc.length > 200 ? `${desc.slice(0, 197).replace(/\s+\S*$/, "")}…` : desc;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:16px;background:#ffffff">
     <tr><td style="padding:20px 20px 18px">
-      <div><span style="display:inline-block;padding:5px 11px;border-radius:999px;background:#ECFDF5;border:1px solid #A7F3D0;color:${GREEN_D};font-size:12px;font-weight:700">Just listed${l.category ? ` &middot; ${esc(l.category)}` : ""}</span>${l.verifiedSeller ? `<span style="display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:${GREEN_D}">&#10003; Verified seller</span>` : ""}</div>
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle">${justListed(l.category)}</td>${l.verifiedSeller ? `<td valign="middle" style="padding-left:12px;font-size:12px;font-weight:700;color:${GREEN_D}">&#10003; Verified seller</td>` : ""}</tr></table>
       <div style="margin-top:10px;font-size:19px;line-height:25px;font-weight:800;color:${NAVY};text-wrap:balance;">${esc(l.title)}</div>
       <div style="margin-top:14px">${facts({ ...l, category: null })}</div>
       ${short ? `<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:${BODY};text-align:justify;text-justify:inter-word">${esc(short)}</p>` : ""}
