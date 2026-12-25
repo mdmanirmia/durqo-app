@@ -28,7 +28,8 @@ export type ActivityKind =
   | "legal_name_changed_by_admin"
   | "legal_name_changed_by_seller"
   | "withdrawal_status_changed"
-  | "winback_emails_sent";
+  | "winback_emails_sent"
+  | "listing_deleted";
 
 export interface ActivityEntry {
   kind: ActivityKind;

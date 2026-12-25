@@ -12,6 +12,7 @@ import { Tag } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import { setListingStatus, setListingGaVerified } from "../actions";
+import { deleteArchivedListings } from "../listing-delete-actions";
 import { resolveListingAction } from "../listing-action-actions";
 import ActionRequiredDialog, { type OpenActionRequest } from "./ActionRequiredDialog";
 import RejectListingDialog from "./RejectListingDialog";
@@ -40,7 +41,11 @@ export interface AdminListingRow {
   // Dec 25, 2026: Featured placement. "requested" = the seller chose it when
   // submitting and hasn't paid yet; "active" = a paid week is running.
   featured?: { state: "requested" } | { state: "active"; until: string };
+  // Dec 25, 2026: Archived listings with orders can't be deleted permanently.
+  hasOrders?: boolean;
 }
+
+const canDelete = (l: AdminListingRow) => l.status === "archived" && !l.hasOrders;
 
 function featuredState(l: AdminListingRow) {
   const f = l.featured;
@@ -134,7 +139,8 @@ function rowActions(
   updateStatus: (id: string, status: string) => void,
   requestArchive: (id: string, title: string, kind: "reject" | "delete") => void,
   actionHandlers: { open: (l: AdminListingRow) => void; follow: (l: AdminListingRow) => void; resolve: (l: AdminListingRow) => void },
-  toggleGaVerified: (id: string, verified: boolean) => void
+  toggleGaVerified: (id: string, verified: boolean) => void,
+  deleteForever: (l: AdminListingRow) => void
 ) {
   const primary: RowPrimary[] = [];
   const menu: RowAct[] = [];
@@ -165,6 +171,7 @@ function rowActions(
   if (l.status === "pending_review") menu.push({ label: "Reject", tone: "danger", icon: <XCircle size={14} />, onClick: () => requestArchive(l.id, l.title, "reject") });
   if (l.status !== "archived" && l.status !== "pending_review")
     menu.push({ label: "Delete", tone: "danger", icon: <Trash2 size={14} />, onClick: () => requestArchive(l.id, l.title, "delete") });
+  if (canDelete(l)) menu.push({ label: "Delete permanently", tone: "danger", icon: <Trash2 size={14} />, onClick: () => deleteForever(l) });
   return { primary, menu };
 }
 
@@ -330,10 +337,60 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
   const [resolveTarget, setResolveTarget] = useState<AdminListingRow | null>(null);
   const [rejectTarget, setRejectTarget] = useState<{ id: string; title: string } | null>(null);
   const [q, setQ] = useState("");
+  // Dec 25, 2026: permanent delete of Archived listings, one or many.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [purge, setPurge] = useState<AdminListingRow[] | null>(null);
+  const [purgeNote, setPurgeNote] = useState<string | null>(null);
   const needle = q.trim().toLowerCase();
   const shown = needle
     ? rows.filter((l) => `${l.title} ${l.sellerName} ${CATEGORY_MAP[l.categoryId]?.name ?? ""}`.toLowerCase().includes(needle))
     : rows;
+  const deletable = shown.filter(canDelete);
+  const selectedRows = rows.filter((l) => selected.has(l.id) && canDelete(l));
+  const allSelected = deletable.length > 0 && deletable.every((l) => selected.has(l.id));
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  function toggleAll() {
+    setSelected(allSelected ? new Set() : new Set(deletable.map((l) => l.id)));
+  }
+  function confirmPurge() {
+    const targets = purge ?? [];
+    if (!targets.length) return;
+    setPendingId(targets[0].id);
+    startTransition(async () => {
+      try {
+        const res = await deleteArchivedListings(targets.map((l) => l.id));
+        const skipped = res.skipped.length ? ` ${res.skipped.length} skipped: ${res.skipped.map((x) => `"${x.title}" (${x.reason})`).join(", ")}` : "";
+        setPurgeNote(`Deleted ${res.deleted.length} listing${res.deleted.length === 1 ? "" : "s"} permanently.${skipped}`);
+        setSelected(new Set());
+      } catch {
+        setPurgeNote("Couldn't delete. Please try again.");
+      } finally {
+        setPendingId(null);
+        setPurge(null);
+      }
+    });
+  }
+  const checkbox = (l: AdminListingRow) =>
+    l.status === "archived" ? (
+      <input
+        type="checkbox"
+        checked={selected.has(l.id)}
+        disabled={!canDelete(l)}
+        onChange={() => toggleSelect(l.id)}
+        title={canDelete(l) ? "Select to delete permanently" : "Has orders, can't be deleted"}
+        aria-label={`Select ${l.title}`}
+        className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[#DC2626] disabled:cursor-not-allowed disabled:opacity-40"
+      />
+    ) : (
+      <span className="inline-block h-4 w-4 shrink-0" />
+    );
 
   const actionHandlers = {
     open: (l: AdminListingRow) => setActionMode({ kind: "new", listingId: l.id, title: l.title, live: l.status === "published" }),
@@ -413,6 +470,37 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
           {shown.length} listing{shown.length === 1 ? "" : "s"}
         </span>
       </div>
+      {purgeNote && (
+        <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-rule bg-paper-raised px-4 py-3 text-sm text-ink-soft">
+          <span>{purgeNote}</span>
+          <button type="button" onClick={() => setPurgeNote(null)} className="text-xs font-semibold text-ink-faint hover:text-ink">
+            Dismiss
+          </button>
+        </div>
+      )}
+      {deletable.length > 0 && (
+        <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${selectedRows.length ? "border-danger/40 bg-danger-soft" : "border-rule bg-paper-raised"}`}>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
+            <input type="checkbox" checked={allSelected} onChange={toggleAll} className="h-4 w-4 cursor-pointer accent-[#DC2626]" />
+            {selectedRows.length ? `${selectedRows.length} archived listing${selectedRows.length === 1 ? "" : "s"} selected` : `Select all archived (${deletable.length})`}
+          </label>
+          <div className="flex items-center gap-2">
+            {selectedRows.length > 0 && (
+              <button type="button" onClick={() => setSelected(new Set())} className={`${BTN_BASE} ${BTN_TONE.neutral}`}>
+                Clear
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!selectedRows.length || isPending}
+              onClick={() => setPurge(selectedRows)}
+              className={`${BTN_BASE} bg-danger text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40`}
+            >
+              <Trash2 size={14} /> Delete permanently
+            </button>
+          </div>
+        </div>
+      )}
       {shown.length === 0 && <div className="rounded-2xl border border-dashed border-rule p-10 text-center text-sm text-ink-faint">No listings match &ldquo;{q}&rdquo;.</div>}
 
       {/* Desktop table */}
@@ -430,11 +518,12 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
           <tbody>
             {shown.map((l) => {
               const busy = isPending && pendingId === l.id;
-              const acts = rowActions(l, updateStatus, requestArchive, actionHandlers, toggleGaVerified);
+              const acts = rowActions(l, updateStatus, requestArchive, actionHandlers, toggleGaVerified, (x) => setPurge([x]));
               return (
                 <tr key={l.id} className="border-b border-rule align-top transition-colors last:border-b-0 hover:bg-paper-sunk/60">
                   <td className="max-w-[400px] px-5 py-4">
                     <div className="flex items-start gap-3.5">
+                      {deletable.length > 0 && checkbox(l)}
                       {categoryTile(l)}
                       <div className="min-w-0">
                         <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="line-clamp-2 font-semibold leading-snug text-ink hover:text-brand">
@@ -449,6 +538,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                     {actionState(l)}
                     {rejectionState(l)}
                     {featuredState(l)}
+                    {l.status === "archived" && l.hasOrders && <div className="mt-2 text-[0.72rem] text-ink-faint">Has orders, can&apos;t be deleted</div>}
                     {errorId === l.id && <div className="mt-1 text-xs text-danger">Action failed - try again.</div>}
                   </td>
                   <td className="px-4 py-4">{gaPill(l)}</td>
@@ -467,10 +557,11 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
       <div className="grid gap-3 md:hidden">
         {shown.map((l) => {
           const busy = isPending && pendingId === l.id;
-          const acts = rowActions(l, updateStatus, requestArchive, actionHandlers, toggleGaVerified);
+          const acts = rowActions(l, updateStatus, requestArchive, actionHandlers, toggleGaVerified, (x) => setPurge([x]));
           return (
             <div key={l.id} className="min-w-0 rounded-2xl border border-rule bg-paper-raised p-4 shadow-[0_8px_24px_-16px_rgba(15,23,42,.25)]">
               <div className="flex items-start gap-3">
+                {deletable.length > 0 && checkbox(l)}
                 {categoryTile(l, 40)}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
@@ -493,6 +584,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                   {featuredState(l)}
                 </div>
               )}
+              {l.status === "archived" && l.hasOrders && <div className="mt-2 text-[0.72rem] text-ink-faint">Has orders, can&apos;t be deleted</div>}
               {errorId === l.id && <div className="mt-2 text-xs text-danger">Action failed - try again.</div>}
               <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-rule pt-3">{rowButtons(l, busy, acts)}</div>
             </div>
@@ -515,6 +607,20 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
         onCancel={() => setResolveTarget(null)}
       />
       <RejectListingDialog target={rejectTarget} onClose={() => setRejectTarget(null)} />
+      <ConfirmDialog
+        open={purge !== null}
+        title={
+          purge?.length === 1
+            ? `Permanently delete "${purge[0].title}"?`
+            : `Permanently delete ${purge?.length ?? 0} archived listings?`
+        }
+        body="This can't be undone. The listing is erased with its images, files, stats, FAQs, messages, comments and wishlist saves. Listings with orders are never deleted."
+        confirmLabel={purge && purge.length > 1 ? `Delete ${purge.length} forever` : "Delete forever"}
+        danger
+        busy={isPending && !!purge && pendingId === purge[0]?.id}
+        onConfirm={confirmPurge}
+        onCancel={() => setPurge(null)}
+      />
       <ConfirmDialog
         open={confirmTarget !== null}
         title={confirmTarget?.kind === "reject" ? `Reject "${confirmTarget.title}"?` : `Delete "${confirmTarget?.title}"?`}

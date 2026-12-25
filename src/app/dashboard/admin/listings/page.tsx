@@ -86,6 +86,13 @@ export default async function AdminListings({
         ? (allListings ?? []).filter(wantsFeatured)
         : allListings;
 
+    // Dec 25, 2026: Archived listings with orders can't be deleted permanently.
+    const archivedIds = (listings ?? []).filter((l) => l.status === "archived").map((l) => l.id as string);
+    const { data: archivedOrders } = archivedIds.length
+      ? await admin.from("orders").select("listing_id").in("listing_id", archivedIds)
+      : { data: [] as { listing_id: string }[] };
+    const hasOrders = new Set((archivedOrders ?? []).map((o) => o.listing_id as string));
+
     const sellerIds = [...new Set((listings ?? []).map((l) => l.seller_id))];
     const { data: sellers } = sellerIds.length
       ? await admin.from("profiles").select("id, full_name").in("id", sellerIds)
@@ -105,6 +112,7 @@ export default async function AdminListings({
       gaVerified: !!l.ga_verified,
       loomVideoUrl: (l.loom_video_url as string | null) ?? undefined,
       rejection: l.status === "archived" ? rejectionByListing.get(l.id) : undefined,
+      hasOrders: hasOrders.has(l.id),
       featured: featuredUntil.has(l.id)
         ? { state: "active" as const, until: featuredUntil.get(l.id)! }
         : wantsFeatured(l)
