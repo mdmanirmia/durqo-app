@@ -51,35 +51,8 @@ export async function sendNewListingAlerts(admin: AdminClient) {
   const { data: queued } = await admin.from("listing_alert_queue").select("listing_id").eq("digest_day", today);
   if (!queued?.length) return { sent: 0 };
 
-  const { data: rows } = await admin
-    .from("listings")
-    .select("id, title, slug, status, category_id, seller_id, price, discounted_price, monthly_income, monthly_expenses, overview")
-    .in("id", queued.map((q) => q.listing_id as string))
-    .eq("status", "published");
-  if (!rows?.length) return { sent: 0 };
-
-  const sellerIds = [...new Set(rows.map((r) => r.seller_id as string))];
-  const { data: sellers } = await admin.from("profiles").select("id, verification_status").in("id", sellerIds);
-  const verified = new Set((sellers ?? []).filter((p) => p.verification_status === "verified").map((p) => p.id as string));
-
-  const listings = rows.map((r) => {
-    const revenue = r.monthly_income != null ? Number(r.monthly_income) : null;
-    const expenses = Array.isArray(r.monthly_expenses) ? (r.monthly_expenses as { amount?: unknown }[]) : [];
-    const profit = revenue != null ? (expenses.length ? revenue - expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0) : revenue) : null;
-    const price = (r.discounted_price ?? r.price) != null ? Number(r.discounted_price ?? r.price) : null;
-    const l: AlertListing & { sellerId: string } = {
-      sellerId: r.seller_id as string,
-      title: (r.title as string) || "New listing",
-      category: CATEGORY_MAP[r.category_id as string]?.name ?? null,
-      overview: (r.overview as string | null) ?? null,
-      price,
-      revenue,
-      profit,
-      verifiedSeller: verified.has(r.seller_id as string),
-      listingUrl: `${SITE}/listing/${r.slug}`,
-    };
-    return l;
-  });
+  const listings = await loadAlertListings(admin, queued.map((q) => q.listing_id as string));
+  if (!listings.length) return { sent: 0 };
 
   // Everyone with a confirmed email who hasn't opted out or already been sent today's.
   const [users, { data: optedOut }, { data: done }, { data: names }] = await Promise.all([
@@ -124,4 +97,39 @@ export async function sendNewListingAlerts(admin: AdminClient) {
     if (failedIds.length) await admin.from("listing_alert_deliveries").delete().eq("digest_day", today).in("user_id", failedIds);
   }
   return { sent: res.sent.length, failed: res.failed.length };
+}
+
+// Listing details for the email, only for listings that are live.
+export async function loadAlertListings(admin: AdminClient, ids: string[]) {
+  const { data: rows } = await admin
+    .from("listings")
+    .select("id, title, slug, status, category_id, seller_id, price, discounted_price, monthly_income, monthly_expenses, overview")
+    .in("id", ids)
+    .eq("status", "published");
+  if (!rows?.length) return [];
+
+  const sellerIds = [...new Set(rows.map((r) => r.seller_id as string))];
+  const { data: sellers } = await admin.from("profiles").select("id, verification_status").in("id", sellerIds);
+  const verified = new Set((sellers ?? []).filter((p) => p.verification_status === "verified").map((p) => p.id as string));
+
+  const listings = rows.map((r) => {
+    const revenue = r.monthly_income != null ? Number(r.monthly_income) : null;
+    const expenses = Array.isArray(r.monthly_expenses) ? (r.monthly_expenses as { amount?: unknown }[]) : [];
+    const profit = revenue != null ? (expenses.length ? revenue - expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0) : revenue) : null;
+    const price = (r.discounted_price ?? r.price) != null ? Number(r.discounted_price ?? r.price) : null;
+    const l: AlertListing & { sellerId: string } = {
+      sellerId: r.seller_id as string,
+      title: (r.title as string) || "New listing",
+      category: CATEGORY_MAP[r.category_id as string]?.name ?? null,
+      overview: (r.overview as string | null) ?? null,
+      price,
+      revenue,
+      profit,
+      verifiedSeller: verified.has(r.seller_id as string),
+      listingUrl: `${SITE}/listing/${r.slug}`,
+    };
+    return l;
+  });
+
+  return listings;
 }
