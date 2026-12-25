@@ -65,7 +65,7 @@ function heroFlow() {
 function hero() {
   return `<tr><td class="hx" bgcolor="${NAVY}" style="background:${NAVY};background-image:linear-gradient(135deg,${NAVY} 0%,${NAVY2} 100%);padding:30px 32px 28px">
       <span style="display:inline-block;padding:6px 13px;border-radius:999px;background:#DBEAFE;color:#1D4ED8;font-size:12px;font-weight:700">Seller guide</span>
-      <div style="margin-top:16px;font-size:26px;line-height:32px;font-weight:800;color:#ffffff;letter-spacing:-.01em">Your listing is live.<br/><span style="color:${MINT}">Now let's get it seen.</span></div>
+      <div style="margin-top:16px;font-size:26px;line-height:32px;font-weight:800;color:#ffffff;letter-spacing:-.01em">Your listing is live on Durqo.<br/><span style="color:${MINT}">Now reach even more buyers.</span></div>
       ${heroFlow()}
     </td></tr>`;
 }
