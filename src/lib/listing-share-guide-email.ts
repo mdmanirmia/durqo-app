@@ -20,8 +20,6 @@ export interface ListingShareGuideEmail {
   teaser?: string | null;
   revenue?: number | null; // monthly, USD
   profit?: number | null; // monthly, USD
-  ageYears?: number | null;
-  location?: string | null;
 }
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -40,17 +38,12 @@ export function listingShareGuideSubject(a: ListingShareGuideEmail) {
 const PREHEADER = "A ready-made Facebook post, the best groups to share in, and how to keep every deal safe on Durqo.";
 
 const money = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
-function ageText(y: number) {
-  if (y < 1) { const m = Math.max(1, Math.round(y * 12)); return `${m} month${m === 1 ? "" : "s"}`; }
-  const r = Math.round(y * 10) / 10;
-  return `${r} year${r === 1 ? "" : "s"}`;
-}
 
 // The ready-made post, built from the listing's own numbers. Plain text so
 // it copies cleanly from any mail app. No price: it can change, and the
 // link shows the current one.
 export function sharePostText(a: ListingShareGuideEmail) {
-  const meta = [a.category ? `🏷️ ${a.category}` : "", a.location ? `📍 ${a.location}` : ""].filter(Boolean).join("  ·  ");
+  const meta = a.category ? `🏷️ ${a.category}` : null;
   const facts: string[] = [];
   if (a.revenue && a.revenue > 0) {
     facts.push(`✅ Revenue: ${money(a.revenue)}/month`);
@@ -58,7 +51,6 @@ export function sharePostText(a: ListingShareGuideEmail) {
   } else if (a.revenue === 0) {
     facts.push("✅ Pre-revenue, ready to grow");
   }
-  if (a.ageYears && a.ageYears > 0) facts.push(`✅ Running for ${ageText(a.ageYears)}`);
   return [
     `🔥 Online business for sale: ${a.title}`,
     meta,
