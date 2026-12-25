@@ -9,12 +9,19 @@
 // left a narrow column of text on a 390px screen.
 
 import { esc } from "@/lib/listing-action-email";
+import { stripOverviewMarkup } from "@/lib/overview-format";
 
 export interface ListingShareGuideEmail {
   sellerName: string;
   title: string;
   category: string | null;
   listingUrl: string;
+  // Facts from the listing, used in the ready-to-post text when present.
+  teaser?: string | null;
+  revenue?: number | null; // monthly, USD
+  profit?: number | null; // monthly, USD
+  ageYears?: number | null;
+  location?: string | null;
 }
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -32,16 +39,45 @@ export function listingShareGuideSubject(a: ListingShareGuideEmail) {
 
 const PREHEADER = "A ready-made Facebook post, the best groups to share in, and how to keep every deal safe on Durqo.";
 
-// The ready-made post. Plain text so it copies cleanly from any mail app.
+const money = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+function ageText(y: number) {
+  if (y < 1) { const m = Math.max(1, Math.round(y * 12)); return `${m} month${m === 1 ? "" : "s"}`; }
+  const r = Math.round(y * 10) / 10;
+  return `${r} year${r === 1 ? "" : "s"}`;
+}
+
+// The ready-made post, built from the listing's own numbers. Plain text so
+// it copies cleanly from any mail app. No price: it can change, and the
+// link shows the current one.
 export function sharePostText(a: ListingShareGuideEmail) {
+  const meta = [a.category ? `🏷️ ${a.category}` : "", a.location ? `📍 ${a.location}` : ""].filter(Boolean).join("  ·  ");
+  const facts: string[] = [];
+  if (a.revenue && a.revenue > 0) {
+    facts.push(`✅ Revenue: ${money(a.revenue)}/month`);
+    if (a.profit != null && a.profit > 0) facts.push(`✅ Profit: ${money(a.profit)}/month`);
+  } else if (a.revenue === 0) {
+    facts.push("✅ Pre-revenue, ready to grow");
+  }
+  if (a.ageYears && a.ageYears > 0) facts.push(`✅ Running for ${ageText(a.ageYears)}`);
   return [
-    `🚀 For sale: ${a.title}${a.category ? ` (${a.category})` : ""}`,
+    `🔥 Online business for sale: ${a.title}`,
+    meta,
     "",
-    "Listed on Durqo, where every listing is reviewed before it goes live.",
-    "Buy safely: your payment is held until you approve the handover.",
+    a.teaser ? `📝 ${a.teaser}` : null,
+    a.teaser ? "" : null,
+    ...facts,
+    facts.length ? "" : null,
+    "🔒 Listed on Durqo: every listing is reviewed before it goes live, and the buyer's payment is held until the handover is approved.",
     "",
-    `👉 See the price and full details: ${a.listingUrl}`,
-  ].join("\n");
+    "👉 Price, full numbers and details:",
+    a.listingUrl,
+    "",
+    "Interested? Message me on Durqo.",
+  ]
+    .filter((l): l is string => l !== null)
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/^\n+/, "");
 }
 
 // a padded body row; .px tightens the side padding on phones
@@ -108,7 +144,7 @@ function postBox(text: string) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:16px;background:${SOFT};border:1px solid ${LINE}">
       <tr><td style="padding:16px 18px;font-size:15px;line-height:23px;color:${INK}">${html}</td></tr>
     </table>
-    <div style="margin-top:8px;font-size:13px;line-height:19px;color:${MUTED}">Copy it, add a line in your own words about the business, and post.</div>`;
+    <div style="margin-top:8px;font-size:13px;line-height:19px;color:${MUTED}">Built from your listing. Copy it, add a personal line if you like, and post.</div>`;
 }
 
 function tiles() {
@@ -206,4 +242,19 @@ export function renderListingShareGuideEmail(a: ListingShareGuideEmail) {
   </table>
 </td></tr></table>
 </body></html>`;
+}
+
+// The first two sentences of the seller's overview (up to ~400 characters),
+// so the post says clearly what the business is.
+export function shortDescription(overview: string) {
+  const text = stripOverviewMarkup(overview).replace(/^#+\s*/gm, "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [text];
+  let out = "";
+  for (const s of sentences.slice(0, 2)) {
+    if ((out + s).trim().length > 400) break;
+    out += s;
+  }
+  out = out.trim() || (text.length > 400 ? `${text.slice(0, 397).replace(/\s+\S*$/, "")}…` : text);
+  return out;
 }

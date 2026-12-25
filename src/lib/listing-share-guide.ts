@@ -3,7 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { CATEGORY_MAP } from "@/lib/categories";
-import { listingShareGuideSubject, renderListingShareGuideEmail } from "@/lib/listing-share-guide-email";
+import { formatLocation } from "@/lib/format-location";
+import { listingShareGuideSubject, renderListingShareGuideEmail, shortDescription } from "@/lib/listing-share-guide-email";
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -34,7 +35,7 @@ export async function sendListingShareGuides(admin: AdminClient) {
 
   const { data: listings } = await admin
     .from("listings")
-    .select("id, title, slug, status, category_id, seller_id")
+    .select("id, title, slug, status, category_id, seller_id, monthly_income, monthly_expenses, business_age_years, location, overview")
     .in("id", due.map((d) => d.listing_id as string));
   const sellerIds = [...new Set((listings ?? []).map((l) => l.seller_id as string).filter(Boolean))];
   const emails = sellerIds.length ? await getUserEmails(admin, sellerIds) : {};
@@ -57,11 +58,19 @@ export async function sendListingShareGuides(admin: AdminClient) {
     const to = emails[l.seller_id as string];
     if (l.status !== "published" || !to || !l.slug) continue;
 
+    const revenue = l.monthly_income != null ? Number(l.monthly_income) : null;
+    const expenses = Array.isArray(l.monthly_expenses) ? (l.monthly_expenses as { amount?: unknown }[]) : [];
+    const profit = revenue != null ? (expenses.length ? revenue - expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0) : revenue) : null;
     const msg = {
       sellerName: nameById.get(l.seller_id as string) || "there",
       title: (l.title as string) || "Your listing",
       category: CATEGORY_MAP[l.category_id as string]?.name ?? null,
       listingUrl: `https://www.durqo.com/listing/${l.slug}`,
+      teaser: shortDescription((l.overview as string | null) ?? ""),
+      revenue,
+      profit,
+      ageYears: l.business_age_years != null ? Number(l.business_age_years) : null,
+      location: l.location ? formatLocation(l.location as string) : null,
     };
     const { sent: ok } = await sendEmail(to, listingShareGuideSubject(msg), renderListingShareGuideEmail(msg));
     if (!ok) {
