@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Lock } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { loadListingFacts } from "@/lib/listing-facts.server";
 import { sharePostText, shortDescription } from "@/lib/listing-share-guide-email";
 import SharePostCopy from "@/components/listings/SharePostCopy";
 
@@ -20,15 +21,15 @@ export default async function ShareListingPage({ params }: { params: Promise<{ s
   if (!admin) notFound();
   const { data: l } = await admin
     .from("listings")
-    .select("title, slug, status, category_id, monthly_income, monthly_expenses, overview")
+    .select("id, title, slug, status, category_id, monthly_expenses, overview")
     .eq("slug", slug)
     .maybeSingle();
   if (!l || l.status !== "published") notFound();
 
   const listingUrl = `https://www.durqo.com/listing/${l.slug}`;
-  const revenue = l.monthly_income != null ? Number(l.monthly_income) : null;
-  const expenses = Array.isArray(l.monthly_expenses) ? (l.monthly_expenses as { amount?: unknown }[]) : [];
-  const profit = revenue != null ? (expenses.length ? revenue - expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0) : revenue) : null;
+  const f = (await loadListingFacts(admin, [l as { id: string }])).get(l.id as string);
+  const revenue = f?.revenue ?? null;
+  const profit = f?.profit ?? null;
   const msg = {
     sellerName: "",
     title: (l.title as string) || "Your listing",

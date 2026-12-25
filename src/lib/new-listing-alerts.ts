@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmailBatch, type BatchEmail } from "@/lib/email";
 import { listAllAuthUsers } from "@/lib/notifications";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { loadListingFacts } from "@/lib/listing-facts.server";
 import {
   newListingAlertSubject,
   newListingsDigestSubject,
@@ -85,7 +86,7 @@ export async function sendNewListingAlerts(admin: AdminClient) {
       const msg = { buyerName: name, ...mine[0], unsubscribeUrl: unsub };
       batch.push({ userId: u.id, to: u.email!, subject: newListingAlertSubject(msg), html: renderNewListingAlertEmail(msg), headers });
     } else {
-      batch.push({ userId: u.id, to: u.email!, subject: newListingsDigestSubject(mine.length), html: renderNewListingsDigestEmail(name, mine, unsub), headers });
+      batch.push({ userId: u.id, to: u.email!, subject: newListingsDigestSubject(mine), html: renderNewListingsDigestEmail(name, mine, unsub), headers });
     }
   }
   if (!batch.length) return { sent: 0 };
@@ -103,7 +104,7 @@ export async function sendNewListingAlerts(admin: AdminClient) {
 export async function loadAlertListings(admin: AdminClient, ids: string[]) {
   const { data: rows } = await admin
     .from("listings")
-    .select("id, title, slug, status, category_id, seller_id, price, discounted_price, monthly_income, monthly_expenses, overview")
+    .select("id, title, slug, status, category_id, seller_id, price, discounted_price, monthly_expenses, business_age_years, monetization_type_ids, overview")
     .in("id", ids)
     .eq("status", "published");
   if (!rows?.length) return [];
@@ -112,10 +113,9 @@ export async function loadAlertListings(admin: AdminClient, ids: string[]) {
   const { data: sellers } = await admin.from("profiles").select("id, verification_status").in("id", sellerIds);
   const verified = new Set((sellers ?? []).filter((p) => p.verification_status === "verified").map((p) => p.id as string));
 
+  const facts = await loadListingFacts(admin, rows as { id: string }[]);
   const listings = rows.map((r) => {
-    const revenue = r.monthly_income != null ? Number(r.monthly_income) : null;
-    const expenses = Array.isArray(r.monthly_expenses) ? (r.monthly_expenses as { amount?: unknown }[]) : [];
-    const profit = revenue != null ? (expenses.length ? revenue - expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0) : revenue) : null;
+    const f = facts.get(r.id as string);
     const price = (r.discounted_price ?? r.price) != null ? Number(r.discounted_price ?? r.price) : null;
     const l: AlertListing & { sellerId: string } = {
       sellerId: r.seller_id as string,
@@ -123,8 +123,11 @@ export async function loadAlertListings(admin: AdminClient, ids: string[]) {
       category: CATEGORY_MAP[r.category_id as string]?.name ?? null,
       overview: (r.overview as string | null) ?? null,
       price,
-      revenue,
-      profit,
+      revenue: f?.revenue ?? null,
+      profit: f?.profit ?? null,
+      ageYears: f?.ageYears ?? null,
+      monetization: f?.monetization ?? null,
+      traffic: f?.traffic ?? null,
       verifiedSeller: verified.has(r.seller_id as string),
       listingUrl: `${SITE}/listing/${r.slug}`,
     };

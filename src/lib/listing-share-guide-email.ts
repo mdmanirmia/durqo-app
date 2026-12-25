@@ -240,7 +240,9 @@ export function renderListingShareGuideEmail(a: ListingShareGuideEmail) {
 export function shortDescription(overview: string) {
   const text = stripOverviewMarkup(overview).replace(/^#+\s*/gm, "").replace(/\s+/g, " ").trim();
   if (!text) return null;
-  const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [text];
+  // Split only where a sentence really ends (punctuation then a space), so
+  // names like "FOtask.com" stay whole.
+  const sentences = text.split(/(?<=[.!?])\s+/).map((x) => x + " ");
   let out = "";
   for (const s of sentences.slice(0, 2)) {
     if ((out + s).trim().length > 400) break;

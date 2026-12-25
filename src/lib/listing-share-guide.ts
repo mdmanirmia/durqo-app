@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { loadListingFacts } from "@/lib/listing-facts.server";
 import { listingShareGuideSubject, renderListingShareGuideEmail, shortDescription } from "@/lib/listing-share-guide-email";
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -37,7 +38,7 @@ export async function sendListingShareGuides(admin: AdminClient) {
 
   const { data: dueListings } = await admin
     .from("listings")
-    .select("id, title, slug, status, category_id, seller_id, monthly_income, monthly_expenses, overview")
+    .select("id, title, slug, status, category_id, seller_id, monthly_expenses, overview")
     .in("id", due.map((d) => d.listing_id as string));
   const byId = new Map((dueListings ?? []).map((l) => [l.id as string, l]));
   const listings = due.map((d) => byId.get(d.listing_id as string)).filter((l): l is NonNullable<typeof l> => !!l);
@@ -80,9 +81,9 @@ export async function sendListingShareGuides(admin: AdminClient) {
     if (l.status !== "published" || !to || !l.slug) continue;
     servedToday.add(l.seller_id as string);
 
-    const revenue = l.monthly_income != null ? Number(l.monthly_income) : null;
-    const expenses = Array.isArray(l.monthly_expenses) ? (l.monthly_expenses as { amount?: unknown }[]) : [];
-    const profit = revenue != null ? (expenses.length ? revenue - expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0) : revenue) : null;
+    const f = (await loadListingFacts(admin, [l as { id: string }])).get(l.id as string);
+    const revenue = f?.revenue ?? null;
+    const profit = f?.profit ?? null;
     const msg = {
       sellerName: nameById.get(l.seller_id as string) || "there",
       title: (l.title as string) || "Your listing",

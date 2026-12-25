@@ -13,6 +13,9 @@ export interface AlertListing {
   price: number | null;
   revenue?: number | null;
   profit?: number | null;
+  ageYears?: number | null;
+  monetization?: string | null;
+  traffic?: { label: string; value: number } | null;
   verifiedSeller?: boolean;
   listingUrl: string;
 }
@@ -25,6 +28,9 @@ export interface NewListingAlertEmail {
   price: number | null;
   revenue?: number | null; // monthly, USD
   profit?: number | null; // monthly, USD
+  ageYears?: number | null;
+  monetization?: string | null;
+  traffic?: { label: string; value: number } | null;
   verifiedSeller?: boolean;
   listingUrl: string;
   unsubscribeUrl: string;
@@ -32,7 +38,7 @@ export interface NewListingAlertEmail {
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const NAVY = "#0B1324", NAVY2 = "#16233F", GREEN = "#10B981", GREEN_D = "#047857", MINT = "#34D399";
-const INK = "#0F172A", BODY = "#334155", MUTED = "#64748B", LINE = "#E2E8F0", SOFT = "#F8FAFC";
+const INK = "#0F172A", BODY = "#334155", MUTED = "#64748B", LINE = "#E2E8F0";
 const money = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 
 function firstName(name: string) {
@@ -40,31 +46,50 @@ function firstName(name: string) {
   return parts.length > 1 && /^(md\.?|mohammad|mohammed|muhammad|mohd\.?)$/i.test(parts[0]) ? parts[1] : parts[0];
 }
 
-export function newListingAlertSubject(a: NewListingAlertEmail) {
-  return `New on Durqo: ${a.title}${a.price != null ? ` (${money(a.price)})` : ""}`;
+const shortTitle = (t: string) => (t.length > 60 ? `${t.slice(0, 57).replace(/\s+\S*$/, "")}…` : t);
+
+// Dec 25, 2026 (owner's Motion Invest example: "🚀 7 New Sites Listed -
+// Ranging From $630 - $3,870"): name the thing and the price right in the
+// subject.
+export function newListingAlertSubject(a: { title: string; price: number | null }) {
+  return `🚀 New Listing: ${shortTitle(a.title)}${a.price != null ? ` - Asking ${money(a.price)}` : ""}`;
 }
 
+function ageLabel(y: number) {
+  if (y < 1) {
+    const m = Math.max(1, Math.round(y * 12));
+    return `${m} mo`;
+  }
+  return `${Math.round(y * 10) / 10} yrs`;
+}
+
+// Motion Invest style: up to six facts, three per row.
 function facts(a: AlertListing) {
   const cells: { label: string; value: string; color?: string }[] = [];
-  if (a.price != null) cells.push({ label: "Asking price", value: money(a.price), color: NAVY });
-  if (a.revenue && a.revenue > 0) {
-    cells.push({ label: "Revenue / mo", value: money(a.revenue) });
-    if (a.profit != null && a.profit > 0) cells.push({ label: "Profit / mo", value: money(a.profit), color: GREEN_D });
-  } else if (a.revenue === 0) {
-    cells.push({ label: "Income", value: "Pre-revenue" });
-  }
-  if (a.category) cells.push({ label: "Category", value: a.category });
-  const w = Math.floor(100 / cells.length);
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:16px;background:${SOFT}"><tr>
-    ${cells
+  if (a.price != null) cells.push({ label: "Asking price", value: money(a.price) });
+  if (a.profit != null && a.profit > 0) cells.push({ label: "Monthly profit", value: money(a.profit), color: GREEN_D });
+  else if (a.revenue != null && a.revenue > 0) cells.push({ label: "Monthly revenue", value: money(a.revenue) });
+  else cells.push({ label: "Monthly income", value: "Pre-revenue" });
+  if (a.price != null && a.profit != null && a.profit > 0) cells.push({ label: "Multiple", value: `${(a.price / (a.profit * 12)).toFixed(1)}x` });
+  if (a.ageYears) cells.push({ label: "Business age", value: ageLabel(a.ageYears) });
+  if (a.traffic) cells.push({ label: a.traffic.label, value: a.traffic.value.toLocaleString("en-US") });
+  if (a.monetization) cells.push({ label: "Monetization", value: a.monetization });
+  const rows: (typeof cells)[] = [];
+  for (let i = 0; i < cells.length; i += 3) rows.push(cells.slice(i, i + 3));
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${LINE}">
+    ${rows
       .map(
-        (c, i) => `<td class="fc" valign="top" width="${w}%" style="padding:16px 16px;${i ? `border-left:1px solid ${LINE};` : ""}">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:${MUTED}">${c.label}</div>
-        <div style="margin-top:6px;font-size:19px;line-height:24px;font-weight:800;color:${c.color ?? INK}">${esc(c.value)}</div>
-      </td>`
+        (r) => `<tr>${r
+          .map(
+            (c) => `<td valign="top" width="33%" style="padding:12px 10px 12px 0;border-bottom:1px solid ${LINE}">
+          <div style="font-size:12px;line-height:16px;color:${MUTED}">${c.label}</div>
+          <div style="margin-top:3px;font-size:${c.value.length > 16 ? 14 : 17}px;line-height:${c.value.length > 16 ? 19 : 22}px;font-weight:800;color:${c.color ?? INK}">${esc(c.value)}</div>
+        </td>`
+          )
+          .join("")}${r.length < 3 ? `<td width="${(3 - r.length) * 33}%" colspan="${3 - r.length}" style="border-bottom:1px solid ${LINE}"></td>` : ""}</tr>`
       )
       .join("")}
-  </tr></table>`;
+  </table>`;
 }
 
 function trustRow() {
@@ -90,8 +115,6 @@ export function renderNewListingAlertEmail(a: NewListingAlertEmail) {
     .px{padding-left:18px !important;padding-right:18px !important}
     .hx{padding:24px 18px 24px !important}
     .ht{font-size:21px !important;line-height:28px !important}
-    .fc{display:block !important;width:100% !important;box-sizing:border-box !important;border-left:0 !important;border-top:1px solid ${LINE} !important}
-    .fc:first-child{border-top:0 !important}
   }
 </style></head>
 <body style="margin:0;padding:0;background:#EEF2F7;font-family:${FONT}">
@@ -132,8 +155,9 @@ export function renderNewListingAlertEmail(a: NewListingAlertEmail) {
       </table>
     </td></tr>
     <tr><td style="padding:18px 10px;text-align:center;font-size:12px;line-height:19px;color:#94A3B8">
-      You're getting this because you have a Durqo account and new-listing alerts are on.<br/>
-      <a href="${a.unsubscribeUrl}" style="color:#64748B;text-decoration:underline">Unsubscribe from new-listing emails</a> &middot; <a href="https://www.durqo.com" style="color:#94A3B8">durqo.com</a>
+      You're receiving this because you're subscribed to Durqo new-listing emails.<br/>
+      <a href="https://www.durqo.com/buy" style="color:#64748B;text-decoration:underline">Browse the marketplace</a> &middot; <a href="${a.unsubscribeUrl}" style="color:#64748B;text-decoration:underline">Unsubscribe</a><br/>
+      <span style="color:#A0AEC0">Durqo &middot; 40A Rutledge Crescent, St. John's, NL A1A 3J6, Canada</span>
     </td></tr>
   </table>
 </td></tr></table>
@@ -142,8 +166,10 @@ export function renderNewListingAlertEmail(a: NewListingAlertEmail) {
 
 
 // Several listings approved the same day: one email, one card each.
-export function newListingsDigestSubject(n: number) {
-  return `${n} new businesses for sale on Durqo today`;
+export function newListingsDigestSubject(listings: { price: number | null }[]) {
+  const prices = listings.map((l) => l.price).filter((p): p is number => p != null);
+  const range = prices.length ? (Math.min(...prices) === Math.max(...prices) ? ` - ${money(prices[0])}` : ` - Ranging From ${money(Math.min(...prices))} - ${money(Math.max(...prices))}`) : "";
+  return `🚀 ${listings.length} New Businesses Listed${range}`;
 }
 
 function digestCard(l: AlertListing) {
@@ -153,7 +179,7 @@ function digestCard(l: AlertListing) {
     <tr><td style="padding:20px 20px 18px">
       <div style="font-size:12px;font-weight:700;color:${GREEN_D}">${l.category ? esc(l.category) : "New listing"}${l.verifiedSeller ? ` &middot; &#10003; Verified seller` : ""}</div>
       <div style="margin-top:6px;font-size:19px;line-height:25px;font-weight:800;color:${NAVY};text-wrap:balance;">${esc(l.title)}</div>
-      <div style="margin-top:14px">${facts({ ...l, category: null })}</div>
+      <div style="margin-top:14px">${facts(l)}</div>
       ${short ? `<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:${BODY};text-align:justify;text-justify:inter-word">${esc(short)}</p>` : ""}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td align="center" bgcolor="${GREEN}" style="border-radius:11px;background:${GREEN}">
         <a href="${l.listingUrl}" style="display:block;padding:13px 20px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:11px">View listing &rarr;</a>
@@ -172,8 +198,6 @@ export function renderNewListingsDigestEmail(buyerName: string, listings: AlertL
     .px{padding-left:18px !important;padding-right:18px !important}
     .hx{padding:24px 18px 24px !important}
     .ht{font-size:21px !important;line-height:28px !important}
-    .fc{display:block !important;width:100% !important;box-sizing:border-box !important;border-left:0 !important;border-top:1px solid ${LINE} !important}
-    .fc:first-child{border-top:0 !important}
   }
 </style></head>
 <body style="margin:0;padding:0;background:#EEF2F7;font-family:${FONT}">
@@ -199,8 +223,9 @@ export function renderNewListingsDigestEmail(buyerName: string, listings: AlertL
       </table>
     </td></tr>
     <tr><td style="padding:18px 10px;text-align:center;font-size:12px;line-height:19px;color:#94A3B8">
-      You're getting this because you have a Durqo account and new-listing alerts are on.<br/>
-      <a href="${unsubscribeUrl}" style="color:#64748B;text-decoration:underline">Unsubscribe from new-listing emails</a> &middot; <a href="https://www.durqo.com" style="color:#94A3B8">durqo.com</a>
+      You're receiving this because you're subscribed to Durqo new-listing emails.<br/>
+      <a href="https://www.durqo.com/buy" style="color:#64748B;text-decoration:underline">Browse the marketplace</a> &middot; <a href="${unsubscribeUrl}" style="color:#64748B;text-decoration:underline">Unsubscribe</a><br/>
+      <span style="color:#A0AEC0">Durqo &middot; 40A Rutledge Crescent, St. John's, NL A1A 3J6, Canada</span>
     </td></tr>
   </table>
 </td></tr></table>
