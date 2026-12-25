@@ -5,6 +5,7 @@ import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { requireEditAccess } from "@/lib/actions/listing-edit";
 import { listingSubmittedSubject, renderListingSubmittedEmail } from "@/lib/listing-status-emails";
+import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 
 // Fired from the "new listing" page (dashboard/seller/listings/new/page.tsx)
 // right after a brand-new listing's insert (and all its dependent rows)
@@ -44,9 +45,10 @@ export async function notifyListingSubmitted(listingId: string) {
     // rather than parsing it out of prose.
     await sendEmail(
       ADMIN_EMAIL,
-      `New listing submitted for review - ${listing.title}`,
+      `${listing.featured_requested ? "★ Wants Featured: " : ""}New listing submitted for review - ${listing.title}`,
       `<p>A new business listing has been submitted for review: <strong>${listing.title}</strong>.</p>
        <p>Seller: ${sellerName}${sellerEmail ? `<br>Email: ${sellerEmail}` : ""}</p>
+       ${listing.featured_requested ? `<p style="padding:10px 12px;border-radius:8px;background:#FFFBEB;border:1px solid #FCD34D;color:#92400E"><strong>&#9733; Wants Featured</strong>: the seller chose the $${FEATURED_PRICE_USD} / ${FEATURED_DAYS}-day Featured placement. They get the payment link in the approval email.</p>` : ""}
        <p><a href="${adminReviewUrl}">Review the listing</a>.</p>`
     );
 

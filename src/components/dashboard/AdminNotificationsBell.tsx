@@ -1,5 +1,6 @@
 "use client";
 
+import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 // Dec 13, 2026 ("admin er portal e o notification thakbe, check korbe and
 // approve korbe"): notification bell in the admin portal's header band.
 // Sections: sellers who said their Action required changes are done,
@@ -146,6 +147,7 @@ export function AdminNotificationsPanel({
                 <p className="text-xs text-ink-faint">
                   {n.sellerName} &middot; {fmtUSD(n.price)}
                 </p>
+                {n.featuredRequested && <FeaturedTag />}
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {preview(n.slug)}
                   <button type="button" disabled={busy} onClick={() => onApprove(n.listingId)} className={BTN_GO}>
@@ -461,5 +463,14 @@ export default function AdminNotificationsBell({ onToast }: { onToast?: (t: { ti
         }}
       />
     </>
+  );
+}
+
+// Dec 25, 2026: the seller asked for Featured ($5 / 7 days) when submitting.
+function FeaturedTag() {
+  return (
+    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+      &#9733; Wants Featured &middot; ${FEATURED_PRICE_USD} / {FEATURED_DAYS} days
+    </span>
   );
 }

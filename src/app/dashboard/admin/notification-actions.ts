@@ -16,6 +16,8 @@ export interface AdminNotifListing {
   status: string;
   sellerName: string;
   price: number;
+  // Dec 25, 2026: seller ticked "Feature this listing" ($5 / 7 days) when submitting.
+  featuredRequested?: boolean;
 }
 
 export interface AdminNotifications {
@@ -102,7 +104,7 @@ export async function getAdminNotifications(): Promise<AdminNotifications> {
   ];
   if (listingIds.length === 0) return { ...empty, legalNames };
 
-  const { data: listings } = await admin.from("listings").select("id, title, slug, status, price, seller_id").in("id", listingIds);
+  const { data: listings } = await admin.from("listings").select("id, title, slug, status, price, seller_id, featured_requested").in("id", listingIds);
   const sellerIds = [...new Set((listings ?? []).map((l) => l.seller_id as string))];
   const { data: sellers } = sellerIds.length ? await admin.from("profiles").select("id, full_name").in("id", sellerIds) : { data: [] };
   const sellerName = new Map((sellers ?? []).map((s) => [s.id as string, (s.full_name as string | null) ?? "Seller"]));
@@ -116,6 +118,7 @@ export async function getAdminNotifications(): Promise<AdminNotifications> {
         status: l.status as string,
         sellerName: sellerName.get(l.seller_id as string) ?? "Seller",
         price: Number(l.price ?? 0),
+        featuredRequested: Boolean(l.featured_requested),
       },
     ])
   );

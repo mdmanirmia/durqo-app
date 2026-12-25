@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Eye, PlaySquare, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 import { fmtUSD } from "@/lib/format";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { Tag } from "lucide-react";
@@ -35,6 +36,33 @@ export interface AdminListingRow {
   action?: OpenActionRequest;
   // Dec 15, 2026: latest rejection reasons (Archived listings only).
   rejection?: { reasons: string[]; message: string; createdAt: string };
+  // Dec 25, 2026: Featured placement. "requested" = the seller chose it when
+  // submitting and hasn't paid yet; "active" = a paid week is running.
+  featured?: { state: "requested" } | { state: "active"; until: string };
+}
+
+function featuredState(l: AdminListingRow) {
+  const f = l.featured;
+  if (!f) return null;
+  if (f.state === "active") {
+    return (
+      <div className="mt-2">
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[0.7rem] font-bold text-amber-950">
+          &#9733; Featured until {shortDate(f.until)}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 flex max-w-[240px] flex-col items-start gap-1">
+      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+        &#9733; Wants Featured &middot; ${FEATURED_PRICE_USD} / {FEATURED_DAYS} days
+      </span>
+      <span className="text-[0.7rem] leading-snug text-ink-faint">
+        {l.status === "pending_review" ? "Gets the payment link when you approve" : "Not paid yet"}
+      </span>
+    </div>
+  );
 }
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -321,6 +349,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                     <StatusBadge status={l.status} />
                     {actionState(l)}
                     {rejectionState(l)}
+                    {featuredState(l)}
                     {errorId === l.id && <div className="mt-1 text-xs text-danger">Action failed - try again.</div>}
                   </td>
                   <td className="px-4 py-3">
@@ -357,6 +386,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
               </div>
               {l.action && <div className="-mt-1 mb-3">{actionState(l)}</div>}
               {l.rejection && <div className="-mt-1 mb-3">{rejectionState(l)}</div>}
+              {l.featured && <div className="-mt-1 mb-3">{featuredState(l)}</div>}
               {errorId === l.id && <div className="mb-2 text-xs text-danger">Action failed - try again.</div>}
               <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <div>

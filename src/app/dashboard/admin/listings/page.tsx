@@ -21,6 +21,8 @@ const STATUS_FILTERS: { value: string | null; label: string }[] = [
   { value: "archived", label: "Archived" },
   // Dec 13, 2026: listings with an open "Action required" request.
   { value: "action_required", label: "Action required" },
+  // Dec 25, 2026: seller asked for Featured when submitting and hasn't paid yet.
+  { value: "wants_featured", label: "★ Wants Featured" },
 ];
 
 export default async function AdminListings({
@@ -34,14 +36,16 @@ export default async function AdminListings({
 
   let rows: AdminListingRow[] = [];
   let actionCount = 0;
+  let wantsFeaturedCount = 0;
   if (admin) {
     let query = admin
       .from("listings")
-      .select("id, slug, title, category_id, status, price, seller_id, created_at, ga_access_confirmed, ga_verified, loom_video_url")
+      .select("id, slug, title, category_id, status, price, seller_id, created_at, ga_access_confirmed, ga_verified, loom_video_url, featured_requested")
       .order("created_at", { ascending: false });
     const actionFilter = status === "action_required";
-    if (status && !actionFilter) query = query.eq("status", status);
-    const [{ data: allListings }, { data: openRequests }, { data: rejections }] = await Promise.all([
+    const featuredFilter = status === "wants_featured";
+    if (status && !actionFilter && !featuredFilter) query = query.eq("status", status);
+    const [{ data: allListings }, { data: openRequests }, { data: rejections }, { data: activeFeatures }] = await Promise.all([
       query,
       admin
         .from("listing_action_requests")
@@ -49,7 +53,17 @@ export default async function AdminListings({
         .is("resolved_at", null),
       // Dec 15, 2026: latest rejection per listing (reasons shown on Archived rows).
       admin.from("listing_rejections").select("listing_id, reasons, message, created_at").order("created_at", { ascending: false }),
+      // Dec 25, 2026: paid Featured weeks still running.
+      admin.from("listing_features").select("listing_id, ends_at").eq("status", "paid").gt("ends_at", new Date().toISOString()),
     ]);
+    const featuredUntil = new Map<string, string>();
+    for (const f of activeFeatures ?? []) {
+      const prev = featuredUntil.get(f.listing_id as string);
+      if (!prev || (f.ends_at as string) > prev) featuredUntil.set(f.listing_id as string, f.ends_at as string);
+    }
+    const wantsFeatured = (l: { id: string; featured_requested?: boolean | null; status: string }) =>
+      !!l.featured_requested && !featuredUntil.has(l.id) && (l.status === "pending_review" || l.status === "published");
+    wantsFeaturedCount = (allListings ?? []).filter(wantsFeatured).length;
     const rejectionByListing = new Map<string, { reasons: string[]; message: string; createdAt: string }>();
     for (const r of rejections ?? []) {
       if (!rejectionByListing.has(r.listing_id as string)) {
@@ -61,7 +75,11 @@ export default async function AdminListings({
       }
     }
     const requestByListing = new Map((openRequests ?? []).map((r) => [r.listing_id as string, r]));
-    const listings = actionFilter ? (allListings ?? []).filter((l) => requestByListing.has(l.id)) : allListings;
+    const listings = actionFilter
+      ? (allListings ?? []).filter((l) => requestByListing.has(l.id))
+      : featuredFilter
+        ? (allListings ?? []).filter(wantsFeatured)
+        : allListings;
 
     const sellerIds = [...new Set((listings ?? []).map((l) => l.seller_id))];
     const { data: sellers } = sellerIds.length
@@ -82,6 +100,11 @@ export default async function AdminListings({
       gaVerified: !!l.ga_verified,
       loomVideoUrl: (l.loom_video_url as string | null) ?? undefined,
       rejection: l.status === "archived" ? rejectionByListing.get(l.id) : undefined,
+      featured: featuredUntil.has(l.id)
+        ? { state: "active" as const, until: featuredUntil.get(l.id)! }
+        : wantsFeatured(l)
+          ? { state: "requested" as const }
+          : undefined,
       action: (() => {
         const r = requestByListing.get(l.id);
         if (!r) return undefined;
@@ -123,6 +146,9 @@ export default async function AdminListings({
               {f.label}
               {f.value === "action_required" && actionCount > 0 && (
                 <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[0.65rem] ${active ? "bg-white/20" : "bg-danger-soft text-danger"}`}>{actionCount}</span>
+              )}
+              {f.value === "wants_featured" && wantsFeaturedCount > 0 && (
+                <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[0.65rem] ${active ? "bg-white/20" : "bg-amber-100 text-amber-800"}`}>{wantsFeaturedCount}</span>
               )}
             </Link>
           );
