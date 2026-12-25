@@ -4,6 +4,7 @@ import { sendOrderAlerts } from "@/lib/order-alerts";
 import { sendBuyerCheckoutReminders } from "@/lib/buyer-checkout-reminders";
 import { sendValuationFollowups } from "@/lib/valuation-followups";
 import { syncReferralCommissions } from "@/lib/referrals";
+import { sendListingShareGuides } from "@/lib/listing-share-guide";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -40,6 +41,13 @@ export async function POST() {
     await syncReferralCommissions(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] referral commissions failed:", err);
+  }
+  // Dec 25, 2026: "Share your listing" guide ~24h after approval
+  // (src/lib/listing-share-guide.ts, migration 089).
+  try {
+    await sendListingShareGuides(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] share guides failed:", err);
   }
   return NextResponse.json({ ok: true });
 }

@@ -246,6 +246,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "When a listing needs changes, Durqo's team tells you exactly what to fix: you'll see the reasons on the listing in your seller dashboard and get an email. Update the listing and it goes back for review; a live listing marked Action required is paused until it's fixed and then goes live again.",
   },
   {
+    id: "share-listing",
+    q: "Can I share my listing on Facebook?",
+    keys: ["share", "facebook", "group", "promote", "whatsapp", "more buyers", "post", "share korbo"],
+    a: "Yes, please do. About a day after your listing goes live, Durqo emails you a short guide with a Share on Facebook button, a ready-to-post text and tips on which groups to use. Always send interested people to your Durqo listing link: buyers pay only through Durqo, so never take payment directly or share logins before the deal is paid on Durqo.",
+  },
+  {
     id: "seller-profile",
     q: "Do sellers have a public profile and reviews?",
     keys: ["seller profile", "profile", "rating", "review", "reviews", "star"],

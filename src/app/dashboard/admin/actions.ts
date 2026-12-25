@@ -13,6 +13,7 @@ import { transferRoomEmailCta, buyerTransferGuidanceHtml, sellerTransferGuidance
 import { sendListingApprovedEvent } from "@/lib/ga4-measurement-protocol";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { listingLiveSubject, renderListingLiveEmail } from "@/lib/listing-status-emails";
+import { recordListingApproved } from "@/lib/listing-share-guide";
 import { getCategoryMetricConfig } from "@/lib/valuation";
 import { replaceAllValuationLeadsInSheet } from "@/lib/google-sheets";
 import { resolveOpenRequestOnPublish } from "@/lib/listing-action-lifecycle";
@@ -168,6 +169,8 @@ export async function setListingStatus(
   // this function — see sendListingApprovedEvent()'s own guarded-optional,
   // never-throws posture in src/lib/ga4-measurement-protocol.ts.
   if (beforeRow?.status === "pending_review" && status === "published") {
+    // Dec 25, 2026: queue the "Share your listing" guide email for ~24h later.
+    await recordListingApproved(admin, listingId).catch((err) => console.error("[admin] share guide queue failed:", err));
     void sendListingApprovedEvent({
       listingId,
       category: (beforeRow.category_id as string | null) ?? null,
