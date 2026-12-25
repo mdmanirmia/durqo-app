@@ -37,6 +37,7 @@ export default async function AdminListings({
   let rows: AdminListingRow[] = [];
   let actionCount = 0;
   let wantsFeaturedCount = 0;
+  const counts: Record<string, number> = {};
   if (admin) {
     let query = admin
       .from("listings")
@@ -45,7 +46,7 @@ export default async function AdminListings({
     const actionFilter = status === "action_required";
     const featuredFilter = status === "wants_featured";
     if (status && !actionFilter && !featuredFilter) query = query.eq("status", status);
-    const [{ data: allListings }, { data: openRequests }, { data: rejections }, { data: activeFeatures }] = await Promise.all([
+    const [{ data: allListings }, { data: openRequests }, { data: rejections }, { data: activeFeatures }, { data: statusRows }] = await Promise.all([
       query,
       admin
         .from("listing_action_requests")
@@ -55,7 +56,11 @@ export default async function AdminListings({
       admin.from("listing_rejections").select("listing_id, reasons, message, created_at").order("created_at", { ascending: false }),
       // Dec 25, 2026: paid Featured weeks still running.
       admin.from("listing_features").select("listing_id, ends_at").eq("status", "paid").gt("ends_at", new Date().toISOString()),
+      // Dec 25, 2026: counts for the filter tabs.
+      admin.from("listings").select("id, status, featured_requested"),
     ]);
+    for (const r of statusRows ?? []) counts[r.status as string] = (counts[r.status as string] ?? 0) + 1;
+    counts.all = (statusRows ?? []).length;
     const featuredUntil = new Map<string, string>();
     for (const f of activeFeatures ?? []) {
       const prev = featuredUntil.get(f.listing_id as string);
@@ -63,7 +68,7 @@ export default async function AdminListings({
     }
     const wantsFeatured = (l: { id: string; featured_requested?: boolean | null; status: string }) =>
       !!l.featured_requested && !featuredUntil.has(l.id) && (l.status === "pending_review" || l.status === "published");
-    wantsFeaturedCount = (allListings ?? []).filter(wantsFeatured).length;
+    wantsFeaturedCount = (statusRows ?? []).filter((r) => wantsFeatured(r as { id: string; featured_requested?: boolean | null; status: string })).length;
     const rejectionByListing = new Map<string, { reasons: string[]; message: string; createdAt: string }>();
     for (const r of rejections ?? []) {
       if (!rejectionByListing.has(r.listing_id as string)) {
@@ -128,31 +133,48 @@ export default async function AdminListings({
 
   return (
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl">All Listings</h2>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">All Listings</h2>
+          <p className="mt-1 text-sm text-ink-faint">Review new submissions, manage live listings and follow up with sellers.</p>
+        </div>
         {!admin && <span className="text-sm text-danger">Admin data source unavailable.</span>}
       </div>
-      <div className="mb-6 flex flex-wrap gap-2">
-        {STATUS_FILTERS.map((f) => {
-          const active = (status ?? null) === f.value;
-          return (
-            <Link
-              key={f.label}
-              href={f.value ? `/dashboard/admin/listings?status=${f.value}` : "/dashboard/admin/listings"}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                active ? "bg-brand-strong text-white" : "border border-rule-strong text-ink-soft hover:border-brand-strong hover:text-brand-strong"
-              }`}
-            >
-              {f.label}
-              {f.value === "action_required" && actionCount > 0 && (
-                <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[0.65rem] ${active ? "bg-white/20" : "bg-danger-soft text-danger"}`}>{actionCount}</span>
-              )}
-              {f.value === "wants_featured" && wantsFeaturedCount > 0 && (
-                <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[0.65rem] ${active ? "bg-white/20" : "bg-amber-100 text-amber-800"}`}>{wantsFeaturedCount}</span>
-              )}
-            </Link>
-          );
-        })}
+      <div className="mb-5 overflow-x-auto">
+        <div className="inline-flex min-w-max gap-1 rounded-2xl border border-rule bg-paper-raised p-1.5 shadow-sm">
+          {STATUS_FILTERS.map((f) => {
+            const active = (status ?? null) === f.value;
+            const n = f.value === null ? counts.all : f.value === "action_required" ? actionCount : f.value === "wants_featured" ? wantsFeaturedCount : counts[f.value];
+            const alert = (f.value === "action_required" || f.value === "pending_review") && (n ?? 0) > 0;
+            const gold = f.value === "wants_featured" && (n ?? 0) > 0;
+            return (
+              <Link
+                key={f.label}
+                href={f.value ? `/dashboard/admin/listings?status=${f.value}` : "/dashboard/admin/listings"}
+                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                  active ? "bg-brand-strong text-white shadow-sm" : "text-ink-soft hover:bg-paper-sunk hover:text-ink"
+                }`}
+              >
+                {f.label}
+                {n !== undefined && (
+                  <span
+                    className={`min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold leading-none ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : alert
+                          ? "bg-danger-soft text-danger"
+                          : gold
+                            ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+                            : "bg-paper-sunk text-ink-faint"
+                    }`}
+                  >
+                    {n}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
       </div>
       <AdminListingsTable rows={rows} />
     </DashboardShell>

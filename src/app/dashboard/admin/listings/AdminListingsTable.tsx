@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, PlaySquare, AlertTriangle, CheckCircle2, XCircle, Pencil, MoreHorizontal, BarChart3, BadgeCheck, RotateCcw, Trash2 } from "lucide-react";
+import { Eye, EyeOff, PlaySquare, AlertTriangle, CheckCircle2, XCircle, Pencil, MoreHorizontal, BarChart3, BadgeCheck, RotateCcw, Trash2, Search, Globe } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { CATEGORY_ICONS } from "@/lib/category-icons";
+import { CATEGORY_ACCENTS } from "@/lib/category-accents";
 import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 import { fmtUSD } from "@/lib/format";
-import { StatusBadge } from "@/components/ui/Badge";
 import { Tag } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
@@ -276,6 +277,37 @@ function gaPill(l: AdminListingRow) {
   );
 }
 
+// Category tile, same icon and accent colour as the marketplace cards.
+function categoryTile(l: AdminListingRow, size = 44) {
+  const Icon = CATEGORY_ICONS[l.categoryId] ?? Globe;
+  const c = CATEGORY_ACCENTS[l.categoryId] ?? "#10B981";
+  return (
+    <span
+      className="inline-flex shrink-0 items-center justify-center rounded-xl"
+      style={{ width: size, height: size, background: `${c}14`, color: c, boxShadow: `inset 0 0 0 1px ${c}26` }}
+    >
+      <Icon size={Math.round(size * 0.45)} strokeWidth={1.9} />
+    </span>
+  );
+}
+
+const STATUS_STYLE: Record<string, { label: string; dot: string; cls: string }> = {
+  draft: { label: "Draft", dot: "bg-slate-400", cls: "bg-paper-sunk text-ink-soft" },
+  pending_review: { label: "In review", dot: "bg-amber-500", cls: "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200" },
+  published: { label: "Live", dot: "bg-emerald-500", cls: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200" },
+  sold: { label: "Sold", dot: "bg-slate-800 dark:bg-slate-200", cls: "bg-slate-100 text-slate-800 dark:bg-white/10 dark:text-slate-100" },
+  archived: { label: "Archived", dot: "bg-slate-300", cls: "bg-paper-sunk text-ink-faint" },
+};
+function statusPill(status: string) {
+  const st = STATUS_STYLE[status] ?? { label: status, dot: "bg-slate-400", cls: "bg-paper-sunk text-ink-soft" };
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${st.cls}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${st.dot} ${status === "published" ? "shadow-[0_0_0_3px_rgba(16,185,129,.18)]" : ""}`} />
+      {st.label}
+    </span>
+  );
+}
+
 function metaLine(l: AdminListingRow) {
   const listed = new Date(l.createdAt + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
@@ -297,6 +329,11 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
   const [actionMode, setActionMode] = useState<Parameters<typeof ActionRequiredDialog>[0]["mode"]>(null);
   const [resolveTarget, setResolveTarget] = useState<AdminListingRow | null>(null);
   const [rejectTarget, setRejectTarget] = useState<{ id: string; title: string } | null>(null);
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const shown = needle
+    ? rows.filter((l) => `${l.title} ${l.sellerName} ${CATEGORY_MAP[l.categoryId]?.name ?? ""}`.toLowerCase().includes(needle))
+    : rows;
 
   const actionHandlers = {
     open: (l: AdminListingRow) => setActionMode({ kind: "new", listingId: l.id, title: l.title, live: l.status === "published" }),
@@ -362,39 +399,60 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
 
   return (
     <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <label className="relative w-full max-w-sm">
+          <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by listing, seller or category"
+            className="w-full rounded-xl border border-rule bg-paper-raised py-2.5 pl-10 pr-3 text-sm text-ink shadow-sm outline-none transition-colors placeholder:text-ink-faint focus:border-brand"
+          />
+        </label>
+        <span className="text-xs font-medium text-ink-faint">
+          {shown.length} listing{shown.length === 1 ? "" : "s"}
+        </span>
+      </div>
+      {shown.length === 0 && <div className="rounded-2xl border border-dashed border-rule p-10 text-center text-sm text-ink-faint">No listings match &ldquo;{q}&rdquo;.</div>}
+
       {/* Desktop table */}
-      <div className="hidden overflow-x-auto rounded-2xl border border-rule bg-paper-raised md:block">
+      <div className={`${shown.length ? "md:block" : ""} hidden overflow-x-auto rounded-2xl border border-rule bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,.04),0_12px_32px_-18px_rgba(15,23,42,.18)]`}>
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-rule text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+            <tr className="border-b border-rule bg-paper-sunk/50 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
               <th className="px-5 py-3.5 font-semibold">Listing</th>
               <th className="px-4 py-3.5 font-semibold">Status</th>
-              <th className="px-4 py-3.5 font-semibold">Google Analytics</th>
+              <th className="whitespace-nowrap px-4 py-3.5 font-semibold">Analytics</th>
               <th className="px-4 py-3.5 text-right font-semibold">Price</th>
               <th className="px-5 py-3.5 text-right font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((l) => {
+            {shown.map((l) => {
               const busy = isPending && pendingId === l.id;
               const acts = rowActions(l, updateStatus, requestArchive, actionHandlers, toggleGaVerified);
               return (
                 <tr key={l.id} className="border-b border-rule align-top transition-colors last:border-b-0 hover:bg-paper-sunk/60">
-                  <td className="max-w-[360px] px-5 py-4">
-                    <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="line-clamp-2 font-semibold leading-snug text-ink hover:text-brand">
-                      {l.title}
-                    </Link>
-                    {metaLine(l)}
+                  <td className="max-w-[400px] px-5 py-4">
+                    <div className="flex items-start gap-3.5">
+                      {categoryTile(l)}
+                      <div className="min-w-0">
+                        <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="line-clamp-2 font-semibold leading-snug text-ink hover:text-brand">
+                          {l.title}
+                        </Link>
+                        {metaLine(l)}
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-4">
-                    <StatusBadge status={l.status} />
+                    {statusPill(l.status)}
                     {actionState(l)}
                     {rejectionState(l)}
                     {featuredState(l)}
                     {errorId === l.id && <div className="mt-1 text-xs text-danger">Action failed - try again.</div>}
                   </td>
                   <td className="px-4 py-4">{gaPill(l)}</td>
-                  <td className="mono whitespace-nowrap px-4 py-4 text-right font-semibold text-ink">{fmtUSD(l.price)}</td>
+                  <td className="whitespace-nowrap px-4 py-4 text-right text-[15px] font-bold tabular-nums text-ink">{fmtUSD(l.price)}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center justify-end gap-1.5">{rowButtons(l, busy, acts)}</div>
                   </td>
@@ -407,22 +465,25 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
 
       {/* Mobile cards */}
       <div className="grid gap-3 md:hidden">
-        {rows.map((l) => {
+        {shown.map((l) => {
           const busy = isPending && pendingId === l.id;
           const acts = rowActions(l, updateStatus, requestArchive, actionHandlers, toggleGaVerified);
           return (
-            <div key={l.id} className="min-w-0 rounded-2xl border border-rule bg-paper-raised p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="line-clamp-2 font-semibold leading-snug text-ink">
-                    {l.title}
-                  </Link>
+            <div key={l.id} className="min-w-0 rounded-2xl border border-rule bg-paper-raised p-4 shadow-[0_8px_24px_-16px_rgba(15,23,42,.25)]">
+              <div className="flex items-start gap-3">
+                {categoryTile(l, 40)}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="line-clamp-2 break-words font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
+                      {l.title}
+                    </Link>
+                    <div className="shrink-0 font-bold tabular-nums text-ink">{fmtUSD(l.price)}</div>
+                  </div>
                   {metaLine(l)}
                 </div>
-                <div className="mono shrink-0 font-semibold text-ink">{fmtUSD(l.price)}</div>
               </div>
               <div className="mt-3 flex flex-wrap items-start gap-2">
-                <StatusBadge status={l.status} />
+                {statusPill(l.status)}
                 {gaPill(l)}
               </div>
               {(l.action || l.rejection || l.featured) && (
