@@ -5,6 +5,7 @@ import { sendBuyerCheckoutReminders } from "@/lib/buyer-checkout-reminders";
 import { sendValuationFollowups } from "@/lib/valuation-followups";
 import { syncReferralCommissions } from "@/lib/referrals";
 import { sendListingShareGuides } from "@/lib/listing-share-guide";
+import { sendNewListingAlerts } from "@/lib/new-listing-alerts";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -48,6 +49,12 @@ export async function POST() {
     await sendListingShareGuides(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] share guides failed:", err);
+  }
+  // Dec 25, 2026: daily new-listing email to buyers (src/lib/new-listing-alerts.ts, migration 090).
+  try {
+    await sendNewListingAlerts(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] new-listing alerts failed:", err);
   }
   return NextResponse.json({ ok: true });
 }

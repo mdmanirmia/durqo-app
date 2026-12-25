@@ -14,6 +14,7 @@ import { sendListingApprovedEvent } from "@/lib/ga4-measurement-protocol";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { listingLiveSubject, renderListingLiveEmail } from "@/lib/listing-status-emails";
 import { recordListingApproved } from "@/lib/listing-share-guide";
+import { queueListingAlert } from "@/lib/new-listing-alerts";
 import { getCategoryMetricConfig } from "@/lib/valuation";
 import { replaceAllValuationLeadsInSheet } from "@/lib/google-sheets";
 import { resolveOpenRequestOnPublish } from "@/lib/listing-action-lifecycle";
@@ -171,6 +172,8 @@ export async function setListingStatus(
   if (beforeRow?.status === "pending_review" && status === "published") {
     // Dec 25, 2026: queue the "Share your listing" guide email for ~24h later.
     await recordListingApproved(admin, listingId).catch((err) => console.error("[admin] share guide queue failed:", err));
+    // Dec 25, 2026: include it in today's new-listing email to buyers.
+    await queueListingAlert(admin, listingId).catch((err) => console.error("[admin] listing alert queue failed:", err));
     void sendListingApprovedEvent({
       listingId,
       category: (beforeRow.category_id as string | null) ?? null,

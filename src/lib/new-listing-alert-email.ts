@@ -1,0 +1,206 @@
+// Dec 25, 2026: "New listing" alert to buyers when a listing is approved
+// ("kono akta list approve hole all buyer der kache email chole jabe listing
+// er important bishoi and listing view korar"). Same responsive shell as
+// the seller share-guide email. Always carries an unsubscribe link.
+
+import { esc } from "@/lib/listing-action-email";
+import { shortDescription } from "@/lib/listing-share-guide-email";
+
+export interface AlertListing {
+  title: string;
+  category: string | null;
+  overview: string | null;
+  price: number | null;
+  revenue?: number | null;
+  profit?: number | null;
+  verifiedSeller?: boolean;
+  listingUrl: string;
+}
+
+export interface NewListingAlertEmail {
+  buyerName: string;
+  title: string;
+  category: string | null;
+  overview: string | null;
+  price: number | null;
+  revenue?: number | null; // monthly, USD
+  profit?: number | null; // monthly, USD
+  verifiedSeller?: boolean;
+  listingUrl: string;
+  unsubscribeUrl: string;
+}
+
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const NAVY = "#0B1324", NAVY2 = "#16233F", GREEN = "#10B981", GREEN_D = "#047857", MINT = "#34D399";
+const INK = "#0F172A", BODY = "#334155", MUTED = "#64748B", LINE = "#E2E8F0", SOFT = "#F8FAFC";
+const money = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+
+function firstName(name: string) {
+  const parts = (name || "there").trim().split(/\s+/);
+  return parts.length > 1 && /^(md\.?|mohammad|mohammed|muhammad|mohd\.?)$/i.test(parts[0]) ? parts[1] : parts[0];
+}
+
+export function newListingAlertSubject(a: NewListingAlertEmail) {
+  return `New on Durqo: ${a.title}${a.price != null ? ` (${money(a.price)})` : ""}`;
+}
+
+function facts(a: AlertListing) {
+  const cells: { label: string; value: string; color?: string }[] = [];
+  if (a.price != null) cells.push({ label: "Asking price", value: money(a.price), color: NAVY });
+  if (a.revenue && a.revenue > 0) {
+    cells.push({ label: "Revenue / mo", value: money(a.revenue) });
+    if (a.profit != null && a.profit > 0) cells.push({ label: "Profit / mo", value: money(a.profit), color: GREEN_D });
+  } else if (a.revenue === 0) {
+    cells.push({ label: "Income", value: "Pre-revenue" });
+  }
+  if (a.category) cells.push({ label: "Category", value: a.category });
+  const w = Math.floor(100 / cells.length);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:16px;background:${SOFT}"><tr>
+    ${cells
+      .map(
+        (c, i) => `<td class="fc" valign="top" width="${w}%" style="padding:16px 16px;${i ? `border-left:1px solid ${LINE};` : ""}">
+        <div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:${MUTED}">${c.label}</div>
+        <div style="margin-top:6px;font-size:19px;line-height:24px;font-weight:800;color:${c.color ?? INK}">${esc(c.value)}</div>
+      </td>`
+      )
+      .join("")}
+  </tr></table>`;
+}
+
+function trustRow() {
+  const t = (icon: string, text: string) => `<td class="tr" valign="top" width="33%" style="padding:0 6px;text-align:center">
+      <div style="font-size:20px;line-height:22px">${icon}</div>
+      <div style="margin-top:6px;font-size:12px;line-height:17px;font-weight:600;color:${BODY}">${text}</div>
+    </td>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    ${t("&#9989;", "Reviewed by Durqo before going live")}
+    ${t("&#128274;", "Your payment is held until you approve")}
+    ${t("&#128273;", "Assets handed over in the Transfer Room")}
+  </tr></table>`;
+}
+
+export function renderNewListingAlertEmail(a: NewListingAlertEmail) {
+  const desc = shortDescription(a.overview ?? "");
+  const preheader = desc ? desc.slice(0, 140) : `A new ${a.category ?? "business"} is for sale on Durqo.`;
+  return `<!doctype html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"/><meta charset="utf-8"/>
+<style>
+  @media only screen and (max-width:520px){
+    .outer{padding:14px 6px !important}
+    .px{padding-left:18px !important;padding-right:18px !important}
+    .hx{padding:24px 18px 24px !important}
+    .fc{display:block !important;width:100% !important;box-sizing:border-box !important;border-left:0 !important;border-top:1px solid ${LINE} !important}
+    .fc:first-child{border-top:0 !important}
+  }
+</style></head>
+<body style="margin:0;padding:0;background:#EEF2F7;font-family:${FONT}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF2F7">
+<tr><td class="outer" align="center" style="padding:28px 12px">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">
+    <tr><td style="padding:0 6px 14px;font-size:22px;font-weight:800;letter-spacing:-.02em;color:${NAVY}">durqo<span style="color:${GREEN}">.</span>
+      <span style="font-size:12px;font-weight:600;color:${MUTED};letter-spacing:0;margin-left:6px">New listing</span></td></tr>
+    <tr><td style="background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(11,19,36,.35)">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr><td class="hx" bgcolor="${NAVY}" style="background:${NAVY};background-image:radial-gradient(circle at 100% 0%,rgba(16,185,129,.28) 0%,rgba(16,185,129,0) 55%),linear-gradient(135deg,${NAVY} 0%,${NAVY2} 100%);padding:30px 32px 30px">
+          <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#A7F3D0;font-size:12px;font-weight:700">Just listed${a.category ? ` &middot; ${esc(a.category)}` : ""}</span>
+          <div style="margin-top:16px;font-size:27px;line-height:33px;font-weight:800;color:#ffffff;letter-spacing:-.01em">${esc(a.title)}</div>
+          ${a.verifiedSeller ? `<div style="margin-top:12px;font-size:13px;font-weight:700;color:${MINT}">&#10003; Verified seller</div>` : ""}
+        </td></tr>
+        <tr><td class="px" style="padding:26px 32px 0">
+          <p style="margin:0 0 10px;font-size:16px;line-height:24px;font-weight:600;color:${INK}">Hi ${esc(firstName(a.buyerName))},</p>
+          <p style="margin:0;font-size:15px;line-height:24px;color:${BODY}">A new business just went live on Durqo. Here are the key details.</p>
+        </td></tr>
+        <tr><td class="px" style="padding:20px 32px 0">${facts(a)}</td></tr>
+        ${
+          desc
+            ? `<tr><td class="px" style="padding:22px 32px 0">
+          <div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:${MUTED};margin-bottom:10px">About this business</div>
+          <p style="margin:0;font-size:15px;line-height:24px;color:${BODY};text-align:justify;text-justify:inter-word">${esc(desc)}</p>
+        </td></tr>`
+            : ""
+        }
+        <tr><td class="px" align="center" style="padding:28px 32px 6px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${GREEN}" style="border-radius:12px;background:${GREEN}">
+            <a href="${a.listingUrl}" style="display:block;padding:15px 24px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px">View full listing &rarr;</a>
+          </td></tr></table>
+          <div style="margin-top:10px;font-size:13px;line-height:19px;color:${MUTED}">See the numbers, proof and assets, and message the seller directly.</div>
+        </td></tr>
+        <tr><td class="px" style="padding:24px 32px 0"><div style="border-top:1px solid #EEF2F7"></div></td></tr>
+        <tr><td class="px" style="padding:20px 26px 26px">${trustRow()}</td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:18px 10px;text-align:center;font-size:12px;line-height:19px;color:#94A3B8">
+      You're getting this because you have a Durqo account and new-listing alerts are on.<br/>
+      <a href="${a.unsubscribeUrl}" style="color:#64748B;text-decoration:underline">Unsubscribe from new-listing emails</a> &middot; <a href="https://www.durqo.com" style="color:#94A3B8">durqo.com</a>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
+
+
+// Several listings approved the same day: one email, one card each.
+export function newListingsDigestSubject(n: number) {
+  return `${n} new businesses for sale on Durqo today`;
+}
+
+function digestCard(l: AlertListing) {
+  const desc = shortDescription(l.overview ?? "");
+  const short = desc && desc.length > 200 ? `${desc.slice(0, 197).replace(/\s+\S*$/, "")}…` : desc;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:16px;background:#ffffff">
+    <tr><td style="padding:20px 20px 18px">
+      <div style="font-size:12px;font-weight:700;color:${GREEN_D}">${l.category ? esc(l.category) : "New listing"}${l.verifiedSeller ? ` &middot; &#10003; Verified seller` : ""}</div>
+      <div style="margin-top:6px;font-size:19px;line-height:25px;font-weight:800;color:${NAVY}">${esc(l.title)}</div>
+      <div style="margin-top:14px">${facts({ ...l, category: null })}</div>
+      ${short ? `<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:${BODY};text-align:justify;text-justify:inter-word">${esc(short)}</p>` : ""}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td align="center" bgcolor="${GREEN}" style="border-radius:11px;background:${GREEN}">
+        <a href="${l.listingUrl}" style="display:block;padding:13px 20px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:11px">View listing &rarr;</a>
+      </td></tr></table>
+    </td></tr>
+  </table>`;
+}
+
+export function renderNewListingsDigestEmail(buyerName: string, listings: AlertListing[], unsubscribeUrl: string) {
+  const preheader = listings.map((l) => l.title).join(" · ").slice(0, 140);
+  return `<!doctype html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"/><meta charset="utf-8"/>
+<style>
+  @media only screen and (max-width:520px){
+    .outer{padding:14px 6px !important}
+    .px{padding-left:18px !important;padding-right:18px !important}
+    .hx{padding:24px 18px 24px !important}
+    .fc{display:block !important;width:100% !important;box-sizing:border-box !important;border-left:0 !important;border-top:1px solid ${LINE} !important}
+    .fc:first-child{border-top:0 !important}
+  }
+</style></head>
+<body style="margin:0;padding:0;background:#EEF2F7;font-family:${FONT}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF2F7">
+<tr><td class="outer" align="center" style="padding:28px 12px">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">
+    <tr><td style="padding:0 6px 14px;font-size:22px;font-weight:800;letter-spacing:-.02em;color:${NAVY}">durqo<span style="color:${GREEN}">.</span>
+      <span style="font-size:12px;font-weight:600;color:${MUTED};letter-spacing:0;margin-left:6px">New listings</span></td></tr>
+    <tr><td style="background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(11,19,36,.35)">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr><td class="hx" bgcolor="${NAVY}" style="background:${NAVY};background-image:radial-gradient(circle at 100% 0%,rgba(16,185,129,.28) 0%,rgba(16,185,129,0) 55%),linear-gradient(135deg,${NAVY} 0%,${NAVY2} 100%);padding:30px 32px 30px">
+          <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#A7F3D0;font-size:12px;font-weight:700">Just listed today</span>
+          <div style="margin-top:16px;font-size:27px;line-height:33px;font-weight:800;color:#ffffff;letter-spacing:-.01em">${listings.length} new businesses<br/><span style="color:${MINT}">are for sale on Durqo</span></div>
+        </td></tr>
+        <tr><td class="px" style="padding:26px 32px 0">
+          <p style="margin:0 0 10px;font-size:16px;line-height:24px;font-weight:600;color:${INK}">Hi ${esc(firstName(buyerName))},</p>
+          <p style="margin:0;font-size:15px;line-height:24px;color:${BODY}">These went live on Durqo today. Each one was reviewed by our team first.</p>
+        </td></tr>
+        ${listings.map((l) => `<tr><td class="px" style="padding:18px 32px 0">${digestCard(l)}</td></tr>`).join("")}
+        <tr><td class="px" style="padding:26px 32px 0"><div style="border-top:1px solid #EEF2F7"></div></td></tr>
+        <tr><td class="px" style="padding:20px 26px 26px">${trustRow()}</td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:18px 10px;text-align:center;font-size:12px;line-height:19px;color:#94A3B8">
+      You're getting this because you have a Durqo account and new-listing alerts are on.<br/>
+      <a href="${unsubscribeUrl}" style="color:#64748B;text-decoration:underline">Unsubscribe from new-listing emails</a> &middot; <a href="https://www.durqo.com" style="color:#94A3B8">durqo.com</a>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}

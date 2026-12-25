@@ -246,6 +246,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "When a listing needs changes, Durqo's team tells you exactly what to fix: you'll see the reasons on the listing in your seller dashboard and get an email. Update the listing and it goes back for review; a live listing marked Action required is paused until it's fixed and then goes live again.",
   },
   {
+    id: "new-listing-emails",
+    q: "Will I be told when new businesses are listed?",
+    keys: ["new listing", "alert", "notify", "email", "notun listing", "update", "unsubscribe"],
+    a: "Yes. When new listings are approved, Durqo sends one email a day (around 8 pm Bangladesh time) with the new businesses, their asking price and key numbers. You can unsubscribe from these emails in one click from the link at the bottom; account emails like messages and payments still arrive.",
+  },
+  {
     id: "share-listing",
     q: "Can I share my listing on Facebook?",
     keys: ["share", "facebook", "group", "promote", "whatsapp", "more buyers", "post", "share korbo"],

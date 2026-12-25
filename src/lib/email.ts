@@ -46,3 +46,36 @@ export async function sendEmail(
     return { sent: false };
   }
 }
+
+// Dec 25, 2026: bulk sends (new-listing alerts). Resend's batch endpoint
+// takes up to 100 emails per call; each item keeps its own recipient so
+// nobody sees anyone else's address. Returns how many went out per chunk.
+export interface BatchEmail {
+  to: string;
+  subject: string;
+  html: string;
+  headers?: Record<string, string>;
+}
+
+export async function sendEmailBatch(items: BatchEmail[]): Promise<{ sent: string[]; failed: string[] }> {
+  const out = { sent: [] as string[], failed: [] as string[] };
+  if (!resend) {
+    console.warn(`[email] RESEND_API_KEY not set - skipping batch of ${items.length}`);
+    out.failed.push(...items.map((i) => i.to));
+    return out;
+  }
+  for (let i = 0; i < items.length; i += 100) {
+    const chunk = items.slice(i, i + 100);
+    try {
+      const { error } = await resend.batch.send(chunk.map((c) => ({ from: FROM, to: c.to, subject: c.subject, html: c.html, ...(c.headers ? { headers: c.headers } : {}) })));
+      if (error) {
+        console.error("[email] batch failed:", error);
+        out.failed.push(...chunk.map((c) => c.to));
+      } else out.sent.push(...chunk.map((c) => c.to));
+    } catch (err) {
+      console.error("[email] batch threw:", err);
+      out.failed.push(...chunk.map((c) => c.to));
+    }
+  }
+  return out;
+}

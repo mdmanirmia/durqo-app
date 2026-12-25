@@ -1,0 +1,127 @@
+import "server-only";
+import { createHmac } from "node:crypto";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendEmailBatch, type BatchEmail } from "@/lib/email";
+import { listAllAuthUsers } from "@/lib/notifications";
+import { CATEGORY_MAP } from "@/lib/categories";
+import {
+  newListingAlertSubject,
+  newListingsDigestSubject,
+  renderNewListingAlertEmail,
+  renderNewListingsDigestEmail,
+  type AlertListing,
+} from "@/lib/new-listing-alert-email";
+
+type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
+
+// Dec 25, 2026: when listings are approved, every account gets one email a
+// day about them (Flippa / Empire Flippers style daily alert). Sent from
+// 14:00 UTC (8 pm in Bangladesh); listings approved later wait for the next
+// day. The seller never gets their own listing. Opt out in one click.
+// Runs every 10 minutes from /api/hooks/order-alerts; each run sends at
+// most MAX_PER_RUN so it stays well inside the function's time limit, and
+// listing_alert_deliveries makes every person's email go out once per day.
+const SEND_HOUR_UTC = 14;
+const MAX_PER_RUN = 300;
+const SITE = "https://www.durqo.com";
+
+function secret() {
+  return process.env.CRON_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "durqo";
+}
+export function unsubscribeToken(userId: string) {
+  return createHmac("sha256", secret()).update(`listing-alerts:${userId}`).digest("hex").slice(0, 32);
+}
+export function unsubscribeUrl(userId: string) {
+  return `${SITE}/unsubscribe/listing-alerts?u=${userId}&t=${unsubscribeToken(userId)}`;
+}
+
+// Called when an admin approves a listing.
+export async function queueListingAlert(admin: AdminClient, listingId: string) {
+  await admin.from("listing_alert_queue").upsert({ listing_id: listingId }, { onConflict: "listing_id", ignoreDuplicates: true });
+}
+
+export async function sendNewListingAlerts(admin: AdminClient) {
+  const now = new Date();
+  if (now.getUTCHours() < SEND_HOUR_UTC) return { sent: 0 };
+  const today = now.toISOString().slice(0, 10);
+  const cutoff = `${today}T${String(SEND_HOUR_UTC).padStart(2, "0")}:00:00Z`;
+
+  // Pick up everything approved before today's send time.
+  await admin.from("listing_alert_queue").update({ digest_day: today }).is("digest_day", null).lte("approved_at", cutoff);
+  const { data: queued } = await admin.from("listing_alert_queue").select("listing_id").eq("digest_day", today);
+  if (!queued?.length) return { sent: 0 };
+
+  const { data: rows } = await admin
+    .from("listings")
+    .select("id, title, slug, status, category_id, seller_id, price, discounted_price, monthly_income, monthly_expenses, overview")
+    .in("id", queued.map((q) => q.listing_id as string))
+    .eq("status", "published");
+  if (!rows?.length) return { sent: 0 };
+
+  const sellerIds = [...new Set(rows.map((r) => r.seller_id as string))];
+  const { data: sellers } = await admin.from("profiles").select("id, verification_status").in("id", sellerIds);
+  const verified = new Set((sellers ?? []).filter((p) => p.verification_status === "verified").map((p) => p.id as string));
+
+  const listings = rows.map((r) => {
+    const revenue = r.monthly_income != null ? Number(r.monthly_income) : null;
+    const expenses = Array.isArray(r.monthly_expenses) ? (r.monthly_expenses as { amount?: unknown }[]) : [];
+    const profit = revenue != null ? (expenses.length ? revenue - expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0) : revenue) : null;
+    const price = (r.discounted_price ?? r.price) != null ? Number(r.discounted_price ?? r.price) : null;
+    const l: AlertListing & { sellerId: string } = {
+      sellerId: r.seller_id as string,
+      title: (r.title as string) || "New listing",
+      category: CATEGORY_MAP[r.category_id as string]?.name ?? null,
+      overview: (r.overview as string | null) ?? null,
+      price,
+      revenue,
+      profit,
+      verifiedSeller: verified.has(r.seller_id as string),
+      listingUrl: `${SITE}/listing/${r.slug}`,
+    };
+    return l;
+  });
+
+  // Everyone with a confirmed email who hasn't opted out or already been sent today's.
+  const [users, { data: optedOut }, { data: done }, { data: names }] = await Promise.all([
+    listAllAuthUsers(admin),
+    admin.from("profiles").select("id").eq("listing_alerts_opt_out", true),
+    admin.from("listing_alert_deliveries").select("user_id").eq("digest_day", today),
+    admin.from("profiles").select("id, full_name"),
+  ]);
+  const skip = new Set([...(optedOut ?? []).map((p) => p.id as string), ...(done ?? []).map((d) => d.user_id as string)]);
+  const nameById = new Map((names ?? []).map((p) => [p.id as string, (p.full_name as string | null) ?? ""]));
+  const due = users.filter((u) => u.email && u.email_confirmed_at && !skip.has(u.id)).slice(0, MAX_PER_RUN);
+  if (!due.length) return { sent: 0 };
+
+  // Claim first so a parallel run never sends the same person twice.
+  const { data: claimed } = await admin
+    .from("listing_alert_deliveries")
+    .upsert(due.map((u) => ({ digest_day: today, user_id: u.id })), { onConflict: "digest_day,user_id", ignoreDuplicates: true })
+    .select("user_id");
+  const claimedIds = new Set((claimed ?? []).map((c) => c.user_id as string));
+
+  const batch: (BatchEmail & { userId: string })[] = [];
+  for (const u of due) {
+    if (!claimedIds.has(u.id)) continue;
+    const mine = listings.filter((l) => l.sellerId !== u.id);
+    if (!mine.length) continue; // only their own listing(s) today
+    const name = nameById.get(u.id) || "there";
+    const unsub = unsubscribeUrl(u.id);
+    const headers = { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+    if (mine.length === 1) {
+      const msg = { buyerName: name, ...mine[0], unsubscribeUrl: unsub };
+      batch.push({ userId: u.id, to: u.email!, subject: newListingAlertSubject(msg), html: renderNewListingAlertEmail(msg), headers });
+    } else {
+      batch.push({ userId: u.id, to: u.email!, subject: newListingsDigestSubject(mine.length), html: renderNewListingsDigestEmail(name, mine, unsub), headers });
+    }
+  }
+  if (!batch.length) return { sent: 0 };
+
+  const res = await sendEmailBatch(batch.map(({ to, subject, html, headers }) => ({ to, subject, html, headers })));
+  if (res.failed.length) {
+    // Let a later run try those people again.
+    const failedIds = batch.filter((b) => res.failed.includes(b.to)).map((b) => b.userId);
+    if (failedIds.length) await admin.from("listing_alert_deliveries").delete().eq("digest_day", today).in("user_id", failedIds);
+  }
+  return { sent: res.sent.length, failed: res.failed.length };
+}
