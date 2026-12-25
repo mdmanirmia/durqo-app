@@ -115,8 +115,7 @@ export function renderNewListingAlertEmail(a: NewListingAlertEmail) {
     <tr><td style="background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(11,19,36,.35)">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
         <tr><td class="hx" bgcolor="${NAVY}" style="background:${NAVY};background-image:radial-gradient(circle at 100% 0%,rgba(16,185,129,.28) 0%,rgba(16,185,129,0) 55%),linear-gradient(135deg,${NAVY} 0%,${NAVY2} 100%);padding:30px 32px 30px">
-          <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#A7F3D0;font-size:12px;font-weight:700">Just listed${a.category ? ` &middot; ${esc(a.category)}` : ""}</span>
-          <div class="ht" style="margin-top:16px;font-size:24px;line-height:31px;font-weight:800;color:#ffffff;letter-spacing:-.01em;text-wrap:balance;">${esc(a.title)}</div>
+          <div class="ht" style="font-size:24px;line-height:31px;font-weight:800;color:#ffffff;letter-spacing:-.01em;text-wrap:balance;">${esc(a.title)}</div>
           ${a.verifiedSeller ? `<div style="margin-top:12px;font-size:13px;font-weight:700;color:${MINT}">&#10003; Verified seller</div>` : ""}
         </td></tr>
         <tr><td class="px" style="padding:26px 32px 0">
@@ -165,8 +164,8 @@ function digestCard(l: AlertListing) {
   const short = desc && desc.length > 200 ? `${desc.slice(0, 197).replace(/\s+\S*$/, "")}…` : desc;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:16px;background:#ffffff">
     <tr><td style="padding:20px 20px 18px">
-      <div><span style="display:inline-block;padding:5px 11px;border-radius:999px;background:#ECFDF5;border:1px solid #A7F3D0;color:${GREEN_D};font-size:12px;font-weight:700">Just listed${l.category ? ` &middot; ${esc(l.category)}` : ""}</span>${l.verifiedSeller ? `<span style="display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:${GREEN_D}">&#10003; Verified seller</span>` : ""}</div>
-      <div style="margin-top:10px;font-size:19px;line-height:25px;font-weight:800;color:${NAVY};text-wrap:balance;">${esc(l.title)}</div>
+      <div style="font-size:12px;font-weight:700;color:${GREEN_D}">${l.category ? esc(l.category) : "New listing"}${l.verifiedSeller ? ` &middot; &#10003; Verified seller` : ""}</div>
+      <div style="margin-top:6px;font-size:19px;line-height:25px;font-weight:800;color:${NAVY};text-wrap:balance;">${esc(l.title)}</div>
       <div style="margin-top:14px">${facts({ ...l, category: null })}</div>
       ${short ? `<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:${BODY};text-align:justify;text-justify:inter-word">${esc(short)}</p>` : ""}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td align="center" bgcolor="${GREEN}" style="border-radius:11px;background:${GREEN}">
@@ -200,8 +199,7 @@ export function renderNewListingsDigestEmail(buyerName: string, listings: AlertL
     <tr><td style="background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(11,19,36,.35)">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
         <tr><td class="hx" bgcolor="${NAVY}" style="background:${NAVY};background-image:radial-gradient(circle at 100% 0%,rgba(16,185,129,.28) 0%,rgba(16,185,129,0) 55%),linear-gradient(135deg,${NAVY} 0%,${NAVY2} 100%);padding:30px 32px 30px">
-          <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#A7F3D0;font-size:12px;font-weight:700">Just listed today</span>
-          <div class="ht" style="margin-top:16px;font-size:24px;line-height:31px;font-weight:800;color:#ffffff;letter-spacing:-.01em;text-wrap:balance;">${listings.length} new businesses <span style="color:${MINT}">are for sale on Durqo</span></div>
+          <div class="ht" style="font-size:24px;line-height:31px;font-weight:800;color:#ffffff;letter-spacing:-.01em;text-wrap:balance;">${listings.length} new businesses <span style="color:${MINT}">are for sale on Durqo</span></div>
         </td></tr>
         <tr><td class="px" style="padding:26px 32px 0">
           <p style="margin:0 0 10px;font-size:16px;line-height:24px;font-weight:600;color:${INK}">Hi ${esc(firstName(buyerName))},</p>
