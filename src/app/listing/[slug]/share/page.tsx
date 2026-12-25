@@ -43,7 +43,7 @@ export default async function ShareListingPage({ params }: { params: Promise<{ s
   return (
     <main className="bg-paper px-4 py-10 sm:py-14">
       <div className="mx-auto max-w-xl">
-        <div className="rounded-3xl border border-line bg-paper-raised p-5 shadow-sm sm:p-8">
+        <div className="rounded-3xl border border-rule bg-paper-raised p-5 shadow-sm sm:p-8">
           <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint">Share your listing</div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-[28px]">{msg.title}</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">

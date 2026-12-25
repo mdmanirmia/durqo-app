@@ -32,7 +32,7 @@ export default function SharePostCopy({ text, facebookUrl, whatsappUrl }: { text
 
   return (
     <div>
-      <div className="whitespace-pre-wrap rounded-2xl border border-line bg-paper-sunk p-5 text-justify text-[15px] leading-relaxed text-ink [hyphens:auto]">{text}</div>
+      <div className="whitespace-pre-wrap rounded-2xl border border-rule bg-paper-sunk p-5 text-justify text-[15px] leading-relaxed text-ink [hyphens:auto]">{text}</div>
       <button
         type="button"
         onClick={copy}
