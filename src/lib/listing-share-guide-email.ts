@@ -98,8 +98,7 @@ function heroFlow() {
 
 function hero(a: ListingShareGuideEmail) {
   return `<tr><td class="hx" bgcolor="${NAVY}" style="background:${NAVY};background-image:radial-gradient(circle at 100% 0%,rgba(16,185,129,.28) 0%,rgba(16,185,129,0) 55%),linear-gradient(135deg,${NAVY} 0%,${NAVY2} 100%);padding:30px 32px 28px">
-      <span style="display:inline-block;padding:6px 13px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#A7F3D0;font-size:12px;font-weight:700;letter-spacing:.02em">&#10022; Seller guide &middot; 2-minute read</span>
-      <div style="margin-top:16px;font-size:27px;line-height:33px;font-weight:800;color:#ffffff;letter-spacing:-.01em">Bring more buyers to<br/><span style="color:${MINT}">${esc(a.title)}</span></div>
+      <div style="font-size:27px;line-height:33px;font-weight:800;color:#ffffff;letter-spacing:-.01em">Bring more buyers to<br/><span style="color:${MINT}">${esc(a.title)}</span></div>
       <div style="margin-top:10px;font-size:15px;line-height:23px;color:#CBD5E1">Share it in the right Facebook groups. More people see it, they click through to Durqo, and the deal stays safe here.</div>
       ${heroFlow()}
     </td></tr>`;
