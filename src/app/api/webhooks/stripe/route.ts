@@ -1,3 +1,4 @@
+import { assessPaidOrders } from "@/lib/risk.server";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
@@ -84,6 +85,8 @@ export async function POST(request: Request) {
           .from("orders")
           .update({ status: "in_durqo", stripe_payment_intent_id: paymentIntentId })
           .in("id", orderIds);
+        // Step 10 (Dec 26, 2026): risk rules; a risky order goes on payout hold.
+        await assessPaidOrders(admin, orderIds);
 
         // Asset Transfer System v2 (Phase 4 follow-up, Task #188) —
         // feature-flagged, best-effort, never blocks this webhook. The

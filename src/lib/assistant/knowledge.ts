@@ -121,7 +121,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "issue",
     q: "What if something doesn't match the listing?",
     keys: ["issue", "problem", "somossa", "not match", "mile na", "wrong", "report", "report an issue", "vul", "missing"],
-    a: "During your inspection window, click Report an Issue in the Transfer Room instead of approving. Your payment stays held and nothing is released to the seller automatically. Durqo's team reviews the evidence before deciding what happens next.",
+    a: "During your inspection window, click Report an Issue in the Transfer Room instead of approving. Your payment stays held and nothing is released to the seller automatically. The seller has 72 hours to answer in the Transfer Room; then Durqo's team reviews both sides and the evidence before deciding what happens next.",
     links: [{ href: "/report-an-issue", label: "Report an issue" }],
   },
   {

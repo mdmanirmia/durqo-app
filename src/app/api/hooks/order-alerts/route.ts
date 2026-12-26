@@ -7,6 +7,7 @@ import { syncReferralCommissions } from "@/lib/referrals";
 import { sendListingShareGuides } from "@/lib/listing-share-guide";
 import { sendNewListingAlerts } from "@/lib/new-listing-alerts";
 import { sendSellerReminders } from "@/lib/seller-reminders";
+import { enforceDisputeDeadlines } from "@/lib/dispute-deadlines";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -62,6 +63,12 @@ export async function POST() {
     await sendSellerReminders(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] seller reminders failed:", err);
+  }
+  // Step 10 (Dec 26, 2026): Transfer Room dispute time limits.
+  try {
+    await enforceDisputeDeadlines(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] dispute deadlines failed:", err);
   }
   return NextResponse.json({ ok: true });
 }
