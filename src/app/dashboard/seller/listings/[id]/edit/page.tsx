@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import ListingEditForm from "@/components/listings/ListingEditForm";
 import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
 import GetVerifiedCard, { type SellerVideoRow, type SellerProofRequest } from "@/components/dashboard/GetVerifiedCard";
+import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 
 // Sellers can edit a listing at any time after submission — not just while
 // it's still pending review. This isn't gated to any particular status
@@ -86,6 +87,24 @@ export default async function SellerEditListingPage({ params }: { params: Promis
       .order("created_at", { ascending: false }),
   ]);
 
+  // Step 13: income connections (server-only tables; keys never leave the server).
+  let incomeConns: SellerIncomeConn[] = [];
+  if (proofSigner) {
+    const [{ data: ic }, { data: im }] = await Promise.all([
+      proofSigner.from("listing_income_connections").select("provider, status, error_message, last_synced_at, currency, account_label").eq("listing_id", id),
+      proofSigner.from("listing_connected_income").select("provider").eq("listing_id", id),
+    ]);
+    incomeConns = (ic ?? []).map((c) => ({
+      provider: c.provider as "stripe" | "woocommerce",
+      status: c.status as string,
+      error: (c.error_message as string | null) ?? null,
+      lastSynced: (c.last_synced_at as string | null) ?? null,
+      months: (im ?? []).filter((m) => m.provider === c.provider).length,
+      currency: (c.currency as string | null) ?? null,
+      label: (c.account_label as string | null) ?? null,
+    }));
+  }
+
   return (
     <DashboardShell title="Seller Dashboard" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {openAction && (
@@ -107,7 +126,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
           />
         </div>
       )}
-      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} />
+      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} />
       <ListingEditForm
         mode="seller"
         listing={listing}

@@ -38,6 +38,7 @@ function StateIcon({ state }: { state: RowState }) {
 const METHOD_CHIP: Record<string, string> = {
   ga4_connected: "Google Analytics connected",
   stripe_connected: "Stripe connected",
+  woocommerce_connected: "WooCommerce connected",
   video_walkthrough: "Screen recording",
   live_call: "Live video call",
   proof_screenshots: "Seller's screenshots",
