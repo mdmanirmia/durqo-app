@@ -1,0 +1,327 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { BadgeCheck, ChevronDown, FileSearch, History, ShieldCheck } from "lucide-react";
+import {
+  CHECK_LABELS,
+  DEFAULT_VALIDITY_DAYS,
+  FINANCIAL_METHODS,
+  OWNERSHIP_METHODS,
+  REVENUE_STATUS_LABELS,
+  TRAFFIC_METHODS,
+  dateLabel,
+  methodLabel,
+  missingForBadge,
+  periodLabel,
+  type CheckType,
+  type ListingVerification,
+  type RevenueStatus,
+} from "@/lib/verification";
+import { endListingCheck, recordListingCheck, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
+
+// Admin "Verification" card on the listing edit page (Dec 26, 2026).
+// Records each check as a dated history row; never edits an old one.
+
+export type AdminCheckRow = {
+  id: string;
+  check_type: CheckType;
+  status: string;
+  source_kind: string;
+  method: string;
+  period_start: string | null;
+  period_end: string | null;
+  public_summary: string | null;
+  internal_notes: string | null;
+  verified_at: string;
+  expires_at: string | null;
+  ended_reason: string | null;
+  verifier_name: string | null;
+};
+export type AdminEventRow = { id: number; check_type: string | null; event: string; reason: string | null; created_at: string };
+
+const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
+const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
+
+function RecordForm({ listingId, type, onDone }: { listingId: string; type: CheckType; onDone: () => void }) {
+  const methods = type === "ownership" ? OWNERSHIP_METHODS : type === "traffic" ? TRAFFIC_METHODS : FINANCIAL_METHODS;
+  const [method, setMethod] = useState(methods[0]);
+  const [control, setControl] = useState(false);
+  const [right, setRight] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [summary, setSummary] = useState("");
+  const [notes, setNotes] = useState("");
+  const [days, setDays] = useState(DEFAULT_VALIDITY_DAYS[type]);
+  const [err, setErr] = useState("");
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="mt-3 space-y-3 rounded-xl border border-rule bg-paper p-4">
+      <label className="block text-xs font-semibold text-ink-soft">
+        How was it checked?
+        <select className={`${input} mt-1`} value={method} onChange={(e) => setMethod(e.target.value)}>
+          {methods.map((m) => (
+            <option key={m} value={m}>
+              {methodLabel(m)}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {type === "ownership" ? (
+        <div className="space-y-2 text-sm text-ink">
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={control} onChange={(e) => setControl(e.target.checked)} />
+            The seller controls the asset (domain, code, store or account).
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
+            The seller has the right to sell and transfer it (no other owner, licence or platform rule blocks it).
+          </label>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-xs font-semibold text-ink-soft">
+            First month checked
+            <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="block text-xs font-semibold text-ink-soft">
+            Last month checked
+            <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+        </div>
+      )}
+
+      <label className="block text-xs font-semibold text-ink-soft">
+        Shown to buyers (short, no private details)
+        <input className={`${input} mt-1`} maxLength={240} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={type === "ownership" ? "e.g. Domain DNS record confirmed" : "e.g. Matched against bKash merchant reports"} />
+      </label>
+      <label className="block text-xs font-semibold text-ink-soft">
+        Internal notes (admins only)
+        <textarea className={`${input} mt-1`} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </label>
+      <label className="block text-xs font-semibold text-ink-soft">
+        Valid for (days{type === "revenue" || type === "profit" ? ", counted from the last month checked" : ""})
+        <input type="number" min={1} max={730} className={`${input} mt-1 w-32`} value={days} onChange={(e) => setDays(Number(e.target.value))} />
+      </label>
+
+      {err && <p className="text-sm text-danger">{err}</p>}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              setErr("");
+              try {
+                await recordListingCheck({
+                  listingId,
+                  type,
+                  method,
+                  assetControl: control,
+                  rightToSell: right,
+                  periodStart: from,
+                  periodEnd: to,
+                  publicSummary: summary,
+                  internalNotes: notes,
+                  validDays: days,
+                });
+                onDone();
+              } catch (e) {
+                setErr(e instanceof Error ? e.message : "Couldn't save.");
+              }
+            })
+          }
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+        >
+          {pending ? "Saving…" : `Mark ${CHECK_LABELS[type].toLowerCase()} verified`}
+        </button>
+        <button type="button" onClick={onDone} className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft hover:text-ink">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CheckBlock({ listingId, type, rows, publicState }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string }) {
+  const [open, setOpen] = useState(false);
+  const [revoking, setRevoking] = useState(false);
+  const [reason, setReason] = useState("");
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState("");
+  const active = rows.find((r) => r.status === "verified" && (!r.expires_at || new Date(r.expires_at) > new Date()));
+  const stateText: Record<string, string> = {
+    verified: "Verified",
+    not_verified: "Not verified",
+    expired: "Expired",
+    invalidated: "Needs re-check",
+    not_applicable: "Not applicable (pre-revenue)",
+  };
+
+  return (
+    <div className="border-t border-rule px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-ink">{CHECK_LABELS[type]}</p>
+          <p className={`text-xs font-semibold ${publicState === "verified" ? "text-brand-hover" : publicState === "expired" || publicState === "invalidated" ? "text-[#B45309]" : "text-ink-faint"}`}>
+            {stateText[publicState] ?? publicState}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {active && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => setRevoking((r) => !r)}
+              className="rounded-lg border border-rule px-3 py-1.5 text-xs font-semibold text-ink-soft hover:text-danger"
+            >
+              Revoke
+            </button>
+          )}
+          <button type="button" onClick={() => setOpen((o) => !o)} className="rounded-lg border border-rule px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand">
+            {active ? "Record new check" : "Record check"}
+          </button>
+        </div>
+      </div>
+      {active && (
+        <p className="mt-2 text-xs leading-5 text-ink-soft">
+          {methodLabel(active.method)}
+          {active.period_start ? ` · ${periodLabel(active.period_start, active.period_end)}` : ""} · checked {dateLabel(active.verified_at)}
+          {active.verifier_name ? ` by ${active.verifier_name}` : ""} · valid until {dateLabel(active.expires_at)}
+          {active.internal_notes ? <span className="block text-ink-faint">Note: {active.internal_notes}</span> : null}
+        </p>
+      )}
+      {revoking && active && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input className={`${input} min-w-[220px] flex-1`} placeholder="Reason for revoking (kept in the audit history)" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                setErr("");
+                try {
+                  await endListingCheck(listingId, active.id, reason);
+                  setRevoking(false);
+                  setReason("");
+                } catch (e) {
+                  setErr(e instanceof Error ? e.message : "Couldn't revoke.");
+                }
+              })
+            }
+            className="rounded-lg bg-danger px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+          >
+            Revoke check
+          </button>
+        </div>
+      )}
+      {err && <p className="mt-2 text-sm text-danger">{err}</p>}
+      {open && <RecordForm listingId={listingId} type={type} onDone={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+export default function AdminVerificationCard({
+  listingId,
+  verification,
+  rows,
+  events,
+}: {
+  listingId: string;
+  verification: ListingVerification;
+  rows: AdminCheckRow[];
+  events: AdminEventRow[];
+}) {
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
+  const missing = missingForBadge(verification);
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-rule bg-paper-raised">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F3F5F7] text-brand-hover ring-1 ring-[#E8EBEF]">
+            <ShieldCheck size={17} />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold text-ink">Verification</h2>
+            <p className="text-xs text-ink-faint">
+              {verification.isVerified ? "Meets every requirement for the Verified badge." : `Not Verified yet. Needed: ${missing.join(", ") || "—"}`}
+            </p>
+          </div>
+        </div>
+        {verification.isVerified ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#047857]">
+            <BadgeCheck size={14} fill="#10B981" className="text-white" aria-hidden /> Verified listing
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold text-[#334155]">
+            <FileSearch size={14} aria-hidden /> Reviewed by Durqo
+          </span>
+        )}
+      </div>
+
+      <div className="grid gap-2 border-t border-rule px-5 py-4 text-sm sm:grid-cols-3">
+        <p>
+          <span className="block text-xs font-semibold text-ink-faint">Listing review</span>
+          {verification.reviewed ? "Live (reviewed)" : "Not live"}
+        </p>
+        <p>
+          <span className="block text-xs font-semibold text-ink-faint">Seller identity</span>
+          {verification.identityVerified ? "Verified" : "Not verified (Verification page)"}
+        </p>
+        <label className="block">
+          <span className="block text-xs font-semibold text-ink-faint">Revenue status</span>
+          <select
+            className={`${input} mt-1`}
+            disabled={pending}
+            value={verification.revenueStatus ?? ""}
+            onChange={(e) => {
+              const v = (e.target.value || null) as RevenueStatus | null;
+              start(async () => {
+                setErr("");
+                try {
+                  await setRevenueStatus(listingId, v);
+                } catch (x) {
+                  setErr(x instanceof Error ? x.message : "Couldn't save.");
+                }
+              });
+            }}
+          >
+            <option value="">Not set{verification.reportsIncome ? " (seller reports income)" : " (no income reported)"}</option>
+            {(Object.keys(REVENUE_STATUS_LABELS) as RevenueStatus[]).map((k) => (
+              <option key={k} value={k}>
+                {REVENUE_STATUS_LABELS[k]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {err && <p className="text-sm text-danger sm:col-span-3">{err}</p>}
+      </div>
+
+      {TYPES.map((t) => (
+        <CheckBlock key={t} listingId={listingId} type={t} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
+      ))}
+
+      <div className="border-t border-rule px-5 py-3">
+        <button type="button" onClick={() => setShowHistory((s) => !s)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink">
+          <History size={14} /> Audit history ({events.length})
+          <ChevronDown size={14} className={showHistory ? "rotate-180" : ""} />
+        </button>
+        {showHistory && (
+          <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+            {events.map((e) => (
+              <li key={e.id}>
+                {dateLabel(e.created_at)} · {e.check_type ? CHECK_LABELS[e.check_type as CheckType] ?? e.check_type : ""} · {e.event.replace(/_/g, " ")}
+                {e.reason ? ` · ${e.reason}` : ""}
+              </li>
+            ))}
+            {!events.length && <li>No verification history yet.</li>}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
