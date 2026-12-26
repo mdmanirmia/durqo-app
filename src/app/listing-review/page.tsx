@@ -61,21 +61,21 @@ import Button from "@/components/ui/Button";
 //   too, and a listing only goes live once everything submitted has been
 //   checked this way (step 03/04 updated to say so explicitly).
 export const metadata: Metadata = {
-  title: "How Durqo Reviews a Digital Business Before It Goes Live | Durqo",
+  title: "How Durqo Reviews an Online Business Before It Goes Live | Durqo",
   description:
     "What a seller submits and what Durqo's team actually checks - proof of income, real traffic data, and identity verification - before a listing ever reaches a buyer.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "How Durqo Reviews a Digital Business Before It Goes Live",
+    title: "How Durqo Reviews an Online Business Before It Goes Live",
     description:
       "What a seller submits and what Durqo's team actually checks before a listing ever reaches a buyer.",
     url: "https://www.durqo.com/listing-review",
   },
   twitter: {
     card: "summary_large_image",
-    title: "How Durqo Reviews a Digital Business Before It Goes Live",
+    title: "How Durqo Reviews an Online Business Before It Goes Live",
     description:
       "What a seller submits and what Durqo's team actually checks before a listing ever reaches a buyer.",
   },

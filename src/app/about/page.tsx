@@ -36,21 +36,21 @@ import Button from "@/components/ui/Button";
 // or the homepage's own How It Works section (id="how-it-works") — this
 // page's 4-step summary just links there instead of repeating it.
 export const metadata: Metadata = {
-  title: "About Durqo | Digital Business Marketplace",
+  title: "About Durqo | Online Business Marketplace",
   description:
     "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other digital businesses.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "About Durqo | Digital Business Marketplace",
+    title: "About Durqo | Online Business Marketplace",
     description:
       "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other digital businesses.",
     url: "https://www.durqo.com/about",
   },
   twitter: {
     card: "summary_large_image",
-    title: "About Durqo | Digital Business Marketplace",
+    title: "About Durqo | Online Business Marketplace",
     description:
       "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other digital businesses.",
   },

@@ -47,7 +47,7 @@ import { stripOverviewMarkup } from "@/lib/overview-format";
 // what you've built.") is unchanged here — this only affects the <head>
 // tag and the browser tab / link-preview text.
 export const metadata: Metadata = {
-  title: "Durqo - Buy and Sell Digital Businesses",
+  title: "Durqo – Marketplace to Buy and Sell Online Businesses",
   description:
     "Discover reviewed websites, SaaS products, apps, e-commerce stores and other digital businesses for sale. Buy confidently or list your business on Durqo.",
   alternates: { canonical: "https://www.durqo.com/" },
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "Durqo - Buy and Sell Digital Businesses",
+    title: "Durqo – Marketplace to Buy and Sell Online Businesses",
     description: "Discover reviewed websites, SaaS products, apps, e-commerce stores and other digital businesses for sale.",
     url: "https://www.durqo.com/",
     images: [
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Durqo - Buy and Sell Digital Businesses",
+    title: "Durqo – Marketplace to Buy and Sell Online Businesses",
     description: "Discover reviewed digital businesses or list your business for sale on Durqo.",
     images: ["/og/durqo-home.jpg"],
   },

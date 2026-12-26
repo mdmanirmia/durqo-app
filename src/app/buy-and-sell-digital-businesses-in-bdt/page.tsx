@@ -75,21 +75,21 @@ import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 // both requirements directly, matching how every other payout-related page
 // now states them.
 export const metadata: Metadata = {
-  title: "Buy and Sell Digital Businesses in BDT | Durqo",
+  title: "Buy and Sell Online Businesses in BDT | Durqo",
   description:
     "Durqo is the first marketplace for buying and selling digital businesses in BDT. Buyers can pay through SSLCommerz, while eligible sellers can receive payouts through supported local methods.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "Buy and Sell Digital Businesses in BDT | Durqo",
+    title: "Buy and Sell Online Businesses in BDT | Durqo",
     description:
       "Durqo is the first marketplace for buying and selling digital businesses in BDT. Pay through SSLCommerz and receive eligible seller payouts through supported local methods.",
     url: "https://www.durqo.com/buy-and-sell-digital-businesses-in-bdt",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Buy and Sell Digital Businesses in BDT | Durqo",
+    title: "Buy and Sell Online Businesses in BDT | Durqo",
     description:
       "Durqo is the first marketplace for buying and selling digital businesses in BDT. Pay through SSLCommerz and receive eligible seller payouts through supported local methods.",
   },
@@ -103,14 +103,14 @@ const BREADCRUMB_JSON_LD = {
   "@type": "BreadcrumbList",
   itemListElement: [
     { "@type": "ListItem", position: 1, name: "Home", item: "https://www.durqo.com" },
-    { "@type": "ListItem", position: 2, name: "Buy and Sell Digital Businesses in BDT", item: PAGE_URL },
+    { "@type": "ListItem", position: 2, name: "Buy and Sell Online Businesses in BDT", item: PAGE_URL },
   ],
 };
 
 const WEBPAGE_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "WebPage",
-  name: "Buy and Sell Digital Businesses with Bangladeshi Taka (BDT)",
+  name: "Buy and Sell Online Businesses with Bangladeshi Taka (BDT)",
   description:
     "Durqo is the first marketplace for buying and selling digital businesses in BDT, with SSLCommerz buyer payments and eligible seller payouts through supported local methods.",
   url: PAGE_URL,
@@ -283,7 +283,7 @@ const COMPARISON_COMPANIES = [
 }));
 
 const WHY_DIFFERENT_CARDS = [
-  { icon: ShoppingCart, title: "Buy Digital Businesses in BDT", body: "Bangladesh-based buyers can pay for eligible digital businesses in Bangladeshi Taka through SSLCommerz and review the exact payable amount before confirming." },
+  { icon: ShoppingCart, title: "Buy Online Businesses in BDT", body: "Bangladesh-based buyers can pay for eligible digital businesses in Bangladeshi Taka through SSLCommerz and review the exact payable amount before confirming." },
   { icon: Landmark, title: "Receive Sale Proceeds in BDT", body: "After completing the sale and transfer requirements, eligible sellers can request their available earnings through bank transfer, bKash, Nagad or Rocket." },
   { icon: Layers, title: "Explore Multiple Business Categories", body: "Buy and sell eligible websites, e-commerce businesses, SaaS products, mobile applications and other income-generating digital businesses." },
   { icon: ShieldCheck, title: "Use a Tracked Transfer Process", body: "Payment status and asset transfer remain connected to the order. The Transfer Room stays locked until the complete purchase price has been received and verified." },
@@ -611,7 +611,7 @@ export default function BuyAndSellInBdtPage() {
           <Inner>
             <div className="mb-10 max-w-[70ch]">
               <DashEyebrow>For buyers</DashEyebrow>
-              <h2 className="text-2xl sm:text-3xl">Pay for a Digital Business in BDT</h2>
+              <h2 className="text-2xl sm:text-3xl">Pay for an Online Business in BDT</h2>
               <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-soft">
                 Bangladesh-based buyers can choose SSLCommerz at checkout. Before confirming payment, Durqo displays
                 the applicable exchange rate and exact amount payable in Bangladeshi Taka.
@@ -924,7 +924,7 @@ export default function BuyAndSellInBdtPage() {
           <Inner>
             <div className="mb-10 max-w-[70ch] text-center sm:mx-auto">
               <DashEyebrow center>Built for Bangladesh</DashEyebrow>
-              <h2 className="text-2xl sm:text-3xl">Why Buy and Sell Digital Businesses Through Durqo?</h2>
+              <h2 className="text-2xl sm:text-3xl">Why Buy and Sell Online Businesses Through Durqo?</h2>
               <p className="mx-auto mt-3 max-w-[60ch] text-center text-[0.95rem] leading-relaxed text-ink-soft">
                 Durqo combines Bangladesh-focused payment accessibility with a structured marketplace and
                 asset-transfer process.
@@ -958,7 +958,7 @@ export default function BuyAndSellInBdtPage() {
       <section className="bg-brand-strong py-14 text-center sm:py-16">
         <Container>
           <Inner>
-            <h2 className="text-2xl text-white sm:text-3xl">Ready to Buy or Sell a Digital Business?</h2>
+            <h2 className="text-2xl text-white sm:text-3xl">Ready to Buy or Sell an Online Business?</h2>
             <p className="mx-auto mt-3 max-w-[54ch] text-center text-[0.95rem] leading-relaxed text-white/65">
               Explore income-generating digital businesses or create a listing and connect with interested buyers
               through Durqo.

@@ -440,7 +440,7 @@ export default function OnlineBusinessesForSaleInBangladeshPage() {
             <div className="flex flex-wrap gap-x-8 gap-y-3">
               {[
                 { href: "/how-to-buy-a-website-in-bangladesh", label: "How to Buy a Website in Bangladesh" },
-                { href: "/buy-and-sell-digital-businesses-in-bdt", label: "Buy & Sell Digital Businesses in BDT" },
+                { href: "/buy-and-sell-digital-businesses-in-bdt", label: "Buy & Sell Online Businesses in BDT" },
                 { href: "/durqo-vs-motion-invest", label: "Durqo vs Motion Invest" },
               ].map(({ href, label }) => (
                 <Link key={href} href={href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-strong hover:underline">

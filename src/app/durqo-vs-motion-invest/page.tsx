@@ -640,7 +640,7 @@ export default function DurqoVsMotionInvestPage() {
             <div className="flex flex-wrap gap-x-8 gap-y-3">
               {[
                 { href: "/how-to-sell", label: "How to Sell a Business on Durqo" },
-                { href: "/buy-and-sell-digital-businesses-in-bdt", label: "Buy & Sell Digital Businesses in BDT" },
+                { href: "/buy-and-sell-digital-businesses-in-bdt", label: "Buy & Sell Online Businesses in BDT" },
                 { href: "/whats-included", label: "What's Included in a Typical Sale" },
               ].map(({ href, label }) => (
                 <Link
