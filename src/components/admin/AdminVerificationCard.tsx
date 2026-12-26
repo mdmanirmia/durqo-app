@@ -6,7 +6,7 @@ import {
   CHECK_LABELS,
   DEFAULT_VALIDITY_DAYS,
   FINANCIAL_METHODS,
-  OWNERSHIP_METHODS,
+  OWNERSHIP_METHODS_AVAILABLE_NOW,
   REVENUE_STATUS_LABELS,
   TRAFFIC_METHODS,
   dateLabel,
@@ -43,9 +43,8 @@ const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
 function RecordForm({ listingId, type, onDone }: { listingId: string; type: CheckType; onDone: () => void }) {
-  const methods = type === "ownership" ? OWNERSHIP_METHODS : type === "traffic" ? TRAFFIC_METHODS : FINANCIAL_METHODS;
+  const methods = type === "ownership" ? OWNERSHIP_METHODS_AVAILABLE_NOW : type === "traffic" ? TRAFFIC_METHODS : FINANCIAL_METHODS;
   const [method, setMethod] = useState(methods[0]);
-  const [control, setControl] = useState(false);
   const [right, setRight] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -70,13 +69,15 @@ function RecordForm({ listingId, type, onDone }: { listingId: string; type: Chec
 
       {type === "ownership" ? (
         <div className="space-y-2 text-sm text-ink">
-          <label className="flex items-start gap-2">
-            <input type="checkbox" className="mt-1" checked={control} onChange={(e) => setControl(e.target.checked)} />
-            The seller controls the asset (domain, code, store or account).
-          </label>
+          <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
+            Ownership is verified only through a connected source (owner decision, 26 Dec 2026): the website&rsquo;s Google
+            Analytics must be connected and marked confirmed on this listing. Screenshots, videos and codes are not accepted.
+            Stripe connection comes with Step 13. Listings without a connected source can still sell; ownership is then
+            confirmed at handover in the Transfer Room.
+          </p>
           <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
-            The seller has the right to sell and transfer it (no other owner, licence or platform rule blocks it).
+            Nothing in the listing suggests another owner, licence or platform rule that would block the sale.
           </label>
         </div>
       ) : (
@@ -118,7 +119,7 @@ function RecordForm({ listingId, type, onDone }: { listingId: string; type: Chec
                   listingId,
                   type,
                   method,
-                  assetControl: control,
+                  assetControl: type === "ownership",
                   rightToSell: right,
                   periodStart: from,
                   periodEnd: to,

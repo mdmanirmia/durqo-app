@@ -330,7 +330,7 @@ export default function VerifyBeforeBuyingPage() {
                     {[
                       ["Listing review", "The listing's details were checked by the Durqo team before it went live.", "While live", true],
                       ["Seller identity", "The seller's government ID was reviewed and approved.", "Until revoked", true],
-                      ["Business ownership", "The seller controls the asset (domain, code, store or account) and has the right to sell and transfer it.", "12 months", true],
+                      ["Business ownership", "The seller connected the website's Google Analytics (Stripe coming soon), which shows they control it. Durqo does not accept screenshots, videos or codes for this check, because those can be edited. Without a connection, ownership is confirmed at handover in the Transfer Room.", "12 months", true],
                       ["Revenue", "Monthly income for a stated period matches evidence: reviewed records, or a connected source such as Stripe.", "90 days after the last month checked", true],
                       ["Profit", "Expenses for the same months are backed by evidence.", "90 days", false],
                       ["Traffic", "Analytics come from the source, such as a connected Google Analytics property.", "While connected / 90 days", false],

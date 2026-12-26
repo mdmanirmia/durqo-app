@@ -263,7 +263,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "verified-listing",
     q: "What does a Verified listing mean?",
     keys: ["verified", "verified listing", "badge", "reviewed by durqo", "ownership", "verify", "trust", "verified mane"],
-    a: "Every live listing is reviewed by Durqo. A Verified listing has also passed these checks: seller identity, business ownership (the seller controls the asset and has the right to sell it), and, if it earns income, revenue checked against evidence or a connected source. Pre-revenue businesses can be Verified; listings that don't disclose revenue can't. Each check shows its method, months covered and date on the listing's Verification panel, and ends automatically when evidence expires or key details change. Verified is not a guarantee of future income.",
+    a: "Every live listing is reviewed by Durqo. A Verified listing has also passed these checks: seller identity, business ownership (the seller connected the website's Google Analytics, showing they control it; without a connection, ownership is confirmed at handover in the Transfer Room), and, if it earns income, revenue checked against evidence or a connected source. Pre-revenue businesses can be Verified; listings that don't disclose revenue can't. Each check shows its method, months covered and date on the listing's Verification panel, and ends automatically when evidence expires or key details change. Verified is not a guarantee of future income.",
   },
   {
     id: "share-listing",

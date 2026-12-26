@@ -62,10 +62,18 @@ export async function recordListingCheck(input: RecordCheckInput) {
     input.type === "ownership" ? OWNERSHIP_METHODS : input.type === "traffic" ? TRAFFIC_METHODS : FINANCIAL_METHODS;
   if (!allowed.includes(input.method)) throw new Error("Choose how this was checked.");
 
+  let ownershipSummary: string | null = null;
   if (input.type === "ownership") {
-    if (!input.assetControl || !input.rightToSell) {
-      throw new Error("Ownership needs both: the seller controls the asset, and has the right to sell it.");
+    // 26 Dec 2026 (owner decision): connected sources only.
+    if (input.method === "stripe_connected") throw new Error("Stripe connection is not available yet (Step 13).");
+    const { data: ga } = await admin.from("listings").select("ga_verified").eq("id", listing.id).maybeSingle();
+    if (!ga?.ga_verified) {
+      throw new Error("Ownership needs the website's Google Analytics connected and confirmed first.");
     }
+    if (!input.rightToSell) {
+      throw new Error("Confirm that nothing suggests another owner, licence or platform rule blocks the sale.");
+    }
+    ownershipSummary = "The seller connected this website's Google Analytics, showing they control the site.";
   }
   let periodStart: string | null = null;
   let periodEnd: string | null = null;
@@ -86,13 +94,14 @@ export async function recordListingCheck(input: RecordCheckInput) {
     listing_id: listing.id,
     check_type: input.type,
     status: "verified",
-    source_kind: "manual_review",
+    source_kind: input.type === "ownership" ? "connected_source" : "manual_review",
+    provider: input.type === "ownership" ? (input.method === "ga4_connected" ? "ga4" : "stripe") : null,
     method: input.method,
     asset_control: input.type === "ownership" ? true : null,
     right_to_sell: input.type === "ownership" ? true : null,
     period_start: periodStart,
     period_end: periodEnd,
-    public_summary: input.publicSummary?.trim().slice(0, 240) || null,
+    public_summary: input.publicSummary?.trim().slice(0, 240) || ownershipSummary,
     internal_notes: input.internalNotes?.trim().slice(0, 2000) || null,
     verified_by: actor.id,
     expires_at: expiresAt,

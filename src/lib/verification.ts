@@ -53,11 +53,16 @@ export const METHOD_LABELS: Record<string, string> = {
   gateway_reports: "Payment gateway reports reviewed by Durqo",
   bank_statements: "Bank statements reviewed by Durqo",
   stripe_connected: "Stripe account connected (read-only)",
-  ga4_connected: "Google Analytics connected",
+  ga4_connected: "Website's Google Analytics connected by the seller",
   analytics_access: "Analytics access reviewed by Durqo",
 };
 
-export const OWNERSHIP_METHODS = ["dns_txt", "site_file", "registrar_record", "account_access", "platform_account", "ownership_documents"];
+// 26 Dec 2026 (owner decision): ownership is verified only through a
+// connected source, never from uploaded screenshots, videos or codes, which
+// can be edited or faked. Google Analytics now; Stripe when Step 13 ships.
+// The older manual methods stay in METHOD_LABELS so past records still read.
+export const OWNERSHIP_METHODS = ["ga4_connected", "stripe_connected"];
+export const OWNERSHIP_METHODS_AVAILABLE_NOW = ["ga4_connected"];
 export const FINANCIAL_METHODS = ["documents_reviewed", "gateway_reports", "bank_statements"];
 export const TRAFFIC_METHODS = ["analytics_access"];
 
@@ -102,7 +107,7 @@ export function missingForBadge(v: ListingVerification): string[] {
   const out: string[] = [];
   if (!v.reviewed) out.push("Listing review");
   if (!v.identityVerified) out.push("Seller identity");
-  if (v.checks.ownership.state !== "verified") out.push("Business ownership");
+  if (v.checks.ownership.state !== "verified") out.push("Business ownership (connect Google Analytics)");
   if (v.revenueStatus === "not_disclosed") out.push("Revenue disclosure");
   else if (v.revenueStatus === null) out.push(v.reportsIncome ? "Revenue" : "Revenue status");
   else if (v.revenueStatus === "revenue" && v.checks.revenue.state !== "verified") out.push("Revenue");
