@@ -10,6 +10,7 @@ import {
   CHECK_LABELS,
   DEFAULT_VALIDITY_DAYS,
   METHODS_AVAILABLE_NOW,
+  PROOF_KINDS,
   REVENUE_STATUS_LABELS,
   methodLabel,
   type CheckType,
@@ -59,6 +60,8 @@ export type RecordCheckInput = {
   // Live call (live_call): the date of the call and the admin's confirmation.
   callDate?: string;
   sawLive?: boolean;
+  // Seller's screenshots and records (proof_screenshots): the admin's confirmation.
+  proofMatches?: boolean;
 };
 
 export async function recordListingCheck(input: RecordCheckInput) {
@@ -79,7 +82,26 @@ export async function recordListingCheck(input: RecordCheckInput) {
 
   let ownershipSummary: string | null = null;
   let acceptedVideoId: string | null = null;
-  if (input.method === "live_call") {
+  if (input.method === "proof_screenshots") {
+    // Owner decision 26 Dec 2026: income, profit or traffic checked against the
+    // screenshots and figures the seller submitted with the listing.
+    const kinds = PROOF_KINDS[input.type] ?? [];
+    const { count } = await admin
+      .from("listing_images")
+      .select("id", { count: "exact", head: true })
+      .eq("listing_id", listing.id)
+      .in("kind", kinds);
+    if (!count) throw new Error("This listing has no uploaded screenshots for this check. Ask the seller to add them, or use a recording.");
+    if (!input.proofMatches) {
+      throw new Error("Confirm the screenshots match the months and figures the seller entered, and nothing looks edited.");
+    }
+    ownershipSummary =
+      input.type === "traffic"
+        ? "Checked against the seller's analytics screenshots by Durqo."
+        : input.type === "profit"
+          ? "Checked against the seller's income screenshots and expense figures by Durqo."
+          : "Checked against the seller's income screenshots by Durqo.";
+  } else if (input.method === "live_call") {
     // Owner decision 26 Dec 2026: an admin may approve any check after a live
     // video call with the seller, with the date and what was seen recorded.
     const d = (input.callDate ?? "").slice(0, 10);
@@ -150,7 +172,7 @@ export async function recordListingCheck(input: RecordCheckInput) {
     listing_id: listing.id,
     check_type: input.type,
     status: "verified",
-    source_kind: input.method === "video_walkthrough" ? "manual_review" : "connected_source",
+    source_kind: input.method === "ga4_connected" || input.method === "stripe_connected" ? "connected_source" : "manual_review",
     provider: input.method === "ga4_connected" ? "ga4" : input.method === "stripe_connected" ? "stripe" : null,
     method: input.method,
     asset_control: input.type === "ownership" ? true : null,
