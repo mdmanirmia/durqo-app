@@ -43,6 +43,8 @@ export const ADMIN_NAV: DashboardNavItem[] = [
   { href: "/dashboard/admin", label: "Overview", icon: "home" },
   { href: "/dashboard/admin/listings", label: "Listings", icon: "tag" },
   { href: "/dashboard/admin/users", label: "Users", icon: "users" },
+  // Step 7 (Dec 26, 2026): every seller's stage from sign-up to sale.
+  { href: "/dashboard/admin/sellers", label: "Seller Tracker", icon: "store" },
   { href: "/dashboard/admin/messages", label: "Messages", icon: "messageCircle" },
   { href: "/dashboard/admin/verification", label: "Verification", icon: "shieldCheck" },
   { href: "/dashboard/admin/orders", label: "Orders", icon: "clipboardList" },

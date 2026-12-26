@@ -21,6 +21,7 @@ export const EVENT_LABELS: Record<string, string> = {
   check_ended: "Verification check ended",
   verification_video_sent: "Seller sent a verification video",
   proof_requested: "Durqo asked for stronger proof",
+  seller_reminder_sent: "Reminder sent to a seller",
 };
 
 export type DurqoEvent = keyof typeof EVENT_LABELS;

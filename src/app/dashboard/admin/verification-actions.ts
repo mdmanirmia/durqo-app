@@ -354,3 +354,56 @@ async function resolveDoneRequests(admin: NonNullable<ReturnType<typeof createAd
     if (done) await admin.from("listing_verification_requests").update({ resolved_at: new Date().toISOString() }).eq("id", r.id);
   }
 }
+
+// Step 7 (26 Dec 2026): from the Seller Tracker, ask a seller whose live
+// listing has no connection (or a broken one) to connect it, or to use a
+// recording or live call instead. Recorded as an open request on the listing.
+export async function askToConnect(listingId: string) {
+  const { actor, admin, listing } = await context(listingId);
+  const { data: open } = await admin
+    .from("listing_verification_requests")
+    .select("id")
+    .eq("listing_id", listing.id)
+    .is("resolved_at", null)
+    .contains("options", ["connect"])
+    .limit(1);
+  if (open?.length) throw new Error("A request is already waiting for this seller.");
+  const { data: conn } = await admin.from("listing_ga_connections").select("status").eq("listing_id", listing.id).maybeSingle();
+  const broken = !!conn && conn.status !== "active";
+  const { error } = await admin.from("listing_verification_requests").insert({
+    listing_id: listing.id,
+    checks: ["ownership", "traffic"],
+    options: ["connect", "video", "live_call"],
+    note: broken ? "The Google Analytics connection stopped working. Please reconnect it." : "Connect Google Analytics to get your listing verified.",
+    created_by: actor.id,
+  });
+  if (error) throw new Error(error.message);
+  const { data: row } = await admin.from("listings").select("seller_id").eq("id", listing.id).maybeSingle();
+  const { data: u } = row ? await admin.auth.admin.getUserById(row.seller_id as string) : { data: null };
+  if (u?.user?.email) {
+    await sendEmail(
+      u.user.email,
+      broken ? `Please reconnect Google Analytics for ${listing.title}` : `Get ${listing.title} verified on Durqo`,
+      `<p>${
+        broken
+          ? `The Google Analytics connection on <b>${esc(listing.title)}</b> has stopped working, so buyers can't see your live traffic.`
+          : `Buyers trust listings that are verified. <b>${esc(listing.title)}</b> isn't verified yet.`
+      }</p>
+       <p>It takes about a minute: open your listing, choose <b>Get your listing verified</b> and connect Google Analytics. If you can't connect, you can send a short Loom screen recording or ask Durqo for a live video call instead.</p>
+       <p><a href="https://www.durqo.com/dashboard/seller/listings/${listing.id}/edit#get-verified">Get verified</a></p>
+       <p>- Durqo</p>`
+    );
+  }
+  await logActivity(admin, {
+    kind: "listing_proof_requested",
+    actorId: actor.id,
+    actorName: actor.full_name,
+    subjectType: "listing",
+    subjectId: listing.id,
+    subjectLabel: listing.title,
+    title: broken ? "Asked the seller to reconnect Google Analytics" : "Asked the seller to connect and get verified",
+    link: `/dashboard/admin/listings/${listing.id}/edit`,
+  });
+  revalidatePath("/dashboard/admin/sellers");
+  refresh(listing.slug, listing.id);
+}
