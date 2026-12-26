@@ -8,6 +8,7 @@ import { sendListingShareGuides } from "@/lib/listing-share-guide";
 import { sendNewListingAlerts } from "@/lib/new-listing-alerts";
 import { sendSellerReminders } from "@/lib/seller-reminders";
 import { enforceDisputeDeadlines } from "@/lib/dispute-deadlines";
+import { sendWeeklySummary } from "@/lib/weekly-summary";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -69,6 +70,12 @@ export async function POST() {
     await enforceDisputeDeadlines(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] dispute deadlines failed:", err);
+  }
+  // Step 11 (Dec 26, 2026): Monday summary email to the admin, once a week.
+  try {
+    await sendWeeklySummary(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] weekly summary failed:", err);
   }
   return NextResponse.json({ ok: true });
 }

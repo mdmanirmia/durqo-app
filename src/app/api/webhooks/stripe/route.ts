@@ -1,3 +1,4 @@
+import { recordStripeFee } from "@/lib/processor-fees.server";
 import { assessPaidOrders } from "@/lib/risk.server";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -87,6 +88,8 @@ export async function POST(request: Request) {
           .in("id", orderIds);
         // Step 10 (Dec 26, 2026): risk rules; a risky order goes on payout hold.
         await assessPaidOrders(admin, orderIds);
+        // Step 11 (Dec 26, 2026): the real Stripe fee, for income and costs per sale.
+        if (stripe) await recordStripeFee(admin, stripe, paymentIntentId, orderIds);
 
         // Asset Transfer System v2 (Phase 4 follow-up, Task #188) —
         // feature-flagged, best-effort, never blocks this webhook. The
