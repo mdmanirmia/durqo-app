@@ -84,7 +84,7 @@ const SEO: Record<string, CategorySeo> = {
     aboutHeading: "Buying a website on Durqo",
     about: [
       "An established website comes with indexed pages, search traffic and, often, an income stream from ads, affiliate links or its own products. Buying one skips the slow first year of building and ranking.",
-      "Website listings on Durqo show monthly income and views, authority score, indexed pages and articles posted, and many sellers connect Google Analytics so traffic is shown live on the listing.",
+      "Website listings on Durqo show monthly revenue and views, authority score, indexed pages and articles posted, and many sellers connect Google Analytics so traffic is shown live on the listing.",
       "Check where the traffic comes from, how the site earns, what is included in the sale and how much work it needs each month, and ask the seller before you pay.",
     ],
     faqs: [
@@ -110,7 +110,7 @@ const SEO: Record<string, CategorySeo> = {
     aboutHeading: "Buying an e-commerce store on Durqo",
     about: [
       "An established online store comes with a brand, product listings, supplier relationships and order history, so you can start selling from the first day.",
-      "Listings show the business type and location, monthly income and views, authority score and what is included in the sale, such as the domain, store platform, stock and social accounts.",
+      "Listings show the business type and location, monthly revenue and views, authority score and what is included in the sale, such as the domain, store platform, stock and social accounts.",
       "Check the suppliers, margins, return rates and where customers come from before you buy.",
     ],
     faqs: [
@@ -153,7 +153,7 @@ const SEO: Record<string, CategorySeo> = {
     aboutHeading: "Buying a SaaS business on Durqo",
     about: [
       "Buying a SaaS business gives you a working product, its codebase and its customers, so you can focus on growth rather than the first build.",
-      "Each listing shows monthly income, active subscribers and age, what the product does, how it earns and exactly what is included: source code, domain, hosting and accounts.",
+      "Each listing shows monthly revenue, active subscribers and age, what the product does, how it earns and exactly what is included: source code, domain, hosting and accounts.",
       "Ask for a demo, check the tech stack and running costs, and confirm what support the seller offers after the handover.",
     ],
     faqs: [
@@ -174,7 +174,7 @@ const SEO: Record<string, CategorySeo> = {
     intro: "Buy an AI-powered app or tool that's already built, launched and earning.",
     aboutHeading: "Buying an AI app or tool on Durqo",
     about: [
-      "AI tools move fast, and buying a working one gets you to market straight away. Listings show what the tool does, its business type, monthly income, active subscribers and what is included in the sale.",
+      "AI tools move fast, and buying a working one gets you to market straight away. Listings show what the tool does, its business type, monthly revenue, active subscribers and what is included in the sale.",
       "Check which AI APIs it depends on and what they cost each month, and confirm the code, prompts and accounts you will receive.",
     ],
     faqs: [
@@ -195,7 +195,7 @@ const SEO: Record<string, CategorySeo> = {
     intro: "Buy a published Android or iOS app with its source code, store listing and users.",
     aboutHeading: "Buying an app on Durqo",
     about: [
-      "A live app comes with its store listing, installs and reviews. Listings show the platform, total downloads, rating, number of reviews, store price and monthly income.",
+      "A live app comes with its store listing, installs and reviews. Listings show the platform, total downloads, rating, number of reviews, store price and monthly revenue.",
       "Check active users, running costs and how the developer account or app will be transferred to you before you buy.",
     ],
     faqs: [
@@ -217,7 +217,7 @@ const SEO: Record<string, CategorySeo> = {
     aboutHeading: "Buying a startup on Durqo",
     about: [
       "Buying a startup gets you a team's work to date: the product, the brand, early users and the lessons already learned.",
-      "Listings show location, funding stage and amount raised, monthly income, business type, team size and age, so you can compare opportunities side by side.",
+      "Listings show location, funding stage and amount raised, monthly revenue, business type, team size and age, so you can compare opportunities side by side.",
       "Ask about the cap table, any investors, contracts and what happens to the team after the sale.",
     ],
     faqs: [
@@ -238,7 +238,7 @@ const SEO: Record<string, CategorySeo> = {
     intro: "Buy a WordPress plugin, theme or browser extension with existing users.",
     aboutHeading: "Buying a plugin, theme or extension on Durqo",
     about: [
-      "A plugin or extension with active installs can earn from upgrades, licences or support plans. Listings show total downloads, reviews, rating, age and monthly income.",
+      "A plugin or extension with active installs can earn from upgrades, licences or support plans. Listings show total downloads, reviews, rating, age and monthly revenue.",
       "Check how often it is updated, compatibility with current versions and how the store listing will be moved to you.",
     ],
     faqs: [
@@ -275,13 +275,13 @@ const SEO: Record<string, CategorySeo> = {
   "amazon-stores-kdp": {
     title: "Amazon Stores & KDP for Sale | Buy an Amazon or KDP Business | Durqo",
     description:
-      "Amazon storefronts and Kindle Direct Publishing catalogs for sale. Compare monthly income and location, then buy an Amazon or KDP business safely on Durqo.",
+      "Amazon storefronts and Kindle Direct Publishing catalogs for sale. Compare monthly revenue and location, then buy an Amazon or KDP business safely on Durqo.",
     h1: "Amazon Stores & KDP Businesses for Sale",
     intro: "Buy an Amazon storefront or a Kindle Direct Publishing book catalog that's already selling.",
     aboutHeading: "Buying an Amazon or KDP business on Durqo",
     about: [
       "An Amazon store comes with product listings, reviews and sales history. A KDP catalog comes with published books that keep earning royalties.",
-      "Listings show location and monthly income and say exactly what is included. Check Amazon's rules on account and catalog transfers before you buy.",
+      "Listings show location and monthly revenue and say exactly what is included. Check Amazon's rules on account and catalog transfers before you buy.",
     ],
     faqs: [
       {
@@ -301,7 +301,7 @@ const SEO: Record<string, CategorySeo> = {
     intro: "Buy a client-service business with active clients and recurring engagements.",
     aboutHeading: "Buying a service business on Durqo",
     about: [
-      "A service business comes with clients, processes and a reputation. Listings show location, monthly income, active clients, monthly visitors, age and domain authority.",
+      "A service business comes with clients, processes and a reputation. Listings show location, monthly revenue, active clients, monthly visitors, age and domain authority.",
       "Ask how much of the work depends on the current owner, which contracts transfer, and what handover help the seller will give.",
     ],
     faqs: [
@@ -322,7 +322,7 @@ const SEO: Record<string, CategorySeo> = {
     intro: "Buy a marketing, SEO, design or web agency with an active client roster.",
     aboutHeading: "Buying a digital agency on Durqo",
     about: [
-      "An agency comes with clients, a team or freelancer network, processes and a portfolio. Listings show location, monthly income, active clients, monthly visitors, age and domain authority.",
+      "An agency comes with clients, a team or freelancer network, processes and a portfolio. Listings show location, monthly revenue, active clients, monthly visitors, age and domain authority.",
       "Check client concentration, contract terms and who does the work today before you buy.",
     ],
     faqs: [
@@ -343,7 +343,7 @@ const SEO: Record<string, CategorySeo> = {
     intro: "Buy a mobile, web or desktop game with its source code and players.",
     aboutHeading: "Buying a game on Durqo",
     about: [
-      "A published game comes with players, reviews and a store presence. Listings show total downloads, reviews, rating, age and monthly income.",
+      "A published game comes with players, reviews and a store presence. Listings show total downloads, reviews, rating, age and monthly revenue.",
       "Check the engine and assets licences, how the game earns (ads, in-app purchases or sales) and how the store listing moves to you.",
     ],
     faqs: [
@@ -364,7 +364,7 @@ const SEO: Record<string, CategorySeo> = {
     intro: "Buy an email newsletter with subscribers, open rates and a sponsor history.",
     aboutHeading: "Buying a newsletter on Durqo",
     about: [
-      "A newsletter gives you a direct line to readers who chose to hear from you. Listings show subscribers, open rate, click-through rate, unsubscribe rate and monthly income.",
+      "A newsletter gives you a direct line to readers who chose to hear from you. Listings show subscribers, open rate, click-through rate, unsubscribe rate and monthly revenue.",
       "Check where subscribers came from, how engaged recent issues are and whether the email platform account moves with the sale.",
     ],
     faqs: [
@@ -385,7 +385,7 @@ const SEO: Record<string, CategorySeo> = {
     intro: "Buy a crypto platform, NFT project or blockchain tool that's already live.",
     aboutHeading: "Buying a crypto or blockchain business on Durqo",
     about: [
-      "Listings show monthly income, monthly visitors, age and domain authority, plus what the project does and what is included in the sale.",
+      "Listings show monthly revenue, monthly visitors, age and domain authority, plus what the project does and what is included in the sale.",
       "Check smart contract ownership, admin keys, any token holders' rights and the legal rules where you operate before you buy.",
     ],
     faqs: [

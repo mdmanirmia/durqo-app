@@ -7,7 +7,7 @@ import { esc, paragraphs, shell } from "@/lib/listing-action-email";
 // Quick reasons admin can tick in the Reject dialog. Admin can also add
 // their own reasons and write details.
 export const REJECT_PRESET_REASONS = [
-  "No proof of income was provided",
+  "No proof of revenue was provided",
   "Revenue or profit figures could not be verified",
   "The business link doesn't work or is incorrect",
   "Ownership of the business could not be confirmed",
@@ -80,7 +80,7 @@ export function renderSellerRejectedEmail(a: SellerRejectedEmail) {
         <tr><td style="padding:20px 28px 0">
           <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;margin-bottom:6px">What you can do next</div>
           <ol style="margin:0;padding-left:18px;font-size:14px;line-height:22px;color:#334155">
-            <li>Sort out the points above, for example by gathering your proof of income or fixing the business link.</li>
+            <li>Sort out the points above, for example by gathering your proof of revenue or fixing the business link.</li>
             <li>Submit the business again as a new listing. We'll review it as soon as it comes in.</li>
           </ol>
         </td></tr>

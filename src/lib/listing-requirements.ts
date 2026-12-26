@@ -90,7 +90,7 @@ export function validateListing(
   // optional for every category (no data shows as $0 on the listing), but
   // once any month has income above 0, at least one proof image is required.
   if (data.monthlyIncome.some((v) => Number(v) > 0) && data.incomeImageCount === 0) {
-    add("income_images", "Proof of Income images (at least one, since you entered monthly income)");
+    add("income_images", "Proof of Revenue images (at least one, since you entered monthly revenue)");
   }
   if (categoryId === PRODUCT_CATEGORY && data.monetization.length === 0) add("monetization", "Monetization Methods");
   for (const d of data.dataProofs ?? []) {

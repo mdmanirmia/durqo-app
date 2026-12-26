@@ -184,7 +184,7 @@ const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         question: "Does every category show the same information?",
-        answer: "No. Each category has its own Quick Statistics: a website shows monthly income and traffic figures, a domain shows its age and registrar, an app shows ratings and downloads, for example. The category page shows exactly what's tracked for that type of business.",
+        answer: "No. Each category has its own Quick Statistics: a website shows monthly revenue and traffic figures, a domain shows its age and registrar, an app shows ratings and downloads, for example. The category page shows exactly what's tracked for that type of business.",
       },
       {
         question: "Can I filter listings specifically for Bangladesh?",
@@ -221,7 +221,7 @@ const FAQ_JSON_LD = {
   "@type": "FAQPage",
   mainEntity: [
     { q: "What kinds of online businesses can I buy on Durqo?", a: "Durqo lists businesses across 15+ categories, including Websites, E-commerce, SaaS, AI Apps & Tools, Android & iOS Apps, Domains, YouTube Channels, Social Media Accounts, Startup Business, Digital Agencies and more." },
-    { q: "Does every category show the same information?", a: "No. Each category has its own Quick Statistics: a website shows monthly income and traffic figures, a domain shows its age and registrar, an app shows ratings and downloads, for example." },
+    { q: "Does every category show the same information?", a: "No. Each category has its own Quick Statistics: a website shows monthly revenue and traffic figures, a domain shows its age and registrar, an app shows ratings and downloads, for example." },
     { q: "Can I filter listings specifically for Bangladesh?", a: "Durqo doesn't restrict listings to one country, but every listing on the marketplace supports BDT checkout for eligible Bangladesh buyers, alongside card payment." },
     { q: "Does Durqo charge buyers a fee?", a: "No. Durqo does not charge buyers a marketplace fee. You pay the agreed purchase price, and any disclosed payment-provider or currency-related charges." },
     { q: "How is my payment protected?", a: "Durqo holds your payment (or, for BDT payments, releases it in line with the SSLCommerz process) until the seller transfers the agreed assets and you approve the transfer in your order's Transfer Room. Escrow.com is available as an independent alternative." },

@@ -62,7 +62,7 @@ function facts(a: AlertListing) {
     cells.push({ label: "Revenue / mo", value: money(a.revenue) });
     if (a.profit != null && a.profit > 0) cells.push({ label: "Profit / mo", value: money(a.profit), color: GREEN_D });
   } else {
-    cells.push({ label: "Income", value: "Pre-revenue" });
+    cells.push({ label: "Revenue", value: "Pre-revenue" });
   }
   if (a.category) cells.push({ label: "Category", value: a.category });
   const w = Math.floor(100 / cells.length);

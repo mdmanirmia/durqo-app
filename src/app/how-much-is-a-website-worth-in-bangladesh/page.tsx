@@ -30,7 +30,7 @@ import GroupedFaq, { type FaqGroup } from "@/components/GroupedFaq";
 // pattern already used for FEE_EXAMPLES on /durqo-vs-motion-invest.
 //
 // Every Durqo-specific claim is grounded in real, live product: the
-// Websites category's own Quick Statistics vocabulary (monthly income,
+// Websites category's own Quick Statistics vocabulary (monthly revenue,
 // monthly views, business age, authority score, articles posted, indexed
 // pages) from src/lib/categories.ts, and the listing-review/verification
 // process described on /listing-review and /verify-before-buying (Google

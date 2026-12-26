@@ -182,7 +182,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
                 ) : (
                   <>
                     Pre-revenue{" "}
-                    <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no income yet" : "no income reported"}</span>
+                    <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no revenue yet" : "no revenue reported"}</span>
                   </>
                 )}
               </dd>

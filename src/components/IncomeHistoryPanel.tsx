@@ -41,8 +41,8 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
             <Wallet size={17} />
           </span>
           <div>
-            <h2 className="text-base font-semibold text-ink sm:text-lg">Proof of Income</h2>
-            <p className="mt-0.5 text-xs text-ink-faint">Monthly income, last 12 months</p>
+            <h2 className="text-base font-semibold text-ink sm:text-lg">Proof of Revenue</h2>
+            <p className="mt-0.5 text-xs text-ink-faint">Monthly revenue, last 12 months</p>
           </div>
         </div>
         <div className="flex items-center gap-1 rounded-md border border-rule-strong bg-paper p-0.5">
@@ -96,7 +96,7 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
         )}
 
         <div className="mt-5 border-t border-rule pt-5">
-          <h4 className="mb-3 text-sm font-semibold text-ink">Income Averages</h4>
+          <h4 className="mb-3 text-sm font-semibold text-ink">Revenue Averages</h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <div className="text-xs text-ink-faint">Last 3 Month Average</div>
@@ -114,7 +114,7 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
         </div>
 
         <div className="mt-5 flex items-center justify-between border-t border-rule pt-5">
-          <span className="text-sm font-semibold text-ink">Total Income (Last 12 Months)</span>
+          <span className="text-sm font-semibold text-ink">Total Revenue (Last 12 Months)</span>
           <span className={`mono text-lg font-bold ${w12.total > 0 ? "text-brand-hover" : "text-ink"}`}>{fmtUSD(w12.total)}</span>
         </div>
       </div>
@@ -123,7 +123,7 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
           card, in its own footer strip, rather than as a separate floating
           button below it. */}
       <div className="border-t border-rule px-5 py-4 sm:px-6">
-        <ProofGalleryButton label="Proof of Income" images={images} count={4} />
+        <ProofGalleryButton label="Proof of Revenue" images={images} count={4} />
       </div>
     </div>
   );

@@ -5,7 +5,7 @@
 // Quick checklist items admin can tick in the "Action required" dialog.
 // Admin can also write anything else in the details box.
 export const ACTION_PRESET_ITEMS = [
-  "Proof of income (revenue screenshots or payout statements)",
+  "Proof of revenue (revenue screenshots or payout statements)",
   "Proof of expenses / monthly profit",
   "Business link is not working or is incorrect",
   "Revenue or profit figures don't match your proof",

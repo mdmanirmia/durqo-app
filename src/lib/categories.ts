@@ -373,7 +373,7 @@ export const CATEGORY_MAP: Record<string, CategoryConfig> = Object.fromEntries(
 
 export const QUICK_STAT_LABELS: Record<QuickStatKey, string> = {
   location: "Business Location",
-  monthly_income: "Monthly Income",
+  monthly_income: "Monthly Revenue",
   monthly_visitors: "Monthly Visitors",
   domain_authority: "Domain Authority",
   articles_posted: "Articles Posted",

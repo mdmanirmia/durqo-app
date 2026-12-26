@@ -86,7 +86,7 @@ function SceneSubmit() {
         <Skel w="80%" />
       </div>
       <div className="mt-2 grid grid-cols-3 gap-2">
-        {["Proof of income", "Analytics", "Assets"].map((l, i) => (
+        {["Proof of revenue", "Analytics", "Assets"].map((l, i) => (
           <div key={l} className="dq-pop rounded-lg border border-[#E2E8F0] bg-white p-2" style={{ animationDelay: `${200 + i * 90}ms` }}>
             <div className="mb-1.5 flex items-center gap-1 text-[0.5rem] font-semibold uppercase tracking-wide text-[#94A3B8]">
               <Check size={9} strokeWidth={3} className="text-[#10B981]" /> {l}

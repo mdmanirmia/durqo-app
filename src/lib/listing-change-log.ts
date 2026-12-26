@@ -105,7 +105,7 @@ const STATUS_LABELS: Record<string, string> = {
 const MONEY_COLUMNS = new Set(["price", "discounted_price", "monthly_income", "store_price", "funding_raised"]);
 
 const IMAGE_KIND_LABELS: Record<string, string> = {
-  proof_of_income: "Proof of Income",
+  proof_of_income: "Proof of Revenue",
   google_analytics: "Google Analytics",
   search_console: "Google Search Console",
   semrush: "SEMrush",
