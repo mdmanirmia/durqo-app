@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getSslcommerzConfig, createSslcommerzSession } from "@/lib/sslcommerz";
 import { convertUsdToBdt } from "@/lib/currency";
 import { onlineChargeAmount } from "@/lib/payment-terms";
@@ -177,7 +178,11 @@ export async function POST(request: Request) {
       throw new Error(session.failedreason || "SSLCommerz didn't return a checkout URL.");
     }
 
-    await supabase
+    // Payment references are written by the server only (users can no
+    // longer update orders: a buyer could otherwise point one order at
+    // another order's paid transaction).
+    const writer = createAdminClient() ?? supabase;
+    await writer
       .from("orders")
       .update({ sslcommerz_tran_id: tranId })
       .in("id", insertedOrders.map((o) => o.id));
@@ -191,7 +196,7 @@ export async function POST(request: Request) {
     const onlineChargeByListingId = new Map(listings.map((l) => [l.id, onlineChargeAmount(Number(l.discounted_price ?? l.price))]));
     await Promise.all(
       insertedOrders.map((o) =>
-        supabase
+        writer
           .from("orders")
           .update({
             sslcommerz_bdt_amount: Math.round((onlineChargeByListingId.get(o.listing_id) ?? 0) * appliedRate * 100) / 100,

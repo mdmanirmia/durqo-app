@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createStripeClient } from "@/lib/stripe";
 import { unconfirmedListingTitles, assetsNotConfirmedMessage } from "@/lib/listing-assets-gate";
 
@@ -165,7 +166,7 @@ export async function POST(request: Request) {
       },
     });
 
-    await supabase
+    await (createAdminClient() ?? supabase)
       .from("orders")
       .update({ stripe_checkout_session_id: session.id })
       .in("id", Array.from(orderIdByListingId.values()));

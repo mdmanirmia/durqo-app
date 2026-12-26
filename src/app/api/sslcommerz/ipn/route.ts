@@ -56,7 +56,7 @@ export async function POST(request: Request) {
 
   const { data: matchingOrders } = await admin
     .from("orders")
-    .select("id, listing_id, amount, status, buyer_id, remainder_usd")
+    .select("id, listing_id, amount, status, buyer_id, remainder_usd, sslcommerz_bdt_amount")
     .eq("sslcommerz_tran_id", tranId);
 
   if (!matchingOrders || matchingOrders.length === 0) {
@@ -74,6 +74,27 @@ export async function POST(request: Request) {
   // the payment succeeded and should move the order into escrow, same
   // status this app already uses to mean "paid, held, not yet released to
   // the seller" for Stripe orders too.
+  // The amount SSLCommerz actually collected must match what this
+  // transaction was created for (sum of each order's BDT share, written by
+  // the server at init). A mismatch is never marked paid automatically.
+  const expectedBdt = matchingOrders.reduce((sum, o) => sum + Number(o.sslcommerz_bdt_amount ?? 0), 0);
+  const paidBdt = Number(validation.amount ?? NaN);
+  const amountOk =
+    expectedBdt > 0 &&
+    Number.isFinite(paidBdt) &&
+    (validation.currency ?? "BDT").toUpperCase() === "BDT" &&
+    Math.abs(paidBdt - expectedBdt) <= Math.max(1, expectedBdt * 0.005);
+  if ((validation.status === "VALID" || validation.status === "VALIDATED") && !amountOk) {
+    console.error(`[sslcommerz-ipn] amount mismatch for ${tranId}: paid ${validation.amount} ${validation.currency}, expected ${expectedBdt} BDT`);
+    await sendEmail(
+      ADMIN_EMAIL,
+      `Payment needs review: amount mismatch (${tranId})`,
+      `<p>SSLCommerz reported a valid payment, but the amount does not match the order(s), so nothing was marked paid.</p>
+       <p>Paid: ${validation.amount ?? "?"} ${validation.currency ?? "?"}<br/>Expected: ${expectedBdt.toFixed(2)} BDT<br/>Orders: ${orderIds.join(", ")}</p>`
+    ).catch(() => {});
+    return NextResponse.json({ received: true, note: "Amount mismatch; held for admin review." });
+  }
+
   if (validation.status === "VALID" || validation.status === "VALIDATED") {
     // "if risk_level = 1 and transaction status = VALID, then please hold
     // the transaction and verify the customer" — orders already land in

@@ -127,7 +127,7 @@ export async function POST(request: Request) {
       listingUrl: `${origin}/listing/${listing.slug}`,
     });
 
-    await supabase.from("orders").update({ escrow_transaction_id: transaction.id }).eq("id", insertedOrder.id);
+    await (admin ?? supabase).from("orders").update({ escrow_transaction_id: transaction.id }).eq("id", insertedOrder.id);
 
     // Success Fee is now collected as a partner_fee item on the same
     // Escrow.com transaction (see the dated comment on createEscrowTransaction()

@@ -73,6 +73,16 @@ export async function POST(request: Request) {
 
   const order = matchingOrders[0];
 
+  // The Escrow.com transaction must be for this order's own price (the sale
+  // item; the Durqo fee is a separate item), or it is never marked paid.
+  const priceMatches = transaction.items.some((item) =>
+    item.schedule.some((s) => Math.abs(Number(s.amount) - Number(order.amount)) < 0.01)
+  );
+  if (!priceMatches) {
+    console.error(`[escrow-webhook] amount mismatch for transaction ${transactionId}, order ${order.id}`);
+    return NextResponse.json({ received: true, note: "Amount mismatch; not marked paid." });
+  }
+
   if (isSecured && order.status === "awaiting_payment") {
     await admin.from("orders").update({ status: "in_escrow" }).eq("id", order.id).eq("status", "awaiting_payment");
 
