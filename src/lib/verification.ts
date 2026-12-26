@@ -162,7 +162,6 @@ export function dateLabel(iso?: string | null) {
 export function missingForBadge(v: ListingVerification): string[] {
   const out: string[] = [];
   if (!v.reviewed) out.push("Listing review");
-  if (!v.identityVerified) out.push("Seller identity");
   if (v.checks.ownership.state !== "verified") out.push("Business ownership (connected account)");
   if (v.revenueStatus === "not_disclosed") out.push("Revenue disclosure");
   else if (v.revenueStatus === null) out.push(v.reportsIncome ? "Revenue" : "Revenue status");

@@ -329,7 +329,7 @@ export default function VerifyBeforeBuyingPage() {
                   <tbody className="divide-y divide-rule text-ink-soft">
                     {[
                       ["Listing review", "The listing's details were checked by the Durqo team before it went live.", "While live", true],
-                      ["Seller identity", "The seller's government ID was reviewed and approved.", "Until revoked", true],
+                      ["Seller identity", "The seller's government ID is reviewed by Durqo before they are paid, and before any NDA or agreement is signed. Shown on the listing once approved.", "Until revoked", false],
                       ["Business ownership", "The seller connected an account only the owner controls, such as the website's Google Analytics, or logged in to the business's admin accounts in a screen recording or on a live video call checked by Durqo. Without any of these, ownership is confirmed at handover in the Transfer Room.", "12 months", true],
                       ["Revenue", "Monthly income for a stated period, read from a connected source (such as Stripe, coming soon) shown by the seller in a screen recording or on a live video call, or checked against the seller's income screenshots, all by Durqo.", "90 days after the last month checked", true],
                       ["Profit", "Costs for the same months shown in a screen recording or on a live video call, or checked against the seller's screenshots and expense figures, by Durqo.", "90 days", false],
@@ -339,7 +339,7 @@ export default function VerifyBeforeBuyingPage() {
                         <td className="px-4 py-3 align-top font-semibold text-ink">
                           {check as string}
                           <span className={`mt-1 block text-[11px] font-semibold ${required ? "text-brand-strong" : "text-ink-faint"}`}>
-                            {required ? (check === "Revenue" ? "Required if the business earns income" : "Required") : "Extra check"}
+                            {required ? (check === "Revenue" ? "Required if the business earns income" : "Required") : check === "Seller identity" ? "Before payout and NDAs" : "Extra check"}
                           </span>
                         </td>
                         <td className="px-4 py-3 align-top leading-relaxed">

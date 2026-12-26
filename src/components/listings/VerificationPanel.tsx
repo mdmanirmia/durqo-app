@@ -161,22 +161,27 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
           chip={v.reviewed ? <SourceChip kind="manual_review" /> : undefined}
           detail="Listing details checked by the Durqo team before going live."
         />
-        <Row
-          label="Seller identity"
-          state={v.identityVerified ? "verified" : "not_verified"}
-          chip={v.identityVerified ? <SourceChip kind="manual_review" /> : undefined}
-          detail="Government ID reviewed by Durqo."
-        />
+        {/* 26 Dec 2026 (owner): the badge no longer waits for the seller's ID;
+            identity is checked before payout, NDAs and agreements. */}
+        {v.identityVerified && (
+          <Row label="Seller identity" state="verified" chip={<SourceChip kind="manual_review" />} detail="Government ID reviewed by Durqo." />
+        )}
         {shown.map((t) => rowFor(t))}
       </ul>
 
-      {(reported.length > 0 || ownershipOpen || revenueLine) && (
+      {(reported.length > 0 || ownershipOpen || revenueLine || !v.identityVerified) && (
         <div className="space-y-1.5 border-t border-rule px-5 py-3.5 text-[13px] leading-5 text-ink-soft sm:px-6">
           {revenueLine && <p>{revenueLine}</p>}
           {reported.length > 0 && (
             <p>
               <span className="font-semibold text-ink">Reported by the seller:</span>{" "}
               {names(reported.map((t) => CHECK_LABELS[t].toLowerCase()))}. Durqo shows these as the seller gave them.
+            </p>
+          )}
+          {!v.identityVerified && (
+            <p>
+              <span className="font-semibold text-ink">Seller identity</span> is checked by Durqo before the seller is paid,
+              and before any NDA or agreement is signed.
             </p>
           )}
           {ownershipOpen && (
