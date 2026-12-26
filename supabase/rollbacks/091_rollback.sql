@@ -1,0 +1,31 @@
+-- ROLLBACK for 091: restores function EXECUTE rights and search_path exactly as they were on 26 Dec 2026 (snapshot before 091).
+
+grant execute on function public.assert_transfer_participant(uuid, text) to public, anon, authenticated, service_role;
+grant execute on function public.cancel_withdrawal_request(uuid) to public, anon, authenticated, service_role;
+grant execute on function public.clear_listing_assets_confirmation() to public, anon, authenticated, service_role;
+alter function public.clear_listing_assets_confirmation() reset search_path;
+grant execute on function public.confirm_listing_assets(uuid) to public, anon, authenticated, service_role;
+grant execute on function public.create_transfer_room_on_payment(uuid) to anon, authenticated, service_role;
+grant execute on function public.create_withdrawal_request(text, text, numeric, text) to anon, authenticated, service_role;
+grant execute on function public.handle_new_user() to public, anon, authenticated, service_role;
+alter function public.handle_new_user() reset search_path;
+grant execute on function public.log_transfer_event(uuid, uuid, text, text, jsonb) to public, anon, authenticated, service_role;
+grant execute on function public.make_seller_slug(text, uuid) to public, anon, authenticated, service_role;
+alter function public.make_seller_slug(text, uuid) reset search_path;
+grant execute on function public.order_success_fee(numeric) to public, anon, authenticated, service_role;
+alter function public.order_success_fee(numeric) reset search_path;
+grant execute on function public.profiles_guard_self_update() to public, anon, authenticated, service_role;
+alter function public.profiles_guard_self_update() reset search_path;
+grant execute on function public.profiles_set_seller_slug() to public, anon, authenticated, service_role;
+alter function public.profiles_set_seller_slug() reset search_path;
+grant execute on function public.submit_buyer_verification(uuid, text[]) to anon, authenticated, service_role;
+grant execute on function public.submit_order_review(uuid, smallint, text) to public, anon, authenticated, service_role;
+grant execute on function public.sweep_expired_inspections() to anon, authenticated, service_role;
+grant execute on function public.transfer_amendment_decide(uuid, boolean) to public, anon, authenticated, service_role;
+grant execute on function public.transfer_amendment_propose(uuid, uuid, text, text) to public, anon, authenticated, service_role;
+grant execute on function public.transfer_approve(uuid) to public, anon, authenticated, service_role;
+grant execute on function public.transfer_item_mark_in_progress(uuid) to public, anon, authenticated, service_role;
+grant execute on function public.transfer_item_mark_received(uuid) to public, anon, authenticated, service_role;
+grant execute on function public.transfer_item_submit(uuid, text) to public, anon, authenticated, service_role;
+grant execute on function public.transfer_report_issue(uuid, uuid, text, text) to public, anon, authenticated, service_role;
+grant execute on function public.transfer_send_message(uuid, text) to public, anon, authenticated, service_role;

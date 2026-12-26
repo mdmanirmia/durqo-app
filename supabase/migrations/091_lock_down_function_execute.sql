@@ -1,7 +1,8 @@
 -- 091: P0-A access control (Phase 0 audit, 26 Dec 2026).
 -- Postgres grants EXECUTE on new functions to PUBLIC, so every SECURITY
 -- DEFINER function here could be called with the public site key.
--- NOT APPLIED until the owner approves (this changes the live database).
+-- Applied to the live database on 26 Dec 2026 with owner approval.
+-- Exact rollback: supabase/rollbacks/091_rollback.sql (from a rights snapshot taken just before).
 
 -- 1) Server-only functions: only service_role (and other SECURITY DEFINER
 --    functions, which run as their owner) may call them.
