@@ -13,7 +13,7 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 const TITLE = "Online Businesses for Sale | Buy Websites, SaaS & Apps | Durqo";
 const DESCRIPTION =
-  "Online businesses for sale: websites, SaaS, apps, YouTube channels, stores and domains. Every listing is reviewed. Pay by card, bKash or Escrow.com.";
+  "Online businesses for sale: websites, SaaS, apps, YouTube channels, stores and domains. Every listing is reviewed. Pay by card or bKash.";
 
 // Sep 8, 2026 technical-SEO pass (Section 17): /buy carries dozens of
 // possible filter/sort/pagination combinations in its query string, and

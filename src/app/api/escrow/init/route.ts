@@ -1,3 +1,4 @@
+import { escrowConfirmed } from "@/lib/payment-providers";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -37,6 +38,9 @@ import { computeSuccessFee, centsToUSD } from "@/lib/fees";
 // partner, getEscrowAgreeLink() (still in src/lib/escrow.ts) can be wired
 // back in here.
 export async function POST(request: Request) {
+  if (!escrowConfirmed()) {
+    return NextResponse.json({ error: "Escrow.com checkout is not available yet." }, { status: 403 });
+  }
   const supabase = await createClient();
   if (!supabase) {
     return NextResponse.json({ error: "Backend isn't connected yet." }, { status: 500 });

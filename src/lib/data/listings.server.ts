@@ -1,3 +1,4 @@
+import { getGenuineCompletedSales } from "@/lib/data/genuine-sales";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -475,7 +476,8 @@ async function hydrateListingRow(supabase: NonNullable<Awaited<ReturnType<typeof
         // hadn't actually paid out yet (caught Sep 8, 2026 when a real
         // seller's panel showed 5 "completed sales" while only 2 orders
         // had actually reached "Payment Released to Seller").
-        admin.from("orders").select("amount").eq("seller_id", row.seller_id).eq("status", "completed"),
+        // 26 Dec 2026 (Master Blueprint): admin/test buyers and self-purchases no longer count.
+        getGenuineCompletedSales(admin, row.seller_id).then((data) => ({ data })),
         admin.auth.admin.getUserById(row.seller_id),
         // Mutual buyer/seller reviews (Sep 24, 2026 — 057_order_reviews.sql).
         // get_seller_review_stats() already applies the double-blind reveal

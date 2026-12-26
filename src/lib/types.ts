@@ -195,6 +195,8 @@ export interface Listing {
   assetsConfirmedAt?: string;
   isVerified: boolean;
   status: "published" | "sold";
+  // Which kind of closed listing (only set when status is "sold"); see src/lib/sale-outcome.ts.
+  saleOutcome?: import("./sale-outcome").SaleOutcome;
   // Sep 21, 2026 (preview system): `status` above is deliberately narrowed
   // to just "published" | "sold" everywhere (see mapListing's comment on it)
   // so every public-facing surface that reads it — marketplace cards, the

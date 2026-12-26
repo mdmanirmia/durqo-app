@@ -11,7 +11,8 @@ import { fmtUSD } from "@/lib/format";
 import { Tag } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
-import { setListingStatus, setListingGaVerified } from "../actions";
+import { setListingStatus, setListingGaVerified, setListingSaleOutcome } from "../actions";
+import { SALE_OUTCOME_LABEL, type SaleOutcome } from "@/lib/sale-outcome";
 import { resolveListingAction } from "../listing-action-actions";
 import ActionRequiredDialog, { type OpenActionRequest } from "./ActionRequiredDialog";
 import RejectListingDialog from "./RejectListingDialog";
@@ -22,6 +23,8 @@ export interface AdminListingRow {
   title: string;
   categoryId: string;
   status: string;
+  // Which of the three Sold statuses (migration 096); only when status is "sold".
+  saleOutcome?: SaleOutcome;
   price: number;
   sellerName: string;
   createdAt: string;
@@ -158,9 +161,14 @@ function rowActions(
     });
   }
   if (l.status === "published") {
-    menu.push({ label: "Mark as sold", icon: <BadgeCheck size={14} />, onClick: () => updateStatus(l.id, "sold") });
+    menu.push({ label: "Mark as sold outside Durqo", icon: <BadgeCheck size={14} />, onClick: () => updateStatus(l.id, "sold_outside") });
+    menu.push({ label: "Mark as no longer available", icon: <BadgeCheck size={14} />, onClick: () => updateStatus(l.id, "no_longer_available") });
     menu.push({ label: "Unpublish", icon: <EyeOff size={14} />, onClick: () => updateStatus(l.id, "draft") });
   }
+  if (l.status === "sold" && l.saleOutcome === "no_longer_available")
+    menu.push({ label: "Change to sold outside Durqo", icon: <BadgeCheck size={14} />, onClick: () => updateStatus(l.id, "sold_outside") });
+  if (l.status === "sold" && l.saleOutcome === "sold_outside")
+    menu.push({ label: "Change to no longer available", icon: <BadgeCheck size={14} />, onClick: () => updateStatus(l.id, "no_longer_available") });
   if (l.status === "sold") menu.push({ label: "Revert to published", icon: <RotateCcw size={14} />, onClick: () => updateStatus(l.id, "published") });
   if (l.status === "pending_review") menu.push({ label: "Reject", tone: "danger", icon: <XCircle size={14} />, onClick: () => requestArchive(l.id, l.title, "reject") });
   if (l.status !== "archived" && l.status !== "pending_review")
@@ -298,8 +306,9 @@ const STATUS_STYLE: Record<string, { label: string; dot: string; cls: string }> 
   sold: { label: "Sold", dot: "bg-slate-800 dark:bg-slate-200", cls: "bg-slate-100 text-slate-800 dark:bg-white/10 dark:text-slate-100" },
   archived: { label: "Archived", dot: "bg-slate-300", cls: "bg-paper-sunk text-ink-faint" },
 };
-function statusPill(status: string) {
-  const st = STATUS_STYLE[status] ?? { label: status, dot: "bg-slate-400", cls: "bg-paper-sunk text-ink-soft" };
+function statusPill(status: string, saleOutcome?: SaleOutcome) {
+  const base = STATUS_STYLE[status] ?? { label: status, dot: "bg-slate-400", cls: "bg-paper-sunk text-ink-soft" };
+  const st = status === "sold" && saleOutcome ? { ...base, label: SALE_OUTCOME_LABEL[saleOutcome] } : base;
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${st.cls}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${st.dot} ${status === "published" ? "shadow-[0_0_0_3px_rgba(16,185,129,.18)]" : ""}`} />
@@ -363,7 +372,8 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
     setErrorId(null);
     startTransition(async () => {
       try {
-        await setListingStatus(id, status as never);
+        if (status === "sold_outside" || status === "no_longer_available") await setListingSaleOutcome(id, status);
+        else await setListingStatus(id, status as never);
       } catch {
         setErrorId(id);
       } finally {
@@ -445,7 +455,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                     </div>
                   </td>
                   <td className="px-4 py-4">
-                    {statusPill(l.status)}
+                    {statusPill(l.status, l.saleOutcome)}
                     {actionState(l)}
                     {rejectionState(l)}
                     {featuredState(l)}
@@ -483,7 +493,7 @@ export default function AdminListingsTable({ rows }: { rows: AdminListingRow[] }
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-start gap-2">
-                {statusPill(l.status)}
+                {statusPill(l.status, l.saleOutcome)}
                 {gaPill(l)}
               </div>
               {(l.action || l.rejection || l.featured) && (

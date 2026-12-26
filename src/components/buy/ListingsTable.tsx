@@ -1,3 +1,4 @@
+import { SALE_OUTCOME_LABEL } from "@/lib/sale-outcome";
 import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
@@ -59,7 +60,7 @@ export default function ListingsTable({ listings }: { listings: Listing[] }) {
                 <td className="mono px-4 py-3 text-right">{fmtUSD(l.discountedPrice ?? l.price)}</td>
                 <td className="px-4 py-3 text-center">
                   <span className={`mono inline-block rounded-md px-2 py-0.5 text-[0.65rem] font-semibold uppercase ${isSold ? "bg-brand-strong text-white" : "bg-brand-soft text-brand-hover"}`}>
-                    {isSold ? "Sold" : "Available"}
+                    {isSold ? SALE_OUTCOME_LABEL[l.saleOutcome ?? "no_longer_available"] : "Available"}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">

@@ -1,3 +1,4 @@
+import { toSaleOutcome } from "@/lib/sale-outcome";
 import { formatLocation } from "@/lib/format-location";
 import type {
   Listing,
@@ -586,6 +587,7 @@ export function mapListing(
     // a false "Verified" claim.
     isVerified: row.status === "published" || row.status === "sold",
     status: row.status === "sold" ? "sold" : "published",
+    saleOutcome: toSaleOutcome(row.status, row.sale_outcome),
     rawStatus: row.status ?? "published",
     views: row.views ?? 0,
     createdAt: row.created_at ? String(row.created_at).slice(0, 10) : "",

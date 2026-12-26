@@ -45,6 +45,8 @@ const TRUST_POINTS = [
 // from CATEGORY_MULTIPLES in src/lib/valuation.ts - real numbers the
 // calculator itself uses, not invented marketing figures - shown as a quick
 // visual hook in the hero.
+// 26 Dec 2026 (Master Blueprint, Phase 0 P0-6): wording says "typical market
+// multiples" until Durqo has enough completed sales of its own (Step 22).
 const MULTIPLE_HIGHLIGHTS = [
   { label: "Websites", range: "2.5–4x" },
   { label: "SaaS", range: "3–5x" },
@@ -59,8 +61,8 @@ const ESTIMATE_STEPS = [
   },
   {
     icon: BarChart3,
-    title: "We apply real sale multiples",
-    body: "We compare your numbers against typical multiples for similar businesses that sell on Durqo.",
+    title: "We apply typical market multiples",
+    body: "We compare your numbers against typical market multiples for similar online businesses.",
   },
   {
     icon: Gauge,
@@ -100,8 +102,8 @@ export default function ValuationPage() {
                   What could your business <span className="text-brand">sell for?</span>
                 </h1>
                 <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-white/70">
-                  Share a few numbers and get an instant estimate of your business&rsquo;s value, based on how similar
-                  businesses sell on Durqo.
+                  Share a few numbers and get an instant estimate of your business&rsquo;s value, based on typical market
+                  multiples for similar online businesses.
                 </p>
 
                 <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-white/10 pt-6">
