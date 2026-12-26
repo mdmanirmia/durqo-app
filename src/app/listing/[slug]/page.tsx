@@ -66,6 +66,8 @@ import FaqAccordion from "@/components/FaqAccordion";
 import CommentsPanel from "@/components/CommentsPanel";
 import ProofGalleryButton from "@/components/ProofGalleryButton";
 import BuyNowButton from "@/components/BuyNowButton";
+import MakeOfferButton from "@/components/MakeOfferButton";
+import { effectiveStatus } from "@/lib/offers";
 import SoldSeal from "@/components/listings/SoldSeal";
 import WishlistButton from "@/components/WishlistButton";
 import ChatWithSellerButton from "@/components/ChatWithSellerButton";
@@ -278,6 +280,11 @@ function LabelGrid({ labels, colsDesktop = 3 }: { labels: string[]; colsDesktop?
   );
 }
 
+// Request time for this server render (offer expiry check).
+function requestNow() {
+  return Date.now();
+}
+
 export default async function ListingDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const listing = await resolveListingByParam(slug);
@@ -298,6 +305,20 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
     data: { user: viewer },
   } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
   const isListingSeller = !!viewer && viewer.id === listing.seller.id;
+  // Step 12 (Dec 26, 2026): the viewer's own open or accepted offer, if any.
+  let viewerOffer: { amount: number; status: string } | null = null;
+  if (viewer && supabase && !isListingSeller) {
+    const { data: off } = await supabase
+      .from("listing_offers")
+      .select("amount, status, expires_at, pay_by")
+      .eq("listing_id", listing.id)
+      .eq("buyer_id", viewer.id)
+      .in("status", ["open", "accepted"])
+      .maybeSingle();
+    if (off && effectiveStatus(off as { status: "open" | "accepted"; expires_at: string; pay_by: string | null }, requestNow()) !== "expired") {
+      viewerOffer = { amount: Number(off.amount), status: off.status as string };
+    }
+  }
   // Dec 21, 2026: every buyer in Bangladesh who chose "Pay by Card" since
   // Nov 5 ended up with an expired, unpaid Stripe checkout (10 of 10).
   // Buyers whose profile country is Bangladesh now see "Pay in BDT" first,
@@ -1334,6 +1355,15 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   preferBdt={viewerCountry === "BD"}
                   showEscrow={escrowConfirmed()}
                 />
+                {listing.status === "published" && (
+                  <MakeOfferButton
+                    listingId={listing.id}
+                    asking={price}
+                    signedIn={!!viewer}
+                    isOwner={isListingSeller}
+                    activeOffer={viewerOffer}
+                  />
+                )}
                 <ChatWithSellerButton
                   sellerId={listing.seller.id}
                   listingId={listing.id}

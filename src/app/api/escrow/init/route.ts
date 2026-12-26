@@ -57,6 +57,10 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     if (body && typeof body.listingId === "string") listingId = body.listingId;
+    // Step 12 (Dec 26, 2026): offers are paid by card or BDT only, never here.
+    if (body && body.offerId) {
+      return NextResponse.json({ error: "Accepted offers are paid by card or in BDT." }, { status: 400 });
+    }
   } catch {
     // no body
   }

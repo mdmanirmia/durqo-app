@@ -113,8 +113,13 @@ export default function BuyNowButton({
   soldLabel,
   showEscrow = false,
   preferBdt,
+  offerId,
+  buyLabel,
 }: {
   listingId: string;
+  // Step 12 (Dec 26, 2026): pay an accepted offer at its agreed price.
+  offerId?: string;
+  buyLabel?: string;
   // Sep 16, 2026: optional — only used to enrich the GA4 begin_checkout
   // event below with a real item name/value. The listing detail page (the
   // only real caller) always has these on hand already; omitting them just
@@ -167,7 +172,7 @@ export default function BuyNowButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId }),
+        body: JSON.stringify(offerId ? { listingId, offerId } : { listingId }),
       });
       if (res.status === 401) {
         router.push("/login");
@@ -200,7 +205,7 @@ export default function BuyNowButton({
     setSslQuote(null);
     setSslError(null);
     try {
-      const res = await fetch(`/api/sslcommerz/quote?listingId=${encodeURIComponent(listingId)}`);
+      const res = await fetch(`/api/sslcommerz/quote?listingId=${encodeURIComponent(listingId)}${offerId ? `&offerId=${encodeURIComponent(offerId)}` : ""}`);
       if (res.status === 401) {
         router.push("/login");
         return;
@@ -233,7 +238,7 @@ export default function BuyNowButton({
       const res = await fetch("/api/sslcommerz/init", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId }),
+        body: JSON.stringify(offerId ? { listingId, offerId } : { listingId }),
       });
       if (res.status === 401) {
         router.push("/login");
@@ -303,7 +308,7 @@ export default function BuyNowButton({
       const res = await fetch("/api/escrow/init", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId }),
+        body: JSON.stringify(offerId ? { listingId, offerId } : { listingId }),
       });
       if (res.status === 401) {
         router.push("/login");
@@ -349,7 +354,7 @@ export default function BuyNowButton({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Choose how to pay</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{buyLabel ?? "Choose how to pay"}</div>
       <div className="flex flex-col gap-2">
         {(() => {
           const busy = stripeBusy || sslStatus !== "closed" || escrowStatus !== "closed";
@@ -385,7 +390,7 @@ export default function BuyNowButton({
               disabled={busy}
             />
           );
-          return (preferBdt ? [bdt, card, escrow] : [card, escrow, bdt]).filter((row) => showEscrow || row !== escrow);
+          return (preferBdt ? [bdt, card, escrow] : [card, escrow, bdt]).filter((row) => (showEscrow && !offerId) || row !== escrow);
         })()}
       </div>
       {/* 26 Dec 2026: "Pay Later" removed completely at the owner's request

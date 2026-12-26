@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getSslcommerzConfig, createSslcommerzSession } from "@/lib/sslcommerz";
 import { convertUsdToBdt } from "@/lib/currency";
 import { onlineChargeAmount } from "@/lib/payment-terms";
+import { offerCheckoutPrice } from "@/lib/offer-checkout.server";
 import { unconfirmedListingTitles, assetsNotConfirmedMessage } from "@/lib/listing-assets-gate";
 
 // SSLCommerz counterpart to /api/checkout/route.ts (Stripe). Same shape —
@@ -44,9 +45,11 @@ export async function POST(request: Request) {
   const buyerId = userData.user.id;
 
   let directListingId: string | undefined;
+  let offerId: string | undefined;
   try {
     const body = await request.json();
     if (body && typeof body.listingId === "string") directListingId = body.listingId;
+    if (body && typeof body.offerId === "string" && directListingId) offerId = body.offerId;
   } catch {
     // no body — cart checkout
   }
@@ -90,6 +93,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: assetsNotConfirmedMessage(unconfirmedTitles) }, { status: 400 });
   }
 
+  // Step 12 (Dec 26, 2026): paying an accepted offer (see api/checkout).
+  if (offerId) {
+    const r = await offerCheckoutPrice(buyerId, listings[0].id, offerId);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    listings[0].discounted_price = r.price;
+  }
+
   const totalAmount = listings.reduce((sum, l) => sum + Number(l.discounted_price ?? l.price), 0);
   // What SSLCommerz actually charges — capped per listing to match each
   // listing's own "Payment Terms" copy (src/lib/payment-terms.ts).
@@ -110,6 +120,7 @@ export async function POST(request: Request) {
       remainder_usd: Math.round((price - charged) * 100) / 100,
       status: "awaiting_payment" as const,
       payment_channel: "bangladesh_gateway" as const,
+      ...(offerId ? { offer_id: offerId } : {}),
     };
   });
 

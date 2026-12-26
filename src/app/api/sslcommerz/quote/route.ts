@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { convertUsdToBdt } from "@/lib/currency";
+import { offerCheckoutPrice } from "@/lib/offer-checkout.server";
 import { onlineChargeAmount, ONLINE_DEPOSIT_CAP } from "@/lib/payment-terms";
 
 // Read-only preview of what an SSLCommerz checkout will actually charge —
@@ -30,6 +31,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const directListingId = searchParams.get("listingId") ?? undefined;
+  const offerId = directListingId ? (searchParams.get("offerId") ?? undefined) : undefined;
 
   let listingIds: string[];
   if (directListingId) {
@@ -61,6 +63,13 @@ export async function GET(request: Request) {
       { error: directListingId ? "This listing has already been sold." : "The items in your cart aren't available anymore." },
       { status: 400 }
     );
+  }
+
+  // Step 12 (Dec 26, 2026): quote at an accepted offer's price.
+  if (offerId) {
+    const r = await offerCheckoutPrice(buyerId, listings[0].id, offerId);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    listings[0].discounted_price = r.price;
   }
 
   const fullPriceUsd = listings.reduce((sum, l) => sum + Number(l.discounted_price ?? l.price), 0);
