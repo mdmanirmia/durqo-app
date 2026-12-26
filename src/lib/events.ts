@@ -22,6 +22,13 @@ export const EVENT_LABELS: Record<string, string> = {
   verification_video_sent: "Seller sent a verification video",
   proof_requested: "Durqo asked for stronger proof",
   seller_reminder_sent: "Reminder sent to a seller",
+  risk_assessed: "Risk check on a paid order",
+  dispute_opened: "Buyer reported an issue",
+  dispute_answered: "Seller answered an issue",
+  dispute_resolved: "Durqo decided an issue",
+  dispute_deadline_notice: "Dispute deadline notice to admin",
+  payout_hold_set: "Payout put on hold",
+  payout_hold_released: "Payout hold released",
 };
 
 export type DurqoEvent = keyof typeof EVENT_LABELS;

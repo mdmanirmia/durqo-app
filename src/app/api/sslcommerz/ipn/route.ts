@@ -1,3 +1,4 @@
+import { assessPaidOrders } from "@/lib/risk.server";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getSslcommerzConfig, validateSslcommerzPayment } from "@/lib/sslcommerz";
@@ -111,6 +112,8 @@ export async function POST(request: Request) {
       .update({ status: "in_durqo", sslcommerz_val_id: validation.valId ?? valId })
       .in("id", orderIds)
       .eq("status", "awaiting_payment");
+    // Step 10 (Dec 26, 2026): risk rules; SSLCommerz's own risk flag counts too.
+    await assessPaidOrders(admin, orderIds, { paymentFlaggedRisky: isRisky });
 
     // Asset Transfer System v2 (Phase 4 follow-up, Task #188), refined
     // 2026-09-12 per the site owner's instruction: a SSLCommerz order that

@@ -1,5 +1,6 @@
 "use client";
 
+import DisputePanel from "./DisputePanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -489,6 +490,7 @@ export default function TransferRoomView({ data }: { data: TransferRoomData }) {
               {/* ---------- Mobile flow ---------- */}
               <div className="flex flex-col gap-4 md:hidden">
                 <NextActionCard data={data} room={room} inspectionLabel={inspectionLabel} inspectionExpired={inspectionExpired} busyKey={busyKey} handlers={handlers!} />
+                <DisputePanel issues={room.issues} viewerSide={data.viewerSide} />
                 <AssetsSection
                   data={data}
                   room={room}
@@ -535,6 +537,7 @@ export default function TransferRoomView({ data }: { data: TransferRoomData }) {
               {/* ---------- Desktop flow ---------- */}
               <div className="hidden md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-6">
                 <div className="flex min-w-0 flex-col gap-6">
+                  <DisputePanel issues={room.issues} viewerSide={data.viewerSide} />
                   <AssetsSection
                     data={data}
                     room={room}
