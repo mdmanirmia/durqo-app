@@ -595,7 +595,7 @@ export default function AdminVerificationCard({
         </p>
         <p>
           <span className="block text-xs font-semibold text-ink-faint">Seller identity</span>
-          {verification.identityVerified ? "Verified" : "Not verified (Verification page)"}
+          {verification.identityVerified ? "Verified" : "Not verified yet (needed before payout and NDAs, not for the badge)"}
         </p>
         <label className="block">
           <span className="block text-xs font-semibold text-ink-faint">Revenue status</span>

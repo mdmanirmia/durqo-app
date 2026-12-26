@@ -75,3 +75,14 @@ describe("asking for stronger proof", () => {
     for (const t of ["Google Analytics connected", "Screen recording", "Live video call", "Seller's screenshots"]) expect(panel).toContain(t);
   });
 });
+
+describe("badge without seller ID", () => {
+  it("the badge needs ownership and income checks, not the seller's ID", () => {
+    const sql = rf("supabase/migrations/103_verified_listing_without_seller_id.sql", "utf8");
+    const body = sql.slice(sql.indexOf("create or replace"), sql.indexOf("-- Rollback"));
+    expect(body).not.toContain("is_verified or p.payout_verified");
+    expect(body).toContain("'ownership'");
+    const lib = rf("src/lib/verification.ts", "utf8");
+    expect(lib).not.toContain('out.push("Seller identity")');
+  });
+});
