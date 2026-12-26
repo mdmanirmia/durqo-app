@@ -5,6 +5,7 @@ import { sendEmailBatch, type BatchEmail } from "@/lib/email";
 import { listAllAuthUsers } from "@/lib/notifications";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { loadListingFacts } from "@/lib/listing-facts.server";
+import { mayReceiveMarketing } from "@/lib/marketing-consent";
 import {
   newListingAlertSubject,
   newListingsDigestSubject,
@@ -58,11 +59,13 @@ export async function sendNewListingAlerts(admin: AdminClient) {
   // Everyone with a confirmed email who hasn't opted out or already been sent today's.
   const [users, { data: optedOut }, { data: done }, { data: names }] = await Promise.all([
     listAllAuthUsers(admin),
-    admin.from("profiles").select("id").eq("listing_alerts_opt_out", true),
+    admin.from("profiles").select("id, marketing_consent, listing_alerts_opt_out"),
     admin.from("listing_alert_deliveries").select("user_id").eq("digest_day", today),
     admin.from("profiles").select("id, full_name"),
   ]);
-  const skip = new Set([...(optedOut ?? []).map((p) => p.id as string), ...(done ?? []).map((d) => d.user_id as string)]);
+  // Step 1 (CASL): only people who may get marketing emails (see marketing-consent.ts).
+  const notAllowed = (optedOut ?? []).filter((p) => !mayReceiveMarketing(p)).map((p) => p.id as string);
+  const skip = new Set([...notAllowed, ...(done ?? []).map((d) => d.user_id as string)]);
   const nameById = new Map((names ?? []).map((p) => [p.id as string, (p.full_name as string | null) ?? ""]));
   const due = users.filter((u) => u.email && u.email_confirmed_at && !skip.has(u.id)).slice(0, MAX_PER_RUN);
   if (!due.length) return { sent: 0 };

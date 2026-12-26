@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { mayReceiveMarketing } from "@/lib/marketing-consent";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { latestListings, sendDailySummary, sendWinbackEmail } from "@/lib/analytics-emails";
@@ -13,7 +14,7 @@ export async function sendWinbackEmails(userIds: string[]) {
   const admin = createAdminClient();
   if (!admin) return { sent: 0, skipped: userIds.length };
   const ids = [...new Set(userIds)].slice(0, 200);
-  const [{ data: profiles }, latest] = await Promise.all([admin.from("profiles").select("id, full_name, role, is_active").in("id", ids), latestListings(admin)]);
+  const [{ data: profiles }, latest] = await Promise.all([admin.from("profiles").select("id, full_name, role, is_active, marketing_consent, listing_alerts_opt_out").in("id", ids), latestListings(admin)]);
   const P = new Map((profiles ?? []).map((p) => [p.id, p]));
   // Don't email the same person twice within 7 days.
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -24,7 +25,8 @@ export async function sendWinbackEmails(userIds: string[]) {
   const names: string[] = [];
   for (const id of ids) {
     const p = P.get(id);
-    if (recentSet.has(id) || p?.role === "admin" || p?.is_active === false) {
+    // Step 1 (CASL): skip people who said no or unsubscribed.
+    if (recentSet.has(id) || p?.role === "admin" || p?.is_active === false || !p || !mayReceiveMarketing(p)) {
       skipped++;
       continue;
     }
@@ -34,7 +36,7 @@ export async function sendWinbackEmails(userIds: string[]) {
       skipped++;
       continue;
     }
-    const ok = await sendWinbackEmail(admin, { email, full_name: p?.full_name ?? null, role: p?.role ?? "buyer" }, latest).catch(() => false);
+    const ok = await sendWinbackEmail(admin, { id, email, full_name: p?.full_name ?? null, role: p?.role ?? "buyer" }, latest).catch(() => false);
     if (ok) {
       sent++;
       names.push(p?.full_name?.trim() || email);

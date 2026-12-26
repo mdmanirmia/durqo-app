@@ -3,6 +3,8 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { esc, shell } from "@/lib/listing-action-email";
 import { fmtUSD } from "@/lib/format";
+import { unsubscribeUrl } from "@/lib/new-listing-alerts";
+import { DURQO_POSTAL_FOOTER } from "@/lib/marketing-consent";
 import { ANALYTICS_TZ_LABEL, fmtDuration, type ActivityKey, type PageStat, fromTzYMD, loadActivityCounts, loadPages, loadUserStats, pageLabel, tzParts, ymd, type Range } from "@/lib/user-analytics";
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -19,10 +21,11 @@ function firstName(name: string | null | undefined) {
 
 export async function sendWinbackEmail(
   admin: AdminClient,
-  user: { email: string; full_name: string | null; role: string },
+  user: { id: string; email: string; full_name: string | null; role: string },
   latest: { title: string; slug: string | null; price: number | null }[]
 ) {
   const isSeller = user.role === "seller";
+  const unsub = unsubscribeUrl(user.id);
   const list = latest
     .map(
       (l) => `<tr><td style="padding:10px 0;border-top:1px solid #EEF2F7">
@@ -56,8 +59,14 @@ export async function sendWinbackEmail(
   const res = await sendEmail(
     user.email,
     "New businesses on Durqo since your last visit",
-    shell({ tag: "We miss you", body, footer: `You have a Durqo account. Durqo &middot; <a href="${SITE}" style="color:#94A3B8">durqo.com</a>` }),
-    ADMIN_EMAIL
+    shell({
+      tag: "We miss you",
+      body,
+      // Step 1 (CASL): who sent it, where, and a one-click unsubscribe.
+      footer: `You have a Durqo account. <a href="${unsub}" style="color:#94A3B8;text-decoration:underline">Unsubscribe</a><br/><div style="margin-top:8px">${DURQO_POSTAL_FOOTER}</div>`,
+    }),
+    ADMIN_EMAIL,
+    { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
   );
   return res.sent;
 }
