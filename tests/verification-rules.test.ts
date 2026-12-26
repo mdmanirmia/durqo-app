@@ -6,19 +6,27 @@ describe("ownership verification", () => {
   it("accepts only connected sources", () => {
     expect([...OWNERSHIP_METHODS].sort()).toEqual(["ga4_connected", "stripe_connected"]);
   });
-  it("offers only Google Analytics until Stripe connection ships", () => {
-    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected"]);
+  it("offers Google Analytics or a reviewed screen recording until Stripe connection ships", () => {
+    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "video_walkthrough"]);
   });
 });
 
 // Edition 2 (26 Dec 2026): every check comes from a connected source.
-import { METHODS_AVAILABLE_NOW, reportedBySeller } from "@/lib/verification";
+import { METHODS_AVAILABLE_NOW, isLoomUrl, reportedBySeller } from "@/lib/verification";
 import { readFileSync as rf } from "node:fs";
 describe("connection-only checks", () => {
-  it("income and profit cannot be recorded from documents", () => {
-    expect(METHODS_AVAILABLE_NOW.revenue).toEqual([]);
-    expect(METHODS_AVAILABLE_NOW.profit).toEqual([]);
-    for (const t of ["ownership", "traffic"] as const) expect(METHODS_AVAILABLE_NOW[t]).toEqual(["ga4_connected"]);
+  it("no documents or uploaded screenshots: only connections or a reviewed screen recording", () => {
+    for (const t of ["ownership", "revenue", "profit", "traffic"] as const) {
+      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough"]).toContain(m);
+      expect(METHODS_AVAILABLE_NOW[t]).toContain("video_walkthrough");
+    }
+  });
+  it("only Loom links are accepted", () => {
+    expect(isLoomUrl("https://www.loom.com/share/abc123DEF")).toBe(true);
+    expect(isLoomUrl("https://loom.com/share/abc")).toBe(true);
+    expect(isLoomUrl("http://www.loom.com/share/abc")).toBe(false);
+    expect(isLoomUrl("https://evil.com/loom.com/share/abc")).toBe(false);
+    expect(isLoomUrl("https://drive.google.com/file/d/x")).toBe(false);
   });
   it("unchecked items are listed as reported by the seller", () => {
     const c = (state: string) => ({ type: "revenue", state }) as never;

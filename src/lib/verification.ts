@@ -55,6 +55,8 @@ export const METHOD_LABELS: Record<string, string> = {
   stripe_connected: "Stripe account connected (read-only)",
   ga4_connected: "Read from the website's Google Analytics (connected by the seller)",
   analytics_access: "Analytics access reviewed by Durqo",
+  video_walkthrough: "Screen recording reviewed by Durqo",
+  live_call: "Live video call with Durqo",
 };
 
 // 26 Dec 2026 (owner decision): ownership is verified only through a
@@ -74,11 +76,30 @@ export const TRAFFIC_METHODS = ["ga4_connected"];
 export const FINANCIAL_METHODS = REVENUE_METHODS;
 
 /** Methods an admin can record today, per check. */
+// 26 Dec 2026 (owner decision, later the same day): what cannot be connected
+// can be checked manually. The seller records a Loom screen recording that
+// follows Durqo's instructions; an admin watches it. Buyers see it as
+// "Screen recording reviewed by Durqo", separate from connected sources.
+// Live calls come later.
 export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
-  ownership: ["ga4_connected"],
-  revenue: [], // Stripe connection arrives with Step 13
-  profit: [],
-  traffic: ["ga4_connected"],
+  ownership: ["ga4_connected", "video_walkthrough"],
+  revenue: ["video_walkthrough"], // Stripe connection arrives with Step 13
+  profit: ["video_walkthrough"],
+  traffic: ["ga4_connected", "video_walkthrough"],
+};
+export const MANUAL_METHODS = ["video_walkthrough", "live_call"];
+
+/** Loom share or embed link, e.g. https://www.loom.com/share/abc123 */
+export function isLoomUrl(url: string) {
+  return /^https:\/\/(www\.)?loom\.com\/(share|embed)\/[A-Za-z0-9]+/.test(url.trim());
+}
+
+/** What the seller must show in the recording, per check. */
+export const VIDEO_INSTRUCTIONS: Record<CheckType, string> = {
+  ownership: "Log in to the account that controls the business (domain, hosting, page, store or channel admin) during the recording, with the address bar visible, and open a page only the owner can see.",
+  revenue: "Open the place where the money arrives (bank, bKash, Nagad, AdSense, marketplace dashboard), refresh the page, and show income for the months you list, with dates visible.",
+  profit: "Show the main costs for the same months (hosting, ads, staff, tools) from the accounts where they are paid.",
+  traffic: "Open your analytics or platform statistics, refresh, and show visitors for the months you list.",
 };
 export const OWNERSHIP_METHODS_AVAILABLE_NOW = METHODS_AVAILABLE_NOW.ownership;
 

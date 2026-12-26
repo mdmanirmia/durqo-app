@@ -5,7 +5,7 @@ import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import ListingEditForm from "@/components/listings/ListingEditForm";
-import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow } from "@/components/admin/AdminVerificationCard";
+import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow, type AdminVideoRow } from "@/components/admin/AdminVerificationCard";
 import { loadListingVerification } from "@/lib/data/verification.server";
 
 // Admin-side listing edit — shares the same full field set (and the same
@@ -70,6 +70,13 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     .select("status, ga_property_display_name, ga_account_display_name")
     .eq("listing_id", id)
     .maybeSingle();
+  // 26 Dec 2026: the seller's Loom screen recordings for manual checks.
+  const { data: videoRows } = await admin
+    .from("listing_verification_videos")
+    .select("id, video_url, checks, note, status, review_note, created_at")
+    .eq("listing_id", id)
+    .order("created_at", { ascending: false })
+    .limit(20);
   const gaForCard = gaConn
     ? {
         status: gaConn.status as string,
@@ -82,8 +89,8 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
   return (
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {verification && (
-        <div className="mb-6">
-          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} />
+        <div id="verification" className="mb-6">
+          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} videos={(videoRows ?? []) as AdminVideoRow[]} />
         </div>
       )}
       <ListingEditForm

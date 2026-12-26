@@ -15,7 +15,7 @@ import {
   type ListingVerification,
   type RevenueStatus,
 } from "@/lib/verification";
-import { endListingCheck, recordListingCheck, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
+import { endListingCheck, recordListingCheck, rejectVerificationVideo, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
 
 // Admin "Verification" card on the listing edit page (Dec 26, 2026).
 // Records each check as a dated history row; never edits an old one.
@@ -37,12 +37,15 @@ export type AdminCheckRow = {
 };
 // The listing's Google Analytics connection (seller signed in with Google), shown on the ownership check.
 export type AdminGaConnection = { status: string; propertyName: string | null; accountName: string | null; website: string | null } | null;
+export type AdminVideoRow = { id: string; video_url: string; checks: string[]; note: string | null; status: string; review_note: string | null; created_at: string };
 export type AdminEventRow = { id: number; check_type: string | null; event: string; reason: string | null; created_at: string };
 
 const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
-function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection }) {
+function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[] }) {
+  const usable = videos.filter((v) => v.status !== "rejected" && v.checks.includes(type));
+  const [videoId, setVideoId] = useState(usable[0]?.id ?? "");
   const [gaMatches, setGaMatches] = useState(false);
   const methods = METHODS_AVAILABLE_NOW[type];
   const [method, setMethod] = useState(methods[0] ?? "");
@@ -80,7 +83,7 @@ function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: 
         </select>
       </label>
 
-      {type === "ownership" || type === "traffic" ? (
+      {method === "ga4_connected" ? (
         <div className="space-y-2 text-sm text-ink">
           {type === "ownership" ? (
           <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
@@ -130,15 +133,48 @@ function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: 
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-xs font-semibold text-ink-soft">
-            First month checked
-            <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label className="block text-xs font-semibold text-ink-soft">
-            Last month checked
-            <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
+        <div className="space-y-3 text-sm text-ink">
+          <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed">
+            Screen recording (Loom) sent by the seller. Accept it only if the seller logs in during the recording, the address bar
+            and dates are visible, pages are refreshed, and it starts with &ldquo;Durqo&rdquo; and the date. Buyers will see
+            &ldquo;Screen recording reviewed by Durqo&rdquo;.
+          </p>
+          {usable.length ? (
+            <label className="block text-xs font-semibold text-ink-soft">
+              Which recording?
+              <select className={`${input} mt-1`} value={videoId} onChange={(e) => setVideoId(e.target.value)}>
+                {usable.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {dateLabel(v.created_at)} · {v.checks.map((c) => CHECK_LABELS[c as CheckType] ?? c).join(", ")} · {v.status}
+                  </option>
+                ))}
+              </select>
+              {videoId && (
+                <a href={usable.find((v) => v.id === videoId)?.video_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold text-brand-hover underline">
+                  Watch it on Loom
+                </a>
+              )}
+            </label>
+          ) : (
+            <p className="text-xs font-semibold text-danger">No recording for this check yet. The seller sends one from their listing&rsquo;s edit page.</p>
+          )}
+          {type === "ownership" ? (
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
+              The seller logged in to the account that controls this business, and nothing suggests another owner or a rule that blocks the sale.
+            </label>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-ink-soft">
+                First month shown
+                <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                Last month shown
+                <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
+              </label>
+            </div>
+          )}
         </div>
       )}
 
@@ -176,6 +212,7 @@ function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: 
                   publicSummary: summary,
                   internalNotes: notes,
                   validDays: days,
+                  videoId: method === "video_walkthrough" ? videoId : undefined,
                 });
                 onDone();
               } catch (e) {
@@ -195,7 +232,7 @@ function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: 
   );
 }
 
-function CheckBlock({ listingId, type, rows, publicState, ga }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection }) {
+function CheckBlock({ listingId, type, rows, publicState, ga, videos }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; videos: AdminVideoRow[] }) {
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [reason, setReason] = useState("");
@@ -268,7 +305,67 @@ function CheckBlock({ listingId, type, rows, publicState, ga }: { listingId: str
         </div>
       )}
       {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-      {open && <RecordForm listingId={listingId} type={type} ga={ga} onDone={() => setOpen(false)} />}
+      {open && <RecordForm listingId={listingId} type={type} ga={ga} videos={videos} onDone={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+function VideoList({ listingId, videos }: { listingId: string; videos: AdminVideoRow[] }) {
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [why, setWhy] = useState("");
+  const [err, setErr] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <div className="border-t border-rule px-5 py-4">
+      <p className="text-sm font-semibold text-ink">Screen recordings from the seller</p>
+      <p className="text-xs text-ink-faint">Accept one by recording a check below with &ldquo;Screen recording reviewed by Durqo&rdquo;.</p>
+      <ul className="mt-2 space-y-2 text-sm">
+        {videos.map((v) => (
+          <li key={v.id} className="rounded-lg border border-rule bg-paper px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {dateLabel(v.created_at)} · {v.checks.map((c) => CHECK_LABELS[c as CheckType] ?? c).join(", ")} ·{" "}
+                <a href={v.video_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-hover underline">Watch</a>
+              </span>
+              <span className="flex items-center gap-2">
+                <span className={`text-xs font-semibold ${v.status === "accepted" ? "text-brand-strong" : v.status === "rejected" ? "text-danger" : "text-ink-soft"}`}>{v.status}</span>
+                {v.status === "pending" && (
+                  <button type="button" onClick={() => setRejecting(rejecting === v.id ? null : v.id)} className="rounded-lg border border-rule px-2 py-1 text-xs font-semibold text-ink-soft hover:text-danger">
+                    Not accepted
+                  </button>
+                )}
+              </span>
+            </div>
+            {v.note && <p className="mt-1 text-xs text-ink-soft">Seller: {v.note}</p>}
+            {v.review_note && <p className="mt-1 text-xs text-ink-soft">Review: {v.review_note}</p>}
+            {rejecting === v.id && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <input className={`${input} min-w-[220px] flex-1`} placeholder="Why (the seller sees this), e.g. address bar not visible" value={why} onChange={(e) => setWhy(e.target.value)} />
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      setErr("");
+                      try {
+                        await rejectVerificationVideo(listingId, v.id, why);
+                        setRejecting(null);
+                        setWhy("");
+                      } catch (e) {
+                        setErr(e instanceof Error ? e.message : "Couldn't save.");
+                      }
+                    })
+                  }
+                  className="rounded-lg bg-danger px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                >
+                  Send to seller
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {err && <p className="mt-2 text-sm text-danger">{err}</p>}
     </div>
   );
 }
@@ -279,12 +376,14 @@ export default function AdminVerificationCard({
   rows,
   events,
   ga = null,
+  videos = [],
 }: {
   listingId: string;
   verification: ListingVerification;
   rows: AdminCheckRow[];
   events: AdminEventRow[];
   ga?: AdminGaConnection;
+  videos?: AdminVideoRow[];
 }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
@@ -354,8 +453,10 @@ export default function AdminVerificationCard({
         {err && <p className="text-sm text-danger sm:col-span-3">{err}</p>}
       </div>
 
+      {videos.length > 0 && <VideoList listingId={listingId} videos={videos} />}
+
       {TYPES.map((t) => (
-        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
+        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
       ))}
 
       <div className="border-t border-rule px-5 py-3">

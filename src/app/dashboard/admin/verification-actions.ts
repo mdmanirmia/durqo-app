@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logActivity } from "@/lib/admin-activity";
+import { sendEmail } from "@/lib/email";
+import { esc } from "@/lib/listing-action-email";
 import {
   CHECK_LABELS,
   DEFAULT_VALIDITY_DAYS,
@@ -52,6 +54,8 @@ export type RecordCheckInput = {
   validDays?: number;
   // Ownership: the admin confirmed the connected Analytics property belongs to this website.
   gaPropertyMatches?: boolean;
+  // Screen recording (video_walkthrough): the seller's submission being accepted.
+  videoId?: string;
 };
 
 export async function recordListingCheck(input: RecordCheckInput) {
@@ -71,7 +75,24 @@ export async function recordListingCheck(input: RecordCheckInput) {
   }
 
   let ownershipSummary: string | null = null;
-  if (input.type === "ownership" || input.type === "traffic") {
+  let acceptedVideoId: string | null = null;
+  if (input.method === "video_walkthrough") {
+    // 26 Dec 2026: manual check from the seller's Loom recording.
+    if (!input.videoId) throw new Error("Choose the seller's recording.");
+    const { data: vid } = await admin
+      .from("listing_verification_videos")
+      .select("id, listing_id, checks, status")
+      .eq("id", input.videoId)
+      .maybeSingle();
+    if (!vid || vid.listing_id !== listing.id || vid.status === "rejected" || !(vid.checks as string[]).includes(input.type)) {
+      throw new Error("That recording doesn't cover this check.");
+    }
+    if (input.type === "ownership" && !input.rightToSell) {
+      throw new Error("Confirm the seller logged in to the account that controls the business.");
+    }
+    acceptedVideoId = vid.id as string;
+    ownershipSummary = "The seller showed this live in a screen recording reviewed by Durqo.";
+  } else if (input.type === "ownership" || input.type === "traffic") {
     // The seller signed in with Google and connected the property (listing_ga_connections).
     const { data: conn } = await admin
       .from("listing_ga_connections")
@@ -111,7 +132,7 @@ export async function recordListingCheck(input: RecordCheckInput) {
     listing_id: listing.id,
     check_type: input.type,
     status: "verified",
-    source_kind: "connected_source",
+    source_kind: input.method === "video_walkthrough" ? "manual_review" : "connected_source",
     provider: input.method === "ga4_connected" ? "ga4" : input.method === "stripe_connected" ? "stripe" : null,
     method: input.method,
     asset_control: input.type === "ownership" ? true : null,
@@ -124,6 +145,12 @@ export async function recordListingCheck(input: RecordCheckInput) {
     expires_at: expiresAt,
   });
   if (error) throw new Error(error.message);
+  if (acceptedVideoId) {
+    await admin
+      .from("listing_verification_videos")
+      .update({ status: "accepted", reviewed_by: actor.id, reviewed_at: new Date().toISOString() })
+      .eq("id", acceptedVideoId);
+  }
 
   await logActivity(admin, {
     kind: "listing_check_verified",
@@ -188,5 +215,32 @@ export async function setRevenueStatus(listingId: string, status: RevenueStatus 
     title: `Revenue status: ${status ? REVENUE_STATUS_LABELS[status] : "not set"}`,
     link: `/dashboard/admin/listings/${listing.id}/edit`,
   });
+  refresh(listing.slug, listing.id);
+}
+
+// 26 Dec 2026: a screen recording that can't be accepted goes back to the
+// seller with the reason (shown on their listing and emailed).
+export async function rejectVerificationVideo(listingId: string, videoId: string, reason: string) {
+  const { actor, admin, listing } = await context(listingId);
+  const why = reason.trim();
+  if (why.length < 5) throw new Error("Write a short reason for the seller.");
+  const { data: vid } = await admin.from("listing_verification_videos").select("id, listing_id, seller_id, status").eq("id", videoId).maybeSingle();
+  if (!vid || vid.listing_id !== listing.id) throw new Error("Recording not found.");
+  if (vid.status !== "pending") throw new Error("This recording was already reviewed.");
+  const { error } = await admin
+    .from("listing_verification_videos")
+    .update({ status: "rejected", review_note: why.slice(0, 500), reviewed_by: actor.id, reviewed_at: new Date().toISOString() })
+    .eq("id", vid.id);
+  if (error) throw new Error(error.message);
+  const { data: u } = await admin.auth.admin.getUserById(vid.seller_id as string);
+  if (u?.user?.email) {
+    await sendEmail(
+      u.user.email,
+      `Your verification video for ${listing.title}`,
+      `<p>Thanks for sending a screen recording for <b>${esc(listing.title)}</b>. Durqo couldn't accept it yet:</p>
+       <p><i>${esc(why)}</i></p>
+       <p>You can record a new one and send it from your listing: <a href="https://www.durqo.com/dashboard/seller/listings/${listing.id}/edit#get-verified">Get verified</a>.</p><p>- Durqo</p>`
+    );
+  }
   refresh(listing.slug, listing.id);
 }

@@ -6,6 +6,7 @@ import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
 import ListingEditForm from "@/components/listings/ListingEditForm";
 import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
+import GetVerifiedCard, { type SellerVideoRow } from "@/components/dashboard/GetVerifiedCard";
 
 // Sellers can edit a listing at any time after submission — not just while
 // it's still pending review. This isn't gated to any particular status
@@ -66,6 +67,19 @@ export default async function SellerEditListingPage({ params }: { params: Promis
     .is("resolved_at", null)
     .maybeSingle();
 
+  // 26 Dec 2026: "Get verified" card (Google Analytics connection, Loom recordings).
+  const [{ data: gaConn }, { data: videos }] = await Promise.all([
+    proofSigner
+      ? proofSigner.from("listing_ga_connections").select("status").eq("listing_id", id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("listing_verification_videos")
+      .select("id, video_url, checks, status, review_note, created_at")
+      .eq("listing_id", id)
+      .order("created_at", { ascending: false })
+      .limit(10),
+  ]);
+
   return (
     <DashboardShell title="Seller Dashboard" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {openAction && (
@@ -87,6 +101,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
           />
         </div>
       )}
+      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} />
       <ListingEditForm
         mode="seller"
         listing={listing}
