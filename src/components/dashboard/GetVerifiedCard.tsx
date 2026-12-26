@@ -1,0 +1,136 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { BadgeCheck, Plug, Video } from "lucide-react";
+import { submitVerificationVideo } from "@/app/dashboard/seller/listings/verification-video-actions";
+import { CHECK_LABELS, VIDEO_INSTRUCTIONS, type CheckType } from "@/lib/verification";
+
+// 26 Dec 2026: seller's "Get verified" card on the listing edit page.
+// 1) Connect Google Analytics (read automatically), or
+// 2) a Loom screen recording for what cannot be connected (admin reviews it).
+
+export type SellerVideoRow = { id: string; video_url: string; checks: string[]; status: string; review_note: string | null; created_at: string };
+
+const TYPES: CheckType[] = ["ownership", "revenue", "traffic", "profit"];
+const STATUS: Record<string, string> = { pending: "Waiting for review", accepted: "Accepted", rejected: "Not accepted" };
+
+export default function GetVerifiedCard({ listingId, gaStatus, videos }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[] }) {
+  const [url, setUrl] = useState("");
+  const [checks, setChecks] = useState<CheckType[]>([]);
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const field = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
+
+  return (
+    <section id="get-verified" className="mb-6 rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)]">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
+          <BadgeCheck size={18} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold text-ink">Get your listing verified</h2>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Verified listings show buyers that your ownership and numbers were checked. Connect an account where you can, and send a
+            short screen recording for the rest.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="rounded-xl border border-rule bg-paper p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Plug size={15} /> 1. Connect Google Analytics
+          </p>
+          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
+            Fastest: ownership and traffic are read straight from Google. Status:{" "}
+            <b className={gaStatus === "active" ? "text-brand-strong" : "text-ink"}>{gaStatus === "active" ? "connected" : gaStatus ? "needs reconnecting" : "not connected"}</b>
+          </p>
+          <Link href={`/dashboard/seller/listings/ga-connect?listingId=${listingId}`} className="mt-3 inline-block rounded-lg border border-rule-strong px-3 py-1.5 text-sm font-semibold text-ink hover:bg-paper-sunk">
+            {gaStatus === "active" ? "Manage connection" : "Connect Google Analytics"}
+          </Link>
+        </div>
+
+        <div className="rounded-xl border border-rule bg-paper p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Video size={15} /> 2. Send a screen recording (Loom)
+          </p>
+          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
+            For what can&rsquo;t be connected, like income paid to a bank or bKash. Record your screen with{" "}
+            <a href="https://www.loom.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-hover underline">Loom</a> (free),
+            start by saying &ldquo;Durqo&rdquo; and today&rsquo;s date, and keep the address bar visible.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
+        <p className="text-sm font-semibold text-ink">What does your video show?</p>
+        <div className="mt-2 space-y-2">
+          {TYPES.map((t) => (
+            <label key={t} className="flex items-start gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-brand-strong"
+                checked={checks.includes(t)}
+                onChange={(e) => setChecks((c) => (e.target.checked ? [...c, t] : c.filter((x) => x !== t)))}
+              />
+              <span>
+                <b className="text-ink">{CHECK_LABELS[t]}</b>
+                <span className="block text-[13px] leading-5 text-ink-soft">{VIDEO_INSTRUCTIONS[t]}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <label className="mt-3 block text-xs font-semibold text-ink-soft">
+          Loom share link
+          <input className={`${field} mt-1`} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.loom.com/share/..." />
+        </label>
+        <label className="mt-3 block text-xs font-semibold text-ink-soft">
+          Note for Durqo (optional, e.g. which months you showed)
+          <textarea className={`${field} mt-1`} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        {msg && <p className={`mt-2 text-sm ${msg.ok ? "text-brand-strong" : "text-danger"}`}>{msg.text}</p>}
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const r = await submitVerificationVideo({ listingId, url, checks, note });
+              if (r.ok) {
+                setMsg({ ok: true, text: "Sent. Durqo will review it and let you know." });
+                setUrl("");
+                setChecks([]);
+                setNote("");
+              } else setMsg({ ok: false, text: r.error ?? "Couldn't send." });
+            })
+          }
+          className="mt-3 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+        >
+          Send for review
+        </button>
+        <p className="mt-2 text-xs text-ink-faint">Live video calls with Durqo will be added later.</p>
+      </div>
+
+      {videos.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm font-semibold text-ink">Your recordings</p>
+          <ul className="mt-2 divide-y divide-rule rounded-xl border border-rule bg-paper text-sm">
+            {videos.map((v) => (
+              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                <span className="text-ink">
+                  {v.checks.map((c) => CHECK_LABELS[c as CheckType] ?? c).join(", ")}{" "}
+                  <a href={v.video_url} target="_blank" rel="noopener noreferrer" className="text-brand-hover underline">video</a>
+                </span>
+                <span className={`text-xs font-semibold ${v.status === "accepted" ? "text-brand-strong" : v.status === "rejected" ? "text-danger" : "text-ink-soft"}`}>
+                  {STATUS[v.status] ?? v.status}
+                  {v.status === "rejected" && v.review_note ? `: ${v.review_note}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}

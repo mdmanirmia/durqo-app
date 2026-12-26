@@ -186,7 +186,7 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
           </p>
         ) : (
           <p>
-            Not yet a Verified listing. Ask the seller to connect their accounts on Durqo, and keep the deal on Durqo so
+            Not yet a Verified listing. Ask the seller to get these checks done on Durqo, and keep the deal on Durqo so
             your payment is protected until handover.
           </p>
         )}
