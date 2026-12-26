@@ -127,7 +127,16 @@ export async function cancelOrder(orderId: string) {
     throw new Error("This order can no longer be cancelled - payment has already been made.");
   }
 
-  const { error } = await supabase.from("orders").update({ status: "cancelled" }).eq("id", orderId);
+  // Users cannot update orders directly (status is not in their column
+  // allowlist, migration 034), so the server writes the cancel, still only
+  // while the order is unpaid.
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const { error } = await (createAdminClient() ?? supabase)
+    .from("orders")
+    .update({ status: "cancelled" })
+    .eq("id", orderId)
+    .eq("buyer_id", user.id)
+    .in("status", CANCELLABLE_STATUSES);
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/buyer/orders");
