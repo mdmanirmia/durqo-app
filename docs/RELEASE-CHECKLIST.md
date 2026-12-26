@@ -20,3 +20,5 @@ code is live**, never before.
 ## Automated tests (Step 2)
 `npm run build` runs `vitest run` first, so Vercel refuses to deploy if any test fails.
 Run them by hand with `npm test`. Tests live in `tests/`. Every new feature adds its own tests there.
+
+- Existing accounts (made before the sign-up consent box): keep getting new-listing emails, with unsubscribe (owner decision 26 Dec 2026).

@@ -8,9 +8,9 @@
 
 export type ConsentSource = "signup" | "account_settings" | "unsubscribe_link";
 
-// OWNER DECISION PENDING: accounts made before the sign-up question existed
-// (consent null). true keeps today's behaviour (they still get alerts and can
-// unsubscribe in one click); set to false to email only people who said yes.
+// Owner decision 26 Dec 2026: accounts made before the sign-up question
+// existed (consent null) keep getting the new-listing emails, and can
+// unsubscribe in one click from any of them.
 export const LEGACY_ACCOUNTS_GET_MARKETING = true;
 
 export function mayReceiveMarketing(
