@@ -56,7 +56,7 @@ import { CATEGORIES } from "@/lib/categories";
 // matching the same choice made across this page's sibling guides.
 const META_TITLE = "Online Businesses for Sale in Bangladesh | Durqo";
 const META_DESCRIPTION =
-  "Browse online businesses for sale in Bangladesh across 15+ categories on Durqo: websites, e-commerce, SaaS, apps, domains and more, with BDT, card and Escrow.com payment options.";
+  "Browse online businesses for sale in Bangladesh across 15+ categories on Durqo: websites, e-commerce, SaaS, apps, domains and more, with BDT and card payment options.";
 
 export const metadata: Metadata = {
   title: META_TITLE,
@@ -153,7 +153,7 @@ const WHY_CARDS = [
   {
     icon: ShieldCheck,
     title: "A tracked handover",
-    body: "Every order gets its own Transfer Room checklist, and Escrow.com is available as an independent third-party option for buyers who want it.",
+    body: "Every order gets its own Transfer Room checklist, and the payment is held until the buyer confirms the handover.",
   },
 ];
 
@@ -171,13 +171,6 @@ const PAYMENT_OPTIONS = [
     tint: "text-[#92730F]",
     bg: "bg-gold-soft",
     body: "Eligible Bangladesh buyers can pay using bKash, Nagad, Rocket, a supported bank, or card through SSLCommerz, with the exact BDT amount shown before you confirm.",
-  },
-  {
-    icon: Globe2,
-    title: "Escrow.com",
-    tint: "text-ink",
-    bg: "bg-paper-sunk",
-    body: "As an alternative, Escrow.com independently holds and releases the funds under its own transaction terms.",
   },
 ];
 
@@ -198,7 +191,7 @@ const FAQ_GROUPS: FaqGroup[] = [
         answer: (
           <>
             Durqo doesn&rsquo;t restrict listings to one country, but every listing on the marketplace supports BDT
-            checkout for eligible Bangladesh buyers, alongside card and Escrow.com. Browse{" "}
+            checkout for eligible Bangladesh buyers, alongside card payment. Browse{" "}
             <Link href="/buy" className="font-semibold text-brand-strong hover:underline">
               the full marketplace
             </Link>{" "}
@@ -229,7 +222,7 @@ const FAQ_JSON_LD = {
   mainEntity: [
     { q: "What kinds of online businesses can I buy on Durqo?", a: "Durqo lists businesses across 15+ categories, including Websites, E-commerce, SaaS, AI Apps & Tools, Android & iOS Apps, Domains, YouTube Channels, Social Media Accounts, Startup Business, Digital Agencies and more." },
     { q: "Does every category show the same information?", a: "No. Each category has its own Quick Statistics: a website shows monthly income and traffic figures, a domain shows its age and registrar, an app shows ratings and downloads, for example." },
-    { q: "Can I filter listings specifically for Bangladesh?", a: "Durqo doesn't restrict listings to one country, but every listing on the marketplace supports BDT checkout for eligible Bangladesh buyers, alongside card and Escrow.com." },
+    { q: "Can I filter listings specifically for Bangladesh?", a: "Durqo doesn't restrict listings to one country, but every listing on the marketplace supports BDT checkout for eligible Bangladesh buyers, alongside card payment." },
     { q: "Does Durqo charge buyers a fee?", a: "No. Durqo does not charge buyers a marketplace fee. You pay the agreed purchase price, and any disclosed payment-provider or currency-related charges." },
     { q: "How is my payment protected?", a: "Durqo holds your payment (or, for BDT payments, releases it in line with the SSLCommerz process) until the seller transfers the agreed assets and you approve the transfer in your order's Transfer Room. Escrow.com is available as an independent alternative." },
   ].map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
@@ -254,14 +247,13 @@ export default function OnlineBusinessesForSaleInBangladeshPage() {
                 </h1>
                 <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-ink-soft">
                   Durqo lists online businesses across 15+ categories, from websites and e-commerce stores to SaaS
-                  products, apps and domains, all reviewed before they go live and all payable in BDT, by card, or
-                  through Escrow.com.
+                  products, apps and domains, all reviewed before they go live and all payable in BDT or by card.
                 </p>
                 <div className="mt-5 flex items-start gap-2.5 rounded-lg border border-rule bg-brand-soft/40 px-4 py-3">
                   <Sparkles size={15} className="mt-0.5 shrink-0 text-brand-strong" aria-hidden />
                   <p className="text-sm leading-relaxed text-ink">
-                    <span className="font-semibold">Quick answer:</span> Browse any of 15+ categories, pay in BDT,
-                    card or through Escrow.com, and Durqo charges buyers no marketplace fee at all.
+                    <span className="font-semibold">Quick answer:</span> Browse any of 15+ categories, pay in BDT
+                    or by card, and Durqo charges buyers no marketplace fee at all.
                   </p>
                 </div>
                 <p className="mt-3 text-xs font-medium uppercase tracking-wide text-ink-faint">
@@ -279,7 +271,7 @@ export default function OnlineBusinessesForSaleInBangladeshPage() {
                 <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
                   {[
                     { icon: Layers, label: "15+ categories in one marketplace" },
-                    { icon: BkashIcon, label: "BDT, card or Escrow.com payments" },
+                    { icon: BkashIcon, label: "BDT or card payments" },
                     { icon: Percent, label: "No marketplace fee for buyers" },
                   ].map(({ icon: Icon, label }) => (
                     <span key={label} className="flex items-center gap-2 text-sm text-ink-soft">
@@ -316,10 +308,9 @@ export default function OnlineBusinessesForSaleInBangladeshPage() {
                   </span>
                   <div>
                     <p className="mono text-[0.68rem] font-semibold uppercase tracking-wider text-[#92730F]">Payment</p>
-                    <h3 className="text-sm font-semibold text-ink">BDT, card or Escrow.com</h3>
+                    <h3 className="text-sm font-semibold text-ink">BDT or card</h3>
                     <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                      bKash, Rocket, Nagad and bank via SSLCommerz, Stripe for card, or an independent Escrow.com
-                      transaction.
+                      bKash, Rocket, Nagad and bank via SSLCommerz, or Stripe for card.
                     </p>
                   </div>
                 </div>

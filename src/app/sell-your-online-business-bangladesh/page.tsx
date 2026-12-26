@@ -1431,8 +1431,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
                 Once the required payment has been received and verified, the order&rsquo;s Transfer Room becomes
                 available. For transactions processed through Stripe or SSLCommerz, the seller&rsquo;s payout remains
                 unavailable until the buyer approves the completed transfer or any reported issue is resolved. Stripe
-                and SSLCommerz are payment processors, not escrow providers. When Escrow.com is selected and
-                available, Escrow.com holds and releases the funds according to its own transaction terms.
+                and SSLCommerz are payment processors, not escrow providers.
               </p>
             </SectionIntro>
             <WarningNote>

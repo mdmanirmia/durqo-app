@@ -86,7 +86,7 @@ const FAQ_GROUPS = [
         question: "Do I need to be in Bangladesh to buy?",
         answer: (
           <>
-            No. Card payments (Stripe) and Escrow.com are available to buyers anywhere. The bKash/Rocket/Nagad/Bank
+            No. Card payments (Stripe) are available to buyers anywhere. The bKash/Rocket/Nagad/Bank
             option is specifically for buyers paying in Bangladeshi Taka. See the{" "}
             <Link href="/payments" className="font-semibold text-brand-strong hover:underline">
               Payment &amp; Withdrawal
@@ -129,8 +129,8 @@ const FAQ_GROUPS = [
         question: "What payment methods can I use?",
         answer: (
           <>
-            Card via Stripe, bKash/Rocket/Nagad/Bank via SSLCommerz (for Bangladeshi buyers), or Escrow.com for
-            extra protection on a single purchase. Full details are on the{" "}
+            Card via Stripe, or bKash/Rocket/Nagad/Bank via SSLCommerz (for Bangladeshi
+            buyers). Full details are on the{" "}
             <Link href="/payments" className="font-semibold text-brand-strong hover:underline">
               Payment &amp; Withdrawal
             </Link>{" "}
@@ -155,8 +155,7 @@ const FAQ_GROUPS = [
         answer: (
           <>
             Yes. For card and SSLCommerz purchases, Durqo holds your payment until you click{" "}
-            <strong>Approve Transfer</strong> in your <strong>Transfer Room</strong>. Choosing Escrow.com holds your
-            full payment with that independent, licensed escrow company instead.
+            <strong>Approve Transfer</strong> in your <strong>Transfer Room</strong>.
           </>
         ),
       },

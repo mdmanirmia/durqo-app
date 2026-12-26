@@ -8,7 +8,6 @@ import {
   FileSearch,
   BadgeCheck,
   CreditCard,
-  Globe2,
   TrendingUp,
   Wallet,
   Info,
@@ -240,7 +239,7 @@ const BUYER_STEPS = [
   },
   {
     title: "Choose an Available Payment Method",
-    body: "Pay by card, in BDT through bKash, Rocket, Nagad or a supported bank via SSLCommerz, or through Escrow.com, whichever option is available for that listing and your location.",
+    body: "Pay by card, in BDT through bKash, Rocket, Nagad or a supported bank via SSLCommerz, whichever option is available for that listing and your location.",
   },
   {
     title: "Complete the Transfer and Approve the Assets",
@@ -304,13 +303,6 @@ const PAYMENT_OPTIONS = [
     bg: "bg-gold-soft",
     body: "Eligible Bangladesh buyers may be able to pay using supported local methods such as bKash, Nagad, Rocket, bank payment or card through SSLCommerz. For a transaction priced above the equivalent of USD 2,000, the initial payment covers the BDT equivalent of USD 2,000; Durqo then emails instructions for the remaining balance, and the asset transfer begins only once the complete amount has been received and verified.",
   },
-  {
-    icon: Globe2,
-    title: "Escrow.com",
-    tint: "text-ink",
-    bg: "bg-paper-sunk",
-    body: "As an alternative, Escrow.com independently holds and releases the funds under its own transaction terms. Durqo is not a party to funds it holds and does not control their release.",
-  },
 ];
 
 const TRANSFER_TIMELINE = [
@@ -337,7 +329,7 @@ const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Can I pay by card if I'm buying from outside Bangladesh, or don't use mobile banking?",
         answer:
-          "Card payments through Stripe, and Escrow.com, are both available independently of BDT/SSLCommerz for eligible transactions. Either option lets you pay the full listing price in a single payment with no online deposit cap.",
+          "Card payments through Stripe are available independently of BDT/SSLCommerz for eligible transactions. They let you pay the full listing price in a single payment with no online deposit cap.",
       },
       {
         question: "Does Durqo charge buyers a marketplace fee?",
@@ -405,7 +397,7 @@ const FAQ_JSON_LD = {
   mainEntity: [
     { q: "Can I pay for a website using bKash, Rocket or Nagad?", a: "On listings that offer BDT checkout through SSLCommerz, eligible payment channels include bKash, Nagad, Rocket, supported banks, and credit or debit cards." },
     { q: "Is there a limit on how much I can pay through bKash, Rocket, Nagad or bank?", a: "For a website priced at USD 2,000 or less, you can pay the full BDT amount through SSLCommerz. Above that, the initial payment covers the BDT equivalent of USD 2,000, and Durqo emails instructions for the remaining balance. The asset transfer begins once the full amount has been received and verified." },
-    { q: "Can I pay by card if I'm buying from outside Bangladesh, or don't use mobile banking?", a: "Card payments through Stripe, and Escrow.com, are both available independently of BDT/SSLCommerz for eligible transactions. Either option lets you pay the full listing price in a single payment with no online deposit cap." },
+    { q: "Can I pay by card if I'm buying from outside Bangladesh, or don't use mobile banking?", a: "Card payments through Stripe are available independently of BDT/SSLCommerz for eligible transactions. They let you pay the full listing price in a single payment with no online deposit cap." },
     { q: "Does Durqo charge buyers a marketplace fee?", a: "No. Durqo does not charge buyers a marketplace fee. You pay the agreed purchase price, although disclosed payment-provider, banking or currency-related charges may apply." },
     { q: "Is buying a website through Durqo safe?", a: "Durqo provides a structured listing, payment and transfer process, but no acquisition is completely risk-free. Buyers should review the evidence, ask questions, confirm the included assets and complete their own due diligence before paying." },
     { q: "What should I check before I buy a website?", a: "Review the listing's revenue and traffic evidence, any Google Analytics/Search Console access confirmation, domain authority and indexed-page figures where available, the seller's verification status, and the Comments thread for any open questions." },
@@ -458,7 +450,7 @@ export default function HowToBuyAWebsiteInBangladeshPage() {
                 <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
                   {[
                     { icon: FileSearch, label: "Income and traffic evidence submitted for review" },
-                    { icon: BkashIcon, label: "Pay in BDT, by card, or through Escrow.com" },
+                    { icon: BkashIcon, label: "Pay in BDT or by card" },
                     { icon: ShieldCheck, label: "Payment protection based on the selected payment method" },
                   ].map(({ icon: Icon, label }) => (
                     <span key={label} className="flex items-center gap-2 text-sm text-ink-soft">
@@ -503,13 +495,13 @@ export default function HowToBuyAWebsiteInBangladeshPage() {
                   </span>
                   <div>
                     <p className="mono text-[0.68rem] font-semibold uppercase tracking-wider text-[#92730F]">How you pay</p>
-                    <h3 className="text-sm font-semibold text-ink">Card, BDT, or Escrow.com</h3>
+                    <h3 className="text-sm font-semibold text-ink">Card or BDT</h3>
                     <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                      Pay by card, in BDT through bKash, Rocket, Nagad or a supported bank, or through Escrow.com,
+                      Pay by card, in BDT through bKash, Rocket, Nagad or a supported bank,
                       whichever option is available for that listing.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {["Stripe", "bKash", "Rocket", "Nagad", "Bank", "Escrow.com"].map((label) => (
+                      {["Stripe", "bKash", "Rocket", "Nagad", "Bank"].map((label) => (
                         <span key={label} className="mono rounded-full border border-rule px-2.5 py-1 text-[0.65rem] text-ink-soft">
                           {label}
                         </span>
@@ -521,7 +513,7 @@ export default function HowToBuyAWebsiteInBangladeshPage() {
                 <div className="mt-5 flex items-start gap-2.5 rounded-lg bg-paper-sunk px-3.5 py-3">
                   <Info size={14} className="mt-0.5 shrink-0 text-ink-faint" />
                   <p className="text-xs leading-relaxed text-ink-faint">
-                    Payment protection depends on the method you choose. Durqo or Escrow.com holds the funds until
+                    Payment protection depends on the method you choose. Durqo holds the funds until
                     the transfer is confirmed.
                   </p>
                 </div>

@@ -7,7 +7,6 @@ import {
   Clock,
   Wallet,
   CreditCard,
-  Landmark,
   ShieldCheck,
   Send,
   Eye,
@@ -117,7 +116,7 @@ function Inner({ children, className = "" }: { children: React.ReactNode; classN
 }
 
 const KEY_FACTS = [
-  { icon: Lock, label: "Your payment is held by Durqo or Escrow.com, not the seller, until you approve" },
+  { icon: Lock, label: "Your payment is held by Durqo, not the seller, until you approve" },
   { icon: Mail, label: "Most purchases drop you straight into a private Transfer Room" },
   { icon: Clock, label: "A 7-day inspection window before anything is treated as final" },
   { icon: Wallet, label: "The seller isn't paid out until you click Approve Transfer" },
@@ -130,11 +129,6 @@ const REDIRECT_METHODS = [
     body: "Paid through Stripe or SSLCommerz for a single listing? You're redirected straight into your Transfer Room the moment payment is confirmed - no confirmation page to click through first.",
   },
   {
-    icon: Landmark,
-    title: "Escrow.com",
-    body: "Escrow.com runs its own hosted checkout: after you confirm on Durqo, Escrow.com emails you to \"Click to Agree,\" review the terms, and pay there. Durqo can't redirect you back automatically from their site, so once that payment clears, you (and the seller) get an email with a direct link into the Transfer Room instead.",
-  },
-  {
     icon: ShieldCheck,
     title: "More than one listing in one order",
     body: "Each listing you buy gets its own order and its own Transfer Room. With more than one, there's no single room to land on, so you'll see a general confirmation page instead - every room is still reachable from your dashboard.",
@@ -142,11 +136,6 @@ const REDIRECT_METHODS = [
 ] as const;
 
 const MONEY_HOLDING = [
-  {
-    title: "Paid via Escrow.com",
-    status: "Held by Escrow.com",
-    body: "Your order status shows \"Held by Escrow.com\" - the funds sit with Escrow.com itself, a neutral third party, until the transfer is approved.",
-  },
   {
     title: "Paid via Stripe or SSLCommerz",
     status: "Payment Received",
@@ -368,9 +357,7 @@ export default function AfterYouPayPage() {
                 <p className="text-sm leading-relaxed text-ink-soft">
                   Every purchase gets a confirmation email that spells out the four steps to receiving your
                   assets - open the room, watch each item arrive, mark it Received, then Approve once everything
-                  checks out. If you paid through Escrow.com, this email is more than a courtesy: it&rsquo;s
-                  literally how you and the seller both get the link into your Transfer Room, since there&rsquo;s
-                  no in-app redirect for that channel.
+                  checks out.
                 </p>
               </div>
             </div>

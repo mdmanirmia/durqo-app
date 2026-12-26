@@ -56,7 +56,7 @@ const SELL_CARDS = [
 const RESOURCE_LINKS = [
   { href: "/how-to-buy", icon: BookOpen, title: "How to buy", body: "The buyer's guide, start to finish." },
   { href: "/verify-before-buying", icon: ClipboardCheck, title: "Verify before buying", body: "What to check on any listing." },
-  { href: "/payments", icon: CreditCard, title: "Payments", body: "Card, BDT and Escrow.com options." },
+  { href: "/payments", icon: CreditCard, title: "Payments", body: "Card and BDT options." },
   { href: "/transfer-room", icon: ShieldCheck, title: "Transfer Room", body: "How handovers and approvals work." },
   { href: "/buyer-faq", icon: HelpCircle, title: "Buyer FAQ", body: "Answers before you make an offer." },
   { href: "/seller-faq", icon: HelpCircle, title: "Seller FAQ", body: "Fees, payouts and listing rules." },
@@ -509,7 +509,7 @@ export default function Header() {
                   <div>
                     <p className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-emerald-400">Marketplace</p>
                     <p className="mt-2 text-lg font-semibold leading-snug">Every listing is reviewed before it goes live.</p>
-                    <p className="mt-2 text-sm leading-relaxed text-white/65">Compare real numbers, ask the seller anything, and pay by card, BDT or Escrow.com.</p>
+                    <p className="mt-2 text-sm leading-relaxed text-white/65">Compare real numbers, ask the seller anything, and pay by card or BDT.</p>
                   </div>
                   <Link href="/buy" className="mt-5 inline-flex items-center gap-1.5 self-start rounded-lg bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-emerald-50">
                     Browse all listings <ArrowRight size={15} aria-hidden />

@@ -138,7 +138,7 @@ const STEPS = [
     n: "03",
     icon: CreditCard,
     title: "Choose how to pay",
-    body: "Pay by card (Stripe), or, if you're in Bangladesh, by bKash, Rocket, Nagad or bank card through SSLCommerz. Want extra protection on a single purchase? Choose Escrow.com instead.",
+    body: "Pay by card (Stripe), or, if you're in Bangladesh, by bKash, Rocket, Nagad or bank card through SSLCommerz.",
   },
   {
     n: "04",
@@ -213,11 +213,6 @@ const PAYMENT_METHODS = [
     icon: BadgeCheck,
     title: "bKash / Rocket / Nagad / Bank (SSLCommerz)",
     body: "For buyers in Bangladesh. Durqo shows the exact BDT amount and exchange rate before you confirm.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Escrow.com",
-    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself and released once you confirm you've received the business.",
   },
 ];
 
@@ -413,7 +408,7 @@ export default function HowToBuyPage() {
               ))}
             </div>
             <p className="mt-6 max-w-[70ch] text-xs leading-relaxed text-ink-faint">
-              Card (Stripe) and Escrow.com purchases are always charged in full, in one payment. Only for
+              Card (Stripe) purchases are always charged in full, in one payment. Only for
               Bangladeshi buyers paying above $2,000 in Bangladeshi Taka through SSLCommerz does Durqo collect the
               BDT equivalent of the first $2,000 online and coordinate the remaining balance separately. The
               exact amount and remaining-balance process is shown before you confirm. See{" "}

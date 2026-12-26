@@ -32,7 +32,7 @@ import {
 const STEPS = [
   { icon: Search, url: "durqo.com/buy", title: "Browse reviewed listings", body: "Every listing is reviewed by our team before it goes live." },
   { icon: LineChart, url: "durqo.com/listing", title: "Check the real numbers", body: "Revenue, traffic and proof images, with connected analytics where available." },
-  { icon: CreditCard, url: "durqo.com/checkout", title: "Pay your way", body: "Card, Escrow.com, or in BDT with bKash, Nagad, Rocket, card or bank." },
+  { icon: CreditCard, url: "durqo.com/checkout", title: "Pay your way", body: "Card, or in BDT with bKash, Nagad, Rocket, card or bank." },
   { icon: ArrowLeftRight, url: "durqo.com/transfer-room", title: "Transfer Room", body: "Opens once the full payment is received and verified. Each asset is handed over and confirmed." },
   { icon: Wallet, url: "durqo.com/dashboard/payouts", title: "Seller gets paid", body: "The payout becomes eligible when the buyer approves the transfer." },
 ] as const;
@@ -128,7 +128,6 @@ function SceneData() {
 function ScenePay() {
   const options = [
     { title: "Pay by Card", sub: "Through Stripe" },
-    { title: "Pay with Escrow.com", sub: "Escrow.com holds the funds" },
     { title: "Pay in BDT", sub: "bKash, Nagad, Rocket, card or bank" },
   ];
   return (

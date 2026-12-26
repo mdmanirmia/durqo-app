@@ -223,7 +223,7 @@ export default async function CategoryPage({
                 ))}
               </ol>
               <p className="mt-5 text-sm leading-relaxed text-ink-soft">
-                Buying from Bangladesh? Pay in BDT with bKash, Nagad, Rocket or your bank. Buying from anywhere else? Pay by card or through Escrow.com.
+                Buying from Bangladesh? Pay in BDT with bKash, Nagad, Rocket or your bank. Buying from anywhere else? Pay by card.
               </p>
               <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
                 <Link href="/how-to-buy" className="text-brand-strong hover:underline">How buying works →</Link>
