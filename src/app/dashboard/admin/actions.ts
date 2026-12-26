@@ -51,6 +51,27 @@ type OrderPaymentChannel = (typeof ORDER_PAYMENT_CHANNELS)[number];
 // `opts.skipSellerRejectEmail`: rejectListing() (listing-reject-actions.ts)
 // sends its own branded email with the reasons, so the plain one below is
 // skipped for that path.
+// 26 Dec 2026 (Master Blueprint, three Sold statuses / migration 096):
+// admin marks a listing "Sold outside Durqo" (seller-reported sale) or "No
+// longer available". "Sold on Durqo" is never set by hand: the database sets
+// it only when a genuine completed order exists and refuses it otherwise.
+export async function setListingSaleOutcome(listingId: string, outcome: "sold_outside" | "no_longer_available") {
+  await requireAdmin();
+  if (outcome !== "sold_outside" && outcome !== "no_longer_available") throw new Error("Invalid outcome");
+  const admin = createAdminClient();
+  if (!admin) throw new Error("Admin client unavailable");
+  const { data: row } = await admin.from("listings").select("status, sale_outcome, slug").eq("id", listingId).maybeSingle();
+  if (!row) throw new Error("Listing not found");
+  if (row.sale_outcome === "sold_on_durqo") throw new Error("This listing was sold on Durqo; its status comes from the order.");
+  if (row.status !== "sold") await setListingStatus(listingId, "sold");
+  const { error } = await admin.from("listings").update({ sale_outcome: outcome }).eq("id", listingId).eq("status", "sold");
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard/admin/listings");
+  revalidatePath("/buy");
+  revalidatePath("/");
+  if (row.slug) revalidatePath(`/listing/${row.slug}`);
+}
+
 export async function setListingStatus(
   listingId: string,
   status: ListingStatus,

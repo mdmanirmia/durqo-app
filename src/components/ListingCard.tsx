@@ -1,3 +1,4 @@
+import { SALE_OUTCOME_LABEL } from "@/lib/sale-outcome";
 import Link from "next/link";
 import { BadgeCheck, MapPin, Globe, ArrowUpRight, CalendarClock, Sparkles } from "lucide-react";
 import { Listing } from "@/lib/types";
@@ -73,9 +74,16 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
       {showFeatured && <span className="h-[3px] w-full bg-amber-500" aria-hidden />}
 
       {/* Dec 23, 2026: sold cards carry a stamped "SOLD" seal instead of the small pill. */}
-      {isSold && (
+      {isSold && listing.saleOutcome === "sold_on_durqo" && (
         <span className="pointer-events-none absolute right-4 top-[122px] z-[5] rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
           <SoldSeal size={112} />
+        </span>
+      )}
+      {/* 26 Dec 2026 (Master Blueprint, three Sold statuses): only a genuine
+          Durqo sale gets the seal; the other two get a plain label. */}
+      {isSold && listing.saleOutcome !== "sold_on_durqo" && (
+        <span className="pointer-events-none absolute right-4 top-[126px] z-[5] rounded-full border border-[#D0D5DD] bg-white/95 px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.06em] text-[#475467] shadow-sm">
+          {SALE_OUTCOME_LABEL[listing.saleOutcome ?? "no_longer_available"]}
         </span>
       )}
 

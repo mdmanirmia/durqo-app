@@ -1,3 +1,4 @@
+import { getGenuineCompletedSales } from "@/lib/data/genuine-sales";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -95,7 +96,7 @@ const loadSeller = cache(async (param: string) => {
 
   const [{ data: authData }, { data: completed }, { data: rawReviews }] = await Promise.all([
     admin.auth.admin.getUserById(id),
-    admin.from("orders").select("id, amount").eq("seller_id", id).eq("status", "completed"),
+    getGenuineCompletedSales(admin, id).then((data) => ({ data })),
     admin
       .from("order_reviews")
       .select("id, order_id, reviewer_id, rating, comment, created_at")
@@ -165,7 +166,8 @@ const loadSeller = cache(async (param: string) => {
     completedSales: (completed ?? []).length,
     lifetimeSales: (completed ?? []).reduce((n, o) => n + Number(o.amount), 0),
     active: listings.filter((l) => l.status !== "sold"),
-    sold: listings.filter((l) => l.status === "sold"),
+    // Only genuine Durqo sales appear under "Sold on Durqo" (migration 096).
+    sold: listings.filter((l) => l.status === "sold" && l.saleOutcome === "sold_on_durqo"),
     reviews,
     avgRating: reviews.length ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length : null,
   };

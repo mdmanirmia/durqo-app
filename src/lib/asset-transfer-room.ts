@@ -40,7 +40,10 @@ export function assetTransferRoomsEnabled(): boolean {
 // right after this deploy — set PAY_LATER_ENABLED=false in Vercel's
 // Environment Variables to turn it off again without a new deploy.
 export function payLaterEnabled(): boolean {
-  return process.env.PAY_LATER_ENABLED !== "false";
+  // 26 Dec 2026 (Master Blueprint, Step 1 security): off unless explicitly
+  // turned on. The buyer button was already hidden (Sep 13); the route itself
+  // would still mark a listing sold with no payment if the env var was unset.
+  return process.env.PAY_LATER_ENABLED === "true";
 }
 
 // Returns the subset of orderIds a Transfer Room actually exists for once

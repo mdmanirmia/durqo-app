@@ -110,6 +110,8 @@ export default function BuyNowButton({
   title,
   price,
   sold,
+  soldLabel,
+  showEscrow = false,
   preferBdt,
 }: {
   listingId: string;
@@ -120,6 +122,11 @@ export default function BuyNowButton({
   title?: string;
   price?: number;
   sold?: boolean;
+  // Which of the three Sold statuses to show on the disabled button.
+  soldLabel?: string;
+  // Escrow.com is offered only once its account and contract are confirmed
+  // (src/lib/payment-providers.ts). Off unless the server says so.
+  showEscrow?: boolean;
   // Dec 21, 2026: true when the signed-in buyer's profile country is
   // Bangladesh. Since Nov 5 every Bangladesh buyer who picked "Pay by Card"
   // (Stripe, USD) let the checkout expire unpaid (10 of 10), so for them
@@ -367,10 +374,10 @@ export default function BuyNowButton({
       <button
         type="button"
         disabled
-        title={sold ? "This listing has already been sold." : "This is a sample listing - buying opens up once real listings are live."}
+        title={sold ? "This listing is no longer for sale." : "This is a sample listing - buying opens up once real listings are live."}
         className="rounded-xl bg-brand-strong py-2.5 text-sm font-semibold text-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.08)] opacity-60"
       >
-        {sold ? "Sold" : "Sample listing"}
+        {sold ? soldLabel ?? "Sold" : "Sample listing"}
       </button>
     );
   }
@@ -413,7 +420,7 @@ export default function BuyNowButton({
               disabled={busy}
             />
           );
-          return preferBdt ? [bdt, card, escrow] : [card, escrow, bdt];
+          return (preferBdt ? [bdt, card, escrow] : [card, escrow, bdt]).filter((row) => showEscrow || row !== escrow);
         })()}
       </div>
       {/* Sep 13, 2026: hidden from every buyer per the site owner's explicit

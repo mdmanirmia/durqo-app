@@ -1,3 +1,4 @@
+import { toSaleOutcome } from "@/lib/sale-outcome";
 import Link from "next/link";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { ADMIN_NAV } from "@/lib/dashboard-nav";
@@ -41,7 +42,7 @@ export default async function AdminListings({
   if (admin) {
     let query = admin
       .from("listings")
-      .select("id, slug, title, category_id, status, price, seller_id, created_at, ga_access_confirmed, ga_verified, loom_video_url, featured_requested")
+      .select("id, slug, title, category_id, status, sale_outcome, price, seller_id, created_at, ga_access_confirmed, ga_verified, loom_video_url, featured_requested")
       .order("created_at", { ascending: false });
     const actionFilter = status === "action_required";
     const featuredFilter = status === "wants_featured";
@@ -98,6 +99,7 @@ export default async function AdminListings({
       title: l.title,
       categoryId: l.category_id,
       status: l.status,
+      saleOutcome: toSaleOutcome(l.status, l.sale_outcome),
       price: Number(l.price),
       sellerName: sellerById.get(l.seller_id) ?? "-",
       createdAt: (l.created_at as string).slice(0, 10),
