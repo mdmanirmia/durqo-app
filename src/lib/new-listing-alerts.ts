@@ -6,6 +6,8 @@ import { listAllAuthUsers } from "@/lib/notifications";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { loadListingFacts } from "@/lib/listing-facts.server";
 import { mayReceiveMarketing } from "@/lib/marketing-consent";
+import { matchesPrefs, type AlertPrefs } from "@/lib/alert-preferences";
+import { earningStatus, type AdminRevenueStatus, type EarningStatus } from "@/lib/earning-status";
 import {
   newListingAlertSubject,
   newListingsDigestSubject,
@@ -57,12 +59,25 @@ export async function sendNewListingAlerts(admin: AdminClient) {
   if (!listings.length) return { sent: 0 };
 
   // Everyone with a confirmed email who hasn't opted out or already been sent today's.
-  const [users, { data: optedOut }, { data: done }, { data: names }] = await Promise.all([
+  const [users, { data: optedOut }, { data: done }, { data: names }, { data: prefRows }] = await Promise.all([
     listAllAuthUsers(admin),
     admin.from("profiles").select("id, marketing_consent, listing_alerts_opt_out"),
     admin.from("listing_alert_deliveries").select("user_id").eq("digest_day", today),
     admin.from("profiles").select("id, full_name"),
+    admin.from("buyer_alert_preferences").select("user_id, category_ids, min_price, max_price, earning_only"),
   ]);
+  // Step 9: each buyer's chosen categories, budget and "earning only".
+  const prefsBy = new Map<string, AlertPrefs>(
+    (prefRows ?? []).map((r) => [
+      r.user_id as string,
+      {
+        categoryIds: (r.category_ids as string[]) ?? [],
+        minPrice: r.min_price != null ? Number(r.min_price) : null,
+        maxPrice: r.max_price != null ? Number(r.max_price) : null,
+        earningOnly: !!r.earning_only,
+      },
+    ])
+  );
   // Step 1 (CASL): only people who may get marketing emails (see marketing-consent.ts).
   const notAllowed = (optedOut ?? []).filter((p) => !mayReceiveMarketing(p)).map((p) => p.id as string);
   const skip = new Set([...notAllowed, ...(done ?? []).map((d) => d.user_id as string)]);
@@ -80,8 +95,8 @@ export async function sendNewListingAlerts(admin: AdminClient) {
   const batch: (BatchEmail & { userId: string })[] = [];
   for (const u of due) {
     if (!claimedIds.has(u.id)) continue;
-    const mine = listings.filter((l) => l.sellerId !== u.id);
-    if (!mine.length) continue; // only their own listing(s) today
+    const mine = listings.filter((l) => l.sellerId !== u.id && matchesPrefs(l, prefsBy.get(u.id)));
+    if (!mine.length) continue; // nothing today that matches what they asked for (or only their own listing)
     const name = nameById.get(u.id) || "there";
     const unsub = unsubscribeUrl(u.id);
     const headers = { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
@@ -107,7 +122,7 @@ export async function sendNewListingAlerts(admin: AdminClient) {
 export async function loadAlertListings(admin: AdminClient, ids: string[]) {
   const { data: rows } = await admin
     .from("listings")
-    .select("id, title, slug, status, category_id, seller_id, price, discounted_price, monthly_expenses, business_age_years, monetization_type_ids, overview")
+    .select("id, title, slug, status, category_id, seller_id, price, discounted_price, monthly_expenses, business_age_years, monetization_type_ids, overview, revenue_status")
     .in("id", ids)
     .eq("status", "published");
   if (!rows?.length) return [];
@@ -120,8 +135,10 @@ export async function loadAlertListings(admin: AdminClient, ids: string[]) {
   const listings = rows.map((r) => {
     const f = facts.get(r.id as string);
     const price = (r.discounted_price ?? r.price) != null ? Number(r.discounted_price ?? r.price) : null;
-    const l: AlertListing & { sellerId: string } = {
+    const l: AlertListing & { sellerId: string; categoryId: string | null; earning: EarningStatus } = {
       sellerId: r.seller_id as string,
+      categoryId: (r.category_id as string | null) ?? null,
+      earning: earningStatus((r.revenue_status as AdminRevenueStatus) ?? null, f?.revenue ?? null),
       title: (r.title as string) || "New listing",
       category: CATEGORY_MAP[r.category_id as string]?.name ?? null,
       overview: (r.overview as string | null) ?? null,
