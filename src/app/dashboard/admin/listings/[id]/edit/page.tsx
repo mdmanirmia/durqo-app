@@ -5,7 +5,7 @@ import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import ListingEditForm from "@/components/listings/ListingEditForm";
-import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow, type AdminVideoRow } from "@/components/admin/AdminVerificationCard";
+import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow, type AdminVideoRow, type AdminProofImage } from "@/components/admin/AdminVerificationCard";
 import { loadListingVerification } from "@/lib/data/verification.server";
 
 // Admin-side listing edit — shares the same full field set (and the same
@@ -90,7 +90,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {verification && (
         <div id="verification" className="mb-6">
-          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} videos={(videoRows ?? []) as AdminVideoRow[]} />
+          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} videos={(videoRows ?? []) as AdminVideoRow[]} proofs={proofImages.map((p) => ({ id: String(p.id), url: String(p.url), kind: String(p.kind) })) as AdminProofImage[]} />
         </div>
       )}
       <ListingEditForm

@@ -6,6 +6,7 @@ import {
   CHECK_LABELS,
   DEFAULT_VALIDITY_DAYS,
   METHODS_AVAILABLE_NOW,
+  PROOF_KINDS,
   REVENUE_STATUS_LABELS,
   dateLabel,
   methodLabel,
@@ -37,13 +38,16 @@ export type AdminCheckRow = {
 };
 // The listing's Google Analytics connection (seller signed in with Google), shown on the ownership check.
 export type AdminGaConnection = { status: string; propertyName: string | null; accountName: string | null; website: string | null } | null;
+export type AdminProofImage = { id: string; url: string; kind: string };
 export type AdminVideoRow = { id: string; video_url: string; checks: string[]; note: string | null; status: string; review_note: string | null; created_at: string };
 export type AdminEventRow = { id: number; check_type: string | null; event: string; reason: string | null; created_at: string };
 
 const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
-function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[] }) {
+function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[] }) {
+  const myProofs = proofs.filter((p) => (PROOF_KINDS[type] ?? []).includes(p.kind));
+  const [proofMatches, setProofMatches] = useState(false);
   const usable = videos.filter((v) => v.status !== "rejected" && v.checks.includes(type));
   const [videoId, setVideoId] = useState(usable[0]?.id ?? "");
   const [callDate, setCallDate] = useState("");
@@ -133,6 +137,41 @@ function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string
               </label>
             </div>
           )}
+        </div>
+      ) : method === "proof_screenshots" ? (
+        <div className="space-y-3 text-sm text-ink">
+          <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed">
+            For businesses that can&rsquo;t be connected. Compare the seller&rsquo;s uploaded screenshots with the monthly
+            {type === "traffic" ? " visitor" : type === "profit" ? " income and expense" : " income"} figures they entered. Look for edited
+            numbers, mismatched dates or currencies, and cropped account names. Screenshots can be edited, so ask for a recording
+            or a live call if anything looks wrong. Buyers will see &ldquo;Seller&rsquo;s screenshots and records reviewed by Durqo&rdquo;.
+          </p>
+          {myProofs.length ? (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {myProofs.map((p) => (
+                <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-rule bg-paper-raised">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt="Seller's proof screenshot" className="h-20 w-full object-cover" />
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs font-semibold text-danger">No screenshots uploaded for this check.</p>
+          )}
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={proofMatches} onChange={(e) => setProofMatches(e.target.checked)} />
+            The screenshots match the months and figures the seller entered, and nothing looks edited.
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-xs font-semibold text-ink-soft">
+              First month checked
+              <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label className="block text-xs font-semibold text-ink-soft">
+              Last month checked
+              <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
+            </label>
+          </div>
         </div>
       ) : method === "live_call" ? (
         <div className="space-y-3 text-sm text-ink">
@@ -250,6 +289,7 @@ function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string
                   videoId: method === "video_walkthrough" ? videoId : undefined,
                   callDate: method === "live_call" ? callDate : undefined,
                   sawLive: method === "live_call" ? sawLive : undefined,
+                  proofMatches: method === "proof_screenshots" ? proofMatches : undefined,
                 });
                 onDone();
               } catch (e) {
@@ -269,7 +309,7 @@ function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string
   );
 }
 
-function CheckBlock({ listingId, type, rows, publicState, ga, videos }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; videos: AdminVideoRow[] }) {
+function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[] }) {
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [reason, setReason] = useState("");
@@ -342,7 +382,7 @@ function CheckBlock({ listingId, type, rows, publicState, ga, videos }: { listin
         </div>
       )}
       {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-      {open && <RecordForm listingId={listingId} type={type} ga={ga} videos={videos} onDone={() => setOpen(false)} />}
+      {open && <RecordForm listingId={listingId} type={type} ga={ga} videos={videos} proofs={proofs} onDone={() => setOpen(false)} />}
     </div>
   );
 }
@@ -414,6 +454,7 @@ export default function AdminVerificationCard({
   events,
   ga = null,
   videos = [],
+  proofs = [],
 }: {
   listingId: string;
   verification: ListingVerification;
@@ -421,6 +462,7 @@ export default function AdminVerificationCard({
   events: AdminEventRow[];
   ga?: AdminGaConnection;
   videos?: AdminVideoRow[];
+  proofs?: AdminProofImage[];
 }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
@@ -493,7 +535,7 @@ export default function AdminVerificationCard({
       {videos.length > 0 && <VideoList listingId={listingId} videos={videos} />}
 
       {TYPES.map((t) => (
-        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
+        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} proofs={proofs} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
       ))}
 
       <div className="border-t border-rule px-5 py-3">

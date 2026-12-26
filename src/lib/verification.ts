@@ -56,6 +56,7 @@ export const METHOD_LABELS: Record<string, string> = {
   ga4_connected: "Read from the website's Google Analytics (connected by the seller)",
   analytics_access: "Analytics access reviewed by Durqo",
   video_walkthrough: "Screen recording reviewed by Durqo",
+  proof_screenshots: "Seller's screenshots and records reviewed by Durqo",
   live_call: "Checked on a live video call with Durqo",
 };
 
@@ -85,11 +86,22 @@ export const FINANCIAL_METHODS = REVENUE_METHODS;
 // everything on a live video call with the seller (live_call). The admin
 // records the call date and what was seen; buyers see "Checked on a live
 // video call with Durqo".
+// Same evening, owner: for businesses that cannot be connected, an admin can
+// also check income, profit and traffic against the screenshots and expense
+// figures the seller submitted with the listing (proof_screenshots). Buyers
+// see "Seller's screenshots and records reviewed by Durqo". Not for
+// ownership: a screenshot cannot show who controls an account.
 export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
   ownership: ["ga4_connected", "video_walkthrough", "live_call"],
-  revenue: ["video_walkthrough", "live_call"], // Stripe connection arrives with Step 13
-  profit: ["video_walkthrough", "live_call"],
-  traffic: ["ga4_connected", "video_walkthrough", "live_call"],
+  revenue: ["video_walkthrough", "live_call", "proof_screenshots"], // Stripe connection arrives with Step 13
+  profit: ["video_walkthrough", "live_call", "proof_screenshots"],
+  traffic: ["ga4_connected", "video_walkthrough", "live_call", "proof_screenshots"],
+};
+/** Which uploaded proof images belong to each check (listing_images.kind). */
+export const PROOF_KINDS: Partial<Record<CheckType, string[]>> = {
+  revenue: ["proof_of_income"],
+  profit: ["proof_of_income"],
+  traffic: ["google_analytics", "search_console"],
 };
 export const MANUAL_METHODS = ["video_walkthrough", "live_call"];
 

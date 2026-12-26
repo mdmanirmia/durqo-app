@@ -17,7 +17,7 @@ import { readFileSync as rf } from "node:fs";
 describe("connection-only checks", () => {
   it("no documents or uploaded screenshots: only connections or a reviewed screen recording", () => {
     for (const t of ["ownership", "revenue", "profit", "traffic"] as const) {
-      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough", "live_call"]).toContain(m);
+      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough", "live_call", "proof_screenshots"]).toContain(m);
       expect(METHODS_AVAILABLE_NOW[t]).toContain("video_walkthrough");
       expect(METHODS_AVAILABLE_NOW[t]).toContain("live_call");
     }
@@ -47,5 +47,17 @@ describe("live call approvals", () => {
     expect(src).toContain("Enter the date of the call.");
     expect(src).toContain("Confirm you saw the seller log in live");
     expect(src).toContain("Write what you saw on the call");
+  });
+});
+
+describe("screenshot checks", () => {
+  it("screenshots can check income, profit and traffic, never ownership", () => {
+    expect(METHODS_AVAILABLE_NOW.ownership).not.toContain("proof_screenshots");
+    for (const t of ["revenue", "profit", "traffic"] as const) expect(METHODS_AVAILABLE_NOW[t]).toContain("proof_screenshots");
+  });
+  it("manual methods are stored as reviewed by Durqo, not as a connected source", () => {
+    const src = rf("src/app/dashboard/admin/verification-actions.ts", "utf8");
+    expect(src).toContain('input.method === "ga4_connected" || input.method === "stripe_connected" ? "connected_source" : "manual_review"');
+    expect(src).toContain("This listing has no uploaded screenshots for this check.");
   });
 });
