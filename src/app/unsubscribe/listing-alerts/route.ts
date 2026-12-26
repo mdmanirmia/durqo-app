@@ -13,13 +13,19 @@ async function optOut(url: URL) {
   if (!/^[0-9a-f-]{36}$/i.test(u) || t !== unsubscribeToken(u)) return false;
   const admin = createAdminClient();
   if (!admin) return false;
-  const { error } = await admin.from("profiles").update({ listing_alerts_opt_out: true }).eq("id", u);
+  const { error } = await admin.from("profiles").update({
+    listing_alerts_opt_out: true,
+    // Step 1 (CASL): keep a record of the "no" and where it came from.
+    marketing_consent: false,
+    marketing_consent_at: new Date().toISOString(),
+    marketing_consent_source: "unsubscribe_link",
+  }).eq("id", u);
   return !error;
 }
 
 function page(ok: boolean) {
   const body = ok
-    ? `<h1>You're unsubscribed</h1><p>You won't get new-listing emails from Durqo any more. Account emails (messages, payments, security) still arrive as usual.</p>`
+    ? `<h1>You're unsubscribed</h1><p>You won't get new-listing or other marketing emails from Durqo any more. You can turn them back on any time in Account settings. Account emails (messages, payments, security) still arrive as usual.</p>`
     : `<h1>Link not valid</h1><p>This unsubscribe link is broken or expired. Write to <a href="mailto:support@durqo.com">support@durqo.com</a> and we'll take care of it.</p>`;
   return new NextResponse(
     `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"/><meta charset="utf-8"/><title>Durqo</title>

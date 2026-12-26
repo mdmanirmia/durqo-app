@@ -257,7 +257,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "new-listing-emails",
     q: "Will I be told when new businesses are listed?",
     keys: ["new listing", "alert", "notify", "email", "notun listing", "update", "unsubscribe"],
-    a: "Yes. When new listings are approved, Durqo sends one email a day (around 8 pm Bangladesh time) with the new businesses, their asking price and key numbers. You can unsubscribe from these emails in one click from the link at the bottom; account emails like messages and payments still arrive.",
+    a: "Yes. When new listings are approved, Durqo sends one email a day (around 8 pm Bangladesh time) with the new businesses, their asking price and key numbers. New accounts choose at sign-up whether to get these emails (the box is unticked unless you tick it). You can turn them on or off any time under Account settings > Email updates, or unsubscribe in one click from the link at the bottom of any of these emails; account emails like messages and payments still arrive.",
   },
   {
     id: "verified-listing",

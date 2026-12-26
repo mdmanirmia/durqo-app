@@ -3,6 +3,8 @@ import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
 import AccountForm from "./AccountForm";
 import PushNotificationsCard from "@/components/dashboard/PushNotificationsCard";
+import EmailPreferencesCard from "@/components/dashboard/EmailPreferencesCard";
+import { mayReceiveMarketing } from "@/lib/marketing-consent";
 
 // A seller who saved a name before first_name/last_name existed (migration
 // 056) only has full_name on file -- split it once here so the form shows
@@ -24,6 +26,7 @@ export default async function SellerAccountPage() {
   let initialCountry = "";
   let initialAddress = "";
   let initialEmail = "";
+  let marketingOn = false;
 
   if (supabase) {
     const {
@@ -33,7 +36,7 @@ export default async function SellerAccountPage() {
       initialEmail = user.email ?? "";
       const { data: profile } = await supabase
         .from("profiles")
-        .select("first_name, last_name, full_name, country, address")
+        .select("first_name, last_name, full_name, country, address, marketing_consent, listing_alerts_opt_out")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -47,6 +50,7 @@ export default async function SellerAccountPage() {
       }
       initialCountry = profile?.country ?? "";
       initialAddress = profile?.address ?? "";
+      marketingOn = profile ? mayReceiveMarketing(profile) : false;
     }
   }
 
@@ -61,6 +65,7 @@ export default async function SellerAccountPage() {
         initialEmail={initialEmail}
       />
       <PushNotificationsCard />
+      <EmailPreferencesCard initialOn={marketingOn} />
     </DashboardShell>
   );
 }

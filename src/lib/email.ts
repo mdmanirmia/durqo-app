@@ -28,14 +28,15 @@ export async function sendEmail(
   to: string | string[],
   subject: string,
   html: string,
-  replyTo?: string | string[]
+  replyTo?: string | string[],
+  headers?: Record<string, string>
 ): Promise<{ sent: boolean }> {
   if (!resend) {
     console.warn(`[email] RESEND_API_KEY not set - skipping "${subject}" to`, to);
     return { sent: false };
   }
   try {
-    const { error } = await resend.emails.send({ from: FROM, to, subject, html, ...(replyTo ? { replyTo } : {}) });
+    const { error } = await resend.emails.send({ from: FROM, to, subject, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) });
     if (error) {
       console.error("[email] send failed:", error);
       return { sent: false };

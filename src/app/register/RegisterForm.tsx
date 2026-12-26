@@ -15,6 +15,7 @@ import TurnstileWidget, { captchaRequired, type TurnstileHandle } from "@/compon
 import { COUNTRIES } from "@/lib/countries";
 import { checkEmail } from "@/lib/email-check";
 import VerifyCodeForm from "@/components/auth/VerifyCodeForm";
+import { MARKETING_CONSENT_LABEL } from "@/lib/marketing-consent";
 
 function RegisterForm() {
   const router = useRouter();
@@ -26,6 +27,8 @@ function RegisterForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [country, setCountry] = useState("");
+  // Step 1 (CASL), Dec 26, 2026: marketing emails only with a yes. Unticked by default.
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -91,7 +94,7 @@ function RegisterForm() {
       email,
       password,
       options: {
-        data: { full_name: fullName, role, country },
+        data: { full_name: fullName, role, country, marketing_consent: marketingConsent },
         emailRedirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`,
         captchaToken: captchaToken ?? undefined,
       },
@@ -308,6 +311,15 @@ function RegisterForm() {
             ))}
           </select>
         </div>
+        <label className="flex items-start gap-2.5 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            checked={marketingConsent}
+            onChange={(e) => setMarketingConsent(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-strong"
+          />
+          <span>{MARKETING_CONSENT_LABEL}</span>
+        </label>
         <TurnstileWidget ref={turnstileRef} onToken={setCaptchaToken} />
         {emailTaken && (
           <div role="alert" className="rounded-md border border-danger bg-danger-soft px-3.5 py-3 text-sm text-danger">
