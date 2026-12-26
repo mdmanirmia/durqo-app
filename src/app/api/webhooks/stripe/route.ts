@@ -237,7 +237,11 @@ export async function POST(request: Request) {
     if (orderIds.length > 0) {
       // Only cancel orders still sitting in awaiting_payment — never
       // overwrite an order some other event already moved forward.
-      await admin.from("orders").update({ status: "cancelled" }).in("id", orderIds).eq("status", "awaiting_payment");
+      await admin
+        .from("orders")
+        .update({ status: "cancelled", cancel_reason: "card_checkout_expired", last_payment_error: "card_checkout_expired" })
+        .in("id", orderIds)
+        .eq("status", "awaiting_payment");
     }
   }
 

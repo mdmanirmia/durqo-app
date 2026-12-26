@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { ClipboardList } from "lucide-react";
 import { StatusBadge, statusLabel } from "@/components/ui/Badge";
+import { cancelReasonLabel, PAYMENT_ERROR_LABEL } from "@/lib/cancel-reasons";
 import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { fmtUSD } from "@/lib/format";
@@ -54,6 +55,9 @@ export interface AdminOrderRow {
   hasTransferRoom: boolean;
   verificationStatus: BuyerVerificationStatus;
   verificationReason: string | null;
+  // 26 Dec 2026 (P0-8): why it was cancelled / last payment problem.
+  cancelReason: string | null;
+  lastPaymentError: string | null;
 }
 
 const STATUSES = ["requested", "awaiting_payment", "in_escrow", "in_durqo", "completed", "cancelled"] as const;
@@ -337,6 +341,7 @@ export default function AdminOrdersTable({ rows }: { rows: AdminOrderRow[] }) {
                     </td>
                     <td className="px-3 py-3">
                       <StatusBadge status={o.status} className="mb-1" />
+                      <OrderReasonNote o={o} />
                       <select
                         value={o.status}
                         disabled={busy}
@@ -426,6 +431,7 @@ export default function AdminOrdersTable({ rows }: { rows: AdminOrderRow[] }) {
               <div className="mb-3">
                 <label className="mb-1 block text-xs text-ink-faint">Status</label>
                 <StatusBadge status={o.status} className="mb-1.5" />
+                <OrderReasonNote o={o} />
                 <select
                   value={o.status}
                   disabled={busy}
@@ -532,4 +538,17 @@ export default function AdminOrdersTable({ rows }: { rows: AdminOrderRow[] }) {
       />
     </>
   );
+}
+
+// 26 Dec 2026 (P0-8): shows why an order was cancelled, or the last payment
+// problem on an order that is still unpaid.
+function OrderReasonNote({ o }: { o: AdminOrderRow }) {
+  const text =
+    o.status === "cancelled"
+      ? cancelReasonLabel(o.cancelReason)
+      : o.status === "awaiting_payment" && o.lastPaymentError
+        ? PAYMENT_ERROR_LABEL[o.lastPaymentError] ?? o.lastPaymentError
+        : null;
+  if (!text) return null;
+  return <p className="mb-1 max-w-[220px] text-[11px] leading-snug text-ink-soft">{text}</p>;
 }

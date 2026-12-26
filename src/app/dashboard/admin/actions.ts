@@ -442,7 +442,11 @@ export async function setOrderStatus(orderId: string, status: OrderStatus) {
   const supabaseAdmin = createAdminClient();
   if (!supabaseAdmin) throw new Error("Admin client unavailable");
 
-  const { error } = await supabaseAdmin.from("orders").update({ status }).eq("id", orderId);
+  // 26 Dec 2026 (P0-8): an admin cancel records its reason.
+  const { error } = await supabaseAdmin
+    .from("orders")
+    .update(status === "cancelled" ? { status, cancel_reason: "admin_cancelled" } : { status })
+    .eq("id", orderId);
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/admin/orders");

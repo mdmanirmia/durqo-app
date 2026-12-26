@@ -287,7 +287,14 @@ export async function POST(request: Request) {
       console.error("[sslcommerz-ipn] notification emails failed:", err);
     }
   } else if (validation.status === "FAILED" || validation.status === "CANCELLED") {
-    await admin.from("orders").update({ status: "cancelled" }).in("id", orderIds).eq("status", "awaiting_payment");
+    await admin
+      .from("orders")
+      .update({
+        status: "cancelled",
+        cancel_reason: validation.status === "CANCELLED" ? "bdt_payment_cancelled" : "bdt_payment_failed",
+      })
+      .in("id", orderIds)
+      .eq("status", "awaiting_payment");
   }
 
   return NextResponse.json({ received: true, status: validation.status });

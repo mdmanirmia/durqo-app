@@ -133,7 +133,7 @@ export async function cancelOrder(orderId: string) {
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const { error } = await (createAdminClient() ?? supabase)
     .from("orders")
-    .update({ status: "cancelled" })
+    .update({ status: "cancelled", cancel_reason: "buyer_cancelled" })
     .eq("id", orderId)
     .eq("buyer_id", user.id)
     .in("status", CANCELLABLE_STATUSES);
