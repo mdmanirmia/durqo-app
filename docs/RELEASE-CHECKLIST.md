@@ -16,3 +16,7 @@ code is live**, never before.
 
 ## After release
 - Open the homepage, /buy, one listing (signed out and signed in), the seller edit page and the admin listing edit page.
+
+## Automated tests (Step 2)
+`npm run build` runs `vitest run` first, so Vercel refuses to deploy if any test fails.
+Run them by hand with `npm test`. Tests live in `tests/`. Every new feature adds its own tests there.
