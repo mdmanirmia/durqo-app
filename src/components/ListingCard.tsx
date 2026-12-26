@@ -82,9 +82,9 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
       {/* 26 Dec 2026 (Master Blueprint, three Sold statuses): only a genuine
           Durqo sale gets the seal; the other two get a plain label. */}
       {isSold && listing.saleOutcome !== "sold_on_durqo" && (
-        <span className="pointer-events-none absolute right-4 top-[126px] z-[5] rounded-full border border-[#D0D5DD] bg-white/95 px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.06em] text-[#475467] shadow-sm">
+        <div className="border-b border-[#E4E7EC] bg-[#F2F4F7] py-1.5 text-center text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[#475467]">
           {SALE_OUTCOME_LABEL[listing.saleOutcome ?? "no_longer_available"]}
-        </span>
+        </div>
       )}
 
       <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-4">
