@@ -5,6 +5,10 @@
 // listing page, admin tools and the public explanation page.
 
 export type CheckType = "ownership" | "revenue" | "profit" | "traffic";
+/** 26 Dec 2026 (owner): profit is no longer a verification check (expenses can't be
+ *  connected; the badge needs ownership and income). "profit" stays in the type
+ *  only so older history rows still read. Every screen uses ACTIVE_CHECKS. */
+export const ACTIVE_CHECKS: CheckType[] = ["ownership", "revenue", "traffic"];
 export type RevenueStatus = "revenue" | "pre_revenue" | "not_disclosed";
 export type CheckStatus = "verified" | "rejected" | "expired" | "invalidated" | "revoked";
 export type SourceKind = "manual_review" | "connected_source";
@@ -100,7 +104,7 @@ export const FINANCIAL_METHODS = REVENUE_METHODS;
 export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
   ownership: ["ga4_connected", "durqo_access", "video_walkthrough", "live_call"],
   revenue: ["durqo_access", "video_walkthrough", "live_call", "proof_screenshots"], // Stripe connection arrives with Step 13
-  profit: ["video_walkthrough", "live_call", "proof_screenshots"],
+  profit: [], // removed as a check (owner, 26 Dec 2026)
   traffic: ["ga4_connected", "durqo_access", "video_walkthrough", "live_call", "proof_screenshots"],
 };
 /** Which uploaded proof images belong to each check (listing_images.kind). */
@@ -177,7 +181,7 @@ export function missingForBadge(v: ListingVerification): string[] {
 
 /** Checks that are not verified are shown to buyers as "reported by the seller". */
 export function reportedBySeller(v: ListingVerification): CheckType[] {
-  return (["revenue", "profit", "traffic"] as CheckType[]).filter(
+  return (["revenue", "traffic"] as CheckType[]).filter(
     (t) => v.checks[t].state !== "verified" && v.checks[t].state !== "not_applicable"
   );
 }

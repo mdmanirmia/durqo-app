@@ -98,7 +98,7 @@ function checkDetail(c: PublicCheck) {
 }
 
 export default function VerificationPanel({ v }: { v: ListingVerification }) {
-  const shown = (["ownership", "revenue", "traffic", "profit"] as const).filter((t) => {
+  const shown = (["ownership", "revenue", "traffic"] as const).filter((t) => {
     const st = v.checks[t].state;
     return st === "verified" || st === "expired" || st === "invalidated";
   });

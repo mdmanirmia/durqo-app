@@ -23,7 +23,8 @@ import {
 // Only admins (requireAdmin, checked against the database on each call)
 // can record or end a check; users have no access to these tables.
 
-const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
+// Profit was removed as a check (owner, 26 Dec 2026); older rows still read.
+const TYPES: CheckType[] = ["ownership", "revenue", "traffic"];
 
 async function context(listingId: string) {
   const actor = await requireAdmin();

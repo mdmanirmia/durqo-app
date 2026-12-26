@@ -16,7 +16,7 @@ import { METHODS_AVAILABLE_NOW, isLoomUrl, reportedBySeller } from "@/lib/verifi
 import { readFileSync as rf } from "node:fs";
 describe("connection-only checks", () => {
   it("no documents or uploaded screenshots: only connections or a reviewed screen recording", () => {
-    for (const t of ["ownership", "revenue", "profit", "traffic"] as const) {
+    for (const t of ["ownership", "revenue", "traffic"] as const) {
       for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough", "live_call", "proof_screenshots", "durqo_access"]).toContain(m);
       expect(METHODS_AVAILABLE_NOW[t]).toContain("video_walkthrough");
       expect(METHODS_AVAILABLE_NOW[t]).toContain("live_call");
@@ -32,7 +32,7 @@ describe("connection-only checks", () => {
   it("unchecked items are listed as reported by the seller", () => {
     const c = (state: string) => ({ type: "revenue", state }) as never;
     const v = { checks: { ownership: c("not_verified"), revenue: c("not_verified"), profit: c("not_verified"), traffic: c("verified") } } as never;
-    expect(reportedBySeller(v)).toEqual(["revenue", "profit"]);
+    expect(reportedBySeller(v)).toEqual(["revenue"]);
   });
   it("the listing panel never asks buyers for evidence", () => {
     const src = rf("src/components/listings/VerificationPanel.tsx", "utf8");
@@ -51,9 +51,15 @@ describe("live call approvals", () => {
 });
 
 describe("screenshot checks", () => {
-  it("screenshots can check income, profit and traffic, never ownership", () => {
+  it("screenshots can check income and traffic, never ownership", () => {
     expect(METHODS_AVAILABLE_NOW.ownership).not.toContain("proof_screenshots");
-    for (const t of ["revenue", "profit", "traffic"] as const) expect(METHODS_AVAILABLE_NOW[t]).toContain("proof_screenshots");
+    for (const t of ["revenue", "traffic"] as const) expect(METHODS_AVAILABLE_NOW[t]).toContain("proof_screenshots");
+  });
+  it("profit is no longer a verification check (owner, 26 Dec 2026)", () => {
+    expect(METHODS_AVAILABLE_NOW.profit).toEqual([]);
+    const panel = rf("src/components/listings/VerificationPanel.tsx", "utf8");
+    expect(panel).not.toContain('"traffic", "profit"');
+    expect(rf("src/app/verify-before-buying/page.tsx", "utf8")).not.toContain('["Profit"');
   });
   it("manual methods are stored as reviewed by Durqo, not as a connected source", () => {
     const src = rf("src/app/dashboard/admin/verification-actions.ts", "utf8");

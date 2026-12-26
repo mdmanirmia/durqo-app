@@ -5,6 +5,7 @@ import { BadgeCheck, ChevronDown, FileSearch, History, ShieldCheck } from "lucid
 import {
   CHECK_LABELS,
   DEFAULT_VALIDITY_DAYS,
+  ACTIVE_CHECKS,
   METHODS_AVAILABLE_NOW,
   PROOF_KINDS,
   REVENUE_STATUS_LABELS,
@@ -43,7 +44,7 @@ export type AdminProofImage = { id: string; url: string; kind: string };
 export type AdminVideoRow = { id: string; video_url: string; checks: string[]; note: string | null; status: string; review_note: string | null; created_at: string };
 export type AdminEventRow = { id: number; check_type: string | null; event: string; reason: string | null; created_at: string };
 
-const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
+const TYPES: CheckType[] = ACTIVE_CHECKS;
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
 function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[] }) {
