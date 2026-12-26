@@ -218,6 +218,8 @@ export interface Listing {
   gaVerified: boolean;
   /** Admin-confirmed revenue status (verification framework, Dec 26 2026). */
   revenueStatus?: "revenue" | "pre_revenue" | "not_disclosed" | null;
+  /** Step 4 (Dec 26 2026): Earning / Pre-revenue / Income not disclosed (src/lib/earning-status.ts). */
+  earning?: "earning" | "pre_revenue" | "not_disclosed";
   // Same self-declared trust layer as gaAccessConfirmed above, but for
   // Google Search Console's "Restricted access" user grant (Sep 19, 2026).
   gscAccessConfirmed: boolean;

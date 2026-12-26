@@ -1,3 +1,4 @@
+import { EARNING_LABEL } from "@/lib/earning-status";
 import { signProofUrls } from "@/lib/storage/proof-urls";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escrowConfirmed } from "@/lib/payment-providers";
@@ -632,6 +633,13 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 </a>
               </>
             ) : null}
+            {/* Step 4 (Dec 26 2026): Earning / Pre-revenue / Income not disclosed. */}
+            {listing.earning && listing.status !== "sold" && (
+              <>
+                <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
+                <span className={`font-medium ${listing.earning === "earning" ? "text-[#047857]" : "text-ink-soft"}`}>{EARNING_LABEL[listing.earning]}</span>
+              </>
+            )}
             {listing.gaVerified && (
               <>
                 <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />

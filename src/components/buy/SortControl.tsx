@@ -4,6 +4,7 @@ import { useMarketplaceNav } from "@/lib/use-marketplace-nav";
 import { SortOption } from "@/lib/marketplace-filters";
 
 const OPTIONS: { value: SortOption; label: string; compactLabel: string }[] = [
+  { value: "recommended", label: "Earning first", compactLabel: "Earning" },
   { value: "newest", label: "Newest first", compactLabel: "Newest" },
   { value: "price-asc", label: "Price: low to high", compactLabel: "Price ↑" },
   { value: "price-desc", label: "Price: high to low", compactLabel: "Price ↓" },

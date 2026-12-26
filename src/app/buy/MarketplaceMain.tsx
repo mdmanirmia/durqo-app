@@ -109,6 +109,37 @@ export default async function MarketplaceMain({
               ))}
             </div>
           </>
+        ) : filters.sort === "recommended" && filters.income === "any" && filters.status === "available" ? (
+          // Step 4 (Dec 26 2026): earning businesses first, then a separate
+          // section for businesses that don't earn yet.
+          (() => {
+            const earning = listings.filter((l) => l.earning === "earning");
+            const rest = listings.filter((l) => l.earning !== "earning");
+            return (
+              <>
+                {earning.length > 0 && (
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    {earning.map((l) => (
+                      <ListingCard key={l.id} listing={l} featured={featuredIdSet.has(l.id)} />
+                    ))}
+                  </div>
+                )}
+                {rest.length > 0 && (earning.length > 0 || filters.page === 1) && (
+                  <div className={`${earning.length ? "mt-10" : ""} mb-4 border-t border-rule pt-6`}>
+                    <h3 className="text-lg font-semibold text-ink">Pre-revenue and early-stage businesses</h3>
+                    <p className="mt-0.5 text-sm text-ink-soft">These don&rsquo;t report income yet. They can still be good buys for their product, audience or domain.</p>
+                  </div>
+                )}
+                {rest.length > 0 && (
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    {rest.map((l) => (
+                      <ListingCard key={l.id} listing={l} featured={featuredIdSet.has(l.id)} />
+                    ))}
+                  </div>
+                )}
+              </>
+            );
+          })()
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {listings.map((l) => (

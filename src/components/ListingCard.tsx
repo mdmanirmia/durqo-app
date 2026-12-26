@@ -1,6 +1,6 @@
 import { SALE_OUTCOME_LABEL, showsSoldSeal } from "@/lib/sale-outcome";
 import Link from "next/link";
-import { BadgeCheck, MapPin, Globe, ArrowUpRight, CalendarClock, Sparkles } from "lucide-react";
+import { BadgeCheck, MapPin, Globe, ArrowUpRight, CalendarClock, Sparkles, TrendingUp } from "lucide-react";
 import { Listing } from "@/lib/types";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
@@ -100,7 +100,12 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           </span>
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-2">
-
+          {/* Step 4 (Dec 26 2026): earning businesses carry a clear label. */}
+          {listing.earning === "earning" && !isSold && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[0.64rem] font-bold uppercase tracking-[0.08em] text-[#047857] ring-1 ring-[#A7F3D0]">
+              <TrendingUp size={12} aria-hidden /> Earning
+            </span>
+          )}
           <span className="rounded-full">
             <WishlistButton listingId={listing.id} size="lg" />
           </span>
@@ -168,8 +173,18 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
             <dl className="rounded-xl bg-[#F6F7F9] px-4 py-2.5">
               <dt className="text-[0.6rem] font-semibold uppercase tracking-[0.06em] text-ink-faint">Revenue/mo</dt>
               <dd className="mt-0.5 truncate text-[0.95rem] font-semibold text-ink">
-                Pre-revenue{" "}
-                <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no income yet" : "no income reported"}</span>
+                {listing.earning === "not_disclosed" ? (
+                  "Not disclosed"
+                ) : listing.earning === "earning" ? (
+                  <>
+                    Earning <span className="text-xs font-medium text-ink-faint">· ask the seller for figures</span>
+                  </>
+                ) : (
+                  <>
+                    Pre-revenue{" "}
+                    <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no income yet" : "no income reported"}</span>
+                  </>
+                )}
               </dd>
             </dl>
           ) : (

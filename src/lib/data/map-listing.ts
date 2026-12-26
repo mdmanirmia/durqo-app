@@ -1,3 +1,4 @@
+import { earningStatus } from "@/lib/earning-status";
 import { toSaleOutcome } from "@/lib/sale-outcome";
 import { formatLocation } from "@/lib/format-location";
 import type {
@@ -580,6 +581,7 @@ export function mapListing(
     // passed its checks shows "Reviewed by Durqo" instead.
     isVerified: !!row.is_verified && (row.status === "published" || row.status === "sold"),
     revenueStatus: row.revenue_status ?? null,
+    earning: earningStatus(row.revenue_status ?? null, monthlyStats.some((m) => typeof m.income === "number") ? incomeWindow(monthlyStats, 12).average : undefined),
     status: row.status === "sold" ? "sold" : "published",
     saleOutcome: toSaleOutcome(row.status, row.sale_outcome),
     rawStatus: row.status ?? "published",

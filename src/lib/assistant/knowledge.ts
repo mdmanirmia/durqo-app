@@ -254,6 +254,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "When a listing needs changes, Durqo's team tells you exactly what to fix: you'll see the reasons on the listing in your seller dashboard and get an email. Update the listing and it goes back for review; a live listing marked Action required is paused until it's fixed and then goes live again.",
   },
   {
+    id: "earning-first",
+    q: "How do I find businesses that already make money?",
+    keys: ["earning", "income", "revenue", "pre-revenue", "pre revenue", "filter", "sort", "aay", "income ache"],
+    a: "The marketplace shows earning businesses first. Each listing is labelled Earning (income reported for the last 12 months), Pre-revenue (no income reported yet) or Income not disclosed. In the marketplace filters, set Income to Earning to see only businesses that make money, or choose a different order (newest, price, income) from the sort menu. Earning means the seller reports income; whether Durqo checked it is shown in the listing's Verification panel.",
+  },
+  {
     id: "new-listing-emails",
     q: "Will I be told when new businesses are listed?",
     keys: ["new listing", "alert", "notify", "email", "notun listing", "update", "unsubscribe"],

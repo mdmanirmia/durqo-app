@@ -1,3 +1,5 @@
+import { earningFirst, earningStatus, type EarningStatus } from "@/lib/earning-status";
+import { incomeWindow } from "@/lib/income-averages";
 import { getGenuineCompletedSales } from "@/lib/data/genuine-sales";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -182,13 +184,14 @@ function filterMockMarketplaceListings(filters: MarketplaceFilters): Marketplace
   if (filters.priceMax !== null) list = list.filter((l) => l.price <= filters.priceMax!);
   if (filters.ageMin !== null) list = list.filter((l) => l.businessAgeYears !== undefined && l.businessAgeYears >= filters.ageMin!);
   if (filters.ageMax !== null) list = list.filter((l) => l.businessAgeYears !== undefined && l.businessAgeYears <= filters.ageMax!);
-  if (filters.income === "yes") list = list.filter((l) => ((l.quickStats.monthly_income as number) || 0) > 0);
-  if (filters.income === "no") list = list.filter((l) => !(((l.quickStats.monthly_income as number) || 0) > 0));
+  if (filters.income === "yes") list = list.filter((l) => l.earning === "earning");
+  if (filters.income === "no") list = list.filter((l) => l.earning !== "earning");
 
   if (filters.sort === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
   else if (filters.sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
   else if (filters.sort === "income-desc")
     list = [...list].sort((a, b) => ((b.quickStats.monthly_income as number) || 0) - ((a.quickStats.monthly_income as number) || 0));
+  else if (filters.sort === "recommended") list = earningFirst(list, (l) => l.earning ?? "pre_revenue", (l) => l.createdAt);
   else list = [...list].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
   const total = list.length;
@@ -201,7 +204,8 @@ export async function getMarketplaceListings(filters: MarketplaceFilters): Promi
     const supabase = await createClient();
     if (!supabase) return filterMockMarketplaceListings(filters);
 
-    const needsIncomeAggregate = filters.income !== "any" || filters.sort === "income-desc";
+    // Step 4: "Earning first" (the default order) also needs each listing's income.
+    const needsIncomeAggregate = filters.income !== "any" || filters.sort === "income-desc" || filters.sort === "recommended";
 
     if (!needsIncomeAggregate) {
       const from = (filters.page - 1) * PAGE_SIZE;
@@ -222,7 +226,7 @@ export async function getMarketplaceListings(filters: MarketplaceFilters): Promi
 
     // Income filter/sort path — narrow everything else in Postgres first.
     const CANDIDATE_CAP = 1000;
-    let candidateQuery = supabase.from("listings").select("id, price, created_at").limit(CANDIDATE_CAP);
+    let candidateQuery = supabase.from("listings").select("id, price, created_at, revenue_status").limit(CANDIDATE_CAP);
     candidateQuery = applyCommonFilters(candidateQuery, filters);
 
     const { data: candidates, error: candidateError } = await candidateQuery;
@@ -235,34 +239,43 @@ export async function getMarketplaceListings(filters: MarketplaceFilters): Promi
     const candidateIds = candidates.map((c: Row) => c.id);
     const { data: incomeRows, error: incomeError } = await supabase
       .from("listing_monthly_stats")
-      .select("listing_id, income")
+      .select("listing_id, month, income")
       .in("listing_id", candidateIds);
     if (incomeError) {
       console.warn("[listings] getMarketplaceListings income aggregate failed:", incomeError.message);
       return { listings: [], total: 0, error: true };
     }
 
-    const incomeByListing = new Map<string, number[]>();
+    // Step 4 (Dec 26 2026): the same 12-month average and earning rule as the
+    // listing cards (src/lib/earning-status.ts), so filter, order and label agree.
+    const pointsByListing = new Map<string, { month: string; income: number }[]>();
     for (const row of incomeRows ?? []) {
       if (typeof row.income !== "number") continue;
-      const arr = incomeByListing.get(row.listing_id) ?? [];
-      arr.push(row.income);
-      incomeByListing.set(row.listing_id, arr);
+      const arr = pointsByListing.get(row.listing_id) ?? [];
+      arr.push({ month: String(row.month).slice(0, 7), income: row.income });
+      pointsByListing.set(row.listing_id, arr);
     }
     const avgIncomeById = new Map<string, number | undefined>();
-    for (const id of candidateIds) {
-      const values = incomeByListing.get(id);
-      avgIncomeById.set(id, values && values.length ? values.reduce((a, b) => a + b, 0) / values.length : undefined);
+    const earningById = new Map<string, EarningStatus>();
+    for (const c of candidates as Row[]) {
+      const pts = pointsByListing.get(c.id);
+      const avg = pts && pts.length ? incomeWindow(pts, 12).average : undefined;
+      avgIncomeById.set(c.id, avg);
+      earningById.set(c.id, earningStatus(c.revenue_status ?? null, avg));
     }
 
     let filteredCandidates = candidates;
     if (filters.income === "yes") {
-      filteredCandidates = candidates.filter((c: Row) => (avgIncomeById.get(c.id) ?? 0) > 0);
+      filteredCandidates = candidates.filter((c: Row) => earningById.get(c.id) === "earning");
     } else if (filters.income === "no") {
-      filteredCandidates = candidates.filter((c: Row) => !((avgIncomeById.get(c.id) ?? 0) > 0));
+      filteredCandidates = candidates.filter((c: Row) => earningById.get(c.id) !== "earning");
     }
 
-    const sorted = [...filteredCandidates].sort((a: Row, b: Row) => {
+    const sorted = (filters.sort === "recommended"
+      ? earningFirst(filteredCandidates as Row[], (c) => earningById.get(c.id) ?? "pre_revenue", (c) => c.created_at)
+      : [...filteredCandidates]
+    ).sort((a: Row, b: Row) => {
+      if (filters.sort === "recommended") return 0; // already in Earning-first order
       if (filters.sort === "income-desc") return (avgIncomeById.get(b.id) ?? -1) - (avgIncomeById.get(a.id) ?? -1);
       if (filters.sort === "price-asc") return Number(a.price) - Number(b.price);
       if (filters.sort === "price-desc") return Number(b.price) - Number(a.price);
