@@ -68,7 +68,7 @@ export default function FilterForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <Section title="Income">
+      <Section title="Income generating">
         <div className="grid grid-cols-3 gap-1 rounded-lg bg-paper-sunk p-1">
           {(["any", "yes", "no"] as const).map((v) => {
             const on = draft.income === v;
@@ -80,7 +80,7 @@ export default function FilterForm({
                 }`}
               >
                 <input type="radio" name={incomeId} checked={on} onChange={() => onChange({ income: v })} className="sr-only" />
-                {v === "any" ? "Any" : v === "yes" ? "Earning" : "Pre-revenue"}
+                {v === "any" ? "Any" : v === "yes" ? "Yes" : "No"}
               </label>
             );
           })}

@@ -257,7 +257,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "earning-first",
     q: "How do I find businesses that already make money?",
     keys: ["earning", "income", "revenue", "pre-revenue", "pre revenue", "filter", "sort", "aay", "income ache"],
-    a: "The marketplace shows earning businesses first. Each listing is labelled Earning (income reported for the last 12 months), Pre-revenue (no income reported yet) or Income not disclosed. In the marketplace filters, set Income to Earning to see only businesses that make money, or choose a different order (newest, price, income) from the sort menu. Earning means the seller reports income; whether Durqo checked it is shown in the listing's Verification panel.",
+    a: "The marketplace shows earning businesses first. Each listing is labelled Earning (income reported for the last 12 months), Pre-revenue (no income reported yet) or Income not disclosed. In the marketplace filters, set Income generating to Yes to see only businesses that make money, or choose a different order (newest, price, income) from the sort menu. Earning means the seller reports income; whether Durqo checked it is shown in the listing's Verification panel.",
   },
   {
     id: "new-listing-emails",
