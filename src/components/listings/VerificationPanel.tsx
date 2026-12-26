@@ -4,15 +4,17 @@ import {
   CHECK_LABELS,
   REVENUE_STATUS_LABELS,
   dateLabel,
-  missingForBadge,
   periodLabel,
+  reportedBySeller,
   type ListingVerification,
   type PublicCheck,
 } from "@/lib/verification";
 
-// Verification Panel (listing page). Shows each check separately with its
-// method, period and date, so a buyer can see exactly what Durqo verified
-// and what it did not. Dec 26, 2026.
+// Verification Panel (listing page). Dec 26, 2026; Edition 2 the same day:
+// shows only what Durqo actually checked (with how and when). Anything not
+// checked is listed once as "reported by the seller" instead of a row of
+// grey "Not yet verified" lines, and buyers are pointed to connected
+// accounts, never to screenshots.
 
 type RowState = "verified" | "not_verified" | "expired" | "invalidated" | "not_applicable";
 
@@ -84,17 +86,18 @@ function checkDetail(c: PublicCheck) {
 }
 
 export default function VerificationPanel({ v }: { v: ListingVerification }) {
-  const missing = missingForBadge(v);
-  const revenueNote =
+  const shown = (["ownership", "revenue", "traffic", "profit"] as const).filter((t) => {
+    const st = v.checks[t].state;
+    return st === "verified" || st === "expired" || st === "invalidated";
+  });
+  const reported = reportedBySeller(v).filter((t) => t !== "revenue" || v.reportsIncome || v.revenueStatus === "revenue");
+  const ownershipOpen = v.checks.ownership.state !== "verified";
+  const revenueLine =
     v.revenueStatus === "pre_revenue"
       ? REVENUE_STATUS_LABELS.pre_revenue
       : v.revenueStatus === "not_disclosed"
-        ? "The seller has not disclosed revenue, so this listing cannot be Verified."
-        : v.revenueStatus === "revenue"
-          ? REVENUE_STATUS_LABELS.revenue
-          : v.reportsIncome
-            ? "Seller-reported income, not yet checked by Durqo."
-            : "No income reported by the seller.";
+        ? "The seller has not disclosed revenue."
+        : null;
 
   const rowFor = (type: "ownership" | "revenue" | "profit" | "traffic") => {
     const c = v.checks[type];
@@ -104,21 +107,14 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
         label={CHECK_LABELS[type]}
         state={c.state}
         chip={c.state === "verified" ? <SourceChip kind={c.sourceKind} /> : undefined}
-        detail={
-          c.state === "verified" || c.state === "expired" || c.state === "invalidated"
-            ? checkDetail(c)
-            : type === "ownership"
-              ? "Control of the asset and the seller's right to sell it."
-              : type === "revenue"
-                ? revenueNote
-                : type === "profit"
-                  ? "Expenses for the same months, checked against evidence."
-                  : "Analytics from the source."
-        }
+        detail={checkDetail(c)}
         note={c.state === "invalidated" && c.endedReason ? `${c.endedReason} Durqo will check it again.` : undefined}
       />
     );
   };
+
+  const names = (ts: string[]) =>
+    ts.length <= 1 ? ts.join("") : `${ts.slice(0, -1).join(", ")} and ${ts[ts.length - 1]}`;
 
   return (
     <section
@@ -161,11 +157,26 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
           chip={v.identityVerified ? <SourceChip kind="manual_review" /> : undefined}
           detail="Government ID reviewed by Durqo."
         />
-        {rowFor("ownership")}
-        {rowFor("revenue")}
-        {rowFor("profit")}
-        {rowFor("traffic")}
+        {shown.map((t) => rowFor(t))}
       </ul>
+
+      {(reported.length > 0 || ownershipOpen || revenueLine) && (
+        <div className="space-y-1.5 border-t border-rule px-5 py-3.5 text-[13px] leading-5 text-ink-soft sm:px-6">
+          {revenueLine && <p>{revenueLine}</p>}
+          {reported.length > 0 && (
+            <p>
+              <span className="font-semibold text-ink">Reported by the seller:</span>{" "}
+              {names(reported.map((t) => CHECK_LABELS[t].toLowerCase()))}. Durqo shows these as the seller gave them.
+            </p>
+          )}
+          {ownershipOpen && (
+            <p>
+              <span className="font-semibold text-ink">Ownership</span> is confirmed at handover in the Transfer Room,
+              before the seller is paid.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="border-t border-rule bg-[#F8FAFC] px-5 py-3.5 text-[13px] leading-5 text-ink-soft sm:px-6">
         {v.isVerified ? (
@@ -175,8 +186,8 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
           </p>
         ) : (
           <p>
-            Not yet a Verified listing{missing.length ? <> &middot; still needed: {missing.join(", ")}</> : null}. Ask
-            the seller for evidence and keep the deal on Durqo.
+            Not yet a Verified listing. Ask the seller to connect their accounts on Durqo, and keep the deal on Durqo so
+            your payment is protected until handover.
           </p>
         )}
         <Link href="/verify-before-buying#verified-listings" className="mt-1 inline-block font-semibold text-brand-hover hover:underline">
