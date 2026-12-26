@@ -100,12 +100,6 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           </span>
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-2">
-          {/* Step 4 (Dec 26 2026): earning businesses carry a clear label. */}
-          {listing.earning === "earning" && !isSold && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[0.64rem] font-bold uppercase tracking-[0.08em] text-[#047857] ring-1 ring-[#A7F3D0]">
-              <TrendingUp size={12} aria-hidden /> Earning
-            </span>
-          )}
           <span className="rounded-full">
             <WishlistButton listingId={listing.id} size="lg" />
           </span>
@@ -136,6 +130,12 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-faint">
+            {/* Step 4 (Dec 26 2026): earning businesses carry a clear label. */}
+            {listing.earning === "earning" && !isSold && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[0.66rem] font-bold uppercase tracking-[0.06em] text-[#047857] ring-1 ring-[#A7F3D0]">
+                <TrendingUp size={11} aria-hidden /> Earning
+              </span>
+            )}
             <span className="flex items-center gap-1">
               <MapPin size={12} /> {location}
             </span>
