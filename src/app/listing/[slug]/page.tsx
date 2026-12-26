@@ -1,3 +1,5 @@
+import { signProofUrls } from "@/lib/storage/proof-urls";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { escrowConfirmed } from "@/lib/payment-providers";
 import { SALE_OUTCOME_LABEL, showsSoldSeal } from "@/lib/sale-outcome";
 import { createElement } from "react";
@@ -425,7 +427,17 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // Real uploaded verification screenshots, grouped by which data section
   // they belong to — empty when this listing predates real Storage uploads
   // (ProofGalleryButton falls back to a placeholder in that case).
-  const imagesByKind = (kind: string) => (listing.images ?? []).filter((img) => img.kind === kind).map((img) => img.url);
+  // 26 Dec 2026 (Step 1, P0-1): proof screenshots are served through
+  // short-lived signed links, and only to signed-in visitors (the same people
+  // who can already open the gated proof sections). Signed-out visitors get
+  // no links at all.
+  const proofAdmin = viewer ? createAdminClient() : null;
+  const signedProofs = proofAdmin ? await signProofUrls(proofAdmin, (listing.images ?? []).map((img) => img.url)) : new Map<string, string>();
+  const imagesByKind = (kind: string) =>
+    (listing.images ?? [])
+      .filter((img) => img.kind === kind)
+      .map((img) => signedProofs.get(img.url))
+      .filter((u): u is string => !!u);
   const incomeImageUrls = imagesByKind("proof_of_income");
   const gaImageUrls = imagesByKind("google_analytics");
   const gscImageUrls = imagesByKind("search_console");

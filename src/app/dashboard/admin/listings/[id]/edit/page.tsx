@@ -1,3 +1,4 @@
+import { withSignedProofUrls } from "@/lib/storage/proof-urls";
 import { notFound } from "next/navigation";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { ADMIN_NAV } from "@/lib/dashboard-nav";
@@ -43,6 +44,9 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     // published listing above the live comment feed.
     admin.from("listing_faqs").select("*").eq("listing_id", id).order("sort_order", { ascending: true }),
   ]);
+  // 26 Dec 2026 (Step 1, P0-1): proof screenshots shown through short-lived signed links.
+  const proofImages = await withSignedProofUrls(admin, images ?? []);
+
 
   // Verification framework (Dec 26, 2026): full check history with
   // internal notes (admins only) and the audit trail.
@@ -73,7 +77,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
         listing={listing}
         seo={seo ?? null}
         monthlyStats={monthlyStats ?? []}
-        images={images ?? []}
+        images={proofImages}
         socialStats={socialStats ?? []}
         copyrightNotes={copyrightNotes ?? null}
         topVideos={topVideos ?? []}
