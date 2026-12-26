@@ -52,6 +52,8 @@ export type RecordCheckInput = {
   publicSummary?: string;
   internalNotes?: string;
   validDays?: number;
+  // Ownership: the admin confirmed the connected Analytics property belongs to this website.
+  gaPropertyMatches?: boolean;
 };
 
 export async function recordListingCheck(input: RecordCheckInput) {
@@ -66,9 +68,17 @@ export async function recordListingCheck(input: RecordCheckInput) {
   if (input.type === "ownership") {
     // 26 Dec 2026 (owner decision): connected sources only.
     if (input.method === "stripe_connected") throw new Error("Stripe connection is not available yet (Step 13).");
-    const { data: ga } = await admin.from("listings").select("ga_verified").eq("id", listing.id).maybeSingle();
-    if (!ga?.ga_verified) {
-      throw new Error("Ownership needs the website's Google Analytics connected and confirmed first.");
+    // The seller signed in with Google and connected the property (listing_ga_connections).
+    const { data: conn } = await admin
+      .from("listing_ga_connections")
+      .select("status, ga_property_id")
+      .eq("listing_id", listing.id)
+      .maybeSingle();
+    if (!conn || conn.status !== "active" || !conn.ga_property_id) {
+      throw new Error("Ownership needs an active Google Analytics connection on this listing. Ask the seller to reconnect it.");
+    }
+    if (!input.gaPropertyMatches) {
+      throw new Error("Confirm that the connected Analytics property belongs to this listing's website.");
     }
     if (!input.rightToSell) {
       throw new Error("Confirm that nothing suggests another owner, licence or platform rule blocks the sale.");

@@ -37,12 +37,15 @@ export type AdminCheckRow = {
   ended_reason: string | null;
   verifier_name: string | null;
 };
+// The listing's Google Analytics connection (seller signed in with Google), shown on the ownership check.
+export type AdminGaConnection = { status: string; propertyName: string | null; accountName: string | null; website: string | null } | null;
 export type AdminEventRow = { id: number; check_type: string | null; event: string; reason: string | null; created_at: string };
 
 const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
-function RecordForm({ listingId, type, onDone }: { listingId: string; type: CheckType; onDone: () => void }) {
+function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection }) {
+  const [gaMatches, setGaMatches] = useState(false);
   const methods = type === "ownership" ? OWNERSHIP_METHODS_AVAILABLE_NOW : type === "traffic" ? TRAFFIC_METHODS : FINANCIAL_METHODS;
   const [method, setMethod] = useState(methods[0]);
   const [right, setRight] = useState(false);
@@ -70,11 +73,27 @@ function RecordForm({ listingId, type, onDone }: { listingId: string; type: Chec
       {type === "ownership" ? (
         <div className="space-y-2 text-sm text-ink">
           <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
-            Ownership is verified only through a connected source (owner decision, 26 Dec 2026): the website&rsquo;s Google
-            Analytics must be connected and marked confirmed on this listing. Screenshots, videos and codes are not accepted.
+            Ownership is verified only through a connected source (owner decision, 26 Dec 2026): the seller must have
+            connected the website&rsquo;s Google Analytics (signed in with Google), and you confirm the property matches the website. Screenshots, videos and codes are not accepted.
             Stripe connection comes with Step 13. Listings without a connected source can still sell; ownership is then
             confirmed at handover in the Transfer Room.
           </p>
+          {ga ? (
+            <div className="rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs leading-relaxed">
+              <div>
+                <b>Google Analytics connection:</b>{" "}
+                <span className={ga.status === "active" ? "font-semibold text-brand-strong" : "font-semibold text-danger"}>{ga.status}</span>
+              </div>
+              <div>Property: {ga.propertyName ?? "not chosen yet"}{ga.accountName ? ` (account ${ga.accountName})` : ""}</div>
+              <div>Listing website: {ga.website ?? "not set"}</div>
+            </div>
+          ) : (
+            <p className="text-xs font-semibold text-danger">No Google Analytics connection on this listing. Ask the seller to connect it from their listing.</p>
+          )}
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={gaMatches} onChange={(e) => setGaMatches(e.target.checked)} />
+            The connected Analytics property belongs to this listing&rsquo;s website (name and traffic match).
+          </label>
           <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
             Nothing in the listing suggests another owner, licence or platform rule that would block the sale.
@@ -120,6 +139,7 @@ function RecordForm({ listingId, type, onDone }: { listingId: string; type: Chec
                   type,
                   method,
                   assetControl: type === "ownership",
+                  gaPropertyMatches: gaMatches,
                   rightToSell: right,
                   periodStart: from,
                   periodEnd: to,
@@ -145,7 +165,7 @@ function RecordForm({ listingId, type, onDone }: { listingId: string; type: Chec
   );
 }
 
-function CheckBlock({ listingId, type, rows, publicState }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string }) {
+function CheckBlock({ listingId, type, rows, publicState, ga }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection }) {
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [reason, setReason] = useState("");
@@ -218,7 +238,7 @@ function CheckBlock({ listingId, type, rows, publicState }: { listingId: string;
         </div>
       )}
       {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-      {open && <RecordForm listingId={listingId} type={type} onDone={() => setOpen(false)} />}
+      {open && <RecordForm listingId={listingId} type={type} ga={ga} onDone={() => setOpen(false)} />}
     </div>
   );
 }
@@ -228,11 +248,13 @@ export default function AdminVerificationCard({
   verification,
   rows,
   events,
+  ga = null,
 }: {
   listingId: string;
   verification: ListingVerification;
   rows: AdminCheckRow[];
   events: AdminEventRow[];
+  ga?: AdminGaConnection;
 }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
@@ -303,7 +325,7 @@ export default function AdminVerificationCard({
       </div>
 
       {TYPES.map((t) => (
-        <CheckBlock key={t} listingId={listingId} type={t} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
+        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
       ))}
 
       <div className="border-t border-rule px-5 py-3">

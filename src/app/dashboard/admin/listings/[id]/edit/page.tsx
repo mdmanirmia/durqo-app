@@ -65,11 +65,25 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     return { ...(r as unknown as AdminCheckRow), verifier_name: name ?? null };
   });
 
+  const { data: gaConn } = await admin
+    .from("listing_ga_connections")
+    .select("status, ga_property_display_name, ga_account_display_name")
+    .eq("listing_id", id)
+    .maybeSingle();
+  const gaForCard = gaConn
+    ? {
+        status: gaConn.status as string,
+        propertyName: (gaConn.ga_property_display_name as string | null) ?? null,
+        accountName: (gaConn.ga_account_display_name as string | null) ?? null,
+        website: (listing.business_url as string | null) ?? null,
+      }
+    : null;
+
   return (
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {verification && (
         <div className="mb-6">
-          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} />
+          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} />
         </div>
       )}
       <ListingEditForm
