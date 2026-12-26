@@ -45,7 +45,7 @@ export default function ListingsTable({ listings }: { listings: Listing[] }) {
                 {/* Dec 23, 2026: no income data reads "Pre-revenue", same as the cards. */}
                 {revenue === undefined || revenue === 0 ? (
                   <>
-                    <td className="px-4 py-3 text-right text-ink-soft">Pre-revenue</td>
+                    <td className="px-4 py-3 text-right text-ink-soft">{l.earning === "not_disclosed" ? "Not disclosed" : l.earning === "earning" ? "Earning" : "Pre-revenue"}</td>
                     <td className="mono px-4 py-3 text-right text-ink-faint">-</td>
                   </>
                 ) : (
