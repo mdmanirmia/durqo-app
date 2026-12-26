@@ -1,0 +1,166 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/auth/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { logActivity } from "@/lib/admin-activity";
+import {
+  CHECK_LABELS,
+  DEFAULT_VALIDITY_DAYS,
+  FINANCIAL_METHODS,
+  OWNERSHIP_METHODS,
+  REVENUE_STATUS_LABELS,
+  TRAFFIC_METHODS,
+  methodLabel,
+  type CheckType,
+  type RevenueStatus,
+} from "@/lib/verification";
+
+// Listing verification framework: admin-only actions (Dec 26, 2026).
+// Every decision is a new history row (listing_verifications) plus an
+// audit event written by the database, and an Activity History entry.
+// Only admins (requireAdmin, checked against the database on each call)
+// can record or end a check; users have no access to these tables.
+
+const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
+
+async function context(listingId: string) {
+  const actor = await requireAdmin();
+  const admin = createAdminClient();
+  if (!admin) throw new Error("Admin data source unavailable.");
+  const { data: listing } = await admin.from("listings").select("id, title, slug").eq("id", listingId).maybeSingle();
+  if (!listing) throw new Error("Listing not found.");
+  return { actor, admin, listing };
+}
+
+function refresh(slug: string | null, listingId: string) {
+  revalidatePath(`/dashboard/admin/listings/${listingId}/edit`);
+  revalidatePath("/dashboard/admin/listings");
+  if (slug) revalidatePath(`/listing/${slug}`);
+  revalidatePath("/buy");
+  revalidatePath("/");
+}
+
+export type RecordCheckInput = {
+  listingId: string;
+  type: CheckType;
+  method: string;
+  assetControl?: boolean;
+  rightToSell?: boolean;
+  periodStart?: string;
+  periodEnd?: string;
+  publicSummary?: string;
+  internalNotes?: string;
+  validDays?: number;
+};
+
+export async function recordListingCheck(input: RecordCheckInput) {
+  const { actor, admin, listing } = await context(input.listingId);
+  if (!TYPES.includes(input.type)) throw new Error("Unknown check.");
+
+  const allowed =
+    input.type === "ownership" ? OWNERSHIP_METHODS : input.type === "traffic" ? TRAFFIC_METHODS : FINANCIAL_METHODS;
+  if (!allowed.includes(input.method)) throw new Error("Choose how this was checked.");
+
+  if (input.type === "ownership") {
+    if (!input.assetControl || !input.rightToSell) {
+      throw new Error("Ownership needs both: the seller controls the asset, and has the right to sell it.");
+    }
+  }
+  let periodStart: string | null = null;
+  let periodEnd: string | null = null;
+  if (input.type !== "ownership") {
+    if (!input.periodStart || !input.periodEnd) throw new Error("Enter the first and last month checked.");
+    periodStart = `${input.periodStart.slice(0, 7)}-01`;
+    const [y, m] = input.periodEnd.slice(0, 7).split("-").map(Number);
+    periodEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); // last day of that month
+    if (periodEnd < periodStart) throw new Error("The last month is before the first month.");
+  }
+
+  const days = Math.min(Math.max(Math.round(input.validDays ?? DEFAULT_VALIDITY_DAYS[input.type]), 1), 730);
+  // Financial checks run from the end of the period checked, not today.
+  const base = periodEnd && input.type !== "traffic" ? new Date(`${periodEnd}T23:59:59Z`) : new Date();
+  const expiresAt = new Date(base.getTime() + days * 86400000).toISOString();
+
+  const { error } = await admin.from("listing_verifications").insert({
+    listing_id: listing.id,
+    check_type: input.type,
+    status: "verified",
+    source_kind: "manual_review",
+    method: input.method,
+    asset_control: input.type === "ownership" ? true : null,
+    right_to_sell: input.type === "ownership" ? true : null,
+    period_start: periodStart,
+    period_end: periodEnd,
+    public_summary: input.publicSummary?.trim().slice(0, 240) || null,
+    internal_notes: input.internalNotes?.trim().slice(0, 2000) || null,
+    verified_by: actor.id,
+    expires_at: expiresAt,
+  });
+  if (error) throw new Error(error.message);
+
+  await logActivity(admin, {
+    kind: "listing_check_verified",
+    actorId: actor.id,
+    actorName: actor.full_name,
+    subjectType: "listing",
+    subjectId: listing.id,
+    subjectLabel: listing.title,
+    title: `${CHECK_LABELS[input.type]} verified`,
+    details: [methodLabel(input.method), periodStart && periodEnd ? `${periodStart} to ${periodEnd}` : "", `valid ${days} days`]
+      .filter(Boolean)
+      .join(" · "),
+    link: `/dashboard/admin/listings/${listing.id}/edit`,
+  });
+  refresh(listing.slug, listing.id);
+}
+
+export async function endListingCheck(listingId: string, verificationId: string, reason: string) {
+  const { actor, admin, listing } = await context(listingId);
+  const why = reason.trim();
+  if (why.length < 5) throw new Error("Write a short reason.");
+  const { data: row, error } = await admin
+    .from("listing_verifications")
+    .update({ status: "revoked", ended_reason: `${why} (by ${actor.full_name ?? "admin"})`.slice(0, 500) })
+    .eq("id", verificationId)
+    .eq("listing_id", listingId)
+    .eq("status", "verified")
+    .select("check_type")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new Error("This check is no longer active.");
+
+  await logActivity(admin, {
+    kind: "listing_check_ended",
+    actorId: actor.id,
+    actorName: actor.full_name,
+    subjectType: "listing",
+    subjectId: listing.id,
+    subjectLabel: listing.title,
+    title: `${CHECK_LABELS[row.check_type as CheckType]} check revoked`,
+    details: why,
+    link: `/dashboard/admin/listings/${listing.id}/edit`,
+  });
+  refresh(listing.slug, listing.id);
+}
+
+export async function setRevenueStatus(listingId: string, status: RevenueStatus | null) {
+  const { actor, admin, listing } = await context(listingId);
+  if (status !== null && !["revenue", "pre_revenue", "not_disclosed"].includes(status)) throw new Error("Unknown status.");
+  const { error } = await admin
+    .from("listings")
+    .update({ revenue_status: status, revenue_status_set_at: new Date().toISOString(), revenue_status_set_by: actor.id })
+    .eq("id", listingId);
+  if (error) throw new Error(error.message);
+  await logActivity(admin, {
+    kind: "listing_revenue_status_set",
+    actorId: actor.id,
+    actorName: actor.full_name,
+    subjectType: "listing",
+    subjectId: listing.id,
+    subjectLabel: listing.title,
+    title: `Revenue status: ${status ? REVENUE_STATUS_LABELS[status] : "not set"}`,
+    link: `/dashboard/admin/listings/${listing.id}/edit`,
+  });
+  refresh(listing.slug, listing.id);
+}

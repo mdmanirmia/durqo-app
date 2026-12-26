@@ -252,6 +252,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Yes. When new listings are approved, Durqo sends one email a day (around 8 pm Bangladesh time) with the new businesses, their asking price and key numbers. You can unsubscribe from these emails in one click from the link at the bottom; account emails like messages and payments still arrive.",
   },
   {
+    id: "verified-listing",
+    q: "What does a Verified listing mean?",
+    keys: ["verified", "verified listing", "badge", "reviewed by durqo", "ownership", "verify", "trust", "verified mane"],
+    a: "Every live listing is reviewed by Durqo. A Verified listing has also passed these checks: seller identity, business ownership (the seller controls the asset and has the right to sell it), and, if it earns income, revenue checked against evidence or a connected source. Pre-revenue businesses can be Verified; listings that don't disclose revenue can't. Each check shows its method, months covered and date on the listing's Verification panel, and ends automatically when evidence expires or key details change. Verified is not a guarantee of future income.",
+  },
+  {
     id: "share-listing",
     q: "Can I share my listing on Facebook?",
     keys: ["share", "facebook", "group", "promote", "whatsapp", "more buyers", "post", "share korbo"],

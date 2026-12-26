@@ -571,20 +571,14 @@ export function mapListing(
         note: a.note ?? "",
       })),
     assetsConfirmedAt: row.assets_confirmed_at ?? undefined,
-    // `listings.is_verified` is a dead column — no code path ever sets it
-    // true for a real listing, so reading it directly would blank the
-    // emerald "Verified" badge on every real card (Durqo /buy redesign,
-    // Sep 2026, Section 1). Durqo's actual verification step today is the
-    // admin publish action: a listing only reaches `status = "published"`
-    // (or "sold", which is only reachable from published) after manual
-    // admin review. So verified is derived from status here — the same
-    // single mapping layer every public-facing surface (marketplace cards,
-    // the /buy table, wishlist, cart, this listing's own detail page) reads
-    // through — rather than patched per call site. Anything not
-    // published/sold (draft, pending, rejected, archived) correctly maps to
-    // false, so a seller/admin previewing an unpublished listing never sees
-    // a false "Verified" claim.
-    isVerified: row.status === "published" || row.status === "sold",
+    // Dec 26, 2026 (verification framework): listings.is_verified is the
+    // real Verified-listing flag, computed in the database by
+    // compute_listing_verified() from the listing review, seller identity,
+    // ownership (control + right to sell) and revenue checks. It is never
+    // derived from status any more: a published listing that has not
+    // passed its checks shows "Reviewed by Durqo" instead.
+    isVerified: !!row.is_verified && (row.status === "published" || row.status === "sold"),
+    revenueStatus: row.revenue_status ?? null,
     status: row.status === "sold" ? "sold" : "published",
     rawStatus: row.status ?? "published",
     views: row.views ?? 0,

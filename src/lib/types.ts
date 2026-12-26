@@ -214,6 +214,8 @@ export interface Listing {
   gaAccessConfirmed: boolean;
   loomVideoUrl?: string;
   gaVerified: boolean;
+  /** Admin-confirmed revenue status (verification framework, Dec 26 2026). */
+  revenueStatus?: "revenue" | "pre_revenue" | "not_disclosed" | null;
   // Same self-declared trust layer as gaAccessConfirmed above, but for
   // Google Search Console's "Restricted access" user grant (Sep 19, 2026).
   gscAccessConfirmed: boolean;

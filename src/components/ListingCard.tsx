@@ -106,14 +106,14 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           </Link>
           {listing.isVerified && (
             // Sits above the card's stretched link so hovering the tick shows
-            // its own "Data Verified" tooltip.
-            <span className="group/tick relative z-10 inline-flex shrink-0" role="img" aria-label="Data Verified">
+            // its own "Verified listing" tooltip.
+            <span className="group/tick relative z-10 inline-flex shrink-0" role="img" aria-label="Verified listing">
               <BadgeCheck size={19} fill="#10B981" className="text-white" aria-hidden />
               <span
                 className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-brand-strong px-2 py-1 text-[0.68rem] font-semibold tracking-normal text-white opacity-0 shadow-lg transition duration-150 group-hover/tick:translate-y-0 group-hover/tick:opacity-100"
                 aria-hidden
               >
-                Data Verified
+                Verified listing
                 <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-brand-strong" />
               </span>
             </span>

@@ -4,6 +4,8 @@ import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import ListingEditForm from "@/components/listings/ListingEditForm";
+import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow } from "@/components/admin/AdminVerificationCard";
+import { loadListingVerification } from "@/lib/data/verification.server";
 
 // Admin-side listing edit — shares the same full field set (and the same
 // save path, see src/lib/actions/listing-edit.ts) as the seller's own edit
@@ -42,8 +44,30 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     admin.from("listing_faqs").select("*").eq("listing_id", id).order("sort_order", { ascending: true }),
   ]);
 
+  // Verification framework (Dec 26, 2026): full check history with
+  // internal notes (admins only) and the audit trail.
+  const [verification, { data: checkRows }, { data: eventRows }] = await Promise.all([
+    loadListingVerification(id),
+    admin
+      .from("listing_verifications")
+      .select("id, check_type, status, source_kind, method, period_start, period_end, public_summary, internal_notes, verified_at, expires_at, ended_reason, verifier:profiles!listing_verifications_verified_by_fkey(full_name)")
+      .eq("listing_id", id)
+      .order("verified_at", { ascending: false }),
+    admin.from("listing_verification_events").select("id, check_type, event, reason, created_at").eq("listing_id", id).order("created_at", { ascending: false }).limit(100),
+  ]);
+  const rows: AdminCheckRow[] = (checkRows ?? []).map((r) => {
+    const v = r.verifier as { full_name?: string | null } | { full_name?: string | null }[] | null;
+    const name = Array.isArray(v) ? v[0]?.full_name : v?.full_name;
+    return { ...(r as unknown as AdminCheckRow), verifier_name: name ?? null };
+  });
+
   return (
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
+      {verification && (
+        <div className="mb-6">
+          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} />
+        </div>
+      )}
       <ListingEditForm
         mode="admin"
         listing={listing}

@@ -40,6 +40,8 @@ import {
 import { permanentRedirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getListingById, getListingBySlug } from "@/lib/data/listings.server";
+import { loadListingVerification } from "@/lib/data/verification.server";
+import VerificationPanel from "@/components/listings/VerificationPanel";
 import { isUuid } from "@/lib/slug";
 import { CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey } from "@/lib/categories";
 import { categoryIcon } from "@/lib/category-icons";
@@ -279,6 +281,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // current slug) — send it to the canonical slug URL rather than serving
   // the page at a non-canonical address.
   if (slug !== listing.slug) permanentRedirect(`/listing/${listing.slug}`);
+  const verification = await loadListingVerification(listing.id);
 
   // Sep 9, 2026: who's viewing decides what the merged FAQ/comments section
   // below can do — a logged-in visitor can post a new question, and only
@@ -596,15 +599,25 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
               {createElement(categoryIcon(listing.categoryId), { size: 15, className: "text-ink-faint", "aria-hidden": true })}
               {category?.name ?? listing.categoryId}
             </Link>
-            {listing.isVerified && (
+            {/* Dec 26, 2026: Verified only when the listing passes its
+                checks (listings.is_verified); otherwise its real review
+                status. Both link to the Verification panel below. */}
+            {listing.isVerified ? (
               <>
                 <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
-                <span className="inline-flex items-center gap-1 font-medium text-brand-hover">
+                <a href="#verification" className="inline-flex items-center gap-1 font-medium text-brand-hover hover:underline">
                   <BadgeCheck size={16} fill="#10B981" className="text-white" aria-hidden />
-                  Verified
-                </span>
+                  Verified listing
+                </a>
               </>
-            )}
+            ) : verification?.reviewed ? (
+              <>
+                <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
+                <a href="#verification" className="font-medium text-ink-soft hover:underline">
+                  Reviewed by Durqo
+                </a>
+              </>
+            ) : null}
             {listing.gaVerified && (
               <>
                 <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
@@ -710,6 +723,8 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 ]}
               />
             </SectionCard>
+
+            {verification && <VerificationPanel v={verification} />}
 
             {/* Overview */}
             <SectionCard
