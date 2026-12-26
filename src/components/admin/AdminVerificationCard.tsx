@@ -650,7 +650,7 @@ export default function AdminVerificationCard({
               });
             }}
           >
-            <option value="">Not set{verification.reportsIncome ? " (seller reports income)" : " (no income reported)"}</option>
+            <option value="">Not set{verification.reportsIncome ? " (seller reports revenue)" : " (no revenue reported)"}</option>
             {(Object.keys(REVENUE_STATUS_LABELS) as RevenueStatus[]).map((k) => (
               <option key={k} value={k}>
                 {REVENUE_STATUS_LABELS[k]}
