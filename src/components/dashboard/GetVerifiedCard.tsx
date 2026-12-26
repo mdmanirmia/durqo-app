@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, Plug, Video } from "lucide-react";
 import { submitVerificationVideo } from "@/app/dashboard/seller/listings/verification-video-actions";
 import { CHECK_LABELS, VIDEO_INSTRUCTIONS, type CheckType } from "@/lib/verification";
+import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 
 // 26 Dec 2026: seller's "Get verified" card on the listing edit page.
 // 1) Connect Google Analytics (read automatically), or
@@ -18,7 +19,7 @@ const STATUS: Record<string, string> = { pending: "Waiting for review", accepted
 
 const ASK: Record<string, string> = { connect: "connect the business's account", video: "send a Loom screen recording", live_call: "join a short live video call with Durqo" };
 
-export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [] }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[] }) {
+export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [], incomeConns = [] }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[]; incomeConns?: SellerIncomeConn[] }) {
   const [url, setUrl] = useState("");
   const [checks, setChecks] = useState<CheckType[]>([]);
   const [note, setNote] = useState("");
@@ -53,6 +54,8 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
           <p className="mt-1 text-xs text-ink-soft">Your listing stays live in the meantime. For a live call, reply to Durqo&rsquo;s email to choose a time.</p>
         </div>
       )}
+
+      <IncomeConnectSection listingId={listingId} conns={incomeConns} />
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-rule bg-paper p-4">

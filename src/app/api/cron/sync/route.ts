@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncListingGaStats } from "@/lib/data/ga-sync.server";
+import { syncIncomeConnection, type IncomeProvider } from "@/lib/integrations/income-sync.server";
 import { fetchYoutubeChannelOverview } from "@/lib/youtube";
 
 export const dynamic = "force-dynamic";
@@ -133,10 +134,23 @@ export async function GET(request: Request) {
     }
   }
 
+  // Step 13 (Dec 26, 2026): connected income sources (Stripe, WooCommerce).
+  const incomeResults: { listingId: string; provider: string; ok: boolean; error?: string }[] = [];
+  const { data: incomeConns } = await admin.from("listing_income_connections").select("listing_id, provider");
+  for (const c of incomeConns ?? []) {
+    try {
+      await syncIncomeConnection(c.listing_id as string, c.provider as IncomeProvider);
+      incomeResults.push({ listingId: c.listing_id as string, provider: c.provider as string, ok: true });
+    } catch (err) {
+      incomeResults.push({ listingId: c.listing_id as string, provider: c.provider as string, ok: false, error: err instanceof Error ? err.message : "Sync failed." });
+    }
+  }
+
   revalidatePath("/buy");
   revalidatePath("/");
 
   return NextResponse.json({
+    income: { total: incomeResults.length, succeeded: incomeResults.filter((r) => r.ok).length },
     ga: { total: gaResults.length, succeeded: gaResults.filter((r) => r.ok).length, results: gaResults },
     youtube: { total: ytResults.length, succeeded: ytResults.filter((r) => r.ok).length, results: ytResults },
   });
