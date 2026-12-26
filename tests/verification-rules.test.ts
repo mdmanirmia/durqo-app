@@ -61,3 +61,17 @@ describe("screenshot checks", () => {
     expect(src).toContain("This listing has no uploaded screenshots for this check.");
   });
 });
+
+describe("asking for stronger proof", () => {
+  it("the request is emailed, never unpublishes, and closes when the checks are done", () => {
+    const src = rf("src/app/dashboard/admin/verification-actions.ts", "utf8");
+    expect(src).toContain("export async function requestStrongerProof");
+    expect(src).toContain("Your listing stays live in the meantime.");
+    expect(src).toContain("await resolveDoneRequests(admin, listing.id);");
+    expect(src.slice(src.indexOf("export async function requestStrongerProof"))).not.toContain('status: "pending_review"');
+  });
+  it("buyers see how each check was done", () => {
+    const panel = rf("src/components/listings/VerificationPanel.tsx", "utf8");
+    for (const t of ["Google Analytics connected", "Screen recording", "Live video call", "Seller's screenshots"]) expect(panel).toContain(t);
+  });
+});

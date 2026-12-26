@@ -6,7 +6,7 @@ import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
 import ListingEditForm from "@/components/listings/ListingEditForm";
 import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
-import GetVerifiedCard, { type SellerVideoRow } from "@/components/dashboard/GetVerifiedCard";
+import GetVerifiedCard, { type SellerVideoRow, type SellerProofRequest } from "@/components/dashboard/GetVerifiedCard";
 
 // Sellers can edit a listing at any time after submission — not just while
 // it's still pending review. This isn't gated to any particular status
@@ -68,7 +68,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
     .maybeSingle();
 
   // 26 Dec 2026: "Get verified" card (Google Analytics connection, Loom recordings).
-  const [{ data: gaConn }, { data: videos }] = await Promise.all([
+  const [{ data: gaConn }, { data: videos }, { data: proofRequests }] = await Promise.all([
     proofSigner
       ? proofSigner.from("listing_ga_connections").select("status").eq("listing_id", id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -78,6 +78,12 @@ export default async function SellerEditListingPage({ params }: { params: Promis
       .eq("listing_id", id)
       .order("created_at", { ascending: false })
       .limit(10),
+    supabase
+      .from("listing_verification_requests")
+      .select("id, checks, options, note, created_at")
+      .eq("listing_id", id)
+      .is("resolved_at", null)
+      .order("created_at", { ascending: false }),
   ]);
 
   return (
@@ -101,7 +107,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
           />
         </div>
       )}
-      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} />
+      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} />
       <ListingEditForm
         mode="seller"
         listing={listing}

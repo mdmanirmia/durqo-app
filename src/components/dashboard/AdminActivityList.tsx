@@ -49,6 +49,7 @@ const KIND: Record<string, { icon: LucideIcon; tone: string }> = {
   listing_check_verified: { icon: ShieldCheck, tone: "bg-brand-soft text-brand-strong" },
   listing_check_ended: { icon: ShieldX, tone: "bg-paper-sunk text-ink-soft" },
   listing_revenue_status_set: { icon: CircleDollarSign, tone: "bg-[#DBEAFE] text-[#1D4ED8]" },
+  listing_proof_requested: { icon: Mail, tone: "bg-amber-50 text-amber-700" },
   order_refunded: { icon: RotateCcw, tone: "bg-paper-sunk text-ink-soft" },
 };
 

@@ -34,9 +34,19 @@ function StateIcon({ state }: { state: RowState }) {
   return <CircleDashed size={18} className="text-ink-faint" aria-hidden />;
 }
 
-function SourceChip({ kind }: { kind?: string }) {
+// 26 Dec 2026 (owner): how each check was done must be clear at a glance.
+const METHOD_CHIP: Record<string, string> = {
+  ga4_connected: "Google Analytics connected",
+  stripe_connected: "Stripe connected",
+  video_walkthrough: "Screen recording",
+  live_call: "Live video call",
+  proof_screenshots: "Seller's screenshots",
+};
+
+function SourceChip({ kind, method }: { kind?: string; method?: string }) {
   if (!kind) return null;
   const connected = kind === "connected_source";
+  const text = (method && METHOD_CHIP[method]) || (connected ? "Connected source" : "Reviewed by Durqo");
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -44,7 +54,7 @@ function SourceChip({ kind }: { kind?: string }) {
       }`}
     >
       {connected ? <Plug size={11} aria-hidden /> : <FileSearch size={11} aria-hidden />}
-      {connected ? "Connected source" : "Reviewed by Durqo"}
+      {text}
     </span>
   );
 }
@@ -106,7 +116,7 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
         key={type}
         label={CHECK_LABELS[type]}
         state={c.state}
-        chip={c.state === "verified" ? <SourceChip kind={c.sourceKind} /> : undefined}
+        chip={c.state === "verified" ? <SourceChip kind={c.sourceKind} method={c.method} /> : undefined}
         detail={checkDetail(c)}
         note={c.state === "invalidated" && c.endedReason ? `${c.endedReason} Durqo will check it again.` : undefined}
       />

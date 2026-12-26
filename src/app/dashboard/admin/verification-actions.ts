@@ -185,6 +185,7 @@ export async function recordListingCheck(input: RecordCheckInput) {
     expires_at: expiresAt,
   });
   if (error) throw new Error(error.message);
+  await resolveDoneRequests(admin, listing.id);
   if (acceptedVideoId) {
     await admin
       .from("listing_verification_videos")
@@ -283,4 +284,73 @@ export async function rejectVerificationVideo(listingId: string, videoId: string
     );
   }
   refresh(listing.slug, listing.id);
+}
+
+// 26 Dec 2026: ask the seller for stronger proof (connect an account, send a
+// Loom recording or join a live call) when their screenshots don't look
+// authentic. Emailed and shown on the seller's "Get verified" card; never
+// unpublishes the listing.
+const ASK_LABEL: Record<string, string> = {
+  connect: "connect the business's account (for example Google Analytics)",
+  video: "send a short Loom screen recording",
+  live_call: "join a short live video call with Durqo",
+};
+export async function requestStrongerProof(listingId: string, input: { checks: CheckType[]; options: string[]; note?: string }) {
+  const { actor, admin, listing } = await context(listingId);
+  const checks = [...new Set(input.checks)].filter((c) => TYPES.includes(c));
+  const options = [...new Set(input.options)].filter((o) => o in ASK_LABEL);
+  if (!checks.length) throw new Error("Choose which checks need stronger proof.");
+  if (!options.length) throw new Error("Choose at least one way for the seller to prove it.");
+  const note = input.note?.trim().slice(0, 1000) || null;
+  const { error } = await admin
+    .from("listing_verification_requests")
+    .insert({ listing_id: listing.id, checks, options, note, created_by: actor.id });
+  if (error) throw new Error(error.message);
+
+  const { data: row } = await admin.from("listings").select("seller_id").eq("id", listing.id).maybeSingle();
+  const { data: u } = row ? await admin.auth.admin.getUserById(row.seller_id as string) : { data: null };
+  if (u?.user?.email) {
+    await sendEmail(
+      u.user.email,
+      `Help us verify ${listing.title}`,
+      `<p>Durqo looked at the proof you sent for <b>${esc(listing.title)}</b>: ${checks.map((c) => CHECK_LABELS[c]).join(", ")}.</p>
+       <p>To mark ${checks.length > 1 ? "these checks" : "this check"} as verified, please ${options.map((o) => ASK_LABEL[o]).join(", or ")}.</p>
+       ${note ? `<p><i>${esc(note)}</i></p>` : ""}
+       <p><a href="https://www.durqo.com/dashboard/seller/listings/${listing.id}/edit#get-verified">Open Get verified on your listing</a></p>
+       <p>Your listing stays live in the meantime.</p><p>- Durqo</p>`
+    );
+  }
+  await logActivity(admin, {
+    kind: "listing_proof_requested",
+    actorId: actor.id,
+    actorName: actor.full_name,
+    subjectType: "listing",
+    subjectId: listing.id,
+    subjectLabel: listing.title,
+    title: "Asked the seller for stronger proof",
+    details: `${checks.map((c) => CHECK_LABELS[c]).join(", ")} · ${options.join(", ")}`,
+    link: `/dashboard/admin/listings/${listing.id}/edit`,
+  });
+  refresh(listing.slug, listing.id);
+}
+
+// An open request is done once every check it asked for has been verified after it was made.
+async function resolveDoneRequests(admin: NonNullable<ReturnType<typeof createAdminClient>>, listingId: string) {
+  const { data: open } = await admin
+    .from("listing_verification_requests")
+    .select("id, checks, created_at")
+    .eq("listing_id", listingId)
+    .is("resolved_at", null);
+  if (!open?.length) return;
+  const { data: recs } = await admin
+    .from("listing_verifications")
+    .select("check_type, verified_at")
+    .eq("listing_id", listingId)
+    .eq("status", "verified");
+  for (const r of open) {
+    const done = (r.checks as string[]).every((c) =>
+      (recs ?? []).some((v) => v.check_type === c && new Date(v.verified_at as string) >= new Date(r.created_at as string))
+    );
+    if (done) await admin.from("listing_verification_requests").update({ resolved_at: new Date().toISOString() }).eq("id", r.id);
+  }
 }

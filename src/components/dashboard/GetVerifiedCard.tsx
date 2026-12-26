@@ -10,12 +10,15 @@ import { CHECK_LABELS, VIDEO_INSTRUCTIONS, type CheckType } from "@/lib/verifica
 // 1) Connect Google Analytics (read automatically), or
 // 2) a Loom screen recording for what cannot be connected (admin reviews it).
 
+export type SellerProofRequest = { id: string; checks: string[]; options: string[]; note: string | null; created_at: string };
 export type SellerVideoRow = { id: string; video_url: string; checks: string[]; status: string; review_note: string | null; created_at: string };
 
 const TYPES: CheckType[] = ["ownership", "revenue", "traffic", "profit"];
 const STATUS: Record<string, string> = { pending: "Waiting for review", accepted: "Accepted", rejected: "Not accepted" };
 
-export default function GetVerifiedCard({ listingId, gaStatus, videos }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[] }) {
+const ASK: Record<string, string> = { connect: "connect the business's account", video: "send a Loom screen recording", live_call: "join a short live video call with Durqo" };
+
+export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [] }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[] }) {
   const [url, setUrl] = useState("");
   const [checks, setChecks] = useState<CheckType[]>([]);
   const [note, setNote] = useState("");
@@ -37,6 +40,19 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos }: { listi
           </p>
         </div>
       </div>
+
+      {requests.length > 0 && (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-ink">
+          <p className="font-semibold">Durqo asked for stronger proof</p>
+          {requests.map((r) => (
+            <p key={r.id} className="mt-1 text-[13px] leading-5">
+              For {r.checks.map((c) => CHECK_LABELS[c as CheckType] ?? c).join(", ")}: please {r.options.map((o) => ASK[o] ?? o).join(", or ")}.
+              {r.note ? <span className="block italic text-ink-soft">&ldquo;{r.note}&rdquo;</span> : null}
+            </p>
+          ))}
+          <p className="mt-1 text-xs text-ink-soft">Your listing stays live in the meantime. For a live call, reply to Durqo&rsquo;s email to choose a time.</p>
+        </div>
+      )}
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-rule bg-paper p-4">

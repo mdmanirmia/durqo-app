@@ -16,7 +16,7 @@ import {
   type ListingVerification,
   type RevenueStatus,
 } from "@/lib/verification";
-import { endListingCheck, recordListingCheck, rejectVerificationVideo, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
+import { endListingCheck, recordListingCheck, rejectVerificationVideo, requestStrongerProof, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
 
 // Admin "Verification" card on the listing edit page (Dec 26, 2026).
 // Records each check as a dated history row; never edits an old one.
@@ -38,6 +38,7 @@ export type AdminCheckRow = {
 };
 // The listing's Google Analytics connection (seller signed in with Google), shown on the ownership check.
 export type AdminGaConnection = { status: string; propertyName: string | null; accountName: string | null; website: string | null } | null;
+export type AdminProofRequest = { id: string; checks: string[]; options: string[]; note: string | null; created_at: string; resolved_at: string | null };
 export type AdminProofImage = { id: string; url: string; kind: string };
 export type AdminVideoRow = { id: string; video_url: string; checks: string[]; note: string | null; status: string; review_note: string | null; created_at: string };
 export type AdminEventRow = { id: number; check_type: string | null; event: string; reason: string | null; created_at: string };
@@ -387,6 +388,97 @@ function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs }: 
   );
 }
 
+const ASK_OPTIONS: { v: string; label: string }[] = [
+  { v: "connect", label: "Connect an account (e.g. Google Analytics)" },
+  { v: "video", label: "Send a Loom screen recording" },
+  { v: "live_call", label: "Join a live video call" },
+];
+
+// 26 Dec 2026: when the seller's screenshots don't look authentic, ask for
+// stronger proof. Emailed to the seller; the listing stays live.
+function AskForProof({ listingId, requests }: { listingId: string; requests: AdminProofRequest[] }) {
+  const [open, setOpen] = useState(false);
+  const [checks, setChecks] = useState<CheckType[]>([]);
+  const [opts, setOpts] = useState<string[]>(["connect", "video", "live_call"]);
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState("");
+  const [pending, start] = useTransition();
+  const openReqs = requests.filter((r) => !r.resolved_at);
+  return (
+    <div className="border-t border-rule px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-ink">Not convinced by the screenshots?</p>
+          <p className="text-xs text-ink-faint">Ask the seller to connect, send a recording or join a live call. The listing stays live.</p>
+        </div>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="rounded-lg border border-rule px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand">
+          Ask for stronger proof
+        </button>
+      </div>
+      {openReqs.length > 0 && (
+        <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+          {openReqs.map((r) => (
+            <li key={r.id}>
+              Waiting since {dateLabel(r.created_at)}: {r.checks.map((c) => CHECK_LABELS[c as CheckType] ?? c).join(", ")} · {r.options.join(", ")}
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && (
+        <div className="mt-3 space-y-3 rounded-xl border border-rule bg-paper p-4 text-sm">
+          <div>
+            <p className="text-xs font-semibold text-ink-soft">Which checks?</p>
+            <div className="mt-1 flex flex-wrap gap-3">
+              {TYPES.map((t) => (
+                <label key={t} className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={checks.includes(t)} onChange={(e) => setChecks((c) => (e.target.checked ? [...c, t] : c.filter((x) => x !== t)))} />
+                  {CHECK_LABELS[t]}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-ink-soft">Ways the seller can prove it</p>
+            <div className="mt-1 space-y-1">
+              {ASK_OPTIONS.map((o) => (
+                <label key={o.v} className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={opts.includes(o.v)} onChange={(e) => setOpts((c) => (e.target.checked ? [...c, o.v] : c.filter((x) => x !== o.v)))} />
+                  {o.label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <label className="block text-xs font-semibold text-ink-soft">
+            Message to the seller (optional, polite; no accusations)
+            <textarea className={`${input} mt-1`} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. The dates on the income screenshots are not visible." />
+          </label>
+          {err && <p className="text-sm text-danger">{err}</p>}
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                setErr("");
+                try {
+                  await requestStrongerProof(listingId, { checks, options: opts, note });
+                  setOpen(false);
+                  setChecks([]);
+                  setNote("");
+                } catch (e) {
+                  setErr(e instanceof Error ? e.message : "Couldn't send.");
+                }
+              })
+            }
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+          >
+            {pending ? "Sending…" : "Email the seller"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function VideoList({ listingId, videos }: { listingId: string; videos: AdminVideoRow[] }) {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [why, setWhy] = useState("");
@@ -455,6 +547,7 @@ export default function AdminVerificationCard({
   ga = null,
   videos = [],
   proofs = [],
+  requests = [],
 }: {
   listingId: string;
   verification: ListingVerification;
@@ -463,6 +556,7 @@ export default function AdminVerificationCard({
   ga?: AdminGaConnection;
   videos?: AdminVideoRow[];
   proofs?: AdminProofImage[];
+  requests?: AdminProofRequest[];
 }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
@@ -533,6 +627,7 @@ export default function AdminVerificationCard({
       </div>
 
       {videos.length > 0 && <VideoList listingId={listingId} videos={videos} />}
+      <AskForProof listingId={listingId} requests={requests} />
 
       {TYPES.map((t) => (
         <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} proofs={proofs} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
