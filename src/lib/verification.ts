@@ -57,6 +57,7 @@ export const METHOD_LABELS: Record<string, string> = {
   analytics_access: "Analytics access reviewed by Durqo",
   video_walkthrough: "Screen recording reviewed by Durqo",
   proof_screenshots: "Seller's screenshots and records reviewed by Durqo",
+  durqo_access: "Checked by Durqo with access the seller gave (support@durqo.com)",
   live_call: "Checked on a live video call with Durqo",
 };
 
@@ -91,11 +92,15 @@ export const FINANCIAL_METHODS = REVENUE_METHODS;
 // figures the seller submitted with the listing (proof_screenshots). Buyers
 // see "Seller's screenshots and records reviewed by Durqo". Not for
 // ownership: a screenshot cannot show who controls an account.
+// Same evening, owner: traffic from GA or Search Console. Connecting GA
+// verifies traffic automatically (src/lib/data/ga-auto-verify.server.ts);
+// otherwise the seller can add support@durqo.com to GA, Search Console (or
+// AdSense, Shopify ...) and an admin checks it there (durqo_access).
 export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
-  ownership: ["ga4_connected", "video_walkthrough", "live_call"],
-  revenue: ["video_walkthrough", "live_call", "proof_screenshots"], // Stripe connection arrives with Step 13
+  ownership: ["ga4_connected", "durqo_access", "video_walkthrough", "live_call"],
+  revenue: ["durqo_access", "video_walkthrough", "live_call", "proof_screenshots"], // Stripe connection arrives with Step 13
   profit: ["video_walkthrough", "live_call", "proof_screenshots"],
-  traffic: ["ga4_connected", "video_walkthrough", "live_call", "proof_screenshots"],
+  traffic: ["ga4_connected", "durqo_access", "video_walkthrough", "live_call", "proof_screenshots"],
 };
 /** Which uploaded proof images belong to each check (listing_images.kind). */
 export const PROOF_KINDS: Partial<Record<CheckType, string[]>> = {

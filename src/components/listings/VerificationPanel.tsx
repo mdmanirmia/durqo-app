@@ -41,6 +41,7 @@ const METHOD_CHIP: Record<string, string> = {
   video_walkthrough: "Screen recording",
   live_call: "Live video call",
   proof_screenshots: "Seller's screenshots",
+  durqo_access: "Access given to Durqo",
 };
 
 function SourceChip({ kind, method }: { kind?: string; method?: string }) {

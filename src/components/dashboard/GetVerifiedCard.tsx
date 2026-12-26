@@ -60,7 +60,7 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
             <Plug size={15} /> 1. Connect Google Analytics
           </p>
           <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-            Fastest: ownership and traffic are read straight from Google. Status:{" "}
+            Fastest: traffic is verified automatically, and Durqo confirms ownership. Status:{" "}
             <b className={gaStatus === "active" ? "text-brand-strong" : "text-ink"}>{gaStatus === "active" ? "connected" : gaStatus ? "needs reconnecting" : "not connected"}</b>
           </p>
           <Link href={`/dashboard/seller/listings/ga-connect?listingId=${listingId}`} className="mt-3 inline-block rounded-lg border border-rule-strong px-3 py-1.5 text-sm font-semibold text-ink hover:bg-paper-sunk">
@@ -70,7 +70,17 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
 
         <div className="rounded-xl border border-rule bg-paper p-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Video size={15} /> 2. Send a screen recording (Loom)
+            <BadgeCheck size={15} /> 2. Give Durqo view access
+          </p>
+          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
+            Add <b>support@durqo.com</b> as a viewer in Google Analytics, Google Search Console, AdSense or your store, then email
+            support@durqo.com. Durqo checks it there and marks it verified.
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-rule bg-paper p-4 md:col-span-2">
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Video size={15} /> 3. Send a screen recording (Loom)
           </p>
           <p className="mt-1 text-[13px] leading-5 text-ink-soft">
             For what can&rsquo;t be connected, like income paid to a bank or bKash. Record your screen with{" "}
@@ -79,6 +89,11 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
           </p>
         </div>
       </div>
+
+      <p className="mt-3 text-[13px] leading-5 text-ink-soft">
+        The income and traffic screenshots you uploaded with your listing are checked by Durqo too. If they can&rsquo;t be
+        confirmed, Durqo will ask for one of the options above.
+      </p>
 
       <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
         <p className="text-sm font-semibold text-ink">What does your video show?</p>
