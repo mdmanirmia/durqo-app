@@ -90,7 +90,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
   type Row = { icon: string; label: string; value: string; color?: string };
   const rows: Row[] = [];
-  if (preRevenue) rows.push({ icon: "_prerev", label: "Income", value: "Pre-revenue" });
+  if (preRevenue) rows.push({ icon: "_prerev", label: "Revenue", value: "Pre-revenue" });
   else {
     if (revenue !== undefined) rows.push({ icon: "_revenue", label: "Revenue / mo", value: fmtUSD(revenue) });
     if (profit !== undefined)

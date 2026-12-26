@@ -73,21 +73,21 @@ import Button from "@/components/ui/Button";
 export const metadata: Metadata = {
   title: "How to Verify Revenue and Traffic Before Buying a Website | Durqo",
   description:
-    "Where to find real proof of income, live and manual Google Analytics data, Search Console/SEMrush/Ahrefs figures, and the seller's own verification status on a Durqo listing.",
+    "Where to find real proof of revenue, live and manual Google Analytics data, Search Console/SEMrush/Ahrefs figures, and the seller's own verification status on a Durqo listing.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "How to Verify Revenue and Traffic Before Buying a Website",
     description:
-      "Where to find real proof of income, real traffic data, and the seller's own verification status on a Durqo listing.",
+      "Where to find real proof of revenue, real traffic data, and the seller's own verification status on a Durqo listing.",
     url: "https://www.durqo.com/verify-before-buying",
   },
   twitter: {
     card: "summary_large_image",
     title: "How to Verify Revenue and Traffic Before Buying a Website",
     description:
-      "Where to find real proof of income, real traffic data, and the seller's own verification status on a Durqo listing.",
+      "Where to find real proof of revenue, real traffic data, and the seller's own verification status on a Durqo listing.",
   },
   alternates: { canonical: "https://www.durqo.com/verify-before-buying" },
 };
@@ -119,7 +119,7 @@ function Inner({ children, className = "" }: { children: React.ReactNode; classN
 
 const KEY_FACTS = [
   { icon: ShieldCheck, label: "Every listing already passed a manual review before you ever see it" },
-  { icon: FileCheck, label: "Proof of Income is shown as real images, not just a typed-in number" },
+  { icon: FileCheck, label: "Proof of Revenue is shown as real images, not just a typed-in number" },
   { icon: TrendingUp, label: "Traffic data comes with screenshots, or a live, auto-updating GA connection" },
   { icon: MailCheck, label: "The seller's own verification status is shown separately, right on the listing" },
 ];
@@ -214,7 +214,7 @@ export default function VerifyBeforeBuyingPage() {
               </span>
               <div>
                 <DashEyebrow>Start here</DashEyebrow>
-                <h2 className="text-2xl sm:text-3xl">Proof of Income, month by month.</h2>
+                <h2 className="text-2xl sm:text-3xl">Proof of Revenue, month by month.</h2>
                 <p className="mt-3 max-w-[70ch] text-[0.95rem] leading-relaxed text-ink-soft">
                   Look for the 12-month income history on the listing itself - real figures for each month, plus
                   images the seller uploaded as evidence: bank statements, payment processor dashboards and similar.
@@ -402,7 +402,7 @@ export default function VerifyBeforeBuyingPage() {
                 <div>
                   <h2 className="text-xl font-semibold text-ink sm:text-2xl">Ready to look at some real listings?</h2>
                   <p className="mt-1 max-w-[46ch] text-sm text-ink-soft">
-                    See the Proof of Income and traffic data for yourself on any published business.
+                    See the Proof of Revenue and traffic data for yourself on any published business.
                   </p>
                 </div>
               </div>

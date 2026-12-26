@@ -31,7 +31,7 @@ import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 // /buy-and-sell-digital-businesses-in-bdt (all categories, BD-specific).
 //
 // Every factual claim is grounded in real, live source, not invented copy:
-//   - The Websites category's own Quick Statistics (monthly income, monthly
+//   - The Websites category's own Quick Statistics (monthly revenue, monthly
 //     views, business age, authority score, articles posted, indexed pages)
 //     are computed automatically from a seller's submitted evidence and
 //     connected Google Analytics / Search Console / SEMrush / Ahrefs data
@@ -176,7 +176,7 @@ const SELLER_STEPS = [
   },
   {
     title: "Build Your Listing",
-    body: "Add your website's details, revenue history and story under the Websites category. Quick Statistics such as monthly income, monthly views, authority score, articles posted and indexed pages are generated from what you submit and any connected data.",
+    body: "Add your website's details, revenue history and story under the Websites category. Quick Statistics such as monthly revenue, monthly views, authority score, articles posted and indexed pages are generated from what you submit and any connected data.",
   },
   {
     title: "Verify What You Can",
@@ -210,7 +210,7 @@ const BUYER_CHECKS = [
   {
     icon: BadgeCheck,
     title: "Domain age, authority and indexed pages",
-    body: "These figures let a buyer judge your website's SEO footprint at a glance, alongside your monthly income and views.",
+    body: "These figures let a buyer judge your website's SEO footprint at a glance, alongside your monthly revenue and views.",
   },
   {
     icon: PenLine,

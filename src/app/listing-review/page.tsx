@@ -17,7 +17,7 @@ import Button from "@/components/ui/Button";
 //   see src/app/dashboard/seller/listings/new/page.tsx (the insert) and
 //   getMarketplaceListings()'s status gate in src/lib/data/listings.server.ts
 //   (only "published"/"sold" show publicly).
-// - What a seller submits for review: 12 months of income figures + Proof
+// - What a seller submits for review: 12 months of revenue figures + Proof
 //   of Income images ("bank statements, payment processor dashboards...
 //   shown publicly on your listing so buyers can verify your income"),
 //   monthly expenses, monetization methods, and — for categories with real
@@ -63,7 +63,7 @@ import Button from "@/components/ui/Button";
 export const metadata: Metadata = {
   title: "How Durqo Reviews a Digital Business Before It Goes Live | Durqo",
   description:
-    "What a seller submits and what Durqo's team actually checks - proof of income, real traffic data, and identity verification - before a listing ever reaches a buyer.",
+    "What a seller submits and what Durqo's team actually checks - proof of revenue, real traffic data, and identity verification - before a listing ever reaches a buyer.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
@@ -109,7 +109,7 @@ function Inner({ children, className = "" }: { children: React.ReactNode; classN
 
 const KEY_FACTS = [
   { icon: ShieldCheck, label: "No listing goes live without admin approval" },
-  { icon: FileCheck, label: "Real proof of income, not just a claimed number" },
+  { icon: FileCheck, label: "Real proof of revenue, not just a claimed number" },
   { icon: BarChart3, label: "Traffic and SEO data cross-checked at the source" },
   { icon: UserCheck, label: "Seller identity checked, independently of the listing" },
 ];
@@ -117,8 +117,8 @@ const KEY_FACTS = [
 const SUBMISSION_ITEMS = [
   {
     icon: FileCheck,
-    title: "Proof of Income",
-    body: "12 months of income figures, plus images - bank statements, payment processor dashboards and similar - shown right on the listing so buyers can check it themselves.",
+    title: "Proof of Revenue",
+    body: "12 months of revenue figures, plus images - bank statements, payment processor dashboards and similar - shown right on the listing so buyers can check it themselves.",
   },
   {
     icon: BarChart3,
@@ -133,7 +133,7 @@ const SUBMISSION_ITEMS = [
   {
     icon: Video,
     title: "An optional Loom walkthrough",
-    body: "A short screen recording of the live income dashboard. Seen only by Durqo's review team, never shown publicly - harder to fake than a static image.",
+    body: "A short screen recording of the live revenue dashboard. Seen only by Durqo's review team, never shown publicly - harder to fake than a static image.",
   },
 ] as const;
 

@@ -1122,7 +1122,7 @@ export default function ListingEditForm({
         <OverviewEditor value={overview} onChange={setOverview} className={`${inputCls} w-full`} />
       </Section>
 
-      <Section invalid={bad("income_images")} title="Proof of Income" hint="Monthly income for the last 12 months (leave empty if there is no income yet, it will show as $0). If you enter income, upload at least one proof image.">
+      <Section invalid={bad("income_images")} title="Proof of Revenue" hint="Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image.">
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {MONTHS.map((m, i) => (
             <Field key={m} label={m}>
@@ -1137,8 +1137,8 @@ export default function ListingEditForm({
           ))}
         </div>
         <EditableImageGallery
-          label="Proof of Income Images"
-          hint="Bank statements, payment processor dashboards, etc. - shown publicly on the listing so buyers can verify income."
+          label="Proof of Revenue Images"
+          hint="Bank statements, payment processor dashboards, etc. - shown publicly on the listing so buyers can verify revenue."
           existing={existingImages.proof_of_income}
           onDeleteExisting={(id) => handleDeleteExistingImage("proof_of_income", id)}
           deletingId={deletingImageId}

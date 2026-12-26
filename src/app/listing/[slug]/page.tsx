@@ -361,19 +361,19 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // label.
   // YouTube Channels label overrides (Design & Development New.pdf, Sep 4
   // 2026): "Business Location" -> "Channel Location", "Monthly Income" ->
-  // "Avg. Monthly Income" (same averaging as Websites/E-commerce, just
+  // "Avg. Monthly Revenue" (same averaging as Websites/E-commerce, just
   // sourced from this category's own Proof of Income entries), and
   // "Subscribers" -> "Total Subscribers" — scoped to this category only so
   // Newsletters' plain "Subscribers" label is untouched.
   // Social Media Accounts label overrides (Design & Development New.pdf,
   // Sep 5, 2026): this category's whole Quick Statistics vocabulary talks
   // about "the account" rather than "the business" — "Business Location" ->
-  // "Account Location", "Monthly Income" -> "Avg. Monthly Income" (same
+  // "Account Location", "Monthly Income" -> "Avg. Monthly Revenue" (same
   // averaging as every other category), "Followers" -> "Total Followers",
   // "Business Age" -> "Account Age". "Account Type" already reads correctly
   // from the shared QUICK_STAT_LABELS map, no override needed.
   // AI Apps & Tools (Design & Development New.pdf, Sep 5, 2026 — a brand
-  // new category) gets the same "Avg. Monthly Income" treatment as SaaS;
+  // new category) gets the same "Avg. Monthly Revenue" treatment as SaaS;
   // "Business Type" already reads correctly from the shared
   // QUICK_STAT_LABELS map, no override needed.
   // Startup Business (user request, Sep 5, 2026 — a brand new category):
@@ -388,23 +388,23 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // this category shares SaaS's "Industry" option list/label.
   const quickStatLabelOverrides: Partial<Record<QuickStatKey, string>> =
     listing.categoryId === "websites"
-      ? { monthly_income: "Avg. Monthly Income", monthly_views: "Avg. Monthly Views", age: "Website Age" }
+      ? { monthly_income: "Avg. Monthly Revenue", monthly_views: "Avg. Monthly Views", age: "Website Age" }
       : listing.categoryId === "e-commerce"
-      ? { monthly_income: "Avg. Monthly Income", monthly_views: "Avg. Monthly Views" }
+      ? { monthly_income: "Avg. Monthly Revenue", monthly_views: "Avg. Monthly Views" }
       : listing.categoryId === "youtube-channels"
-        ? { location: "Channel Location", monthly_income: "Avg. Monthly Income", subscribers: "Total Subscribers" }
+        ? { location: "Channel Location", monthly_income: "Avg. Monthly Revenue", subscribers: "Total Subscribers" }
         : listing.categoryId === "social-media-accounts"
-          ? { location: "Account Location", monthly_income: "Avg. Monthly Income", followers: "Total Followers", age: "Account Age" }
+          ? { location: "Account Location", monthly_income: "Avg. Monthly Revenue", followers: "Total Followers", age: "Account Age" }
           : listing.categoryId === "saas" || listing.categoryId === "ai-apps-tools"
-            ? { monthly_income: "Avg. Monthly Income" }
+            ? { monthly_income: "Avg. Monthly Revenue" }
             : listing.categoryId === "apps-tools"
-              ? { location: "App Location", monthly_income: "Avg. Monthly Income", age: "App Age", total_reviews: "Reviews", total_downloads: "Downloads/Installs" }
+              ? { location: "App Location", monthly_income: "Avg. Monthly Revenue", age: "App Age", total_reviews: "Reviews", total_downloads: "Downloads/Installs" }
               : listing.categoryId === "startup-business"
-                ? { location: "Company Location", monthly_income: "Avg. Monthly Income", business_type: "Business Model" }
+                ? { location: "Company Location", monthly_income: "Avg. Monthly Revenue", business_type: "Business Model" }
                 : {};
 
   // YouTube Channels Quick Statistics — trimmed to just Channel Location,
-  // Avg. Monthly Income, and Channel Age (Sep 2026 request: only these plus
+  // Avg. Monthly Revenue, and Channel Age (Sep 2026 request: only these plus
   // the always-shown Niche/Asking Price belong in Quick Statistics for this
   // category). Subscribers/Total Views/Total Videos stay in
   // category.quickStats (categories.ts) so buildQuickStats() still computes

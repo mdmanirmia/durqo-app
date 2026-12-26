@@ -161,7 +161,7 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
               <dt className="text-[0.6rem] font-semibold uppercase tracking-[0.06em] text-ink-faint">Revenue/mo</dt>
               <dd className="mt-0.5 truncate text-[0.95rem] font-semibold text-ink">
                 Pre-revenue{" "}
-                <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no income yet" : "no income reported"}</span>
+                <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no revenue yet" : "no revenue reported"}</span>
               </dd>
             </dl>
           ) : (

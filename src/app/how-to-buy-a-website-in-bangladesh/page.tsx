@@ -228,7 +228,7 @@ const BUYER_STEPS = [
   },
   {
     title: "Browse Websites for Sale",
-    body: "Open the Websites category on Durqo and compare listings by their Quick Statistics: monthly income, monthly views, business age, authority score, articles posted and indexed pages, where available.",
+    body: "Open the Websites category on Durqo and compare listings by their Quick Statistics: monthly revenue, monthly views, business age, authority score, articles posted and indexed pages, where available.",
   },
   {
     title: "Review Revenue, Traffic and Operations",
