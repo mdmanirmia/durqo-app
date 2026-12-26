@@ -333,7 +333,7 @@ export default function VerifyBeforeBuyingPage() {
                       ["Business ownership", "The seller connected an account only the owner controls, such as the website's Google Analytics, or logged in to the business's admin accounts in a screen recording or on a live video call checked by Durqo. Without any of these, ownership is confirmed at handover in the Transfer Room.", "12 months", true],
                       ["Revenue", "Monthly income for a stated period, read from a connected source (such as Stripe, coming soon) shown by the seller in a screen recording or on a live video call, or checked against the seller's income screenshots, all by Durqo.", "90 days after the last month checked", true],
                       ["Profit", "Costs for the same months shown in a screen recording or on a live video call, or checked against the seller's screenshots and expense figures, by Durqo.", "90 days", false],
-                      ["Traffic", "Read from a connected Google Analytics property, or shown in a screen recording, on a live video call or in analytics screenshots checked by Durqo.", "While connected / 90 days", false],
+                      ["Traffic", "Read automatically from the seller's connected Google Analytics. Otherwise checked by Durqo in Google Analytics or Search Console with access the seller gave, or from a screen recording, a live video call or analytics screenshots.", "While connected / 90 days", false],
                     ].map(([check, what, valid, required]) => (
                       <tr key={check as string}>
                         <td className="px-4 py-3 align-top font-semibold text-ink">

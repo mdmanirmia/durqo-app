@@ -49,6 +49,7 @@ const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm t
 function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[] }) {
   const myProofs = proofs.filter((p) => (PROOF_KINDS[type] ?? []).includes(p.kind));
   const [proofMatches, setProofMatches] = useState(false);
+  const [accessAccount, setAccessAccount] = useState("");
   const usable = videos.filter((v) => v.status !== "rejected" && v.checks.includes(type));
   const [videoId, setVideoId] = useState(usable[0]?.id ?? "");
   const [callDate, setCallDate] = useState("");
@@ -127,6 +128,38 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId
             </label>
           )}
           {type === "traffic" && (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-ink-soft">
+                First month checked
+                <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                Last month checked
+                <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
+              </label>
+            </div>
+          )}
+        </div>
+      ) : method === "durqo_access" ? (
+        <div className="space-y-3 text-sm text-ink">
+          <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed">
+            The seller added <b>support@durqo.com</b> to their account (Google Analytics, Search Console, AdSense, Shopify ...). Open it with
+            that access and check it yourself. Buyers will see &ldquo;Checked by Durqo with access the seller gave&rdquo;.
+          </p>
+          <label className="block text-xs font-semibold text-ink-soft">
+            Which account did you open?
+            <input className={`${input} mt-1`} maxLength={80} value={accessAccount} onChange={(e) => setAccessAccount(e.target.value)} placeholder="e.g. Google Search Console for example.com" />
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={sawLive} onChange={(e) => setSawLive(e.target.checked)} />
+            I opened the account with Durqo&rsquo;s access and checked it myself.
+          </label>
+          {type === "ownership" ? (
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
+              The account belongs to this listing&rsquo;s business, and nothing suggests another owner or a rule that blocks the sale.
+            </label>
+          ) : (
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-xs font-semibold text-ink-soft">
                 First month checked
@@ -289,7 +322,8 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId
                   validDays: days,
                   videoId: method === "video_walkthrough" ? videoId : undefined,
                   callDate: method === "live_call" ? callDate : undefined,
-                  sawLive: method === "live_call" ? sawLive : undefined,
+                  sawLive: method === "live_call" || method === "durqo_access" ? sawLive : undefined,
+                  accessAccount: method === "durqo_access" ? accessAccount : undefined,
                   proofMatches: method === "proof_screenshots" ? proofMatches : undefined,
                 });
                 onDone();

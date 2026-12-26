@@ -62,6 +62,8 @@ export type RecordCheckInput = {
   sawLive?: boolean;
   // Seller's screenshots and records (proof_screenshots): the admin's confirmation.
   proofMatches?: boolean;
+  // Access given to support@durqo.com (durqo_access): which account the admin opened.
+  accessAccount?: string;
 };
 
 export async function recordListingCheck(input: RecordCheckInput) {
@@ -82,7 +84,18 @@ export async function recordListingCheck(input: RecordCheckInput) {
 
   let ownershipSummary: string | null = null;
   let acceptedVideoId: string | null = null;
-  if (input.method === "proof_screenshots") {
+  if (input.method === "durqo_access") {
+    // Owner decision 26 Dec 2026: the seller added support@durqo.com to the
+    // account (Google Analytics, Search Console, AdSense ...); an admin opened
+    // it and checked the figures there.
+    const acct = (input.accessAccount ?? "").trim();
+    if (acct.length < 3) throw new Error("Write which account you opened (e.g. Google Search Console for example.com).");
+    if (!input.sawLive) throw new Error("Confirm you opened the account with Durqo's access and checked it yourself.");
+    if (input.type === "ownership" && !input.rightToSell) {
+      throw new Error("Confirm nothing suggests another owner or a rule that blocks the sale.");
+    }
+    ownershipSummary = `Checked by Durqo in the seller's ${acct.slice(0, 80)}, with access the seller gave to support@durqo.com.`;
+  } else if (input.method === "proof_screenshots") {
     // Owner decision 26 Dec 2026: income, profit or traffic checked against the
     // screenshots and figures the seller submitted with the listing.
     const kinds = PROOF_KINDS[input.type] ?? [];

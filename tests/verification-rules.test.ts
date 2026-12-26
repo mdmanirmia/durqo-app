@@ -7,7 +7,7 @@ describe("ownership verification", () => {
     expect([...OWNERSHIP_METHODS].sort()).toEqual(["ga4_connected", "stripe_connected"]);
   });
   it("offers Google Analytics or a reviewed screen recording until Stripe connection ships", () => {
-    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "video_walkthrough", "live_call"]);
+    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "durqo_access", "video_walkthrough", "live_call"]);
   });
 });
 
@@ -17,7 +17,7 @@ import { readFileSync as rf } from "node:fs";
 describe("connection-only checks", () => {
   it("no documents or uploaded screenshots: only connections or a reviewed screen recording", () => {
     for (const t of ["ownership", "revenue", "profit", "traffic"] as const) {
-      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough", "live_call", "proof_screenshots"]).toContain(m);
+      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough", "live_call", "proof_screenshots", "durqo_access"]).toContain(m);
       expect(METHODS_AVAILABLE_NOW[t]).toContain("video_walkthrough");
       expect(METHODS_AVAILABLE_NOW[t]).toContain("live_call");
     }
@@ -84,5 +84,22 @@ describe("badge without seller ID", () => {
     expect(body).toContain("'ownership'");
     const lib = rf("src/lib/verification.ts", "utf8");
     expect(lib).not.toContain('out.push("Seller identity")');
+  });
+});
+
+describe("traffic and access checks", () => {
+  it("a working GA connection verifies traffic automatically after each sync", () => {
+    const sync = rf("src/lib/data/ga-sync.server.ts", "utf8");
+    const auto = rf("src/lib/data/ga-auto-verify.server.ts", "utf8");
+    expect(sync).toContain("await autoVerifyTrafficFromGa(listingId)");
+    expect(auto).toContain('check_type: "traffic"');
+    expect(auto).toContain('source_kind: "connected_source"');
+    expect(auto).not.toContain('check_type: "ownership"');
+  });
+  it("sellers can give support@durqo.com access; admins record which account", () => {
+    expect(METHODS_AVAILABLE_NOW.traffic).toContain("durqo_access");
+    expect(METHODS_AVAILABLE_NOW.ownership).toContain("durqo_access");
+    const src = rf("src/app/dashboard/admin/verification-actions.ts", "utf8");
+    expect(src).toContain("Write which account you opened");
   });
 });

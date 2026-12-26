@@ -2,6 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAccessToken, runGa4Report } from "@/lib/google-analytics";
+import { autoVerifyTrafficFromGa } from "@/lib/data/ga-auto-verify.server";
 
 // Shared by the OAuth callback (first sync right after connecting), the
 // on-demand /api/google-analytics/sync route (seller's "Re-sync" button),
@@ -62,6 +63,13 @@ export async function syncListingGaStats(listingId: string): Promise<void> {
     // read at render time — harmless to skip while /listing/[id] stays
     // force-dynamic, but this keeps the page correct even if that changes.
     revalidatePath("/listing/[slug]", "page");
+    // 26 Dec 2026: a working GA connection verifies traffic automatically.
+    // Never let a verification hiccup turn a good sync into an error.
+    try {
+      await autoVerifyTrafficFromGa(listingId);
+    } catch (e) {
+      console.warn("[ga-sync] auto traffic verification failed:", e);
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : "Sync failed.";
     await admin
