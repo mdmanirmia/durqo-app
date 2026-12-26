@@ -31,20 +31,6 @@ export function assetTransferRoomsEnabled(): boolean {
 // expected and harmless to just log for any order that predates the
 // Phase 2 checkout gate (which blocks new purchases of an unconfirmed
 // listing, so this case should only ever show up for older orders).
-// Pay Later — a 4th checkout option (api/pay-later/init) that creates a
-// real order + Transfer Room with no payment gateway at all. Live for every
-// signed-in buyer as of 2026-09-12 per the site owner's explicit decision,
-// made after being told what it means: any listing can be marked "sold"
-// with nothing actually paid. Defaults to ON (unlike
-// ASSET_TRANSFER_ROOMS_ENABLED above) so it needs no Vercel change to work
-// right after this deploy — set PAY_LATER_ENABLED=false in Vercel's
-// Environment Variables to turn it off again without a new deploy.
-export function payLaterEnabled(): boolean {
-  // 26 Dec 2026 (Master Blueprint, Step 1 security): off unless explicitly
-  // turned on. The buyer button was already hidden (Sep 13); the route itself
-  // would still mark a listing sold with no payment if the env var was unset.
-  return process.env.PAY_LATER_ENABLED === "true";
-}
 
 // Returns the subset of orderIds a Transfer Room actually exists for once
 // this call returns — either just-created here, or already existing from an

@@ -54,11 +54,7 @@ import Button from "@/components/ui/Button";
 //   Received" respectively. Only the escrow_com channel actually sits with
 //   a third party; Stripe/SSLCommerz funds are held by Durqo itself until
 //   release (migration 039's transfer_approve()).
-// - "Buy Now — Pay Later" (BuyNowButton.tsx / api/pay-later/init/route.ts)
-//   is a separate, no-payment internal test tool, not a real buyer payment
-//   method — it creates a real order with zero money collected. It's
-//   deliberately left out of this page's buyer-facing copy, matching how
-//   /terms's own top-of-file comment deliberately excludes it too.
+// - "Buy Now — Pay Later" was removed completely on 26 Dec 2026.
 // - NoRoomState in TransferRoomView.tsx: a buyer who lands on the room a
 //   beat before the creation RPC finishes now auto-polls every 4s (up to 8
 //   tries) instead of hitting a dead end — mentioned here as "give it a
