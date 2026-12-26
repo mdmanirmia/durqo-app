@@ -7,10 +7,8 @@ import { logActivity } from "@/lib/admin-activity";
 import {
   CHECK_LABELS,
   DEFAULT_VALIDITY_DAYS,
-  FINANCIAL_METHODS,
-  OWNERSHIP_METHODS,
+  METHODS_AVAILABLE_NOW,
   REVENUE_STATUS_LABELS,
-  TRAFFIC_METHODS,
   methodLabel,
   type CheckType,
   type RevenueStatus,
@@ -60,14 +58,20 @@ export async function recordListingCheck(input: RecordCheckInput) {
   const { actor, admin, listing } = await context(input.listingId);
   if (!TYPES.includes(input.type)) throw new Error("Unknown check.");
 
-  const allowed =
-    input.type === "ownership" ? OWNERSHIP_METHODS : input.type === "traffic" ? TRAFFIC_METHODS : FINANCIAL_METHODS;
-  if (!allowed.includes(input.method)) throw new Error("Choose how this was checked.");
+  // 26 Dec 2026 (owner decision): every check comes from a connected source.
+  // Only the methods that exist today can be recorded (no documents or screenshots).
+  if (!METHODS_AVAILABLE_NOW[input.type].includes(input.method)) {
+    throw new Error(
+      input.type === "revenue"
+        ? "Income is verified only from a connected income source (Stripe arrives with Step 13). Until then it shows as reported by the seller."
+        : input.type === "profit"
+          ? "Profit is shown as reported by the seller; expenses cannot be connected."
+          : "Choose how this was checked."
+    );
+  }
 
   let ownershipSummary: string | null = null;
-  if (input.type === "ownership") {
-    // 26 Dec 2026 (owner decision): connected sources only.
-    if (input.method === "stripe_connected") throw new Error("Stripe connection is not available yet (Step 13).");
+  if (input.type === "ownership" || input.type === "traffic") {
     // The seller signed in with Google and connected the property (listing_ga_connections).
     const { data: conn } = await admin
       .from("listing_ga_connections")
@@ -75,15 +79,18 @@ export async function recordListingCheck(input: RecordCheckInput) {
       .eq("listing_id", listing.id)
       .maybeSingle();
     if (!conn || conn.status !== "active" || !conn.ga_property_id) {
-      throw new Error("Ownership needs an active Google Analytics connection on this listing. Ask the seller to reconnect it.");
+      throw new Error("This check needs an active Google Analytics connection on this listing. Ask the seller to connect or reconnect it.");
     }
     if (!input.gaPropertyMatches) {
       throw new Error("Confirm that the connected Analytics property belongs to this listing's website.");
     }
-    if (!input.rightToSell) {
+    if (input.type === "ownership" && !input.rightToSell) {
       throw new Error("Confirm that nothing suggests another owner, licence or platform rule blocks the sale.");
     }
-    ownershipSummary = "The seller connected this website's Google Analytics, showing they control the site.";
+    ownershipSummary =
+      input.type === "ownership"
+        ? "The seller connected this website's Google Analytics, showing they control the site."
+        : "Visitors read from the website's Google Analytics, connected by the seller.";
   }
   let periodStart: string | null = null;
   let periodEnd: string | null = null;
@@ -104,8 +111,8 @@ export async function recordListingCheck(input: RecordCheckInput) {
     listing_id: listing.id,
     check_type: input.type,
     status: "verified",
-    source_kind: input.type === "ownership" ? "connected_source" : "manual_review",
-    provider: input.type === "ownership" ? (input.method === "ga4_connected" ? "ga4" : "stripe") : null,
+    source_kind: "connected_source",
+    provider: input.method === "ga4_connected" ? "ga4" : input.method === "stripe_connected" ? "stripe" : null,
     method: input.method,
     asset_control: input.type === "ownership" ? true : null,
     right_to_sell: input.type === "ownership" ? true : null,

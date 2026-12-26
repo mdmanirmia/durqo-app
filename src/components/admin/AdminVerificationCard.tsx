@@ -5,10 +5,8 @@ import { BadgeCheck, ChevronDown, FileSearch, History, ShieldCheck } from "lucid
 import {
   CHECK_LABELS,
   DEFAULT_VALIDITY_DAYS,
-  FINANCIAL_METHODS,
-  OWNERSHIP_METHODS_AVAILABLE_NOW,
+  METHODS_AVAILABLE_NOW,
   REVENUE_STATUS_LABELS,
-  TRAFFIC_METHODS,
   dateLabel,
   methodLabel,
   missingForBadge,
@@ -46,8 +44,8 @@ const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm t
 
 function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection }) {
   const [gaMatches, setGaMatches] = useState(false);
-  const methods = type === "ownership" ? OWNERSHIP_METHODS_AVAILABLE_NOW : type === "traffic" ? TRAFFIC_METHODS : FINANCIAL_METHODS;
-  const [method, setMethod] = useState(methods[0]);
+  const methods = METHODS_AVAILABLE_NOW[type];
+  const [method, setMethod] = useState(methods[0] ?? "");
   const [right, setRight] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -56,6 +54,18 @@ function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: 
   const [days, setDays] = useState(DEFAULT_VALIDITY_DAYS[type]);
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
+
+  // 26 Dec 2026 (owner decision): income and profit cannot be recorded from
+  // documents any more; they wait for a connected income source.
+  if (!methods.length) {
+    return (
+      <div className="mt-3 rounded-xl border border-rule bg-paper p-4 text-xs leading-relaxed text-ink">
+        {type === "revenue"
+          ? "Income is verified only from a connected income source. Stripe arrives with Step 13, then YouTube, AdSense and Shopify. Until then buyers see it as reported by the seller."
+          : "Profit is shown to buyers as reported by the seller, because expenses cannot be connected. Buyers examine it in the document room."}
+      </div>
+    );
+  }
 
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-rule bg-paper p-4">
@@ -70,14 +80,20 @@ function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: 
         </select>
       </label>
 
-      {type === "ownership" ? (
+      {type === "ownership" || type === "traffic" ? (
         <div className="space-y-2 text-sm text-ink">
+          {type === "ownership" ? (
           <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
-            Ownership is verified only through a connected source (owner decision, 26 Dec 2026): the seller must have
-            connected the website&rsquo;s Google Analytics (signed in with Google), and you confirm the property matches the website. Screenshots, videos and codes are not accepted.
-            Stripe connection comes with Step 13. Listings without a connected source can still sell; ownership is then
-            confirmed at handover in the Transfer Room.
-          </p>
+              Ownership is verified only through a connected source (owner decision, 26 Dec 2026): the seller must have
+              connected the website&rsquo;s Google Analytics (signed in with Google), and you confirm the property matches the website. Screenshots, videos and codes are not accepted.
+              Stripe connection comes with Step 13. Listings without a connected source can still sell; ownership is then
+              confirmed at handover in the Transfer Room.
+            </p>
+          ) : (
+            <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
+              Traffic is verified from the website&rsquo;s Google Analytics, connected by the seller. Confirm the property matches the website and enter the months you looked at.
+            </p>
+          )}
           {ga ? (
             <div className="rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs leading-relaxed">
               <div>
@@ -94,10 +110,24 @@ function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: 
             <input type="checkbox" className="mt-1" checked={gaMatches} onChange={(e) => setGaMatches(e.target.checked)} />
             The connected Analytics property belongs to this listing&rsquo;s website (name and traffic match).
           </label>
-          <label className="flex items-start gap-2">
-            <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
-            Nothing in the listing suggests another owner, licence or platform rule that would block the sale.
-          </label>
+          {type === "ownership" && (
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
+              Nothing in the listing suggests another owner, licence or platform rule that would block the sale.
+            </label>
+          )}
+          {type === "traffic" && (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-ink-soft">
+                First month checked
+                <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                Last month checked
+                <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
+              </label>
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
@@ -114,7 +144,7 @@ function RecordForm({ listingId, type, onDone, ga }: { listingId: string; type: 
 
       <label className="block text-xs font-semibold text-ink-soft">
         Shown to buyers (short, no private details)
-        <input className={`${input} mt-1`} maxLength={240} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={type === "ownership" ? "e.g. Domain DNS record confirmed" : "e.g. Matched against bKash merchant reports"} />
+        <input className={`${input} mt-1`} maxLength={240} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Leave empty to use the standard text" />
       </label>
       <label className="block text-xs font-semibold text-ink-soft">
         Internal notes (admins only)

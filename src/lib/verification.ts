@@ -53,7 +53,7 @@ export const METHOD_LABELS: Record<string, string> = {
   gateway_reports: "Payment gateway reports reviewed by Durqo",
   bank_statements: "Bank statements reviewed by Durqo",
   stripe_connected: "Stripe account connected (read-only)",
-  ga4_connected: "Website's Google Analytics connected by the seller",
+  ga4_connected: "Read from the website's Google Analytics (connected by the seller)",
   analytics_access: "Analytics access reviewed by Durqo",
 };
 
@@ -61,10 +61,29 @@ export const METHOD_LABELS: Record<string, string> = {
 // connected source, never from uploaded screenshots, videos or codes, which
 // can be edited or faked. Google Analytics now; Stripe when Step 13 ships.
 // The older manual methods stay in METHOD_LABELS so past records still read.
+// 26 Dec 2026 (owner decision, Edition 2): income and traffic follow the same
+// rule. Income counts only when read from a connected income source (Stripe
+// first, then YouTube, AdSense, Shopify ...); documents and statements are
+// no longer accepted. Profit stays "reported by the seller" (expenses cannot
+// be connected). Traffic comes from the connected Google Analytics.
 export const OWNERSHIP_METHODS = ["ga4_connected", "stripe_connected"];
-export const OWNERSHIP_METHODS_AVAILABLE_NOW = ["ga4_connected"];
-export const FINANCIAL_METHODS = ["documents_reviewed", "gateway_reports", "bank_statements"];
-export const TRAFFIC_METHODS = ["analytics_access"];
+export const REVENUE_METHODS = ["stripe_connected"];
+export const PROFIT_METHODS: string[] = [];
+export const TRAFFIC_METHODS = ["ga4_connected"];
+/** @deprecated kept so old imports compile; income is connection-only now. */
+export const FINANCIAL_METHODS = REVENUE_METHODS;
+
+/** Methods an admin can record today, per check. */
+export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
+  ownership: ["ga4_connected"],
+  revenue: [], // Stripe connection arrives with Step 13
+  profit: [],
+  traffic: ["ga4_connected"],
+};
+export const OWNERSHIP_METHODS_AVAILABLE_NOW = METHODS_AVAILABLE_NOW.ownership;
+
+/** What the seller can connect today to verify each check. */
+export const CONNECT_HINT = "Google Analytics";
 
 /** How long a check stays valid unless the admin sets a date. */
 export const DEFAULT_VALIDITY_DAYS: Record<CheckType, number> = {
@@ -107,9 +126,16 @@ export function missingForBadge(v: ListingVerification): string[] {
   const out: string[] = [];
   if (!v.reviewed) out.push("Listing review");
   if (!v.identityVerified) out.push("Seller identity");
-  if (v.checks.ownership.state !== "verified") out.push("Business ownership (connect Google Analytics)");
+  if (v.checks.ownership.state !== "verified") out.push("Business ownership (connected account)");
   if (v.revenueStatus === "not_disclosed") out.push("Revenue disclosure");
   else if (v.revenueStatus === null) out.push(v.reportsIncome ? "Revenue" : "Revenue status");
-  else if (v.revenueStatus === "revenue" && v.checks.revenue.state !== "verified") out.push("Revenue");
+  else if (v.revenueStatus === "revenue" && v.checks.revenue.state !== "verified") out.push("Revenue (connected income source)");
   return out;
+}
+
+/** Checks that are not verified are shown to buyers as "reported by the seller". */
+export function reportedBySeller(v: ListingVerification): CheckType[] {
+  return (["revenue", "profit", "traffic"] as CheckType[]).filter(
+    (t) => v.checks[t].state !== "verified" && v.checks[t].state !== "not_applicable"
+  );
 }
