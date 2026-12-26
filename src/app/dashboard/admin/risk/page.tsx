@@ -13,6 +13,11 @@ export const dynamic = "force-dynamic";
 const fmt = (d: string | Date) => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const money = (n: unknown) => `$${Number(n ?? 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
+// Request time for this server render (the page is dynamic per request).
+function requestTime() {
+  return Date.now();
+}
+
 export default async function RiskPage() {
   await requireAdmin();
   const admin = createAdminClient();
@@ -32,7 +37,7 @@ export default async function RiskPage() {
           .limit(100),
       ])
     : [{ data: [] }, { data: [] }];
-  const now = Date.now();
+  const now = requestTime();
 
   return (
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">

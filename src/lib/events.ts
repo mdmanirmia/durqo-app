@@ -27,6 +27,7 @@ export const EVENT_LABELS: Record<string, string> = {
   dispute_answered: "Seller answered an issue",
   dispute_resolved: "Durqo decided an issue",
   dispute_deadline_notice: "Dispute deadline notice to admin",
+  weekly_summary_sent: "Weekly summary emailed to admin",
   payout_hold_set: "Payout put on hold",
   payout_hold_released: "Payout hold released",
 };

@@ -12,6 +12,8 @@ import SalesRevenue, { type RevenueOrder, type RevenuePayout } from "@/component
 import { computeSuccessFee } from "@/lib/fees";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { statusLabel, statusDotClass } from "@/components/ui/Badge";
+import DurqoHealth from "@/components/admin/DurqoHealth";
+import { loadHealth } from "@/lib/admin-health.server";
 
 const LISTING_STATUSES = ["draft", "pending_review", "published", "sold", "archived"] as const;
 const ORDER_STATUSES = ["requested", "awaiting_payment", "in_escrow", "in_durqo", "completed", "cancelled"] as const;
@@ -158,6 +160,9 @@ export default async function AdminOverview() {
     }
   }
 
+  // Step 11 (Dec 26, 2026): Health of Durqo (real buyers, sellers, verified, sales, income and costs).
+  const health = admin ? await loadHealth(admin, renderedAt) : null;
+
   return (
     <DashboardShell title="Admin Dashboard" icon="shieldCheck" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {!admin && (
@@ -165,6 +170,8 @@ export default async function AdminOverview() {
           Admin data source is unavailable - the service role key isn&rsquo;t configured for this deployment.
         </p>
       )}
+
+      {health && <DurqoHealth data={health} />}
 
       <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div className="group rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-lift)]">

@@ -25,6 +25,8 @@ export default function DisputePanel({ issues, viewerSide }: { issues: DisputeIs
   const [text, setText] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
+  // Time when the room was opened; the server re-checks the 72 hours on send.
+  const [openedAt] = useState(() => Date.now());
   if (!issues.length) return null;
   return (
     <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
@@ -39,7 +41,7 @@ export default function DisputePanel({ issues, viewerSide }: { issues: DisputeIs
         {issues.map((i) => {
           const deadline = disputeDeadline(i.createdAt);
           const open = i.status !== "resolved";
-          const canAnswer = viewerSide === "seller" && open && !i.sellerResponse && Date.now() < deadline.getTime();
+          const canAnswer = viewerSide === "seller" && open && !i.sellerResponse && openedAt < deadline.getTime();
           return (
             <li key={i.id} className="rounded-xl border border-rule bg-paper-raised p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
