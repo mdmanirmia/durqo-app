@@ -56,7 +56,7 @@ export const METHOD_LABELS: Record<string, string> = {
   ga4_connected: "Read from the website's Google Analytics (connected by the seller)",
   analytics_access: "Analytics access reviewed by Durqo",
   video_walkthrough: "Screen recording reviewed by Durqo",
-  live_call: "Live video call with Durqo",
+  live_call: "Checked on a live video call with Durqo",
 };
 
 // 26 Dec 2026 (owner decision): ownership is verified only through a
@@ -81,11 +81,15 @@ export const FINANCIAL_METHODS = REVENUE_METHODS;
 // follows Durqo's instructions; an admin watches it. Buyers see it as
 // "Screen recording reviewed by Durqo", separate from connected sources.
 // Live calls come later.
+// Same day, owner: an admin can also approve any check after seeing
+// everything on a live video call with the seller (live_call). The admin
+// records the call date and what was seen; buyers see "Checked on a live
+// video call with Durqo".
 export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
-  ownership: ["ga4_connected", "video_walkthrough"],
-  revenue: ["video_walkthrough"], // Stripe connection arrives with Step 13
-  profit: ["video_walkthrough"],
-  traffic: ["ga4_connected", "video_walkthrough"],
+  ownership: ["ga4_connected", "video_walkthrough", "live_call"],
+  revenue: ["video_walkthrough", "live_call"], // Stripe connection arrives with Step 13
+  profit: ["video_walkthrough", "live_call"],
+  traffic: ["ga4_connected", "video_walkthrough", "live_call"],
 };
 export const MANUAL_METHODS = ["video_walkthrough", "live_call"];
 

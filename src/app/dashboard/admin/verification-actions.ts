@@ -56,6 +56,9 @@ export type RecordCheckInput = {
   gaPropertyMatches?: boolean;
   // Screen recording (video_walkthrough): the seller's submission being accepted.
   videoId?: string;
+  // Live call (live_call): the date of the call and the admin's confirmation.
+  callDate?: string;
+  sawLive?: boolean;
 };
 
 export async function recordListingCheck(input: RecordCheckInput) {
@@ -76,7 +79,22 @@ export async function recordListingCheck(input: RecordCheckInput) {
 
   let ownershipSummary: string | null = null;
   let acceptedVideoId: string | null = null;
-  if (input.method === "video_walkthrough") {
+  if (input.method === "live_call") {
+    // Owner decision 26 Dec 2026: an admin may approve any check after a live
+    // video call with the seller, with the date and what was seen recorded.
+    const d = (input.callDate ?? "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error("Enter the date of the call.");
+    const callAt = new Date(`${d}T12:00:00Z`).getTime();
+    if (callAt > Date.now() + 86400000) throw new Error("The call date can't be in the future.");
+    if (callAt < Date.now() - 30 * 86400000) throw new Error("Record the call within 30 days of it.");
+    if (!input.sawLive) throw new Error("Confirm you saw the seller log in live and checked it yourself.");
+    if ((input.internalNotes ?? "").trim().length < 20) throw new Error("Write what you saw on the call in the internal notes (at least a sentence).");
+    if (input.type === "ownership" && !input.rightToSell) {
+      throw new Error("Confirm nothing suggests another owner or a rule that blocks the sale.");
+    }
+    const nice = new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    ownershipSummary = `Checked on a live video call with Durqo on ${nice}.`;
+  } else if (input.method === "video_walkthrough") {
     // 26 Dec 2026: manual check from the seller's Loom recording.
     if (!input.videoId) throw new Error("Choose the seller's recording.");
     const { data: vid } = await admin

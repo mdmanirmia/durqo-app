@@ -109,7 +109,7 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos }: { listi
         >
           Send for review
         </button>
-        <p className="mt-2 text-xs text-ink-faint">Live video calls with Durqo will be added later.</p>
+        <p className="mt-2 text-xs text-ink-faint">Durqo may also check with you on a short live video call.</p>
       </div>
 
       {videos.length > 0 && (

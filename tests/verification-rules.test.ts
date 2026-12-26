@@ -7,7 +7,7 @@ describe("ownership verification", () => {
     expect([...OWNERSHIP_METHODS].sort()).toEqual(["ga4_connected", "stripe_connected"]);
   });
   it("offers Google Analytics or a reviewed screen recording until Stripe connection ships", () => {
-    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "video_walkthrough"]);
+    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "video_walkthrough", "live_call"]);
   });
 });
 
@@ -17,8 +17,9 @@ import { readFileSync as rf } from "node:fs";
 describe("connection-only checks", () => {
   it("no documents or uploaded screenshots: only connections or a reviewed screen recording", () => {
     for (const t of ["ownership", "revenue", "profit", "traffic"] as const) {
-      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough"]).toContain(m);
+      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough", "live_call"]).toContain(m);
       expect(METHODS_AVAILABLE_NOW[t]).toContain("video_walkthrough");
+      expect(METHODS_AVAILABLE_NOW[t]).toContain("live_call");
     }
   });
   it("only Loom links are accepted", () => {
@@ -36,5 +37,15 @@ describe("connection-only checks", () => {
   it("the listing panel never asks buyers for evidence", () => {
     const src = rf("src/components/listings/VerificationPanel.tsx", "utf8");
     expect(src).not.toContain("for evidence");
+  });
+});
+
+describe("live call approvals", () => {
+  it("the server demands a call date, a confirmation and notes", () => {
+    const src = rf("src/app/dashboard/admin/verification-actions.ts", "utf8");
+    expect(src).toContain('input.method === "live_call"');
+    expect(src).toContain("Enter the date of the call.");
+    expect(src).toContain("Confirm you saw the seller log in live");
+    expect(src).toContain("Write what you saw on the call");
   });
 });

@@ -46,6 +46,8 @@ const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm t
 function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[] }) {
   const usable = videos.filter((v) => v.status !== "rejected" && v.checks.includes(type));
   const [videoId, setVideoId] = useState(usable[0]?.id ?? "");
+  const [callDate, setCallDate] = useState("");
+  const [sawLive, setSawLive] = useState(false);
   const [gaMatches, setGaMatches] = useState(false);
   const methods = METHODS_AVAILABLE_NOW[type];
   const [method, setMethod] = useState(methods[0] ?? "");
@@ -132,6 +134,39 @@ function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string
             </div>
           )}
         </div>
+      ) : method === "live_call" ? (
+        <div className="space-y-3 text-sm text-ink">
+          <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed">
+            Live video call with the seller (Google Meet, WhatsApp, Zoom). Approve only what you saw yourself: the seller logged in
+            live, refreshed the pages, and the dates were visible. Write what you saw in the internal notes. Buyers will see
+            &ldquo;Checked on a live video call with Durqo&rdquo; and the date.
+          </p>
+          <label className="block text-xs font-semibold text-ink-soft">
+            Date of the call
+            <input type="date" className={`${input} mt-1 w-48`} value={callDate} onChange={(e) => setCallDate(e.target.value)} />
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={sawLive} onChange={(e) => setSawLive(e.target.checked)} />
+            I saw the seller log in live and checked this myself.
+          </label>
+          {type === "ownership" ? (
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
+              Nothing suggests another owner, licence or platform rule that would block the sale.
+            </label>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-ink-soft">
+                First month shown
+                <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                Last month shown
+                <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
+              </label>
+            </div>
+          )}
+        </div>
       ) : (
         <div className="space-y-3 text-sm text-ink">
           <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed">
@@ -183,7 +218,7 @@ function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string
         <input className={`${input} mt-1`} maxLength={240} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Leave empty to use the standard text" />
       </label>
       <label className="block text-xs font-semibold text-ink-soft">
-        Internal notes (admins only)
+        Internal notes (admins only{method === "live_call" ? "; required: what you saw on the call" : ""})
         <textarea className={`${input} mt-1`} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
       <label className="block text-xs font-semibold text-ink-soft">
@@ -213,6 +248,8 @@ function RecordForm({ listingId, type, onDone, ga, videos }: { listingId: string
                   internalNotes: notes,
                   validDays: days,
                   videoId: method === "video_walkthrough" ? videoId : undefined,
+                  callDate: method === "live_call" ? callDate : undefined,
+                  sawLive: method === "live_call" ? sawLive : undefined,
                 });
                 onDone();
               } catch (e) {

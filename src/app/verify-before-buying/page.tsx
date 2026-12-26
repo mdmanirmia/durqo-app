@@ -330,10 +330,10 @@ export default function VerifyBeforeBuyingPage() {
                     {[
                       ["Listing review", "The listing's details were checked by the Durqo team before it went live.", "While live", true],
                       ["Seller identity", "The seller's government ID was reviewed and approved.", "Until revoked", true],
-                      ["Business ownership", "The seller connected an account only the owner controls, such as the website's Google Analytics, or logged in to the business's admin accounts in a screen recording reviewed by Durqo. Without either, ownership is confirmed at handover in the Transfer Room.", "12 months", true],
-                      ["Revenue", "Monthly income for a stated period, read from a connected source (such as Stripe, coming soon) or shown live by the seller in a screen recording reviewed by Durqo.", "90 days after the last month checked", true],
-                      ["Profit", "Costs for the same months shown by the seller in a screen recording reviewed by Durqo.", "90 days", false],
-                      ["Traffic", "Read from a connected Google Analytics property, or shown live in a screen recording reviewed by Durqo.", "While connected / 90 days", false],
+                      ["Business ownership", "The seller connected an account only the owner controls, such as the website's Google Analytics, or logged in to the business's admin accounts in a screen recording or on a live video call checked by Durqo. Without any of these, ownership is confirmed at handover in the Transfer Room.", "12 months", true],
+                      ["Revenue", "Monthly income for a stated period, read from a connected source (such as Stripe, coming soon) or shown by the seller in a screen recording or on a live video call checked by Durqo.", "90 days after the last month checked", true],
+                      ["Profit", "Costs for the same months shown by the seller in a screen recording or on a live video call checked by Durqo.", "90 days", false],
+                      ["Traffic", "Read from a connected Google Analytics property, or shown in a screen recording or on a live video call checked by Durqo.", "While connected / 90 days", false],
                     ].map(([check, what, valid, required]) => (
                       <tr key={check as string}>
                         <td className="px-4 py-3 align-top font-semibold text-ink">
@@ -359,7 +359,7 @@ export default function VerifyBeforeBuyingPage() {
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
                     Each check says how it was done. &ldquo;Connected source&rdquo; means the figures come straight
                     from the provider. &ldquo;Reviewed by Durqo&rdquo; means our team watched the seller log in and
-                    show the account live in a screen recording. Every check shows its method, the months covered and the date.
+                    show the account, in a screen recording or on a live video call. Every check shows its method, the months covered and the date.
                   </p>
                 </div>
                 <div className="rounded-xl border border-rule bg-paper-sunk p-5">
