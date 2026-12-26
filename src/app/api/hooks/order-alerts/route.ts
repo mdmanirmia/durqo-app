@@ -6,6 +6,7 @@ import { sendValuationFollowups } from "@/lib/valuation-followups";
 import { syncReferralCommissions } from "@/lib/referrals";
 import { sendListingShareGuides } from "@/lib/listing-share-guide";
 import { sendNewListingAlerts } from "@/lib/new-listing-alerts";
+import { sendSellerReminders } from "@/lib/seller-reminders";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -55,6 +56,12 @@ export async function POST() {
     await sendNewListingAlerts(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] new-listing alerts failed:", err);
+  }
+  // Step 7 (Dec 26, 2026): one reminder to sellers who stopped halfway (src/lib/seller-reminders.ts).
+  try {
+    await sendSellerReminders(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] seller reminders failed:", err);
   }
   return NextResponse.json({ ok: true });
 }
