@@ -1,3 +1,7 @@
+// 26 Dec 2026: owner decided to keep showing every sold listing as "Sold"
+// (with the seal) for now, so nothing on the site reads this yet. The column
+// and its database rules stay in place for when the labels are switched on.
+//
 // Three approved Sold statuses (Master Blueprint, Step 1 / P0-3, approved
 // 26 Dec 2026). listings.status stays "sold" for every closed listing;
 // listings.sale_outcome (migration 096) says which kind. The database only

@@ -166,8 +166,7 @@ const loadSeller = cache(async (param: string) => {
     completedSales: (completed ?? []).length,
     lifetimeSales: (completed ?? []).reduce((n, o) => n + Number(o.amount), 0),
     active: listings.filter((l) => l.status !== "sold"),
-    // Only genuine Durqo sales appear under "Sold on Durqo" (migration 096).
-    sold: listings.filter((l) => l.status === "sold" && l.saleOutcome === "sold_on_durqo"),
+    sold: listings.filter((l) => l.status === "sold"),
     reviews,
     avgRating: reviews.length ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length : null,
   };
