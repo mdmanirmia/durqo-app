@@ -1,3 +1,4 @@
+import { SALE_OUTCOME_LABEL } from "@/lib/sale-outcome";
 import { ImageResponse } from "next/og";
 import { createElement } from "react";
 import { OG_ICONS } from "@/lib/og-icons";
@@ -139,7 +140,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               }}
             >
               <Ico n="_tag" size={18} color={sold ? "#E2E8F0" : "#03251A"} sw={2.6} />
-              <div style={{ display: "flex", marginLeft: 7 }}>{sold ? "SOLD" : "FOR SALE"}</div>
+              <div style={{ display: "flex", marginLeft: 7 }}>{sold ? SALE_OUTCOME_LABEL[listing.saleOutcome ?? "sold_legacy"].toUpperCase() : "FOR SALE"}</div>
             </div>
           </div>
 

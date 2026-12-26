@@ -1,4 +1,5 @@
 import { escrowConfirmed } from "@/lib/payment-providers";
+import { SALE_OUTCOME_LABEL, showsSoldSeal } from "@/lib/sale-outcome";
 import { createElement } from "react";
 import type { Metadata } from "next";
 import ListingViewTracker from "@/components/listings/ListingViewTracker";
@@ -612,7 +613,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 <span className="font-medium text-brand-hover">Google Analytics verified</span>
               </>
             )}
-            {listing.status === "sold" && <Badge tone="dark">Sold</Badge>}
+            {listing.status === "sold" && <Badge tone="dark">{SALE_OUTCOME_LABEL[listing.saleOutcome ?? "no_longer_available"]}</Badge>}
             {listing.businessUrl && (
               <>
                 <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
@@ -1277,12 +1278,12 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   price stays centred exactly as before; sold listings get the
                   same green seal in the right corner of this box, clear of the
                   price and the buttons. */}
-              <div className={`relative border-b border-rule px-5 py-3 text-center sm:px-6 ${listing.status === "sold" ? "flex min-h-[100px] flex-col items-center justify-center" : ""}`}>
+              <div className={`relative border-b border-rule px-5 py-3 text-center sm:px-6 ${showsSoldSeal(listing.saleOutcome) ? "flex min-h-[100px] flex-col items-center justify-center" : ""}`}>
                 {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
                   <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
                 )}
                 <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
-                {listing.status === "sold" && (
+                {showsSoldSeal(listing.saleOutcome) && (
                   <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
                     <SoldSeal size={84} />
                   </span>
@@ -1294,6 +1295,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   title={listing.title}
                   price={price}
                   sold={listing.status === "sold"}
+                  soldLabel={listing.saleOutcome ? SALE_OUTCOME_LABEL[listing.saleOutcome] : undefined}
                   preferBdt={viewerCountry === "BD"}
                   showEscrow={escrowConfirmed()}
                 />

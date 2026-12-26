@@ -97,6 +97,14 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Yes. For card and SSLCommerz purchases, Durqo holds your payment until you click Approve Transfer in your Transfer Room.",
   },
   {
+    // 26 Dec 2026 (Master Blueprint, three Sold statuses, migration 096).
+    id: "sold-labels",
+    q: "What do Sold on Durqo, Sold outside Durqo and No longer available mean?",
+    keys: ["sold", "sold on durqo", "sold outside", "no longer available", "seal", "sold label", "bikri hoye geche"],
+    a: "\"Sold on Durqo\" (with the green seal) means the business was bought and handed over through Durqo by a real buyer. \"Sold outside Durqo\" means the seller reported a sale made elsewhere. \"No longer available\" means the listing was withdrawn or closed without a completed Durqo sale. Listings marked just \"Sold\" were sold before these labels were introduced. Only completed Durqo sales count in sellers' sales numbers.",
+    links: [{ href: "/buy", label: "Browse listings" }],
+  },
+  {
     id: "transfer-room",
     q: "What is the Transfer Room?",
     keys: ["transfer room", "handover", "hand over", "asset transfer", "transfer", "bujhe pabo", "kivabe pabo", "deliver", "delivery"],
