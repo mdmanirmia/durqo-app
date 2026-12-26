@@ -133,15 +133,6 @@ export default function BuyNowButton({
   const isDemo = !isRealListingId(listingId);
   const locked = isDemo || sold;
 
-  // "Pay Later" — a 4th checkout option, live for every signed-in buyer
-  // (site owner's explicit decision, 2026-09-12, made after being told this
-  // means a listing can be marked "sold" and a real Transfer Room opened
-  // with no payment actually collected). Creates a real order + Transfer
-  // Room with no payment gateway involved at all. See
-  // api/pay-later/init/route.ts for the server-side kill switch
-  // (PAY_LATER_ENABLED env var) the site owner can flip off without a
-  // redeploy if this needs to come down.
-  const [payLaterBusy, setPayLaterBusy] = useState(false);
 
   // SSLCommerz confirm-modal state — "closed" means no modal is shown.
   const [sslStatus, setSslStatus] = useState<"closed" | "loading" | "ready" | "error">("closed");
@@ -263,32 +254,6 @@ export default function BuyNowButton({
     }
   }
 
-  async function handlePayLater() {
-    if (payLaterBusy || locked || stripeBusy || sslStatus !== "closed" || escrowStatus !== "closed") return;
-    setPayLaterBusy(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/pay-later/init", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId }),
-      });
-      if (res.status === 401) {
-        router.push("/login");
-        return;
-      }
-      const data = await res.json();
-      if (!res.ok || !data.orderId) {
-        setError(data.error ?? "Couldn't complete this. Please try again.");
-        setPayLaterBusy(false);
-        return;
-      }
-      router.push(`/dashboard/transfer/${data.orderId}`);
-    } catch {
-      setError("Couldn't complete this. Please try again.");
-      setPayLaterBusy(false);
-    }
-  }
 
   async function openEscrowModal() {
     if (stripeBusy || locked || sslStatus !== "closed") return;
@@ -416,15 +381,9 @@ export default function BuyNowButton({
           return preferBdt ? [bdt, card, escrow] : [card, escrow, bdt];
         })()}
       </div>
-      {/* Sep 13, 2026: hidden from every buyer per the site owner's explicit
-          decision, made right after a content audit surfaced that this
-          button was live for any signed-in user with zero payment enforced
-          (marks the listing sold + opens a real Transfer Room for $0). The
-          server-side kill switch (PAY_LATER_ENABLED=false in Vercel) is the
-          actual security fix — hiding the button here just stops a
-          legitimate buyer from hitting a dead/erroring option. Restore both
-          together (this block + PAY_LATER_ENABLED=true) if this is ever
-          wanted again; handlePayLater() and the route are left intact. */}
+      {/* 26 Dec 2026: "Pay Later" removed completely at the owner's request
+          (route, button and switch). Old orders made with it keep their
+          "durqo_platform" channel and still display normally. */}
       {error && <span className="text-xs text-red-600">{error}</span>}
 
       {sslStatus !== "closed" && (
