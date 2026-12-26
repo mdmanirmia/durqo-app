@@ -14,7 +14,7 @@ import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashbo
 export type SellerProofRequest = { id: string; checks: string[]; options: string[]; note: string | null; created_at: string };
 export type SellerVideoRow = { id: string; video_url: string; checks: string[]; status: string; review_note: string | null; created_at: string };
 
-const TYPES: CheckType[] = ["ownership", "revenue", "traffic", "profit"];
+const TYPES: CheckType[] = ["ownership", "revenue", "traffic"];
 const STATUS: Record<string, string> = { pending: "Waiting for review", accepted: "Accepted", rejected: "Not accepted" };
 
 const ASK: Record<string, string> = { connect: "connect the business's account", video: "send a Loom screen recording", live_call: "join a short live video call with Durqo" };

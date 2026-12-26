@@ -7,7 +7,7 @@ import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { esc } from "@/lib/listing-action-email";
 import { CHECK_LABELS, isLoomUrl, type CheckType } from "@/lib/verification";
 
-const TYPES: CheckType[] = ["ownership", "revenue", "profit", "traffic"];
+const TYPES: CheckType[] = ["ownership", "revenue", "traffic"];
 
 // 26 Dec 2026: the seller submits a Loom screen recording for checks that
 // cannot be connected. Written by the server (users can only read their own
