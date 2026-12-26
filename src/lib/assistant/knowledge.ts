@@ -118,6 +118,13 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "You're taken straight to your order's Transfer Room (also under Asset Transfers in your dashboard). As the seller hands over each asset, mark it Received, then click Approve Transfer once everything matches what was agreed.",
   },
   {
+    id: "offers",
+    q: "Can I make an offer or negotiate the price?",
+    keys: ["offer", "make an offer", "negotiate", "dam kom", "price kom", "discount", "counter", "counter offer", "bargain", "dor kosha"],
+    a: "Yes. Click Make an offer on the listing page and enter a price below the asking price (at least $10). The seller can accept, make a counter-offer or decline, and you can counter back or withdraw. Each offer or counter-offer stays open for 72 hours. If an offer is accepted, the buyer has 7 days to pay at that price by card or in BDT, and both the buyer and the seller need a verified ID before paying. Durqo's fee is worked out on the agreed price, and the money is held by Durqo until the handover is done. Your offers are under Offers in your dashboard.",
+    links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
+  },
+  {
     id: "issue",
     q: "What if something doesn't match the listing?",
     keys: ["issue", "problem", "somossa", "not match", "mile na", "wrong", "report", "report an issue", "vul", "missing"],

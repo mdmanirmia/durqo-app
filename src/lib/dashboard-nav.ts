@@ -12,6 +12,8 @@ export const BUYER_NAV: DashboardNavItem[] = [
   { href: "/dashboard/buyer/orders", label: "Orders", icon: "clipboardList" },
   { href: "/dashboard/buyer/transfers", label: "Asset Transfers", icon: "arrowLeftRight" },
   { href: "/dashboard/buyer/wishlist", label: "Wishlist", icon: "heart" },
+  // Step 12 (Dec 26, 2026): offers and price talks.
+  { href: "/dashboard/buyer/offers", label: "Offers", icon: "handCoins" },
   { href: "/dashboard/buyer/messages", label: "Messages", icon: "messageCircle" },
   // Sep 10, 2026: mirrors the seller's own "Comments" tab — the buyer's
   // side of the same FAQ/Q&A thread (see /dashboard/buyer/comments/page.tsx).
@@ -29,6 +31,8 @@ export const SELLER_NAV: DashboardNavItem[] = [
   { href: "/dashboard/seller/orders", label: "Orders", icon: "clipboardList" },
   { href: "/dashboard/seller/transfers", label: "Asset Transfers", icon: "arrowLeftRight" },
   { href: "/dashboard/seller/questions", label: "Comments", icon: "helpCircle" },
+  // Step 12 (Dec 26, 2026): offers and price talks.
+  { href: "/dashboard/seller/offers", label: "Offers", icon: "handCoins" },
   { href: "/dashboard/seller/messages", label: "Messages", icon: "messageCircle" },
   { href: "/dashboard/seller/verification", label: "Verification", icon: "shieldCheck" },
   { href: "/dashboard/seller/earnings", label: "Earnings", icon: "wallet" },

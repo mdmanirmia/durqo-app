@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createStripeClient } from "@/lib/stripe";
 import { unconfirmedListingTitles, assetsNotConfirmedMessage } from "@/lib/listing-assets-gate";
+import { offerCheckoutPrice } from "@/lib/offer-checkout.server";
 
 // Turns either the signed-in buyer's cart, or (when the request body
 // includes a `listingId`) a single listing bought directly via "Buy Now",
@@ -37,9 +38,11 @@ export async function POST(request: Request) {
   // listing directly; the cart flow sends no body at all, so a missing/
   // unparsable body is expected there, not an error.
   let directListingId: string | undefined;
+  let offerId: string | undefined;
   try {
     const body = await request.json();
     if (body && typeof body.listingId === "string") directListingId = body.listingId;
+    if (body && typeof body.offerId === "string" && directListingId) offerId = body.offerId;
   } catch {
     // no body — cart checkout, fall through to the cart_items lookup below
   }
@@ -89,6 +92,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: assetsNotConfirmedMessage(unconfirmedTitles) }, { status: 400 });
   }
 
+  // Step 12 (Dec 26, 2026): paying an accepted offer. The agreed price
+  // replaces the listing price for this one listing (fees follow the order
+  // amount), and the order names the offer so the database guard allows it.
+  if (offerId) {
+    const r = await offerCheckoutPrice(buyerId, listings[0].id, offerId);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    listings[0].discounted_price = r.price;
+  }
+
   // Sep 11, 2026: Stripe used to cap the online charge at
   // ONLINE_DEPOSIT_CAP (src/lib/payment-terms.ts) and leave a remainder
   // for buyer/seller to settle directly off-platform, the same way
@@ -112,6 +124,7 @@ export async function POST(request: Request) {
       online_charge_usd: price,
       remainder_usd: 0,
       status: "awaiting_payment" as const,
+      ...(offerId ? { offer_id: offerId } : {}),
     };
   });
 

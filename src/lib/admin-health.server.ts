@@ -15,7 +15,7 @@ export async function loadHealth(admin: AdminClient, now: number): Promise<Healt
     admin
       .from("durqo_events")
       .select("event, actor_id, occurred_at")
-      .in("event", ["buyer_contacted_seller", "order_created", "listing_submitted", "account_created", "valuation_requested"])
+      .in("event", ["buyer_contacted_seller", "order_created", "offer_made", "offer_accepted", "listing_submitted", "account_created", "valuation_requested"])
       .range(0, 99999),
     admin.from("listings").select("id, is_verified, revenue_status").eq("status", "published"),
     admin.from("listings").select("id", { count: "exact", head: true }).eq("sale_outcome", "sold_on_durqo"),

@@ -76,7 +76,7 @@ export default function DurqoHealth({ data }: { data: HealthData }) {
         <Tile label="Valuation requests" value={current.valuations} rule={HEALTH_RULES.valuations} change={<Change now={current.valuations} before={prev("valuations")} />} />
         <Tile label="Verified listings" value={`${data.verifiedListings} of ${data.liveListings}`} rule={HEALTH_RULES.verifiedListings} />
         <Tile label="Earning listings" value={`${data.earningListings} of ${data.liveListings}`} rule={HEALTH_RULES.earningListings} />
-        <Tile label="Offers" value="Not built yet" rule={HEALTH_RULES.offers} />
+        <Tile label="Offers made" value={`${current.offers} (${current.offersAccepted} accepted)`} rule={HEALTH_RULES.offers} change={<Change now={current.offers} before={prev("offers")} />} />
         <Tile label="Sales on Durqo" value={data.salesOnDurqo} rule={HEALTH_RULES.sales} />
       </div>
 

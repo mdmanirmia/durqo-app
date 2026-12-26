@@ -9,6 +9,7 @@ import { sendNewListingAlerts } from "@/lib/new-listing-alerts";
 import { sendSellerReminders } from "@/lib/seller-reminders";
 import { enforceDisputeDeadlines } from "@/lib/dispute-deadlines";
 import { sendWeeklySummary } from "@/lib/weekly-summary";
+import { expireOffers } from "@/lib/offer-expiry";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -76,6 +77,12 @@ export async function POST() {
     await sendWeeklySummary(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] weekly summary failed:", err);
+  }
+  // Step 12 (Dec 26, 2026): offers past their time become expired.
+  try {
+    await expireOffers(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] offer expiry failed:", err);
   }
   return NextResponse.json({ ok: true });
 }

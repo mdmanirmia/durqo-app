@@ -4,18 +4,18 @@
 
 export type HealthEvent = { event: string; actor_id: string | null; occurred_at: string };
 export type PeriodKey = "7d" | "30d" | "all";
-export type PeriodNumbers = { realBuyers: number; newSellers: number; newAccounts: number; valuations: number };
+export type PeriodNumbers = { realBuyers: number; newSellers: number; newAccounts: number; valuations: number; offers: number; offersAccepted: number };
 
-export const BUYER_EVENTS = ["buyer_contacted_seller", "order_created"] as const;
+export const BUYER_EVENTS = ["buyer_contacted_seller", "order_created", "offer_made"] as const;
 
 export const HEALTH_RULES = {
-  realBuyers: "People who messaged a seller or started an order in this period. Just signing up or saving a listing doesn't count.",
+  realBuyers: "People who messaged a seller, made an offer or started an order in this period. Just signing up or saving a listing doesn't count.",
   newSellers: "Accounts that submitted their first listing in this period.",
   newAccounts: "New sign-ups in this period (buyers and sellers).",
   valuations: "Free Valuation requests in this period.",
   verifiedListings: "Live listings where Durqo checked ownership and, for earning businesses, revenue. Right now, not by period.",
   earningListings: "Live listings that report income. Right now, not by period.",
-  offers: "Offers are built in Step 12. Until then there is nothing to count.",
+  offers: "Offers buyers made in this period, and how many of them were accepted (counter-offers are not counted twice).",
   sales: "Listings marked \"Sold on Durqo\": a real buyer completed the order through Durqo. Older sales marked just \"Sold\" are not included.",
 } as const;
 
@@ -33,6 +33,8 @@ export function countPeriod(events: HealthEvent[], from: number, to: number): Pe
   const buyers = new Set<string>();
   let newAccounts = 0;
   let valuations = 0;
+  let offers = 0;
+  let offersAccepted = 0;
   const firstListing = new Map<string, number>();
   for (const e of events) {
     const t = new Date(e.occurred_at).getTime();
@@ -44,10 +46,12 @@ export function countPeriod(events: HealthEvent[], from: number, to: number): Pe
     if ((BUYER_EVENTS as readonly string[]).includes(e.event) && e.actor_id) buyers.add(e.actor_id);
     if (e.event === "account_created") newAccounts++;
     if (e.event === "valuation_requested") valuations++;
+    if (e.event === "offer_made") offers++;
+    if (e.event === "offer_accepted") offersAccepted++;
   }
   let newSellers = 0;
   for (const t of firstListing.values()) if (t >= from && t < to) newSellers++;
-  return { realBuyers: buyers.size, newSellers, newAccounts, valuations };
+  return { realBuyers: buyers.size, newSellers, newAccounts, valuations, offers, offersAccepted };
 }
 
 /** This period and the one just before it (for "up/down" arrows). */

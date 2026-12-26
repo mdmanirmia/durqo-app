@@ -36,6 +36,8 @@ export async function sendWeeklySummary(admin: AdminClient, nowDate = new Date()
   ${row("New sellers", c.newSellers, prev("newSellers"), HEALTH_RULES.newSellers)}
   ${row("New accounts", c.newAccounts, prev("newAccounts"), HEALTH_RULES.newAccounts)}
   ${row("Valuation requests", c.valuations, prev("valuations"), HEALTH_RULES.valuations)}
+  ${row("Offers made", c.offers, prev("offers"), HEALTH_RULES.offers)}
+  ${row("Offers accepted", c.offersAccepted, prev("offersAccepted"), HEALTH_RULES.offers)}
   ${row("Verified listings", `${h.verifiedListings} of ${h.liveListings}`, undefined, HEALTH_RULES.verifiedListings)}
   ${row("Earning listings", `${h.earningListings} of ${h.liveListings}`, undefined, HEALTH_RULES.earningListings)}
   ${row("Sales on Durqo (all time)", h.salesOnDurqo, undefined, HEALTH_RULES.sales)}
