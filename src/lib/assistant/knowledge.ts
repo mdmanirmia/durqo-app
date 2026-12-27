@@ -125,6 +125,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
+    id: "transfer-certificate",
+    q: "What do I get when the sale is complete?",
+    keys: ["certificate", "transfer certificate", "proof of ownership", "after sale", "sale complete", "malikana proman"],
+    a: "When the buyer approves the handover, ownership passes to the buyer and Durqo issues a Certificate of Transfer (open it from the Transfer Room; print or save as PDF). It names the business, both sides and the date ownership passed, but not the price, and anyone can check it at durqo.com/verify with its code. Both sides also get an after-sale checklist (passwords, accounts, backups, removing old access), the seller helps with questions for 14 days, and both can leave a review.",
+  },
+  {
     id: "purchase-agreement",
     q: "Is there a written agreement when I buy or sell?",
     keys: ["agreement", "contract", "chukti", "sign", "signature", "e-sign", "digital signature", "verify agreement", "certificate"],
