@@ -91,8 +91,11 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/payments", label: "Payment & Withdrawal" }],
   },
   {
-    keys: ["payout hold", "on hold", "review", "earnings zero", "balance zero", "taka asheni", "withdraw korte parchi na"],
+    id: "payout-hold",
+    q: "Why is my sale's money on hold?",
+    keys: ["payout hold", "on hold", "earnings zero", "balance zero", "taka asheni", "withdraw korte parchi na"],
     a: "Sometimes a completed sale is held for a short routine review by Durqo's team before it reaches your balance. Your Earnings page shows how much is held. When the review is done the money moves to your available balance and Durqo emails you.",
+    links: [{ href: "/seller-payouts", label: "How Seller Payouts Work" }],
   },
   {
     id: "payment-safe",
