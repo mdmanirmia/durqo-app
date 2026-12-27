@@ -70,7 +70,10 @@ export async function ensureCertificate(admin: AdminClient, orderId: string): Pr
     verify_code: verifyCode(hash),
   });
   if (error && error.code !== "23505") return null;
-  return loadCertificate(admin, orderId);
+  if (error) return loadCertificate(admin, orderId); // issued at the same moment by another request
+  // Built here rather than read back: Next.js reuses identical reads within one
+  // request, so reading again would return the earlier empty result.
+  return { verifyCode: verifyCode(hash), textHash: hash, issuedAt: new Date().toISOString(), input, intact: true };
 }
 
 export async function loadCertificate(admin: AdminClient, orderId: string): Promise<CertificateRecord | null> {
