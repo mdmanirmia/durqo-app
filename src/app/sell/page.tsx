@@ -18,7 +18,8 @@ import {
   Smartphone,
   UserCheck,
   Clock,
-  } from "lucide-react";
+  Info,
+} from "lucide-react";
 import { CATEGORIES } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
 import { getPublishedListings } from "@/lib/data/listings.server";
@@ -151,6 +152,7 @@ const PAYOUT_FACTS = [
   { icon: UserCheck, label: "Complete identity verification (KYC) once, before your first withdrawal." },
   { icon: ShieldCheck, label: "The name on your payout account must match your verified name." },
   { icon: Clock, label: "Requests are normally reviewed within an estimated 3-5 business days." },
+  { icon: Info, label: "Escrow.com sales are paid to you directly by Escrow.com, not through Durqo." },
 ];
 
 const PRICING_FOOTNOTES = [
@@ -255,6 +257,11 @@ const SELL_FAQ_GROUPS = [
         question: "What happens after the buyer pays?",
         answer:
           "Once the payment is received and verified, you and the buyer are taken to a shared Transfer Room. You hand over each asset and mark it Submitted, the buyer marks it Received and inspects it, then approves the transfer. That's when the sale is completed and your payout becomes eligible.",
+      },
+      {
+        question: "What if the buyer pays through Escrow.com?",
+        answer:
+          "Escrow.com pays you directly once it releases the funds. Those sales don't go through Durqo's own withdrawal system and aren't added to your Durqo balance.",
       },
     ],
   },

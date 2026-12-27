@@ -28,7 +28,7 @@ import {
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import GroupedFaq, { type FaqGroup } from "@/components/GroupedFaq";
-import { BkashIcon, StripeIcon } from "@/components/icons/PaymentIcons";
+import { BkashIcon, StripeIcon, EscrowIcon } from "@/components/icons/PaymentIcons";
 import { CATEGORIES } from "@/lib/categories";
 import { categoryIcon } from "@/lib/category-icons";
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
@@ -362,7 +362,7 @@ const FAQ_GROUPS: FaqGroup[] = [
         question: "Do I need to be in Bangladesh to buy?",
         answer: (
           <>
-            No. Durqo is open to buyers anywhere - card payments are available globally, while bKash,
+            No. Durqo is open to buyers anywhere - card payments and Escrow.com are available globally, while bKash,
             Nagad, Rocket and bank transfer are specifically for buyers paying in BDT. See{" "}
             <Link href="/buy-and-sell-digital-businesses-in-bdt" className="font-semibold text-brand-strong hover:underline">
               Buy &amp; Sell in BDT
@@ -651,6 +651,7 @@ export default async function DurqoBangladeshPage() {
                   <span className="mono uppercase tracking-wider">Secured by</span>
                   <span className="flex items-center gap-1.5 font-semibold text-white/80"><StripeIcon size={14} />Stripe</span>
                   <span className="flex items-center gap-1.5 font-semibold text-white/80"><ShieldCheck size={14} className="text-brand" />SSLCommerz</span>
+                  <span className="flex items-center gap-1.5 font-semibold text-white/80"><EscrowIcon size={9} className="text-[#7BE35A]" /><span className="sr-only">Escrow.com</span></span>
                 </div>
               </div>
               <div className="dq-enter min-w-0" style={enterDelay(260)}>

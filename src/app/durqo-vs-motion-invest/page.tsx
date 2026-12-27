@@ -164,7 +164,7 @@ const COMPARISON_ROWS: {
   },
   {
     feature: "Payment methods",
-    durqo: "Card (Stripe), or BDT via bKash, Rocket, Nagad or bank (SSLCommerz)",
+    durqo: "Card (Stripe), BDT via bKash, Rocket, Nagad or bank (SSLCommerz), or Escrow.com",
     motionInvest: "USD bank wire transfer",
     winner: "durqo",
   },
@@ -176,7 +176,7 @@ const COMPARISON_ROWS: {
   },
   {
     feature: "Where funds are held",
-    durqo: "Held by Durqo until the buyer approves the handover",
+    durqo: "Held by Durqo directly, or independently by Escrow.com if you choose that option",
     motionInvest: "Held in Motion Invest's own bank account until the transfer completes",
     winner: "durqo",
   },
@@ -237,7 +237,7 @@ const FAQ_GROUPS: FaqGroup[] = [
         answer: (
           <>
             Motion Invest&rsquo;s published materials don&rsquo;t mention BDT or mobile banking support. Durqo
-            supports BDT checkout through bKash, Rocket, Nagad or a supported bank, alongside card payment.
+            supports BDT checkout through bKash, Rocket, Nagad or a supported bank, alongside card and Escrow.com.
             See{" "}
             <Link href="/payments" className="font-semibold text-brand-strong hover:underline">
               Payment &amp; Withdrawal
@@ -251,7 +251,8 @@ const FAQ_GROUPS: FaqGroup[] = [
         answer: (
           <>
             On Motion Invest, funds are held in their own bank account until the transfer completes. On Durqo,
-            funds are held by Durqo until the buyer approves the handover. See{" "}
+            funds are held by Durqo directly, or you can choose to route payment through Escrow.com, an
+            independent, licensed third party. See{" "}
             <Link href="/transfer-room" className="font-semibold text-brand-strong hover:underline">
               The Transfer Room
             </Link>{" "}
@@ -271,7 +272,7 @@ const FAQ_JSON_LD = {
     { q: "Does either platform charge buyers a fee?", a: "No. Neither Durqo nor Motion Invest charges buyers a marketplace fee. Both charge their commission to the seller only, once a sale closes." },
     { q: "Is there an upfront cost to list on Durqo or Motion Invest?", a: "No. Both platforms list businesses with no upfront fee and only charge a success fee if the sale completes." },
     { q: "Does Motion Invest accept e-commerce, SaaS or app businesses?", a: "No. Motion Invest lists content websites and YouTube channels only. Durqo covers those categories plus e-commerce, SaaS, apps, domains, startups and more in one marketplace." },
-    { q: "Can I pay for a Motion Invest purchase in Bangladeshi Taka?", a: "Motion Invest's published materials don't mention BDT or mobile banking support. Durqo supports BDT checkout through bKash, Rocket, Nagad or a supported bank, alongside card payment." },
+    { q: "Can I pay for a Motion Invest purchase in Bangladeshi Taka?", a: "Motion Invest's published materials don't mention BDT or mobile banking support. Durqo supports BDT checkout through bKash, Rocket, Nagad or a supported bank, alongside card and Escrow.com." },
     { q: "How does each platform protect a buyer's payment?", a: "On Motion Invest, funds are held in their own bank account until the transfer completes. On Durqo, funds are held by Durqo directly, or you can choose to route payment through Escrow.com, an independent, licensed third party." },
   ].map(({ q, a }) => ({
     "@type": "Question",
@@ -326,7 +327,7 @@ export default function DurqoVsMotionInvestPage() {
                 <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
                   {[
                     { icon: Layers, label: "15+ categories, not just content sites" },
-                    { icon: Wallet, label: "BDT or card payments" },
+                    { icon: Wallet, label: "BDT, card or Escrow.com payments" },
                     { icon: Percent, label: "Flat, tiered seller fee" },
                   ].map(({ icon: Icon, label }) => (
                     <span key={label} className="flex items-center gap-2 text-sm text-ink-soft">
@@ -350,7 +351,7 @@ export default function DurqoVsMotionInvestPage() {
                     <p className="mono text-[0.68rem] font-semibold uppercase tracking-wider text-brand-strong">Durqo</p>
                     <h3 className="text-sm font-semibold text-ink">15+ categories, one marketplace</h3>
                     <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                      Websites, e-commerce, SaaS, apps, domains, startups and more, with card or BDT
+                      Websites, e-commerce, SaaS, apps, domains, startups and more, with card, BDT or Escrow.com
                       payment options.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
@@ -530,8 +531,8 @@ export default function DurqoVsMotionInvestPage() {
                   title: "A tracked handover",
                   body: (
                     <>
-                      Every order gets its own Transfer Room checklist, and the payment is held until the
-                      buyer approves the handover. See{" "}
+                      Every order gets its own Transfer Room checklist, and Escrow.com is available as an
+                      independent third-party option. See{" "}
                       <Link href="/whats-included" className="font-semibold text-brand-strong hover:underline">
                         what&rsquo;s included in a typical sale
                       </Link>
@@ -586,6 +587,7 @@ export default function DurqoVsMotionInvestPage() {
                   {[
                     "You're buying or selling something other than a content site or YouTube channel, such as e-commerce, SaaS, an app, a domain or a startup",
                     "You want to pay or get paid in Bangladeshi Taka through bKash, Rocket, Nagad or a bank",
+                    "You want the option of an independent, licensed Escrow.com transaction",
                     "Your sale price is on the smaller side, where Durqo's 10% starting tier is lower than Motion Invest's reported ~15-20%",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-soft">

@@ -30,7 +30,7 @@ const STEPS = [
   { icon: Calculator, url: "durqo.com/valuation", title: "Get a free valuation", body: "Enter your revenue, profit and business type to see an estimated value range." },
   { icon: FileCheck2, url: "durqo.com/dashboard/seller/listings/new", title: "Submit your listing", body: "Add your numbers, proof and assets. Our team reviews every listing before it goes live." },
   { icon: MessageSquare, url: "durqo.com/dashboard/messages", title: "Talk to buyers", body: "Interested buyers message you directly. Answer questions and share details." },
-  { icon: CreditCard, url: "durqo.com/checkout", title: "Buyer pays", body: "The buyer pays by card or in BDT. The Transfer Room opens once the payment is received and verified." },
+  { icon: CreditCard, url: "durqo.com/checkout", title: "Buyer pays", body: "The buyer pays by card, Escrow.com or in BDT. The Transfer Room opens once the payment is received and verified." },
   { icon: ArrowLeftRight, url: "durqo.com/transfer-room", title: "Hand over in the Transfer Room", body: "Mark each asset Submitted. The buyer marks it Received, inspects within 7 days and approves the transfer." },
   { icon: Wallet, url: "durqo.com/dashboard/seller/payouts", title: "Withdraw your earnings", body: "Once the sale is completed, request a payout to your bank, PayPal, Wise, bKash, Nagad or Rocket." },
 ] as const;
@@ -136,7 +136,7 @@ function SceneMessages() {
 }
 
 function ScenePay() {
-  const options = ["Pay by Card", "Pay in BDT"];
+  const options = ["Pay by Card", "Pay with Escrow.com", "Pay in BDT"];
   return (
     <div className="flex h-full flex-col">
       <div className="dq-pop mb-3 text-[0.62rem] font-semibold uppercase tracking-wider text-[#64748B]">Buyer checkout</div>

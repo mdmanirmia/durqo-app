@@ -201,6 +201,7 @@ const PAY_ROWS = [
     title: "Pay the way that suits you",
     items: [
       { name: "Stripe", color: "#635BFF" },
+      { name: "Escrow.com", color: "#0B1324" },
       { name: "Bank", color: "#0B1324" },
       { name: "bKash", color: "#E2136E" },
       { name: "Nagad", color: "#EC6C1F" },

@@ -165,7 +165,7 @@ const WHY_CARDS = [
   {
     icon: ShieldCheck,
     title: "A tracked handover, not a handshake",
-    body: "The buyer's payment is held by Durqo and only released to you once the buyer has confirmed they received the agreed assets.",
+    body: "The buyer's payment is held by Durqo, or independently by Escrow.com on an Escrow.com sale, and only released to you once the buyer has confirmed they received the agreed assets.",
   },
 ];
 
@@ -271,6 +271,10 @@ const FAQ_GROUPS: FaqGroup[] = [
         question: "How long does a payout take?",
         answer: "Eligible payout requests are normally reviewed and processed within an estimated 3-5 business days. The Available to Withdraw balance shown in your dashboard is already net of Durqo's Success Fee, so there's no surprise deduction later.",
       },
+      {
+        question: "What if my buyer paid through Escrow.com?",
+        answer: "Escrow.com sales are paid out to you directly by Escrow.com under its own terms, not through Durqo's own withdrawal system, and don't appear on Durqo's payout ledger.",
+      },
     ],
   },
   {
@@ -310,6 +314,7 @@ const FAQ_JSON_LD = {
     { q: "Does Durqo charge buyers a fee too?", a: "No. Durqo does not charge buyers a marketplace fee. Only the seller's Success Fee applies, and only once a sale completes." },
     { q: "Can I get paid in BDT through bKash, Rocket or Nagad?", a: "Yes. Once your sale is complete and eligible for payout, you can withdraw to bKash, Rocket or Nagad, each capped at ৳50,000 per day and ৳300,000 per month independently, or to Bank Transfer, PayPal or Wise with no daily or monthly cap." },
     { q: "How long does a payout take?", a: "Eligible payout requests are normally reviewed and processed within an estimated 3-5 business days. The Available to Withdraw balance shown in your dashboard is already net of Durqo's Success Fee." },
+    { q: "What if my buyer paid through Escrow.com?", a: "Escrow.com sales are paid out to you directly by Escrow.com under its own terms, not through Durqo's own withdrawal system." },
     { q: "Is seller identity verification required?", a: "The public Verified Seller badge is optional, but identity verification (KYC) itself is required before your very first payout, so most sellers complete it early from their dashboard's Verification page." },
     { q: "Does my payout account name need to match my verified identity?", a: "Yes. When you request a withdrawal, the account holder name you enter for your payout method must match the legal name on your identity verification. Durqo's team checks this by hand as part of reviewing every payout request." },
     { q: "Does connecting Google Analytics help my listing?", a: "Yes. A connected GA property shows buyers a live, auto-updating panel and earns a GA Verified badge, an extra credibility signal." },

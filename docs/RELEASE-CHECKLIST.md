@@ -11,7 +11,7 @@ code is live**, never before.
    signed-in visitor, and an old `/object/public/listing-proofs/...` link returns an error.
 
 ## Settings to check at release
-- `ESCROW_CONFIRMED`: leave unset until the Escrow.com account and contract are confirmed.
+- `ESCROW_CONFIRMED`: Escrow.com is ON by default (owner, 26 Dec 2026 23:37). Set it to `false` only to hide Escrow.com.
 - `PAY_LATER_ENABLED`: no longer used (Pay Later removed 26 Dec 2026); can be deleted.
 
 ## After release
@@ -35,7 +35,7 @@ develop is 97 commits ahead of main (250 files). Tests: 145 passing; build passe
     seller connects Stripe or WooCommerce. Without it the service-role key is used. Never change
     it once connections exist, or stored keys can't be read.
   - `MEMBERSHIP_PAID_ON`: leave unset (paid plan stays switched off).
-  - `ESCROW_CONFIRMED`: leave unset.
+  - `ESCROW_CONFIRMED`: leave unset (Escrow.com stays available, as on the live site).
 - Owner to confirm: the offer price -> checkout path has not been tested with a real payment
   (Step 2 / Step 12). Option: one small real payment right after release, then refund.
 
@@ -51,7 +51,8 @@ develop is 97 commits ahead of main (250 files). Tests: 145 passing; build passe
   (daily sync job).
 
 ### Stays off
-- Paid buyer membership (hidden; admins only). Escrow.com. AI-ready listings and AI agents.
+- Paid buyer membership (hidden; admins only). AI-ready listings and AI agents.
+- Escrow.com stays available at checkout for Buy Now (owner decision); accepted offers are paid by card or BDT.
 
 ### Merge
 1. `git checkout main && git merge --no-ff develop` then push; wait for the Vercel production deploy.

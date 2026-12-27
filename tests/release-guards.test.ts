@@ -6,16 +6,17 @@ describe("release guards", () => {
   it("keeps Pay Later removed", () => {
     expect(existsSync("src/app/api/pay-later/init/route.ts")).toBe(false);
   });
-  it("keeps Escrow.com off unless explicitly confirmed", () => {
+  // 26 Dec 2026 (owner): Escrow.com stays available unless explicitly switched off.
+  it("keeps Escrow.com on unless ESCROW_CONFIRMED=false", () => {
     const before = process.env.ESCROW_CONFIRMED;
     delete process.env.ESCROW_CONFIRMED;
-    expect(escrowConfirmed()).toBe(false);
-    process.env.ESCROW_CONFIRMED = "true";
     expect(escrowConfirmed()).toBe(true);
+    process.env.ESCROW_CONFIRMED = "false";
+    expect(escrowConfirmed()).toBe(false);
     if (before === undefined) delete process.env.ESCROW_CONFIRMED;
     else process.env.ESCROW_CONFIRMED = before;
   });
-  it("refuses Escrow.com checkout on the server when not confirmed", () => {
+  it("refuses Escrow.com checkout on the server when switched off", () => {
     const route = readFileSync("src/app/api/escrow/init/route.ts", "utf8");
     expect(route).toMatch(/if \(!escrowConfirmed\(\)\)/);
   });

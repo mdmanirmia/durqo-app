@@ -119,6 +119,11 @@ const BUYER_METHODS = [
     title: "bKash / Rocket / Nagad / Bank (SSLCommerz)",
     body: "For buyers in Bangladesh. You see the exact BDT amount and exchange rate before you confirm. Durqo holds the payment the same way as with Stripe.",
   },
+  {
+    icon: ShieldCheck,
+    title: "Escrow.com",
+    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself, not Durqo, and released once you confirm you've received the business.",
+  },
 ];
 
 const PRICING_TIERS = SUCCESS_FEE_TIERS.map((t) => ({ label: t.label, percent: fmtRate(t.rate) }));
@@ -155,13 +160,13 @@ const FAQ_GROUPS = [
       {
         question: "What happens on large SSLCommerz purchases over $2,000?",
         answer:
-          "This only applies to Bangladeshi buyers paying in Bangladeshi Taka through SSLCommerz (bKash, Rocket, Nagad, bank transfer, or card). Durqo collects the BDT equivalent of the first $2,000 online, then emails you instructions to pay the remaining balance by wire transfer, credit card or debit card. The purchase isn't complete until Durqo has received and verified it. Paying by card through Stripe always charges the full price in one payment, with no split.",
+          "This only applies to Bangladeshi buyers paying in Bangladeshi Taka through SSLCommerz (bKash, Rocket, Nagad, bank transfer, or card). Durqo collects the BDT equivalent of the first $2,000 online, then emails you instructions to pay the remaining balance by wire transfer, credit card or debit card. The purchase isn't complete until Durqo has received and verified it. Paying by card through Stripe, or through Escrow.com, always charges the full price in one payment, with no split.",
       },
       {
         question: "Do I need to be in Bangladesh to buy on Durqo?",
         answer: (
           <>
-            No. Card payments through Stripe are available to buyers anywhere. The
+            No. Card payments through Stripe and Escrow.com are available to buyers anywhere. The
             bKash/Rocket/Nagad/Bank option through SSLCommerz is specifically for buyers paying in Bangladeshi Taka -
             see{" "}
             <Link href="/buy-and-sell-digital-businesses-in-bdt" className="font-semibold text-brand-strong hover:underline">
@@ -284,7 +289,7 @@ export default function PaymentsPage() {
                 transfer, or card). Durqo collects the BDT equivalent of the first $2,000 online, then emails you
                 instructions for paying the remaining balance by wire transfer, credit card or debit card -
                 the purchase isn&rsquo;t complete until Durqo has received and verified it. Paying by card through
-                Stripe always charges the full price in one payment, with no split.
+                Stripe, or through Escrow.com, always charges the full price in one payment, with no split.
               </p>
             </div>
           </Inner>
@@ -297,7 +302,7 @@ export default function PaymentsPage() {
           <Inner className="max-w-[800px]">
             <DashEyebrow center>Where your money sits</DashEyebrow>
             <h2 className="mb-6 text-center text-2xl sm:text-3xl">Held until the deal is done.</h2>
-            <div className="grid gap-6">
+            <div className="grid gap-6 sm:grid-cols-2">
               <div className="rounded-xl border border-rule bg-paper-raised p-6">
                 <ShieldCheck size={20} className="mb-2 text-brand-strong" />
                 <h4 className="text-base font-semibold text-ink">Stripe &amp; SSLCommerz</h4>
@@ -305,6 +310,14 @@ export default function PaymentsPage() {
                   Durqo holds your payment directly while you and the seller complete the handover in your
                   order&rsquo;s Transfer Room. Approving the transfer there releases payment to the seller. Durqo
                   does not use a third-party escrow provider for these two methods.
+                </p>
+              </div>
+              <div className="rounded-xl border border-rule bg-paper-raised p-6">
+                <BadgeCheck size={20} className="mb-2 text-brand-strong" />
+                <h4 className="text-base font-semibold text-ink">Escrow.com</h4>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                  Your full payment is held by Escrow.com, an independent licensed escrow company, not Durqo,
+                  and released once you confirm you&rsquo;ve received the business.
                 </p>
               </div>
             </div>

@@ -154,7 +154,7 @@ const CHECKLIST_GROUPS: {
     bg: "bg-paper-sunk",
     tint: "text-ink",
     items: [
-      "Which payment method applies to this listing: card via Stripe or BDT via SSLCommerz",
+      "Which payment method applies to this listing: card via Stripe, BDT via SSLCommerz, or Escrow.com",
       "That your payment is held (by Durqo, or independently by Escrow.com) until you approve the transfer",
       "That your order gets its own Transfer Room checklist to track each asset as it's handed over",
       "How to report an issue if a transferred asset doesn't match what was agreed, before approving",
@@ -200,6 +200,10 @@ const FAQ_GROUPS: FaqGroup[] = [
           </>
         ),
       },
+      {
+        question: "Should I use Escrow.com instead of Durqo's own payment options?",
+        answer: "That's your choice. Escrow.com is an independent, licensed third party that holds and releases funds under its own terms, which some buyers prefer for larger transactions.",
+      },
     ],
   },
 ];
@@ -213,6 +217,7 @@ const FAQ_JSON_LD = {
     { q: "What's the difference between a Verified Seller badge and Google Analytics Verified?", a: "Verified Seller means the seller's identity document was reviewed. Google Analytics Verified means an admin checked a connected GA property against the listing's own claims." },
     { q: "What if a seller won't answer my questions?", a: "Ask in the listing's Comments thread, where the seller's answers stay visible to every future buyer." },
     { q: "What if the business doesn't match what was described after I pay?", a: "Don't approve the transfer. Report the issue instead, and your payment stays held while Durqo reviews it." },
+    { q: "Should I use Escrow.com instead of Durqo's own payment options?", a: "That's your choice. Escrow.com is an independent, licensed third party that holds and releases funds under its own terms, which some buyers prefer for larger transactions." },
   ].map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
 };
 
@@ -356,7 +361,8 @@ export default function WebsiteDueDiligenceChecklistPage() {
               ))}
             </ol>
             <p className="mx-auto mt-6 max-w-[60ch] text-center text-sm leading-relaxed text-ink-soft">
-              If an asset is missing, incorrect or inaccessible, report the issue before approving the transfer.
+              If an asset is missing, incorrect or inaccessible, report the issue before approving the transfer. On
+              an Escrow.com purchase, this same check happens through Escrow.com&rsquo;s own process instead.
             </p>
             <div className="mx-auto mt-6 flex max-w-[60ch] items-start gap-2.5 rounded-lg bg-paper-sunk px-3.5 py-3">
               <Globe2 size={14} className="mt-0.5 shrink-0 text-ink-faint" />
