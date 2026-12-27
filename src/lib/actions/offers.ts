@@ -140,8 +140,10 @@ export async function respondToOffer(offerId: string, action: OfferAction, count
     body =
       side === "seller"
         ? `<p>The seller accepted your offer of <b>${usd(offer.amount)}</b> for <b>${title}</b>.</p>
-           <p>You have ${PAY_DAYS} days to pay at this price. Your ID must be verified before paying, if it isn't already.</p>`
-        : `<p>The buyer accepted your price of <b>${usd(offer.amount)}</b> for <b>${title}</b>. They have ${PAY_DAYS} days to pay.</p>`;
+           <p>You have ${PAY_DAYS} days to pay at this price. Your ID must be verified before paying, if it isn't already.</p>
+           <p>You can now open a private deal room with the seller for documents and questions: <a href="${SITE}/dashboard/deals/offer/${o.id}">open the deal room</a>.</p>`
+        : `<p>The buyer accepted your price of <b>${usd(offer.amount)}</b> for <b>${title}</b>. They have ${PAY_DAYS} days to pay.</p>
+           <p>Share documents and answer questions in the private deal room: <a href="${SITE}/dashboard/deals/offer/${o.id}">open the deal room</a>.</p>`;
   } else if (action === "decline") {
     history.push({ at, by: side, action: "decline", amount: offer.amount });
     update = { status: "declined", history };

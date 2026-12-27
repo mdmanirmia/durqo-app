@@ -125,6 +125,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
+    id: "deal-room",
+    q: "Where do the buyer and seller share documents after an offer?",
+    keys: ["deal room", "documents", "nda", "confidential", "data room", "share documents", "kagoj", "document share"],
+    a: "After an offer is accepted, the buyer and seller can open a private deal room from Offers in their dashboard. Both need a verified ID, and both accept confidentiality terms under their legal names before anything opens. Documents are stored privately and open only through Durqo, and every open, upload and question is recorded for both sides to see. Files can be PDF, images, spreadsheets, Word, text or ZIP, up to 25 MB each.",
+  },
+  {
     id: "issue",
     q: "What if something doesn't match the listing?",
     keys: ["issue", "problem", "somossa", "not match", "mile na", "wrong", "report", "report an issue", "vul", "missing"],

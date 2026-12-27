@@ -126,6 +126,14 @@ function OfferCard({ o, side, now }: { o: OfferView; side: Side; now: number }) 
         </p>
       )}
 
+      {(status === "accepted" || status === "purchased") && (
+        <Link
+          href={`/dashboard/deals/offer/${o.id}`}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-rule bg-paper px-3 py-2 text-sm font-semibold text-ink hover:border-brand hover:text-brand-strong"
+        >
+          Open the private deal room (documents and questions)
+        </Link>
+      )}
       {status === "accepted" && side === "buyer" && o.listingStatus === "published" && (
         <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
           {o.meVerified ? (
