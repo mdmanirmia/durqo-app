@@ -1,0 +1,79 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { canViewPassport, type PassportCheckRow, type PassportVisibility } from "@/lib/passport";
+
+export type PassportData = {
+  listing: { id: string; title: string; slug: string | null; categoryId: string; status: string; saleOutcome: string | null; createdAt: string; revenueStatus: string | null; sellerId: string };
+  visibility: PassportVisibility;
+  viewerIsOwner: boolean;
+  sellerIdVerified: boolean;
+  checks: (PassportCheckRow & { public_summary: string | null })[];
+  ga: { status: string; connectedAt: string | null; lastSyncedAt: string | null } | null;
+  income: { provider: string; status: string; connectedAt: string | null; lastSyncedAt: string | null }[];
+  soldOnDurqoAt: string | null;
+};
+
+// Step 8 (26 Dec 2026): loads a Passport after checking who may see it.
+// Returns "not_found" for a missing listing and "private" when the viewer
+// may not see it (the page shows the same message either way, so a private
+// Passport doesn't reveal that it exists).
+export async function loadPassport(slug: string): Promise<PassportData | "hidden"> {
+  const admin = createAdminClient();
+  if (!admin) return "hidden";
+  const { data: l } = await admin
+    .from("listings")
+    .select("id, title, slug, category_id, status, sale_outcome, created_at, revenue_status, seller_id")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (!l || !["published", "sold"].includes(l.status as string)) return "hidden";
+
+  const supabase = await createClient();
+  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  const [{ data: pass }, { data: me }] = await Promise.all([
+    admin.from("listing_passports").select("visibility").eq("listing_id", l.id).maybeSingle(),
+    user ? admin.from("profiles").select("role").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const visibility = ((pass?.visibility as PassportVisibility) ?? "private") as PassportVisibility;
+  if (!canViewPassport(visibility, { id: user?.id ?? null, isAdmin: me?.role === "admin" }, l.seller_id as string)) return "hidden";
+
+  const [{ data: checks }, { data: ga }, { data: income }, { data: seller }, { data: sale }] = await Promise.all([
+    admin
+      .from("listing_verifications")
+      .select("check_type, status, method, verified_at, expires_at, ended_at, ended_reason, period_start, period_end, public_summary")
+      .eq("listing_id", l.id)
+      .order("verified_at", { ascending: false }),
+    admin.from("listing_ga_connections").select("status, connected_at, last_synced_at").eq("listing_id", l.id).maybeSingle(),
+    admin.from("listing_income_connections").select("provider, status, connected_at, last_synced_at").eq("listing_id", l.id),
+    admin.from("profiles").select("is_verified").eq("id", l.seller_id).maybeSingle(),
+    l.sale_outcome === "sold_on_durqo"
+      ? admin.from("orders").select("completed_at").eq("listing_id", l.id).eq("status", "completed").order("completed_at", { ascending: false }).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  return {
+    listing: {
+      id: l.id as string,
+      title: l.title as string,
+      slug: (l.slug as string) ?? null,
+      categoryId: l.category_id as string,
+      status: l.status as string,
+      saleOutcome: (l.sale_outcome as string) ?? null,
+      createdAt: l.created_at as string,
+      revenueStatus: (l.revenue_status as string) ?? null,
+      sellerId: l.seller_id as string,
+    },
+    visibility,
+    viewerIsOwner: user?.id === l.seller_id,
+    sellerIdVerified: !!seller?.is_verified,
+    checks: (checks ?? []) as PassportData["checks"],
+    ga: ga ? { status: ga.status as string, connectedAt: (ga.connected_at as string) ?? null, lastSyncedAt: (ga.last_synced_at as string) ?? null } : null,
+    income: (income ?? []).map((r) => ({
+      provider: r.provider as string,
+      status: r.status as string,
+      connectedAt: (r.connected_at as string) ?? null,
+      lastSyncedAt: (r.last_synced_at as string) ?? null,
+    })),
+    soldOnDurqoAt: (sale as { completed_at?: string } | null)?.completed_at ?? null,
+  };
+}
