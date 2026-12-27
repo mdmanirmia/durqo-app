@@ -121,6 +121,10 @@ export default async function SellerEditListingPage({ params }: { params: Promis
 
   // Step 8 (Dec 26, 2026): Business Passport visibility (private by default).
   const { data: passport } = await supabase.from("listing_passports").select("visibility").eq("listing_id", id).maybeSingle();
+  // Step 21: once sold on Durqo, the new owner controls the Passport, not this seller.
+  const { data: newOwner } = proofSigner
+    ? await proofSigner.from("passport_owners").select("owner_no").eq("listing_id", id).is("until", null).gt("owner_no", 1).limit(1).maybeSingle()
+    : { data: null };
 
   return (
     <DashboardShell title="Seller Dashboard" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
@@ -143,9 +147,13 @@ export default async function SellerEditListingPage({ params }: { params: Promis
           />
         </div>
       )}
-      {(listing.status === "published" || listing.status === "sold") && (
-        <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "private")} />
-      )}
+      {(listing.status === "published" || listing.status === "sold") && (newOwner ? (
+          <p className="rounded-2xl border border-rule bg-paper-raised px-4 py-3 text-sm text-ink-soft">
+            This business was sold on Durqo. Its Business Passport now belongs to the new owner, who decides who can see it.
+          </p>
+        ) : (
+          <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "private")} />
+        ))}
       <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} />
       <ListingEditForm
         mode="seller"
