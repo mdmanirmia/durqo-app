@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { offerAgreementSigned } from "@/lib/agreement.server";
 
 // Step 12 (26 Dec 2026): checkout at an accepted offer's price. Checked on
 // the server for every payment route (the database guard checks again):
@@ -28,6 +29,10 @@ export async function offerCheckoutPrice(
   }
   if (!verified.get(o.seller_id as string)) {
     return { ok: false, error: "The seller's ID isn't verified yet, so this deal can't be paid. Durqo has been told." };
+  }
+  // Step 15 (Dec 26, 2026): every paid offer has a purchase agreement signed by both sides.
+  if (!(await offerAgreementSigned(admin, offerId))) {
+    return { ok: false, error: "Both of you need to sign the purchase agreement in the private deal room before paying." };
   }
   return { ok: true, price: Number(o.amount) };
 }

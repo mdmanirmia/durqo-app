@@ -144,6 +144,7 @@ function OfferCard({ o, side, now }: { o: OfferView; side: Side; now: number }) 
       )}
       {status === "accepted" && side === "buyer" && o.listingStatus === "published" && (
         <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
+          <p className="mb-2 text-xs text-ink-soft">Before paying, you and the seller sign the purchase agreement in the private deal room.</p>
           {o.meVerified ? (
             <BuyNowButton listingId={o.listing_id} title={o.listingTitle} price={o.amount} offerId={o.id} buyLabel={`Pay the agreed ${usd(o.amount)}`} />
           ) : (

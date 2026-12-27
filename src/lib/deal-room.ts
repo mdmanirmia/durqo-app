@@ -1,12 +1,12 @@
 // Step 14 (26 Dec 2026): private document room for an accepted offer.
 
-export const NDA_VERSION = "draft-2026-12-26b";
-/** DRAFT: plain-language mutual confidentiality terms, awaiting the owner's lawyer (Step 6). Not live until approved. */
-export const NDA_IS_DRAFT = true;
+export const NDA_VERSION = "v1-2026-12-26";
+/** Owner decision 26 Dec 2026: no outside lawyer; Claude writes the terms and the owner approves them. */
+export const NDA_IS_DRAFT = false;
 
 export type NdaSection = { title: string; points: string[] };
 
-// Written 26 Dec 2026 for review by Durqo's lawyer. Based on how business
+// Written 26 Dec 2026 (owner decision: no outside lawyer; the owner approves the wording). Based on how business
 // sale NDAs usually work (mutual, deal-purpose only, return/delete, no
 // contacting staff or customers) and on Canada's privacy law for business
 // transactions (PIPEDA s. 7.2: personal information shared for a deal must be

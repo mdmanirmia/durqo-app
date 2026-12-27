@@ -125,6 +125,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
+    id: "purchase-agreement",
+    q: "Is there a written agreement when I buy or sell?",
+    keys: ["agreement", "contract", "chukti", "sign", "signature", "e-sign", "digital signature", "verify agreement", "certificate"],
+    a: "Yes. For a sale agreed through an offer, Durqo prepares a purchase agreement in the private deal room from the deal itself: both sides' verified legal names, the business and its assets, the agreed price, Durqo's fee and the handover through the Transfer Room. Both sides sign electronically by typing their legal name; Durqo records the time, IP address and a SHA-256 fingerprint of the text in a signature certificate. The buyer pays at the agreed price only after both have signed. Anyone can check an agreement at durqo.com/verify with its code; that page shows no price or business details.",
+  },
+  {
     id: "proof-of-funds",
     q: "How do I show a seller I can pay?",
     keys: ["proof of funds", "funds verified", "bank statement", "show funds", "taka ache proman", "balance proof"],
