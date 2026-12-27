@@ -76,8 +76,8 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
               const c = current[t];
               const preRevenue = t === "revenue" && p.listing.revenueStatus === "pre_revenue";
               return (
-                <li key={t} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 text-sm">
-                  <div>
+                <li key={t} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium text-ink">{CHECK_LABELS[t]}</p>
                     {c ? (
                       <p className="text-ink-soft">
@@ -95,22 +95,22 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                     {c?.public_summary && <p className="mt-0.5 text-ink-soft">{c.public_summary}</p>}
                   </div>
                   {c ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong"><BadgeCheck size={13} /> Checked</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong"><BadgeCheck size={13} /> Checked</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-semibold text-ink-soft"><CircleDashed size={13} /> {preRevenue ? "Pre-revenue" : "Not checked"}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-semibold text-ink-soft"><CircleDashed size={13} /> {preRevenue ? "Pre-revenue" : "Not checked"}</span>
                   )}
                 </li>
               );
             })}
-            <li className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 text-sm">
-              <div>
+            <li className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+              <div className="min-w-0 flex-1">
                 <p className="font-medium text-ink">Seller identity</p>
                 <p className="text-ink-soft">{p.sellerIdVerified ? "Government ID reviewed by Durqo." : "Not verified yet. Durqo checks it before any payout and before a deal starts."}</p>
               </div>
               {p.sellerIdVerified ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong"><ShieldCheck size={13} /> Verified</span>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong"><ShieldCheck size={13} /> Verified</span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-semibold text-ink-soft"><CircleDashed size={13} /> Not yet</span>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-semibold text-ink-soft"><CircleDashed size={13} /> Not yet</span>
               )}
             </li>
           </ul>
