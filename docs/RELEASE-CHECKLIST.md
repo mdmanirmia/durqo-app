@@ -62,3 +62,8 @@ develop is 97 commits ahead of main (250 files). Tests: 145 passing; build passe
 ### Rollback
 - Vercel: promote the previous production deployment (main at ac0caad) in one click.
 - Database changes are additive, so the old site keeps working on the same database.
+
+### Owner decisions (26 Dec 2026, 23:10 NL time)
+- Go live: **wait, not yet**. Nothing goes to main until the owner says "live koro".
+- Payment test: one small real payment right after going live, then refund.
+- `INTEGRATIONS_ENCRYPTION_KEY`: skipped for now (fallback key is used). Decide before the first real Stripe/WooCommerce connection, because it can't be changed afterwards.
