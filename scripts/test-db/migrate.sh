@@ -30,7 +30,7 @@ for f in "${files[@]}"; do
   sed "s#https://www.durqo.com/api/hooks#${PREVIEW}/api/hooks#g" "$f" > "$tmp"
   # Some files were repairs on the live database for rules that a fresh
   # database already has: drop a policy before (re)creating it.
-  perl -0pi -e 's/create\s+policy\s+("[^"]+"|\S+)\s+on\s+([\w."]+)/drop policy if exists $1 on $2;\ncreate policy $1 on $2/gi' "$tmp"
+  perl -0pi -e 's/create\s+policy\s+("[^"%]+"|[A-Za-z_]\w*)\s+on\s+((?:"?\w+"?\.)?"?\w+"?)(?=\s)/drop policy if exists $1 on $2;\ncreate policy $1 on $2/gi' "$tmp"
   if grep -q "www.durqo.com/api/hooks" "$tmp"; then echo "REFUSED: $name still points at durqo.com" >&2; exit 1; fi
   psql "$URL" -v ON_ERROR_STOP=1 -q -1 -f "$tmp"
   psql "$URL" -v ON_ERROR_STOP=1 -q -c "insert into public._test_migrations(name) values ('$name')"
