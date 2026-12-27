@@ -125,6 +125,20 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
+    id: "saved-listing-alerts",
+    q: "Will I be told if a business I saved gets cheaper or sells?",
+    keys: ["price drop", "price alert", "wishlist email", "saved listing", "watchlist", "sold alert", "dam komle"],
+    a: "Yes. Save a business with the heart button. If the seller lowers the price by 1% or more, or the business is sold, Durqo emails you (at most one price-drop email per business per week; a sold email comes with similar businesses for sale). These emails follow your Durqo email choice and every one has an unsubscribe link.",
+    links: [{ href: "/dashboard/buyer/wishlist", label: "Your wishlist" }],
+  },
+  {
+    id: "seller-monthly-report",
+    q: "Do sellers get a report on how their listing is doing?",
+    keys: ["monthly report", "seller report", "how many views", "listing stats email"],
+    a: "Yes. In the first days of each month, sellers with a live listing get an email for the month before: views (compared with the month before; your own visits are not counted), new saves, messages, questions and offers for each listing, with one practical tip. It follows your Durqo email choice and has an unsubscribe link.",
+    links: [{ href: "/dashboard/seller", label: "Seller dashboard" }],
+  },
+  {
     id: "close-a-deal",
     q: "I found a buyer on Facebook or WhatsApp. Can we still use Durqo?",
     keys: ["close a deal", "found a buyer", "facebook buyer", "whatsapp buyer", "private link", "invite buyer", "escrow for my own buyer", "nijer buyer"],
