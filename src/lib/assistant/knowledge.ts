@@ -128,7 +128,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "valuation-from-sales",
     q: "How does Durqo's free valuation work? Is it based on real sales?",
     keys: ["valuation", "how much is my business worth", "free valuation", "multiple", "real sales", "valuation method"],
-    a: "The free valuation multiplies your yearly profit (or yearly revenue if you aren't profitable yet) by a range. When a category has at least 5 businesses sold on Durqo in the last 24 months with known income, the range comes from what those businesses actually sold for (the middle half of their multiples) and the result says how many sales it is based on. Until a category has that many sales, typical multiples for similar businesses are used. It is always an estimate, not an appraisal or an offer.",
+    a: "The free valuation multiplies your yearly profit (or yearly revenue if you aren't profitable yet) by a range. When a category has at least 5 businesses sold on Durqo in the last 24 months with known income, the range comes from what those businesses actually sold for (the middle half of their multiples) and the result says how many sales it is based on. Until then, the range comes from published sale data of other marketplaces (sold deals on Flippa, January to June 2026, and Empire Flippers' 2025 Amazon FBA sales): from the average sale to the best quarter of sales in that kind of business. The source is shown with every estimate. It is always an estimate, not an appraisal or an offer.",
     links: [{ href: "/valuation", label: "Free valuation" }],
   },
   {
