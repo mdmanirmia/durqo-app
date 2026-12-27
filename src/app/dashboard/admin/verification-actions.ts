@@ -30,7 +30,7 @@ async function context(listingId: string) {
   const actor = await requireAdmin();
   const admin = createAdminClient();
   if (!admin) throw new Error("Admin data source unavailable.");
-  const { data: listing } = await admin.from("listings").select("id, title, slug").eq("id", listingId).maybeSingle();
+  const { data: listing } = await admin.from("listings").select("id, title, slug, seller_id").eq("id", listingId).maybeSingle();
   if (!listing) throw new Error("Listing not found.");
   return { actor, admin, listing };
 }
@@ -65,6 +65,10 @@ export type RecordCheckInput = {
   proofMatches?: boolean;
   // Access given to support@durqo.com (durqo_access): which account the admin opened.
   accessAccount?: string;
+  // Ownership documents (ownership_documents): which documents, and the admin's confirmations.
+  docIds?: string[];
+  nameMatchesId?: boolean;
+  docMatchesBusiness?: boolean;
 };
 
 export async function recordListingCheck(input: RecordCheckInput) {
@@ -85,6 +89,7 @@ export async function recordListingCheck(input: RecordCheckInput) {
 
   let ownershipSummary: string | null = null;
   let acceptedVideoId: string | null = null;
+  let acceptedDocIds: string[] = [];
   if (input.method === "durqo_access") {
     // Owner decision 26 Dec 2026: the seller added support@durqo.com to the
     // account (Google Analytics, Search Console, AdSense ...); an admin opened
@@ -96,6 +101,24 @@ export async function recordListingCheck(input: RecordCheckInput) {
       throw new Error("Confirm nothing suggests another owner or a rule that blocks the sale.");
     }
     ownershipSummary = `Checked by Durqo in the seller's ${acct.slice(0, 80)}, with access the seller gave to support@durqo.com.`;
+  } else if (input.method === "ownership_documents") {
+    // 26 Dec 2026 (owner): ownership from the seller's documents, when the
+    // name on them matches the seller's verified ID and they are for this business.
+    if (input.type !== "ownership") throw new Error("Documents verify ownership only.");
+    const ids = [...new Set(input.docIds ?? [])];
+    if (!ids.length) throw new Error("Choose the document(s) you checked.");
+    const { data: docs } = await admin.from("listing_ownership_docs").select("id, listing_id, status").in("id", ids);
+    if (!docs || docs.length !== ids.length || docs.some((d) => d.listing_id !== listing.id || d.status === "rejected" || d.status === "removed")) {
+      throw new Error("Those documents don't belong to this listing.");
+    }
+    const { data: seller } = await admin.from("profiles").select("is_verified, legal_name").eq("id", listing.seller_id).maybeSingle();
+    if (!seller?.is_verified) throw new Error("The seller's ID must be verified first, so the name on the document can be compared with it.");
+    if (!input.nameMatchesId) throw new Error("Confirm the name on the document matches the seller's verified ID.");
+    if (!input.docMatchesBusiness) throw new Error("Confirm the document is for this listing's business (same domain, app or company).");
+    if (!input.rightToSell) throw new Error("Confirm nothing suggests another owner or a rule that blocks the sale.");
+    if ((input.internalNotes ?? "").trim().length < 20) throw new Error("Write what the documents show in the internal notes (at least a sentence).");
+    acceptedDocIds = ids;
+    ownershipSummary = "Ownership documents in the seller's verified name, checked by Durqo.";
   } else if (input.method === "proof_screenshots") {
     // Owner decision 26 Dec 2026: income, profit or traffic checked against the
     // screenshots and figures the seller submitted with the listing.
@@ -200,6 +223,12 @@ export async function recordListingCheck(input: RecordCheckInput) {
   });
   if (error) throw new Error(error.message);
   await resolveDoneRequests(admin, listing.id);
+  if (acceptedDocIds.length) {
+    await admin
+      .from("listing_ownership_docs")
+      .update({ status: "accepted", reviewed_by: actor.id, reviewed_at: new Date().toISOString() })
+      .in("id", acceptedDocIds);
+  }
   if (acceptedVideoId) {
     await admin
       .from("listing_verification_videos")
@@ -422,4 +451,29 @@ export async function askToConnect(listingId: string) {
   });
   revalidatePath("/dashboard/admin/sellers");
   refresh(listing.slug, listing.id);
+}
+
+// 26 Dec 2026: open a seller's private ownership document (admin only; 5-minute link).
+export async function openOwnershipDoc(listingId: string, docId: string) {
+  const { admin, listing } = await context(listingId);
+  const { data: d } = await admin.from("listing_ownership_docs").select("path, name, listing_id").eq("id", docId).maybeSingle();
+  if (!d || d.listing_id !== listing.id) throw new Error("Document not found.");
+  const { data, error } = await admin.storage.from("ownership-docs").createSignedUrl(d.path as string, 300);
+  if (error || !data) throw new Error("Couldn't open the document.");
+  return data.signedUrl;
+}
+
+// 26 Dec 2026: reject a seller's ownership document with a reason (the seller sees it).
+export async function rejectOwnershipDoc(listingId: string, docId: string, reason: string) {
+  const { actor, admin, listing } = await context(listingId);
+  const r = reason.trim();
+  if (r.length < 5) throw new Error("Write a short reason the seller will see.");
+  const { error } = await admin
+    .from("listing_ownership_docs")
+    .update({ status: "rejected", review_note: r.slice(0, 500), reviewed_by: actor.id, reviewed_at: new Date().toISOString() })
+    .eq("id", docId)
+    .eq("listing_id", listing.id)
+    .eq("status", "pending");
+  if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/admin/listings/${listing.id}/edit`);
 }

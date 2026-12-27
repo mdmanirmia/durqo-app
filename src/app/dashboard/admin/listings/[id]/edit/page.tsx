@@ -5,7 +5,7 @@ import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import ListingEditForm from "@/components/listings/ListingEditForm";
-import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow, type AdminVideoRow, type AdminProofImage, type AdminProofRequest } from "@/components/admin/AdminVerificationCard";
+import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow, type AdminVideoRow, type AdminProofImage, type AdminProofRequest, type AdminOwnershipDoc } from "@/components/admin/AdminVerificationCard";
 import { loadListingVerification } from "@/lib/data/verification.server";
 
 // Admin-side listing edit — shares the same full field set (and the same
@@ -83,6 +83,11 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     .eq("listing_id", id)
     .order("created_at", { ascending: false })
     .limit(10);
+  // 26 Dec 2026 (owner): ownership documents and the seller's verified legal name to compare.
+  const [{ data: ownershipDocs }, { data: sellerProfile }] = await Promise.all([
+    admin.from("listing_ownership_docs").select("id, name, doc_type, note, status, review_note, created_at").eq("listing_id", id).neq("status", "removed").order("created_at", { ascending: false }).limit(30),
+    admin.from("profiles").select("is_verified, legal_name").eq("id", listing.seller_id).maybeSingle(),
+  ]);
   const gaForCard = gaConn
     ? {
         status: gaConn.status as string,
@@ -96,7 +101,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {verification && (
         <div id="verification" className="mb-6">
-          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} videos={(videoRows ?? []) as AdminVideoRow[]} proofs={proofImages.map((p) => ({ id: String(p.id), url: String(p.url), kind: String(p.kind) })) as AdminProofImage[]} requests={(proofRequests ?? []) as AdminProofRequest[]} />
+          <AdminVerificationCard listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} videos={(videoRows ?? []) as AdminVideoRow[]} proofs={proofImages.map((p) => ({ id: String(p.id), url: String(p.url), kind: String(p.kind) })) as AdminProofImage[]} requests={(proofRequests ?? []) as AdminProofRequest[]} ownershipDocs={(ownershipDocs ?? []) as AdminOwnershipDoc[]} sellerId={{ idVerified: !!sellerProfile?.is_verified, legalName: (sellerProfile?.legal_name as string | null) ?? null }} />
         </div>
       )}
       <ListingEditForm

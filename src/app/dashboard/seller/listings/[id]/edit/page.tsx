@@ -9,6 +9,7 @@ import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
 import GetVerifiedCard, { type SellerVideoRow, type SellerProofRequest } from "@/components/dashboard/GetVerifiedCard";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import PassportSettings from "@/components/dashboard/PassportSettings";
+import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { PassportVisibility } from "@/lib/passport";
 import { loadListingVerification } from "@/lib/data/verification.server";
 import { checksThatApply } from "@/lib/verification";
@@ -109,6 +110,11 @@ export default async function SellerEditListingPage({ params }: { params: Promis
     }));
   }
 
+  // 26 Dec 2026 (owner): ownership documents the seller uploaded (server-only table).
+  const { data: ownDocs } = proofSigner
+    ? await proofSigner.from("listing_ownership_docs").select("id, name, doc_type, status, review_note, created_at").eq("listing_id", id).neq("status", "removed").order("created_at", { ascending: false })
+    : { data: [] };
+
   // 26 Dec 2026 (owner): ask only for checks that exist for this business.
   const ver = await loadListingVerification(id);
   const applies = ver ? checksThatApply(ver) : undefined;
@@ -140,7 +146,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
       {(listing.status === "published" || listing.status === "sold") && (
         <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "private")} />
       )}
-      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} />
+      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} />
       <ListingEditForm
         mode="seller"
         listing={listing}

@@ -55,7 +55,7 @@ export const METHOD_LABELS: Record<string, string> = {
   registrar_record: "Domain registrar account",
   account_access: "Admin access shown on a live call",
   platform_account: "App store / platform account with a Durqo code",
-  ownership_documents: "Ownership and right-to-sell documents",
+  ownership_documents: "Ownership documents in the seller's verified name, checked by Durqo",
   documents_reviewed: "Financial records reviewed by Durqo",
   gateway_reports: "Payment gateway reports reviewed by Durqo",
   bank_statements: "Bank statements reviewed by Durqo",
@@ -105,7 +105,8 @@ export const FINANCIAL_METHODS = REVENUE_METHODS;
 // otherwise the seller can add support@durqo.com to GA, Search Console (or
 // AdSense, Shopify ...) and an admin checks it there (durqo_access).
 export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
-  ownership: ["ga4_connected", "durqo_access", "video_walkthrough", "live_call"],
+  // 26 Dec 2026 (owner): ownership_documents added (name must match the seller's verified ID).
+  ownership: ["ga4_connected", "durqo_access", "ownership_documents", "video_walkthrough", "live_call"],
   revenue: ["durqo_access", "video_walkthrough", "live_call", "proof_screenshots"], // Stripe connection arrives with Step 13
   profit: [], // removed as a check (owner, 26 Dec 2026)
   traffic: ["ga4_connected", "durqo_access", "video_walkthrough", "live_call", "proof_screenshots"],

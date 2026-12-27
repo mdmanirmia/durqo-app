@@ -6,6 +6,7 @@ import { BadgeCheck, Plug, Video } from "lucide-react";
 import { submitVerificationVideo } from "@/app/dashboard/seller/listings/verification-video-actions";
 import { CHECK_LABELS, VIDEO_INSTRUCTIONS, type CheckType } from "@/lib/verification";
 import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
+import OwnershipDocsSection, { type SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 
 // 26 Dec 2026: seller's "Get verified" card on the listing edit page.
@@ -23,7 +24,7 @@ const ASK: Record<string, string> = { connect: "connect the business's account",
 // 26 Dec 2026 (owner): only what exists is asked for. `applies` comes from
 // checksThatApply(): ownership always; revenue only when the business earns;
 // traffic only when it has traffic data.
-export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [], incomeConns = [], applies = TYPES }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[]; incomeConns?: SellerIncomeConn[]; applies?: CheckType[] }) {
+export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [], incomeConns = [], applies = TYPES, ownershipDocs = [] }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[]; incomeConns?: SellerIncomeConn[]; applies?: CheckType[]; ownershipDocs?: SellerOwnershipDoc[] }) {
   const needsRevenue = applies.includes("revenue");
   const needsTraffic = applies.includes("traffic");
   const [url, setUrl] = useState("");
@@ -86,6 +87,10 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
             Add <b>support@durqo.com</b> as a viewer in Google Analytics, Google Search Console, AdSense or your store, then email
             support@durqo.com. Durqo checks it there and marks it verified.
           </p>
+        </div>
+
+        <div className="md:col-span-2 -mt-4">
+          <OwnershipDocsSection listingId={listingId} docs={ownershipDocs} />
         </div>
 
         <div className="rounded-xl border border-rule bg-paper p-4 md:col-span-2">

@@ -18,7 +18,8 @@ import {
   type ListingVerification,
   type RevenueStatus,
 } from "@/lib/verification";
-import { endListingCheck, recordListingCheck, rejectVerificationVideo, requestStrongerProof, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
+import { endListingCheck, openOwnershipDoc, recordListingCheck, rejectOwnershipDoc, rejectVerificationVideo, requestStrongerProof, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
+import { DOC_TYPE_LABEL, type OwnershipDocType } from "@/lib/ownership-docs";
 
 // Admin "Verification" card on the listing edit page (Dec 26, 2026).
 // Records each check as a dated history row; never edits an old one.
@@ -43,12 +44,20 @@ export type AdminGaConnection = { status: string; propertyName: string | null; a
 export type AdminProofRequest = { id: string; checks: string[]; options: string[]; note: string | null; created_at: string; resolved_at: string | null };
 export type AdminProofImage = { id: string; url: string; kind: string };
 export type AdminVideoRow = { id: string; video_url: string; checks: string[]; note: string | null; status: string; review_note: string | null; created_at: string };
+// 26 Dec 2026 (owner): ownership documents uploaded privately by the seller.
+export type AdminOwnershipDoc = { id: string; name: string; doc_type: string; note: string | null; status: string; review_note: string | null; created_at: string };
+export type AdminSellerId = { idVerified: boolean; legalName: string | null };
 export type AdminEventRow = { id: number; check_type: string | null; event: string; reason: string | null; created_at: string };
 
 const TYPES: CheckType[] = ACTIVE_CHECKS;
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
-function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[] }) {
+function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], sellerId = { idVerified: false, legalName: null } }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
+  const usableDocs = docs.filter((d) => d.status === "pending" || d.status === "accepted");
+  const [docIds, setDocIds] = useState<string[]>(usableDocs.filter((d) => d.status === "pending").map((d) => d.id));
+  const [nameMatches, setNameMatches] = useState(false);
+  const [docForBusiness, setDocForBusiness] = useState(false);
+  const [rejectFor, setRejectFor] = useState<Record<string, string>>({});
   const myProofs = proofs.filter((p) => (PROOF_KINDS[type] ?? []).includes(p.kind));
   const [proofMatches, setProofMatches] = useState(false);
   const [accessAccount, setAccessAccount] = useState("");
@@ -97,10 +106,10 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId
         <div className="space-y-2 text-sm text-ink">
           {type === "ownership" ? (
           <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
-              Ownership is verified only through a connected source (owner decision, 26 Dec 2026): the seller must have
-              connected the website&rsquo;s Google Analytics (signed in with Google), and you confirm the property matches the website. Screenshots, videos and codes are not accepted.
-              Stripe connection comes with Step 13. Listings without a connected source can still sell; ownership is then
-              confirmed at handover in the Transfer Room.
+              The seller connected the website&rsquo;s Google Analytics (signed in with Google). Confirm the property matches the
+              website. Other ways to check ownership: access given to support@durqo.com, documents in the seller&rsquo;s verified
+              name, a Loom recording or a live call (choose above). Without any of these, ownership is confirmed at handover in the
+              Transfer Room.
             </p>
           ) : (
             <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
@@ -209,6 +218,97 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId
             </label>
           </div>
         </div>
+      ) : method === "ownership_documents" ? (
+        <div className="space-y-3 text-sm text-ink">
+          <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed">
+            Documents the seller uploaded privately: domain registration, hosting invoice, trade licence or company registration,
+            app-store developer account. Accept only if the name on them matches the seller&rsquo;s verified ID and they are for this
+            business. Look for edited text or mismatched dates. Buyers will see &ldquo;Ownership documents in the seller&rsquo;s
+            verified name, checked by Durqo&rdquo;.
+          </p>
+          <div className="rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs">
+            Seller&rsquo;s ID:{" "}
+            {sellerId.idVerified ? (
+              <b className="text-brand-strong">verified{sellerId.legalName ? `, legal name ${sellerId.legalName}` : " (legal name not recorded: compare with the ID documents)"}</b>
+            ) : (
+              <b className="text-danger">not verified yet. Verify the seller&rsquo;s ID first.</b>
+            )}
+          </div>
+          {usableDocs.length ? (
+            <ul className="space-y-2">
+              {usableDocs.map((d) => (
+                <li key={d.id} className="rounded-lg border border-rule bg-paper-raised p-2.5 text-xs">
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={docIds.includes(d.id)}
+                      onChange={(e) => setDocIds((v) => (e.target.checked ? [...v, d.id] : v.filter((x) => x !== d.id)))}
+                    />
+                    <span>
+                      <b>{DOC_TYPE_LABEL[d.doc_type as OwnershipDocType] ?? d.doc_type}</b> · {d.name} · {dateLabel(d.created_at)} · {d.status}
+                      {d.note ? <span className="block text-ink-soft">Seller: {d.note}</span> : null}
+                    </span>
+                  </label>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-6">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const url = await openOwnershipDoc(listingId, d.id);
+                          window.open(url, "_blank", "noopener");
+                        } catch (e) {
+                          setErr(e instanceof Error ? e.message : "Couldn't open it.");
+                        }
+                      }}
+                      className="font-semibold text-brand-hover underline"
+                    >
+                      Open (5-minute link)
+                    </button>
+                    {d.status === "pending" && (
+                      <>
+                        <input
+                          className="rounded border border-rule bg-paper px-2 py-1 text-xs"
+                          placeholder="Reason, if rejecting"
+                          value={rejectFor[d.id] ?? ""}
+                          onChange={(e) => setRejectFor((r) => ({ ...r, [d.id]: e.target.value }))}
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await rejectOwnershipDoc(listingId, d.id, rejectFor[d.id] ?? "");
+                              onDone();
+                            } catch (e) {
+                              setErr(e instanceof Error ? e.message : "Couldn't reject it.");
+                            }
+                          }}
+                          className="font-semibold text-danger"
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs font-semibold text-danger">No ownership documents yet. The seller uploads them from their listing&rsquo;s &ldquo;Get verified&rdquo; card.</p>
+          )}
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={nameMatches} onChange={(e) => setNameMatches(e.target.checked)} />
+            The name on the document(s) matches the seller&rsquo;s verified ID.
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={docForBusiness} onChange={(e) => setDocForBusiness(e.target.checked)} />
+            The document(s) are for this listing&rsquo;s business (same domain, app or company), and nothing looks edited.
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
+            Nothing suggests another owner, licence or platform rule that would block the sale.
+          </label>
+        </div>
       ) : method === "live_call" ? (
         <div className="space-y-3 text-sm text-ink">
           <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed">
@@ -293,7 +393,7 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId
         <input className={`${input} mt-1`} maxLength={240} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Leave empty to use the standard text" />
       </label>
       <label className="block text-xs font-semibold text-ink-soft">
-        Internal notes (admins only{method === "live_call" ? "; required: what you saw on the call" : ""})
+        Internal notes (admins only{method === "live_call" ? "; required: what you saw on the call" : method === "ownership_documents" ? "; required: what the documents show" : ""})
         <textarea className={`${input} mt-1`} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
       <label className="block text-xs font-semibold text-ink-soft">
@@ -327,6 +427,9 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId
                   sawLive: method === "live_call" || method === "durqo_access" ? sawLive : undefined,
                   accessAccount: method === "durqo_access" ? accessAccount : undefined,
                   proofMatches: method === "proof_screenshots" ? proofMatches : undefined,
+                  docIds: method === "ownership_documents" ? docIds : undefined,
+                  nameMatchesId: method === "ownership_documents" ? nameMatches : undefined,
+                  docMatchesBusiness: method === "ownership_documents" ? docForBusiness : undefined,
                 });
                 onDone();
               } catch (e) {
@@ -346,7 +449,7 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs }: { listingId
   );
 }
 
-function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[] }) {
+function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, docs, sellerId }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [reason, setReason] = useState("");
@@ -419,7 +522,7 @@ function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs }: 
         </div>
       )}
       {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-      {open && <RecordForm listingId={listingId} type={type} ga={ga} videos={videos} proofs={proofs} onDone={() => setOpen(false)} />}
+      {open && <RecordForm listingId={listingId} type={type} ga={ga} videos={videos} proofs={proofs} docs={docs} sellerId={sellerId} onDone={() => setOpen(false)} />}
     </div>
   );
 }
@@ -584,6 +687,8 @@ export default function AdminVerificationCard({
   videos = [],
   proofs = [],
   requests = [],
+  ownershipDocs = [],
+  sellerId = { idVerified: false, legalName: null },
 }: {
   listingId: string;
   verification: ListingVerification;
@@ -593,6 +698,8 @@ export default function AdminVerificationCard({
   videos?: AdminVideoRow[];
   proofs?: AdminProofImage[];
   requests?: AdminProofRequest[];
+  ownershipDocs?: AdminOwnershipDoc[];
+  sellerId?: AdminSellerId;
 }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
@@ -676,7 +783,7 @@ export default function AdminVerificationCard({
             .join(", ")}). You can still record one if the seller shows it.`}
       </p>
       {TYPES.map((t) => (
-        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} proofs={proofs} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
+        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} proofs={proofs} docs={ownershipDocs} sellerId={sellerId} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
       ))}
 
       <div className="border-t border-rule px-5 py-3">

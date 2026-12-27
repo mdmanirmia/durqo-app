@@ -6,8 +6,8 @@ describe("ownership verification", () => {
   it("accepts only connected sources", () => {
     expect([...OWNERSHIP_METHODS].sort()).toEqual(["ga4_connected", "stripe_connected"]);
   });
-  it("offers Google Analytics or a reviewed screen recording until Stripe connection ships", () => {
-    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "durqo_access", "video_walkthrough", "live_call"]);
+  it("offers Google Analytics, Durqo access, documents in the seller's verified name, a recording or a live call", () => {
+    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "durqo_access", "ownership_documents", "video_walkthrough", "live_call"]);
   });
 });
 
@@ -15,9 +15,11 @@ describe("ownership verification", () => {
 import { METHODS_AVAILABLE_NOW, isLoomUrl, reportedBySeller } from "@/lib/verification";
 import { readFileSync as rf } from "node:fs";
 describe("connection-only checks", () => {
-  it("no documents or uploaded screenshots: only connections or a reviewed screen recording", () => {
+  it("only known methods; screenshots never verify ownership; documents only verify ownership", () => {
+    expect(METHODS_AVAILABLE_NOW.ownership).not.toContain("proof_screenshots");
     for (const t of ["ownership", "revenue", "traffic"] as const) {
-      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough", "live_call", "proof_screenshots", "durqo_access"]).toContain(m);
+      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "video_walkthrough", "live_call", "proof_screenshots", "durqo_access", "ownership_documents"]).toContain(m);
+      if (t !== "ownership") expect(METHODS_AVAILABLE_NOW[t]).not.toContain("ownership_documents");
       expect(METHODS_AVAILABLE_NOW[t]).toContain("video_walkthrough");
       expect(METHODS_AVAILABLE_NOW[t]).toContain("live_call");
     }
@@ -132,5 +134,22 @@ describe("only what exists is checked (owner, 26 Dec 2026)", () => {
   });
   it("hidden revenue can't be Verified", () => {
     expect(missingForBadge(base({ revenueStatus: "not_disclosed" }))).toEqual(["Revenue disclosure"]);
+  });
+});
+
+import { docFileError, docPath, isDocType } from "@/lib/ownership-docs";
+import { METHODS_AVAILABLE_NOW as M } from "@/lib/verification";
+describe("ownership from documents (owner, 26 Dec 2026)", () => {
+  it("is a way to verify ownership only", () => {
+    expect(M.ownership).toContain("ownership_documents");
+    expect(M.revenue).not.toContain("ownership_documents");
+  });
+  it("accepts PDFs and images up to 15 MB, stored under a random name", () => {
+    expect(docFileError("domain-invoice.pdf", 2000)).toBeNull();
+    expect(docFileError("x.docx", 2000)).toMatch(/PDF or an image/);
+    expect(docFileError("x.pdf", 16 * 1024 * 1024)).toMatch(/15 MB/);
+    expect(docPath("L", "D", "Trade Licence.JPG")).toBe("L/D.jpg");
+    expect(isDocType("domain_registration")).toBe(true);
+    expect(isDocType("selfie")).toBe(false);
   });
 });
