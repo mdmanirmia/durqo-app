@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { isTestEnv } from "@/lib/test-env";
 
 // Sep 27, 2026: server-side GA4 Measurement Protocol — POSTs a custom event
 // straight to GA4 from this app's own backend, mirroring the reasoning in
@@ -58,7 +59,7 @@ export async function sendGa4MeasurementProtocolEvent(
   params: Record<string, unknown>,
   clientIdSeed: string
 ): Promise<void> {
-  if (!GA4_MEASUREMENT_ID || !GA4_API_SECRET) return;
+  if (!GA4_MEASUREMENT_ID || !GA4_API_SECRET || isTestEnv()) return; // test environment: never report
 
   try {
     const res = await fetch(
