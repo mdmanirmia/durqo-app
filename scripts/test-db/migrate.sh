@@ -6,6 +6,8 @@
 set -euo pipefail
 
 URL="${TEST_DATABASE_URL:?TEST_DATABASE_URL secret is missing}"
+# A pasted secret often ends with a line break or space; remove all whitespace.
+URL="$(printf '%s' "$URL" | tr -d '[:space:]')"
 LIVE_REF="ylspcvogyhlliecyvuym"   # durqo.com's real database: never touch it
 TEST_REF="ckjhmulkplrpwkbidgpo"   # Durqo 2.0 Test
 PREVIEW="https://durqo-app-git-develop-monirs-projects-ec65089b.vercel.app"
