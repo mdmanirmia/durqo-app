@@ -53,3 +53,43 @@ export async function submitVerificationVideo(input: { listingId: string; url: s
   revalidatePath(`/dashboard/seller/listings/${listing.id}/edit`);
   return { ok: true };
 }
+
+// 26 Dec 2026: the seller asks for a live video call (owner: verification
+// stays open every way; a live call is one of them). Emails the admin, who
+// replies to set a time; recorded in durqo_events. At most one ask a day.
+export async function requestLiveCall(input: { listingId: string; checks: CheckType[]; when?: string }) {
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Not available right now." };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please log in again." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: "Not available right now." };
+
+  const { data: listing } = await admin.from("listings").select("id, title, seller_id").eq("id", input.listingId).maybeSingle();
+  if (!listing || listing.seller_id !== user.id) return { ok: false, error: "Listing not found." };
+  const checks = [...new Set(input.checks)].filter((c) => TYPES.includes(c));
+  if (!checks.length) return { ok: false, error: "Tick what you want checked on the call." };
+
+  const since = new Date(Date.now() - 86400000).toISOString();
+  const { count } = await admin
+    .from("durqo_events")
+    .select("id", { count: "exact", head: true })
+    .eq("event", "live_call_requested")
+    .eq("listing_id", listing.id)
+    .gte("occurred_at", since);
+  if ((count ?? 0) > 0) return { ok: false, error: "You already asked today. Durqo will email you to choose a time." };
+
+  const when = input.when?.trim().slice(0, 300) || "";
+  await admin.from("durqo_events").insert({ event: "live_call_requested", actor_id: user.id, listing_id: listing.id, data: { checks, when } });
+  await sendEmail(
+    ADMIN_EMAIL,
+    `Live call requested: ${listing.title}`,
+    `<p>The seller of <b>${esc(String(listing.title))}</b> asked for a live video call to verify: ${checks.map((c) => CHECK_LABELS[c]).join(", ")}.</p>
+     ${when ? `<p>Times that suit them: <i>${esc(when)}</i></p>` : ""}
+     <p>Reply to the seller to set a time, then record the result with "Live video call" on the listing's verification card.</p>
+     <p><a href="https://www.durqo.com/dashboard/admin/listings">Open listings</a></p>`
+  );
+  return { ok: true };
+}

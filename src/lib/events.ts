@@ -28,6 +28,7 @@ export const EVENT_LABELS: Record<string, string> = {
   dispute_resolved: "Durqo decided an issue",
   dispute_deadline_notice: "Dispute deadline notice to admin",
   weekly_summary_sent: "Weekly summary emailed to admin",
+  live_call_requested: "Seller asked for a live verification call",
   offer_made: "Buyer made an offer",
   offer_countered: "Counter-offer",
   offer_accepted: "Offer accepted",

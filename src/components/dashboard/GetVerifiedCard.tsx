@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, Plug, Video } from "lucide-react";
 import { submitVerificationVideo } from "@/app/dashboard/seller/listings/verification-video-actions";
 import { CHECK_LABELS, VIDEO_INSTRUCTIONS, type CheckType } from "@/lib/verification";
+import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
 import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 
 // 26 Dec 2026: seller's "Get verified" card on the listing edit page.
@@ -143,8 +144,9 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
         >
           Send for review
         </button>
-        <p className="mt-2 text-xs text-ink-faint">Durqo may also check with you on a short live video call.</p>
       </div>
+
+      <LiveCallRequest listingId={listingId} />
 
       {videos.length > 0 && (
         <div className="mt-4">
