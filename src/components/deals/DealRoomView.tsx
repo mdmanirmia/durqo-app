@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, FileText, Lock, MessageSquare, ShieldCheck, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { MAX_FILE_BYTES, NDA_IS_DRAFT, NDA_TERMS, fileError } from "@/lib/deal-room";
+import { MAX_FILE_BYTES, NDA_IS_DRAFT, NDA_SECTIONS, fileError } from "@/lib/deal-room";
 import {
   acceptRoomNda,
   answerRoomQuestion,
@@ -127,11 +127,19 @@ export default function DealRoomView({ room }: { room: RoomView }) {
               Draft wording, awaiting legal review. Not yet in use on durqo.com.
             </p>
           )}
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink">
-            {NDA_TERMS.map((t) => (
-              <li key={t}>{t}</li>
+          <p className="mt-3 text-sm text-ink-soft">Mutual confidentiality agreement for this deal. Both the buyer and the seller accept it.</p>
+          <div className="mt-2 max-h-[420px] space-y-3 overflow-y-auto rounded-xl border border-rule bg-paper p-4">
+            {NDA_SECTIONS.map((sec) => (
+              <div key={sec.title}>
+                <p className="text-sm font-semibold text-ink">{sec.title}</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-[13px] leading-5 text-ink">
+                  {sec.points.map((pt) => (
+                    <li key={pt}>{pt}</li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ol>
+          </div>
           <ul className="mt-3 space-y-1 text-sm text-ink-soft">
             {(["buyer", "seller"] as const).map((s) => {
               const n = room.ndas.find((x) => x.side === s);
