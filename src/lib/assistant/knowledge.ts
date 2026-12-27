@@ -125,6 +125,13 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
+    id: "valuation-from-sales",
+    q: "How does Durqo's free valuation work? Is it based on real sales?",
+    keys: ["valuation", "how much is my business worth", "free valuation", "multiple", "real sales", "valuation method"],
+    a: "The free valuation multiplies your yearly profit (or yearly revenue if you aren't profitable yet) by a range. When a category has at least 5 businesses sold on Durqo in the last 24 months with known income, the range comes from what those businesses actually sold for (the middle half of their multiples) and the result says how many sales it is based on. Until a category has that many sales, typical multiples for similar businesses are used. It is always an estimate, not an appraisal or an offer.",
+    links: [{ href: "/valuation", label: "Free valuation" }],
+  },
+  {
     id: "business-passport",
     q: "What is a Business Passport?",
     keys: ["business passport", "passport page", "ownership history", "owner history", "income history"],
