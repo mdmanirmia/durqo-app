@@ -14,6 +14,8 @@ export const BUYER_NAV: DashboardNavItem[] = [
   { href: "/dashboard/buyer/wishlist", label: "Wishlist", icon: "heart" },
   // Step 12 (Dec 26, 2026): offers and price talks.
   { href: "/dashboard/buyer/offers", label: "Offers", icon: "handCoins" },
+  // Step 17 (Dec 26, 2026): proof of funds for bigger purchases.
+  { href: "/dashboard/buyer/funds", label: "Proof of Funds", icon: "wallet" },
   { href: "/dashboard/buyer/messages", label: "Messages", icon: "messageCircle" },
   // Sep 10, 2026: mirrors the seller's own "Comments" tab — the buyer's
   // side of the same FAQ/Q&A thread (see /dashboard/buyer/comments/page.tsx).
@@ -55,6 +57,7 @@ export const ADMIN_NAV: DashboardNavItem[] = [
   { href: "/dashboard/admin/transfers", label: "Asset Transfers", icon: "arrowLeftRight" },
   // Step 10 (Dec 26, 2026): held payouts, risk reasons and open disputes with deadlines.
   { href: "/dashboard/admin/risk", label: "Risk & Disputes", icon: "shieldAlert" },
+  { href: "/dashboard/admin/funds", label: "Proof of Funds", icon: "wallet" },
   { href: "/dashboard/admin/withdrawals", label: "Withdrawals", icon: "wallet" },
   { href: "/dashboard/admin/referrals", label: "Refer & Earn", icon: "gift" },
   // Sep 27, 2026: new /valuation lead-gen tool (src/lib/valuation.ts) —

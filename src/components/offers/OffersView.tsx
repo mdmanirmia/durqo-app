@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BuyNowButton from "@/components/BuyNowButton";
 import { respondToOffer } from "@/lib/actions/offers";
+import { fundsLabel } from "@/lib/funds";
 import { OFFER_HOURS, PAY_DAYS, STATUS_LABEL, canTake, effectiveStatus, percentOff, waitingOn, type OfferAction, type Side } from "@/lib/offers";
 import type { OfferView } from "@/lib/offers.server";
 
@@ -52,6 +53,13 @@ function OfferCard({ o, side, now }: { o: OfferView; side: Side; now: number }) 
         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{STATUS_LABEL[status]}</span>
       </div>
 
+      {side === "seller" &&
+        (() => {
+          const f = fundsLabel(o.buyerFunds ?? null, o.amount);
+          return f ? (
+            <p className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${f.ok ? "bg-brand-soft text-brand-strong" : "bg-paper-sunk text-ink-soft"}`}>{f.text}</p>
+          ) : null;
+        })()}
       {status === "open" && (
         <p className="mt-2 text-xs text-ink-soft">
           {waitingOn(o) === side ? "Your answer is needed" : `Waiting for the ${waitingOn(o)}`} · open until {when(o.expires_at)}

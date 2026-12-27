@@ -125,6 +125,13 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
+    id: "proof-of-funds",
+    q: "How do I show a seller I can pay?",
+    keys: ["proof of funds", "funds verified", "bank statement", "show funds", "taka ache proman", "balance proof"],
+    a: "Upload a recent bank or investment statement (or a bank letter) in your own name under Proof of Funds in your buyer dashboard. You can cover your account number; Durqo only needs your name, the date, the bank and the balance. Durqo checks it privately and deletes the file once reviewed. Sellers who receive your offers then see \"Funds verified up to $X\" for 90 days, never the document or your exact balance.",
+    links: [{ href: "/dashboard/buyer/funds", label: "Proof of funds" }],
+  },
+  {
     id: "deal-room",
     q: "Where do the buyer and seller share documents after an offer?",
     keys: ["deal room", "documents", "nda", "confidential", "data room", "share documents", "kagoj", "document share"],
