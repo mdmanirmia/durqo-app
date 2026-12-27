@@ -36,6 +36,9 @@ export type ListingVerification = {
   revenueStatus: RevenueStatus | null;
   /** True when the seller reported income in the last 12 months. */
   reportsIncome: boolean;
+  /** True when the business has any traffic data: Google Analytics connected,
+   *  traffic numbers on the listing, or Analytics / Search Console screenshots. */
+  reportsTraffic: boolean;
   checks: Record<CheckType, PublicCheck>;
 };
 

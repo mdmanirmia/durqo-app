@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { incomeWindow } from "@/lib/income-averages";
 import {
+  PROOF_KINDS,
   methodLabel,
   type CheckType,
   type ListingVerification,
@@ -34,14 +35,21 @@ export async function loadListingVerification(listingId: string): Promise<Listin
   const admin = createAdminClient();
   if (!admin) return null;
 
-  const [{ data: listing }, { data: rows }, { data: stats }] = await Promise.all([
+  const [{ data: listing }, { data: rows }, { data: stats }, { data: seo }, { data: gaConn }, { count: trafficProofs }] = await Promise.all([
     admin.from("listings").select("id, status, seller_id, is_verified, revenue_status, ga_verified").eq("id", listingId).maybeSingle(),
     admin
       .from("listing_verifications")
       .select("id, check_type, status, source_kind, method, provider, asset_control, right_to_sell, period_start, period_end, public_summary, verified_at, expires_at, ended_reason")
       .eq("listing_id", listingId)
       .order("verified_at", { ascending: false }),
-    admin.from("listing_monthly_stats").select("month, income").eq("listing_id", listingId),
+    admin.from("listing_monthly_stats").select("month, income, ga_total_users, ga_page_views").eq("listing_id", listingId),
+    admin.from("listing_seo_data").select("ga_total_users, ga_total_page_views, semrush_total_traffic").eq("listing_id", listingId).maybeSingle(),
+    admin.from("listing_ga_connections").select("status").eq("listing_id", listingId).maybeSingle(),
+    admin
+      .from("listing_images")
+      .select("id", { count: "exact", head: true })
+      .eq("listing_id", listingId)
+      .in("kind", PROOF_KINDS.traffic ?? []),
   ]);
   if (!listing) return null;
 
@@ -55,6 +63,15 @@ export async function loadListingVerification(listingId: string): Promise<Listin
   const points = (stats ?? []).map((s) => ({ month: String(s.month).slice(0, 7), income: Number(s.income ?? 0) }));
   const reportsIncome = incomeWindow(points, 12).average > 0;
   const revenueStatus = (listing.revenue_status ?? null) as RevenueStatus | null;
+  // 26 Dec 2026 (owner): many businesses have no traffic (or no revenue).
+  // Then there is nothing to check, so it isn't shown as "not checked".
+  const reportsTraffic =
+    !!gaConn ||
+    Number(seo?.ga_total_users ?? 0) > 0 ||
+    Number(seo?.ga_total_page_views ?? 0) > 0 ||
+    Number(seo?.semrush_total_traffic ?? 0) > 0 ||
+    (stats ?? []).some((s) => Number(s.ga_total_users ?? 0) > 0 || Number(s.ga_page_views ?? 0) > 0) ||
+    (trafficProofs ?? 0) > 0;
 
   const checks = {} as Record<CheckType, PublicCheck>;
   for (const type of TYPES) {
@@ -109,6 +126,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
     identityVerified: !!(seller?.is_verified || seller?.payout_verified),
     revenueStatus,
     reportsIncome,
+    reportsTraffic,
     checks,
   };
 }

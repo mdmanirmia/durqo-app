@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, CircleDashed, Clock, FileCheck2, Link2, Lock, ShieldCheck } from "lucide-react";
+import { BadgeCheck, CircleDashed, Clock, FileCheck2, Link2, Lock, MinusCircle, ShieldCheck } from "lucide-react";
 import { loadPassport } from "@/lib/passport.server";
 import { VISIBILITY_LABEL, buildTimeline, currentChecks } from "@/lib/passport";
-import { ACTIVE_CHECKS, CHECK_LABELS, dateLabel, methodLabel, periodLabel } from "@/lib/verification";
+import { ACTIVE_CHECKS, CHECK_LABELS, dateLabel, periodLabel } from "@/lib/verification";
 import { CATEGORY_MAP } from "@/lib/categories";
 
 // Step 8 (26 Dec 2026): Business Passport (basic). What Durqo checked about
@@ -73,31 +73,52 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
           <h2 className="mt-8 text-base font-semibold text-ink">What Durqo checked</h2>
           <ul className="mt-3 divide-y divide-rule rounded-xl border border-rule">
             {ACTIVE_CHECKS.map((t) => {
-              const c = current[t];
-              const preRevenue = t === "revenue" && p.listing.revenueStatus === "pre_revenue";
+              const c = p.verification?.checks[t];
+              const raw = current[t];
+              const checked = c?.state === "verified";
+              const expired = c?.state === "expired";
+              // 26 Dec 2026 (owner): a business with no revenue or no traffic
+              // has nothing to check there, so it isn't "not checked".
+              const noRevenue = t === "revenue" && !checked && (p.listing.revenueStatus === "pre_revenue" || (p.listing.revenueStatus !== "revenue" && !p.verification?.reportsIncome));
+              const noTraffic = t === "traffic" && !checked && !p.verification?.reportsTraffic;
+              const line = checked
+                ? [
+                    c?.methodLabel,
+                    c?.verifiedAt ? `checked ${dateLabel(c.verifiedAt)}` : c?.sourceKind === "connected_source" ? "kept up to date by the connection" : "",
+                    periodLabel(c?.periodStart, c?.periodEnd) ? `covers ${periodLabel(c?.periodStart, c?.periodEnd)}` : "",
+                    c?.expiresAt ? `valid until ${dateLabel(c.expiresAt)}` : "",
+                  ].filter(Boolean).join(" · ")
+                : noRevenue
+                  ? p.listing.revenueStatus === "pre_revenue"
+                    ? "Pre-revenue business, confirmed by Durqo. There is no revenue to check."
+                    : "No revenue reported, so there is nothing to check."
+                  : noTraffic
+                    ? "No traffic reported, so there is nothing to check."
+                    : expired
+                      ? `The last check expired${c?.expiresAt ? ` on ${dateLabel(c.expiresAt)}` : ""} and needs renewing.`
+                      : t === "ownership"
+                        ? "Not checked by Durqo yet. Ownership is confirmed at handover in the Transfer Room, before the seller is paid."
+                        : "Not checked by Durqo yet. Numbers on the listing are reported by the seller.";
+              const badge = checked
+                ? { text: "Checked", on: true }
+                : noRevenue
+                  ? { text: p.listing.revenueStatus === "pre_revenue" ? "Pre-revenue" : "No revenue", on: false }
+                  : noTraffic
+                    ? { text: "No traffic", on: false }
+                    : { text: expired ? "Expired" : "Not checked", on: false };
               return (
                 <li key={t} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-ink">{CHECK_LABELS[t]}</p>
-                    {c ? (
-                      <p className="text-ink-soft">
-                        {methodLabel(c.method)} · checked {dateLabel(c.verified_at)}
-                        {periodLabel(c.period_start, c.period_end) ? ` · covers ${periodLabel(c.period_start, c.period_end)}` : ""}
-                        {c.expires_at ? ` · valid until ${dateLabel(c.expires_at)}` : ""}
-                      </p>
-                    ) : (
-                      <p className="text-ink-soft">{preRevenue
-                          ? "Pre-revenue business, confirmed by Durqo."
-                          : t === "ownership"
-                            ? "Not checked by Durqo yet. Ownership is confirmed at handover in the Transfer Room, before the seller is paid."
-                            : "Not checked by Durqo yet. Numbers on the listing are reported by the seller."}</p>
-                    )}
-                    {c?.public_summary && <p className="mt-0.5 text-ink-soft">{c.public_summary}</p>}
+                    <p className="text-ink-soft">{line}</p>
+                    {checked && (c?.summary ?? raw?.public_summary) && <p className="mt-0.5 text-ink-soft">{c?.summary ?? raw?.public_summary}</p>}
                   </div>
-                  {c ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong"><BadgeCheck size={13} /> Checked</span>
+                  {badge.on ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong"><BadgeCheck size={13} /> {badge.text}</span>
                   ) : (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-semibold text-ink-soft"><CircleDashed size={13} /> {preRevenue ? "Pre-revenue" : "Not checked"}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-paper-sunk px-2.5 py-1 text-xs font-semibold text-ink-soft">
+                      {noRevenue || noTraffic ? <MinusCircle size={13} /> : <CircleDashed size={13} />} {badge.text}
+                    </span>
                   )}
                 </li>
               );

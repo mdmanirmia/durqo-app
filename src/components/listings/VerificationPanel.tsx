@@ -102,7 +102,10 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
     const st = v.checks[t].state;
     return st === "verified" || st === "expired" || st === "invalidated";
   });
-  const reported = reportedBySeller(v).filter((t) => t !== "revenue" || v.reportsIncome || v.revenueStatus === "revenue");
+  // 26 Dec 2026 (owner): no traffic or no revenue means nothing to report or check.
+  const reported = reportedBySeller(v).filter(
+    (t) => (t !== "revenue" || v.reportsIncome || v.revenueStatus === "revenue") && (t !== "traffic" || v.reportsTraffic)
+  );
   const ownershipOpen = v.checks.ownership.state !== "verified";
   const revenueLine =
     v.revenueStatus === "pre_revenue"

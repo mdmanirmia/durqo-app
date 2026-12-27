@@ -2,6 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canViewPassport, type PassportCheckRow, type PassportVisibility } from "@/lib/passport";
+import { loadListingVerification } from "@/lib/data/verification.server";
+import type { ListingVerification } from "@/lib/verification";
 
 export type PassportData = {
   listing: { id: string; title: string; slug: string | null; categoryId: string; status: string; saleOutcome: string | null; createdAt: string; revenueStatus: string | null; sellerId: string };
@@ -12,6 +14,7 @@ export type PassportData = {
   ga: { status: string; connectedAt: string | null; lastSyncedAt: string | null } | null;
   income: { provider: string; status: string; connectedAt: string | null; lastSyncedAt: string | null }[];
   soldOnDurqoAt: string | null;
+  verification: ListingVerification | null;
 };
 
 // Step 8 (26 Dec 2026): loads a Passport after checking who may see it.
@@ -37,7 +40,7 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
   const visibility = ((pass?.visibility as PassportVisibility) ?? "private") as PassportVisibility;
   if (!canViewPassport(visibility, { id: user?.id ?? null, isAdmin: me?.role === "admin" }, l.seller_id as string)) return "hidden";
 
-  const [{ data: checks }, { data: ga }, { data: income }, { data: seller }, { data: sale }] = await Promise.all([
+  const [{ data: checks }, { data: ga }, { data: income }, { data: seller }, { data: sale }, verification] = await Promise.all([
     admin
       .from("listing_verifications")
       .select("check_type, status, method, verified_at, expires_at, ended_at, ended_reason, period_start, period_end, public_summary")
@@ -49,6 +52,7 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
     l.sale_outcome === "sold_on_durqo"
       ? admin.from("orders").select("completed_at").eq("listing_id", l.id).eq("status", "completed").order("completed_at", { ascending: false }).limit(1).maybeSingle()
       : Promise.resolve({ data: null }),
+    loadListingVerification(l.id as string),
   ]);
 
   return {
@@ -75,5 +79,6 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
       lastSyncedAt: (r.last_synced_at as string) ?? null,
     })),
     soldOnDurqoAt: (sale as { completed_at?: string } | null)?.completed_at ?? null,
+    verification,
   };
 }
