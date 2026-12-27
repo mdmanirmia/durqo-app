@@ -8,6 +8,8 @@ import ListingEditForm from "@/components/listings/ListingEditForm";
 import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
 import GetVerifiedCard, { type SellerVideoRow, type SellerProofRequest } from "@/components/dashboard/GetVerifiedCard";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
+import PassportSettings from "@/components/dashboard/PassportSettings";
+import type { PassportVisibility } from "@/lib/passport";
 
 // Sellers can edit a listing at any time after submission — not just while
 // it's still pending review. This isn't gated to any particular status
@@ -105,6 +107,9 @@ export default async function SellerEditListingPage({ params }: { params: Promis
     }));
   }
 
+  // Step 8 (Dec 26, 2026): Business Passport visibility (private by default).
+  const { data: passport } = await supabase.from("listing_passports").select("visibility").eq("listing_id", id).maybeSingle();
+
   return (
     <DashboardShell title="Seller Dashboard" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {openAction && (
@@ -125,6 +130,9 @@ export default async function SellerEditListingPage({ params }: { params: Promis
             }}
           />
         </div>
+      )}
+      {(listing.status === "published" || listing.status === "sold") && (
+        <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "private")} />
       )}
       <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} />
       <ListingEditForm

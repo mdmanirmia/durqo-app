@@ -68,6 +68,8 @@ import ProofGalleryButton from "@/components/ProofGalleryButton";
 import BuyNowButton from "@/components/BuyNowButton";
 import MakeOfferButton from "@/components/MakeOfferButton";
 import { effectiveStatus } from "@/lib/offers";
+import { canViewPassport, type PassportVisibility } from "@/lib/passport";
+import { FileCheck2 } from "lucide-react";
 import SoldSeal from "@/components/listings/SoldSeal";
 import WishlistButton from "@/components/WishlistButton";
 import ChatWithSellerButton from "@/components/ChatWithSellerButton";
@@ -305,6 +307,20 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
     data: { user: viewer },
   } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
   const isListingSeller = !!viewer && viewer.id === listing.seller.id;
+  // Step 8 (Dec 26, 2026): show the Business Passport link only to people
+  // the owner allows (private by default: owner and admins only).
+  let showPassport = false;
+  {
+    const pa = createAdminClient();
+    if (pa && listing.slug) {
+      const [{ data: pp }, { data: vp }] = await Promise.all([
+        pa.from("listing_passports").select("visibility").eq("listing_id", listing.id).maybeSingle(),
+        viewer ? pa.from("profiles").select("role").eq("id", viewer.id).maybeSingle() : Promise.resolve({ data: null }),
+      ]);
+      showPassport = canViewPassport((pp?.visibility as PassportVisibility) ?? "private", { id: viewer?.id ?? null, isAdmin: vp?.role === "admin" }, listing.seller.id);
+    }
+  }
+
   // Step 12 (Dec 26, 2026): the viewer's own open or accepted offer, if any.
   let viewerOffer: { amount: number; status: string } | null = null;
   if (viewer && supabase && !isListingSeller) {
@@ -768,6 +784,14 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
             </SectionCard>
 
             {verification && <VerificationPanel v={verification} />}
+            {showPassport && (
+              <Link
+                href={`/passport/${listing.slug}`}
+                className="-mt-2 flex items-center gap-2 self-start rounded-lg border border-rule bg-paper-raised px-3 py-2 text-sm font-semibold text-ink hover:border-brand hover:text-brand-strong"
+              >
+                <FileCheck2 size={15} /> Business Passport: what Durqo checked, how and when
+              </Link>
+            )}
 
             {/* Overview */}
             <SectionCard
