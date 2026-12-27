@@ -22,3 +22,43 @@ code is live**, never before.
 Run them by hand with `npm test`. Tests live in `tests/`. Every new feature adds its own tests there.
 
 - Existing accounts (made before the sign-up consent box): keep getting new-listing emails, with unsubscribe (owner decision 26 Dec 2026).
+
+## Durqo 2.0 release (prepared 26 Dec 2026, waiting for the owner's "live koro")
+
+develop is 97 commits ahead of main (250 files). Tests: 145 passing; build passes.
+
+### Before merging
+- Database: migrations 099 to 122 are already applied to the shared database (all additive).
+  Only 098 waits for release day (see above).
+- Vercel Production settings:
+  - `INTEGRATIONS_ENCRYPTION_KEY`: recommended to set now (a long random value), before any
+    seller connects Stripe or WooCommerce. Without it the service-role key is used. Never change
+    it once connections exist, or stored keys can't be read.
+  - `MEMBERSHIP_PAID_ON`: leave unset (paid plan stays switched off).
+  - `ESCROW_CONFIRMED`: leave unset.
+- Owner to confirm: the offer price -> checkout path has not been tested with a real payment
+  (Step 2 / Step 12). Option: one small real payment right after release, then refund.
+
+### What starts for real users when it goes live
+- Emails: seller reminder for half-finished listings (Step 7), Monday summary to admin (Step 11),
+  offer and counter-offer emails (Step 12), Close a Deal invites (Step 16), price-drop and sold
+  emails for saved businesses (Step 19, only for changes from release day on), monthly seller
+  report from 1 Jan 14:00 UTC (Step 19). All marketing emails respect consent and carry unsubscribe.
+- New pages: offers, private deal room, purchase agreement, Close a Deal, proof of funds,
+  Business Passport, /verify/<code>, Certificate of Transfer, admin Health/Risk/Funds/Membership.
+- Valuation ranges now come from published marketplace sale data, with sources shown.
+- After a sale on Durqo the old owner's Google / Stripe / WooCommerce connections are ended
+  (daily sync job).
+
+### Stays off
+- Paid buyer membership (hidden; admins only). Escrow.com. AI-ready listings and AI agents.
+
+### Merge
+1. `git checkout main && git merge --no-ff develop` then push; wait for the Vercel production deploy.
+2. Run 098 (above).
+3. Check: homepage, /buy, a listing signed out and signed in, seller dashboard, an offer screen,
+   /valuation, admin dashboard, admin Health. Watch Vercel logs for the 10-minute job for 30 minutes.
+
+### Rollback
+- Vercel: promote the previous production deployment (main at ac0caad) in one click.
+- Database changes are additive, so the old site keeps working on the same database.
