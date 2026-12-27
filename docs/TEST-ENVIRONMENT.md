@@ -39,3 +39,15 @@ Supabase dashboard.
 | STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET | Stripe **test mode** keys |
 | SSLCOMMERZ_STORE_ID / SSLCOMMERZ_STORE_PASSWORD | SSLCommerz sandbox store (optional) |
 | SSLCOMMERZ_IS_LIVE | false |
+
+## Payments and Transfer Rooms in the test site (added Dec 27, 2026)
+
+- Stripe sandbox ("Durqo") has its own webhook destination `durqo-2-test-preview`
+  pointing at `https://durqo-app-git-develop-monirs-projects-ec65089b.vercel.app/api/webhooks/stripe`
+  (events: checkout.session.completed, checkout.session.expired). The live webhook is untouched.
+- Vercel Preview (branch `develop`) has its own `STRIPE_WEBHOOK_SECRET` (that destination's signing secret)
+  and `ASSET_TRANSFER_ROOMS_ENABLED=true`, matching live.
+- The develop preview domain is listed under Vercel → Deployment Protection → Exceptions, so Stripe
+  (and the test database's cron calls) can reach it. Anyone with the link can open the test site; it only
+  holds test data. Remove the exception to lock it again.
+- Test card: 4242 4242 4242 4242, any future date, any CVC.
