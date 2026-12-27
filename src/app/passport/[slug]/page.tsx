@@ -162,6 +162,11 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
               <li key={i} className="relative text-sm">
                 <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-paper-raised bg-brand" />
                 <span className="text-ink">{e.text}</span>
+                {e.kind === "sale" && p.certificateCode && (
+                  <Link href={`/verify/${p.certificateCode}`} className="ml-2 text-xs font-semibold text-brand-strong hover:underline">
+                    Certificate {p.certificateCode}
+                  </Link>
+                )}
                 <span className="ml-2 inline-flex items-center gap-1 text-xs text-ink-soft"><Clock size={11} /> {dateLabel(e.at)}</span>
               </li>
             ))}

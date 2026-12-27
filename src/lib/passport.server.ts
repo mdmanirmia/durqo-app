@@ -15,6 +15,7 @@ export type PassportData = {
   income: { provider: string; status: string; connectedAt: string | null; lastSyncedAt: string | null }[];
   soldOnDurqoAt: string | null;
   verification: ListingVerification | null;
+  certificateCode: string | null;
 };
 
 // Step 8 (26 Dec 2026): loads a Passport after checking who may see it.
@@ -54,6 +55,8 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
       : Promise.resolve({ data: null }),
     loadListingVerification(l.id as string),
   ]);
+  // Step 18: the transfer certificate of a sale on Durqo, if one was issued.
+  const { data: cert } = await admin.from("transfer_certificates").select("verify_code").eq("listing_id", l.id).order("issued_at", { ascending: false }).limit(1).maybeSingle();
 
   return {
     listing: {
@@ -80,5 +83,6 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
     })),
     soldOnDurqoAt: (sale as { completed_at?: string } | null)?.completed_at ?? null,
     verification,
+    certificateCode: (cert?.verify_code as string) ?? null,
   };
 }
