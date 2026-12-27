@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { PassportVisibility } from "@/lib/passport";
+import { currentOwnerId, type PassportVisibility } from "@/lib/passport";
 
 const ALLOWED: PassportVisibility[] = ["private", "signed_in", "public"];
 
@@ -18,8 +18,12 @@ export async function setPassportVisibility(listingId: string, visibility: Passp
   if (!user) return { ok: false, error: "Please log in again." };
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "Not available right now." };
-  const { data: l } = await admin.from("listings").select("seller_id, slug").eq("id", listingId).maybeSingle();
-  if (!l || l.seller_id !== user.id) return { ok: false, error: "Listing not found." };
+  const [{ data: l }, { data: owners }] = await Promise.all([
+    admin.from("listings").select("seller_id, slug").eq("id", listingId).maybeSingle(),
+    admin.from("passport_owners").select("owner_no, user_id, until").eq("listing_id", listingId),
+  ]);
+  // Step 21: after a sale on Durqo, the new owner decides (the old owner no longer can).
+  if (!l || currentOwnerId(owners ?? [], l.seller_id as string) !== user.id) return { ok: false, error: "Listing not found." };
   const { error } = await admin
     .from("listing_passports")
     .upsert({ listing_id: listingId, visibility, updated_at: new Date().toISOString() }, { onConflict: "listing_id" });

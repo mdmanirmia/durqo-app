@@ -48,6 +48,7 @@ export function buildTimeline(input: {
   checks: PassportCheckRow[];
   connections: { label: string; connectedAt: string | null }[];
   soldOnDurqoAt: string | null;
+  owners?: OwnerStep[];
   now: number;
 }): TimelineItem[] {
   const out: TimelineItem[] = [{ at: input.listedAt, text: "Listed on Durqo", kind: "listing" }];
@@ -65,7 +66,10 @@ export function buildTimeline(input: {
   for (const k of input.connections) {
     if (k.connectedAt) out.push({ at: k.connectedAt, text: `${k.label} connected`, kind: "connection" });
   }
-  if (input.soldOnDurqoAt) out.push({ at: input.soldOnDurqoAt, text: "Sold on Durqo", kind: "sale" });
+  // Step 21: each sale on Durqo names the next owner by number only.
+  const handovers = (input.owners ?? []).filter((o) => o.via === "bought_on_durqo");
+  for (const o of handovers) out.push({ at: o.since, text: `Sold on Durqo; Owner ${o.no} took over`, kind: "sale" });
+  if (input.soldOnDurqoAt && !handovers.length) out.push({ at: input.soldOnDurqoAt, text: "Sold on Durqo", kind: "sale" });
   return out.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 }
 
@@ -80,4 +84,69 @@ export function currentChecks(checks: PassportCheckRow[], now: number): Partial<
     if (!prev || new Date(c.verified_at ?? 0).getTime() > new Date(prev.verified_at ?? 0).getTime()) out[t] = c;
   }
   return out;
+}
+
+// ---------- Step 21 (Dec 26, 2026): Business Passport (full) ----------
+
+// The chain of owners. Only numbers, dates and how the business changed
+// hands: never a name, email or account of any owner.
+export type OwnerStep = { no: number; since: string; until: string | null; via: "listed" | "bought_on_durqo"; certificateCode: string | null };
+
+export function ownershipChain(
+  rows: { owner_no: number; since: string; until: string | null; via: string; order_id: string | null }[],
+  listing: { createdAt: string },
+  certByOrder: Record<string, string> = {}
+): OwnerStep[] {
+  if (!rows.length) return [{ no: 1, since: listing.createdAt, until: null, via: "listed", certificateCode: null }];
+  return [...rows]
+    .sort((a, b) => a.owner_no - b.owner_no)
+    .map((r) => ({
+      no: r.owner_no,
+      since: r.since,
+      until: r.until,
+      via: r.via === "bought_on_durqo" ? "bought_on_durqo" : "listed",
+      certificateCode: r.order_id ? certByOrder[r.order_id] ?? null : null,
+    }));
+}
+
+/** Who owns the business now: the newest owner on record, else the seller who listed it. */
+export function currentOwnerId(rows: { owner_no: number; user_id: string; until: string | null }[], sellerId: string): string {
+  const open = rows.filter((r) => !r.until).sort((a, b) => b.owner_no - a.owner_no)[0];
+  return open?.user_id ?? sellerId;
+}
+
+// Monthly income read straight from connected sources, per currency, with
+// missing months shown as 0 so gaps are visible.
+export type IncomeSeries = { currency: string; providers: string[]; months: { month: string; amount: number }[]; total: number };
+
+export function incomeHistory(
+  points: { month: string; amount: number; currency: string; provider: string }[],
+  maxMonths = 24
+): IncomeSeries[] {
+  const byCur = new Map<string, Map<string, number>>();
+  const provs = new Map<string, Set<string>>();
+  for (const p of points) {
+    const cur = (p.currency || "USD").toUpperCase();
+    const m = p.month.slice(0, 7);
+    if (!byCur.has(cur)) byCur.set(cur, new Map());
+    byCur.get(cur)!.set(m, (byCur.get(cur)!.get(m) ?? 0) + Number(p.amount || 0));
+    if (!provs.has(cur)) provs.set(cur, new Set());
+    provs.get(cur)!.add(p.provider);
+  }
+  const out: IncomeSeries[] = [];
+  for (const [cur, map] of byCur) {
+    const keys = [...map.keys()].sort();
+    const last = keys[keys.length - 1];
+    const [ly, lm] = last.split("-").map(Number);
+    const firstAllowed = new Date(Date.UTC(ly, lm - maxMonths, 1));
+    const first = keys[0] > firstAllowed.toISOString().slice(0, 7) ? keys[0] : firstAllowed.toISOString().slice(0, 7);
+    const months: { month: string; amount: number }[] = [];
+    const [fy, fm] = first.split("-").map(Number);
+    for (let d = new Date(Date.UTC(fy, fm - 1, 1)); d.toISOString().slice(0, 7) <= last; d.setUTCMonth(d.getUTCMonth() + 1)) {
+      const k = d.toISOString().slice(0, 7);
+      months.push({ month: k, amount: Math.round((map.get(k) ?? 0) * 100) / 100 });
+    }
+    out.push({ currency: cur, providers: [...provs.get(cur)!].sort(), months, total: Math.round(months.reduce((a, b) => a + b.amount, 0) * 100) / 100 });
+  }
+  return out.sort((a, b) => b.total - a.total);
 }

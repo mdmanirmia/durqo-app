@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, CircleDashed, Clock, FileCheck2, Link2, Lock, MinusCircle, ShieldCheck } from "lucide-react";
+import { BadgeCheck, CircleDashed, Clock, FileCheck2, KeyRound, Link2, Lock, MinusCircle, ShieldCheck, TrendingUp } from "lucide-react";
+import PassportSettings from "@/components/dashboard/PassportSettings";
+import type { IncomeSeries } from "@/lib/passport";
 import { loadPassport } from "@/lib/passport.server";
 import { VISIBILITY_LABEL, buildTimeline, currentChecks } from "@/lib/passport";
 import { ACTIVE_CHECKS, CHECK_LABELS, dateLabel, periodLabel } from "@/lib/verification";
@@ -40,7 +42,8 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
     ...(p.ga ? [{ label: "Google Analytics", connectedAt: p.ga.connectedAt }] : []),
     ...p.income.map((i) => ({ label: `${PROVIDER[i.provider] ?? i.provider} (income)`, connectedAt: i.connectedAt })),
   ];
-  const timeline = buildTimeline({ listedAt: p.listing.createdAt, checks: p.checks, connections, soldOnDurqoAt: p.soldOnDurqoAt, now });
+  const timeline = buildTimeline({ listedAt: p.listing.createdAt, checks: p.checks, connections, soldOnDurqoAt: p.soldOnDurqoAt, owners: p.owners, now });
+  const changedHands = p.owners.length > 1;
   const category = CATEGORY_MAP[p.listing.categoryId]?.name ?? p.listing.categoryId;
   const statusText =
     p.listing.status === "published"
@@ -55,22 +58,27 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
 
   return (
     <main className="dash-bg min-h-screen">
-      <div className="mx-auto max-w-3xl px-4 py-8 md:py-12">
-        <div className="rounded-2xl border border-rule bg-paper-raised p-6 shadow-[var(--shadow-card)] md:p-8">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-strong">
-            <FileCheck2 size={15} /> Business Passport
+      <section className="bg-[radial-gradient(60%_100%_at_15%_0%,rgba(16,185,129,0.25),transparent_60%),linear-gradient(170deg,#0B1324,#0E1A30)] px-4 pb-24 pt-10 text-white md:pt-14">
+        <div className="mx-auto max-w-3xl">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-200 ring-1 ring-white/15">
+            <FileCheck2 size={14} /> Business Passport
           </p>
-          <h1 className="mt-2 text-2xl font-semibold text-ink md:text-3xl">{p.listing.title}</h1>
-          <p className="mt-1 text-sm text-ink-soft">
+          <h1 className="mt-4 text-3xl font-semibold leading-tight md:text-4xl">{p.listing.title}</h1>
+          <p className="mt-2 text-sm text-white/70">
             {category} · Listed {dateLabel(p.listing.createdAt)} · {statusText}
+            {changedHands && ` · Owner ${p.owners[p.owners.length - 1].no} now`}
           </p>
           {p.listing.slug && p.listing.status === "published" && (
-            <Link href={`/listing/${p.listing.slug}`} className="mt-3 inline-block text-sm font-semibold text-brand-strong hover:underline">
+            <Link href={`/listing/${p.listing.slug}`} className="mt-4 inline-block rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/15 hover:bg-white/15">
               View the listing
             </Link>
           )}
+        </div>
+      </section>
+      <div className="mx-auto -mt-16 max-w-3xl px-4 pb-12">
+        <div className="rounded-3xl border border-rule bg-paper-raised p-6 shadow-[var(--shadow-lift)] md:p-8">
 
-          <h2 className="mt-8 text-base font-semibold text-ink">What Durqo checked</h2>
+          <h2 className="text-base font-semibold text-ink">What Durqo checked</h2>
           <ul className="mt-3 divide-y divide-rule rounded-xl border border-rule">
             {ACTIVE_CHECKS.map((t) => {
               const c = p.verification?.checks[t];
@@ -125,7 +133,7 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
             })}
             <li className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-ink">Seller identity</p>
+                <p className="font-medium text-ink">{changedHands ? "Seller identity at the last sale" : "Seller identity"}</p>
                 <p className="text-ink-soft">{p.sellerIdVerified ? "Government ID reviewed by Durqo." : "Not verified yet. Durqo checks it before any payout and before a deal starts."}</p>
               </div>
               {p.sellerIdVerified ? (
@@ -143,18 +151,58 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
             <ul className="mt-3 space-y-2 text-sm">
               {p.ga && (
                 <li className="flex items-center gap-2 text-ink">
-                  <Link2 size={14} className="text-ink-faint" /> Google Analytics: {p.ga.status === "active" ? "connected" : "connection needs fixing"}
+                  <Link2 size={14} className="text-ink-faint" /> Google Analytics: {p.ga.status === "active" ? "connected" : p.ga.status === "disconnected" ? "ended" : "connection needs fixing"}
                   {p.ga.lastSyncedAt && <span className="text-ink-soft">· last read {dateLabel(p.ga.lastSyncedAt)}</span>}
                 </li>
               )}
               {p.income.map((i) => (
                 <li key={i.provider} className="flex items-center gap-2 text-ink">
-                  <Link2 size={14} className="text-ink-faint" /> {PROVIDER[i.provider] ?? i.provider} (income): {i.status === "active" ? "connected" : "connection needs fixing"}
+                  <Link2 size={14} className="text-ink-faint" /> {PROVIDER[i.provider] ?? i.provider} (income): {i.status === "active" ? "connected" : i.status === "ended" ? "ended at the sale (history kept)" : "connection needs fixing"}
                   {i.lastSyncedAt && <span className="text-ink-soft">· last read {dateLabel(i.lastSyncedAt)}</span>}
                 </li>
               ))}
             </ul>
           )}
+
+          {p.incomeHistory.length > 0 && (
+            <>
+              <h2 className="mt-8 flex items-center gap-2 text-base font-semibold text-ink">
+                <TrendingUp size={17} className="text-brand-strong" /> Income read from connected accounts
+              </h2>
+              <p className="mt-1 text-sm text-ink-soft">Monthly totals Durqo read directly from the business&rsquo;s own accounts, not typed by the seller.</p>
+              {p.incomeHistory.map((h) => (
+                <IncomeChart key={h.currency} h={h} />
+              ))}
+            </>
+          )}
+
+          <h2 className="mt-8 flex items-center gap-2 text-base font-semibold text-ink">
+            <KeyRound size={17} className="text-brand-strong" /> Owners on Durqo
+          </h2>
+          <p className="mt-1 text-sm text-ink-soft">Owners are shown by number only. No owner&rsquo;s name or personal details are ever on the Passport.</p>
+          <ol className="mt-3 space-y-2">
+            {p.owners.map((o) => (
+              <li key={o.no} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rule px-4 py-3 text-sm">
+                <span className="flex items-center gap-3">
+                  <span className={`grid h-8 w-8 place-items-center rounded-full text-xs font-bold ${o.until ? "bg-paper-sunk text-ink-soft" : "bg-brand-soft text-brand-strong"}`}>{o.no}</span>
+                  <span>
+                    <b className="text-ink">Owner {o.no}</b>
+                    <span className="block text-ink-soft">
+                      {o.via === "bought_on_durqo" ? "Bought on Durqo" : "Listed it on Durqo"} · {dateLabel(o.since)}
+                      {o.until ? ` to ${dateLabel(o.until)}` : " to now"}
+                    </span>
+                  </span>
+                </span>
+                {o.certificateCode ? (
+                  <Link href={`/verify/${o.certificateCode}`} className="text-xs font-semibold text-brand-strong hover:underline">
+                    Certificate {o.certificateCode}
+                  </Link>
+                ) : !o.until ? (
+                  <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong">Current owner</span>
+                ) : null}
+              </li>
+            ))}
+          </ol>
 
           <h2 className="mt-8 text-base font-semibold text-ink">Timeline</h2>
           <ol className="mt-3 space-y-3 border-l border-rule pl-4">
@@ -176,7 +224,12 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
             Built only from Durqo&rsquo;s own records: checks Durqo made, accounts connected to Durqo and sales completed on Durqo. A check
             covers what was seen at that time; numbers can change after it.
           </p>
-          {p.viewerIsOwner && (
+          {p.viewerIsOwner && changedHands && (
+            <div className="mt-6">
+              <PassportSettings listingId={p.listing.id} slug={p.listing.slug} initial={p.visibility} />
+            </div>
+          )}
+          {p.viewerIsOwner && !changedHands && (
             <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-xs text-ink-soft">
               Who can see this: <b className="text-ink">{VISIBILITY_LABEL[p.visibility]}</b>. Change it on your listing&rsquo;s{" "}
               <Link href={`/dashboard/seller/listings/${p.listing.id}/edit`} className="font-semibold text-brand-strong hover:underline">edit page</Link>.
@@ -185,5 +238,49 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
         </div>
       </div>
     </main>
+  );
+}
+
+// Step 21 (Dec 26, 2026): a simple bar chart of monthly income from
+// connected accounts. One series, one colour; the exact value is in each
+// bar's tooltip and the latest month is labelled.
+function IncomeChart({ h }: { h: IncomeSeries }) {
+  const max = Math.max(...h.months.map((m) => m.amount), 1);
+  const money = (n: number) => `${h.currency === "USD" ? "$" : `${h.currency} `}${Math.round(n).toLocaleString("en-US")}`;
+  const mon = (k: string) => new Date(`${k}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
+  const last = h.months[h.months.length - 1];
+  const sources = h.providers.map((x) => PROVIDER[x] ?? x).join(" + ");
+  return (
+    <div className="mt-3 rounded-2xl border border-rule p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+        <span className="text-ink-soft">
+          {sources} · {h.currency}
+        </span>
+        <span className="text-ink">
+          {mon(last.month)}: <b className="mono">{money(last.amount)}</b>
+        </span>
+      </div>
+      <div className="mt-3 flex h-32 items-end gap-[3px]" role="img" aria-label={`Monthly income, ${mon(h.months[0].month)} to ${mon(last.month)}`}>
+        {h.months.map((m) => (
+          <div key={m.month} className="group relative flex h-full flex-1 items-end" title={`${mon(m.month)}: ${money(m.amount)}`}>
+            <div className="w-full rounded-t-[4px] bg-[#10B981] transition group-hover:bg-[#047857]" style={{ height: `${Math.max((m.amount / max) * 100, m.amount > 0 ? 2 : 0)}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-ink-faint">
+        <span>{mon(h.months[0].month)}</span>
+        <span>{mon(last.month)}</span>
+      </div>
+      <table className="sr-only">
+        <tbody>
+          {h.months.map((m) => (
+            <tr key={m.month}>
+              <td>{mon(m.month)}</td>
+              <td>{money(m.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

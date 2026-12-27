@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { endOldOwnerConnections } from "@/lib/ownership-handover.server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncListingGaStats } from "@/lib/data/ga-sync.server";
@@ -46,6 +47,10 @@ export async function GET(request: Request) {
   if (!admin) {
     return NextResponse.json({ error: "Backend isn't connected yet." }, { status: 500 });
   }
+
+  // Step 21 (Dec 26, 2026): stop using a previous owner's logins and keys
+  // after a sale on Durqo, before anything below reads with them.
+  const handover = await endOldOwnerConnections(admin).catch((err) => ({ ended: 0, error: err instanceof Error ? err.message : "failed" }));
 
   // --- Google Analytics: every listing with a selected GA4 property and a
   // stored refresh token, regardless of current status — a listing sitting
@@ -136,7 +141,7 @@ export async function GET(request: Request) {
 
   // Step 13 (Dec 26, 2026): connected income sources (Stripe, WooCommerce).
   const incomeResults: { listingId: string; provider: string; ok: boolean; error?: string }[] = [];
-  const { data: incomeConns } = await admin.from("listing_income_connections").select("listing_id, provider");
+  const { data: incomeConns } = await admin.from("listing_income_connections").select("listing_id, provider").neq("status", "ended");
   for (const c of incomeConns ?? []) {
     try {
       await syncIncomeConnection(c.listing_id as string, c.provider as IncomeProvider);
@@ -150,6 +155,7 @@ export async function GET(request: Request) {
   revalidatePath("/");
 
   return NextResponse.json({
+    handover,
     income: { total: incomeResults.length, succeeded: incomeResults.filter((r) => r.ok).length },
     ga: { total: gaResults.length, succeeded: gaResults.filter((r) => r.ok).length, results: gaResults },
     youtube: { total: ytResults.length, succeeded: ytResults.filter((r) => r.ok).length, results: ytResults },
