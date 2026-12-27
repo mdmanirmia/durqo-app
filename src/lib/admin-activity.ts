@@ -33,7 +33,8 @@ export type ActivityKind =
   | "listing_check_ended"
   | "listing_revenue_status_set"
   | "listing_proof_requested"
-  | "order_refunded";
+  | "order_refunded"
+  | "payout_hold_released";
 
 export interface ActivityEntry {
   kind: ActivityKind;

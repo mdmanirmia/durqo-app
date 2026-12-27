@@ -4,6 +4,7 @@ import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ADMIN_DECISION_DAYS, disputeDeadline } from "@/lib/risk";
+import ReleaseHoldButton from "@/components/admin/ReleaseHoldButton";
 
 // Step 10 (Dec 26, 2026): Risk & Disputes. Payouts on hold (and why), and
 // every open Transfer Room issue with its time limits. Decisions are still
@@ -55,7 +56,7 @@ export default async function RiskPage() {
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase text-ink-soft">
-                <tr><th className="py-2 pr-4">Order</th><th className="py-2 pr-4">Amount</th><th className="py-2 pr-4">Why</th><th className="py-2">Paid</th></tr>
+                <tr><th className="py-2 pr-4">Order</th><th className="py-2 pr-4">Amount</th><th className="py-2 pr-4">Why</th><th className="py-2 pr-4">Paid</th><th className="py-2"></th></tr>
               </thead>
               <tbody>
                 {holds.map((o) => {
@@ -65,7 +66,8 @@ export default async function RiskPage() {
                       <td className="py-2 pr-4"><Link href="/dashboard/admin/orders" className="font-medium text-brand hover:underline">{l?.title ?? String(o.id).slice(0, 8)}</Link></td>
                       <td className="py-2 pr-4">{money(o.amount)}</td>
                       <td className="py-2 pr-4 text-ink-soft">{o.payout_hold_reason as string}</td>
-                      <td className="py-2 whitespace-nowrap text-ink-soft">{fmt(o.created_at as string)}</td>
+                      <td className="py-2 pr-4 whitespace-nowrap text-ink-soft">{fmt(o.created_at as string)}</td>
+                      <td className="py-2"><ReleaseHoldButton orderId={o.id as string} ownerHold={String(o.payout_hold_reason).startsWith("Owner hold")} /></td>
                     </tr>
                   );
                 })}

@@ -91,6 +91,10 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/payments", label: "Payment & Withdrawal" }],
   },
   {
+    keys: ["payout hold", "on hold", "review", "earnings zero", "balance zero", "taka asheni", "withdraw korte parchi na"],
+    a: "Sometimes a completed sale is held for a short routine review by Durqo's team before it reaches your balance. Your Earnings page shows how much is held. When the review is done the money moves to your available balance and Durqo emails you.",
+  },
+  {
     id: "payment-safe",
     q: "Is my payment held securely?",
     keys: ["safe", "secure", "nirapod", "scam", "trust", "protection", "held", "escrow", "froud", "fraud", "taka hold"],

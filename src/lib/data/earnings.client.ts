@@ -92,6 +92,24 @@ export async function getAvailableBalance(): Promise<AvailableBalance> {
   };
 }
 
+// Dec 27, 2026 (found in the Durqo 2.0 test): completed orders on payout
+// hold were left out of the balance with no explanation, so the seller saw
+// "Nothing available" for a sale they had just finished. The reason itself
+// (risk signals) stays admin-only; the seller only sees that it is held.
+export async function getMyHeldPayouts(): Promise<{ count: number; gross: number }> {
+  const supabase = createClient();
+  if (!supabase) return { count: 0, gross: 0 };
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return { count: 0, gross: 0 };
+  const { data: rows } = await supabase
+    .from("orders")
+    .select("amount")
+    .eq("seller_id", userData.user.id)
+    .eq("status", "completed")
+    .not("payout_hold_reason", "is", null);
+  return { count: rows?.length ?? 0, gross: (rows ?? []).reduce((s, r) => s + Number(r.amount ?? 0), 0) };
+}
+
 export async function getMyWithdrawals(): Promise<WithdrawalRow[]> {
   const supabase = createClient();
   if (!supabase) return [];

@@ -15,6 +15,7 @@ import {
   getAvailableBalance,
   getMyWithdrawals,
   getMyPayoutVerified,
+  getMyHeldPayouts,
   cancelWithdrawal,
   type AvailableBalance,
   type WithdrawalRow,
@@ -119,6 +120,7 @@ const SELF_CANCELLABLE_STATUSES: ReadonlySet<WithdrawalStatus> = new Set(["reque
 
 export default function SellerEarningsPage() {
   const [balance, setBalance] = useState<AvailableBalance | null>(null);
+  const [held, setHeld] = useState<{ count: number; gross: number } | null>(null);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRow[] | null>(null);
   const [methodId, setMethodId] = useState<PayoutMethodId>("bank_transfer");
   // Keyed by "methodId:fieldKey" so values are preserved when the seller
@@ -139,6 +141,7 @@ export default function SellerEarningsPage() {
 
   function reload() {
     getAvailableBalance().then(setBalance);
+    getMyHeldPayouts().then(setHeld);
     getMyWithdrawals().then(setWithdrawals);
     getMyPayoutVerified().then(setPayoutVerified);
   }
@@ -306,6 +309,17 @@ export default function SellerEarningsPage() {
               Verification page
             </a>
             . Once our team approves them, you can request withdrawals right away, with no separate payout approval needed.
+          </p>
+        </div>
+      )}
+
+      {held && held.count > 0 && (
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-gold/30 bg-gold-soft px-5 py-4">
+          <Info size={18} className="mt-0.5 shrink-0 text-gold" />
+          <p className="text-sm text-ink-soft">
+            {fmtUSD(held.gross)} from {held.count === 1 ? "1 completed sale is" : `${held.count} completed sales are`} on hold for a routine
+            review by Durqo&rsquo;s team. It is not shown in your balance yet. Once the review is done it moves to your available balance and
+            we email you.
           </p>
         </div>
       )}
