@@ -758,3 +758,13 @@ html:has(.dash-bg) {
   box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.5);
 }
 .dq-range:focus-visible { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2); }
+
+/* Step 15 (26 Dec 2026): printed agreements and certificates show only the document. */
+@media print {
+  body > header,
+  body header[role="banner"],
+  body > footer,
+  body footer {
+    display: none !important;
+  }
+}
