@@ -247,7 +247,7 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
 function IncomeChart({ h }: { h: IncomeSeries }) {
   const max = Math.max(...h.months.map((m) => m.amount), 1);
   const money = (n: number) => `${h.currency === "USD" ? "$" : `${h.currency} `}${Math.round(n).toLocaleString("en-US")}`;
-  const mon = (k: string) => new Date(`${k}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
+  const mon = (k: string) => new Date(`${k}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
   const last = h.months[h.months.length - 1];
   const sources = h.providers.map((x) => PROVIDER[x] ?? x).join(" + ");
   return (
