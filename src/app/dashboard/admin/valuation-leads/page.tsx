@@ -4,6 +4,13 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CATEGORY_MAP } from "@/lib/categories";
 import AdminValuationLeadsTable, { type AdminValuationLeadRow } from "./AdminValuationLeadsTable";
+import SalesDataPanel, { type SaleRow } from "@/components/admin/SalesDataPanel";
+import { MIN_SALES, categoryReadiness } from "@/lib/sales-valuation";
+import { loadSaleRecords } from "@/lib/sales-valuation.server";
+
+function requestNow() {
+  return Date.now();
+}
 
 // Sep 27, 2026 Free Valuation lead-gen build — every /valuation submission
 // (src/app/valuation/actions.ts) lands in valuation_leads; this is where
@@ -49,6 +56,25 @@ export default async function AdminValuationLeadsPage({
 
   const newCount = rows.filter((r) => r.status === "new").length;
 
+  // Step 22 (Dec 26, 2026): the real sales behind valuations.
+  let saleRows: SaleRow[] = [];
+  let ready: { category: string; sales: number; on: boolean }[] = [];
+  if (admin) {
+    const { data: sr } = await admin.from("sale_records").select("*").order("completed_at", { ascending: false }).limit(100);
+    saleRows = (sr ?? []).map((r) => ({
+      orderId: r.order_id as string,
+      category: CATEGORY_MAP[r.category_id as string]?.name ?? (r.category_id as string),
+      price: Number(r.price_usd),
+      profit: r.monthly_profit == null ? null : Number(r.monthly_profit),
+      revenue: r.monthly_revenue == null ? null : Number(r.monthly_revenue),
+      completedAt: r.completed_at as string,
+      excluded: !!r.excluded,
+      reason: (r.excluded_reason as string) ?? null,
+      filled: !!r.facts_filled_at,
+    }));
+    ready = [...categoryReadiness(await loadSaleRecords(admin), requestNow()).entries()].map(([id, v]) => ({ category: CATEGORY_MAP[id]?.name ?? id, ...v }));
+  }
+
   return (
     // 2026-10-02 design fix ("valuation lead er onektai kete geche" - most
     // of the table was getting cut off): this table's 8 columns need
@@ -66,6 +92,7 @@ export default async function AdminValuationLeadsPage({
       {!status && newCount > 0 && (
         <p className="mb-4 text-sm text-ink-soft">{newCount} new lead{newCount === 1 ? "" : "s"} waiting for follow-up.</p>
       )}
+      <SalesDataPanel rows={saleRows} ready={ready} minSales={MIN_SALES} />
       <AdminValuationLeadsTable rows={rows} />
     </DashboardShell>
   );

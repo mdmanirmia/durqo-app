@@ -11,6 +11,7 @@ import { enforceDisputeDeadlines } from "@/lib/dispute-deadlines";
 import { sendWeeklySummary } from "@/lib/weekly-summary";
 import { expireOffers } from "@/lib/offer-expiry";
 import { sendSellerReports, sendWatchAlerts } from "@/lib/come-back.server";
+import { fillSaleFacts } from "@/lib/sales-valuation.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -91,6 +92,12 @@ export async function POST() {
     await sendWatchAlerts(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] watch alerts failed:", err);
+  }
+  // Step 22 (Dec 26, 2026): income at the time of each new sale, for valuations.
+  try {
+    await fillSaleFacts(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] sale facts failed:", err);
   }
   // Step 20 (Dec 26, 2026): members get matching new listings straight away.
   try {

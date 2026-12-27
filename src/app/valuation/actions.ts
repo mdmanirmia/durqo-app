@@ -6,6 +6,7 @@ import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { estimateValuation, getCategoryMetricConfig, type ValuationResult } from "@/lib/valuation";
 import { appendValuationLeadToSheet } from "@/lib/google-sheets";
+import { valuationFromSales } from "@/lib/sales-valuation.server";
 
 export type ValuationLeadFields = {
   name: string;
@@ -49,13 +50,22 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
       ? Math.max(0, Number(fields.categoryMetricValue) || 0)
       : undefined;
 
-  const result = estimateValuation({
-    categoryId: category.id,
-    monthlyRevenue,
-    monthlyProfit,
-    businessAgeYears,
-    categoryMetricValue,
-  });
+  // Step 22 (Dec 26, 2026): real Durqo sales first, once the category has
+  // enough of them; otherwise the typical-multiple estimate, unchanged.
+  const fromSales = await valuationFromSales(createAdminClient(), { categoryId: category.id, monthlyProfit, monthlyRevenue }).catch(() => null);
+  const result: ValuationResult =
+    fromSales ??
+    estimateValuation({
+      categoryId: category.id,
+      monthlyRevenue,
+      monthlyProfit,
+      businessAgeYears,
+      categoryMetricValue,
+    });
+  const basisLine =
+    result.basis === "durqo_sales"
+      ? `This range is based on ${result.salesCount} businesses in this category that sold on Durqo in the last 24 months, at ${result.multipleLow}x to ${result.multipleHigh}x yearly ${result.measure}.`
+      : "This is an illustrative estimate based on typical multiples for similar businesses.";
 
   // Best-effort: attach the submitter's user id when they happen to be
   // signed in, purely for cross-reference on the admin side — never
@@ -131,7 +141,7 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
         <strong>Monthly revenue:</strong> $${monthlyRevenue.toLocaleString("en-US")}<br/>
         <strong>Monthly profit:</strong> $${monthlyProfit.toLocaleString("en-US")}<br/>
         <strong>Business age:</strong> ${businessAgeYears} year(s)${metricLine}</p>
-     <p><strong>Estimated range shown:</strong> ${rangeLabel}</p>`,
+     <p><strong>Estimated range shown:</strong> ${rangeLabel}<br/>${basisLine}</p>`,
     email
   );
 
@@ -143,7 +153,7 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
     `<p>Hi ${name},</p>
      <p>Thanks for using Durqo's free valuation tool. Based on the numbers you shared for your ${category.name.toLowerCase()} business, here's your estimated range:</p>
      <p style="font-size:1.25rem;font-weight:700;">${rangeLabel}</p>
-     <p>This is an illustrative estimate based on typical multiples for similar businesses, not an appraisal or a guarantee of your final sale price. A member of the Durqo team may reach out to help you understand your options.</p>
+     <p>${basisLine} It is an estimate, not an appraisal or a guarantee of your final sale price. A member of the Durqo team may reach out to help you understand your options.</p>
      <p>Ready to see real offers? <a href="https://www.durqo.com/register?as=seller">Create your listing</a> and start reaching buyers today.</p>
      <p>- Durqo</p>`
   );

@@ -223,12 +223,18 @@ export interface ValuationInput {
   categoryMetricValue?: number;
 }
 
-export type ValuationBasis = "profit" | "revenue" | "floor";
+// Step 22: "durqo_sales" when the range comes from real Durqo sales.
+export type ValuationBasis = "profit" | "revenue" | "floor" | "durqo_sales";
 
 export interface ValuationResult {
   low: number;
   high: number;
   basis: ValuationBasis;
+  // Step 22: only for basis "durqo_sales".
+  salesCount?: number;
+  multipleLow?: number;
+  multipleHigh?: number;
+  measure?: "profit" | "revenue";
 }
 
 // A business under a year old hasn't yet proven its numbers hold up over

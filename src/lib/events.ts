@@ -32,6 +32,8 @@ export const EVENT_LABELS: Record<string, string> = {
   offer_made: "Buyer made an offer",
   membership_granted: "Admin gave a test membership",
   membership_ended: "Membership ended",
+  sale_excluded: "Admin left a sale out of valuations",
+  sale_included: "Admin counted a sale in valuations again",
   offer_countered: "Counter-offer",
   offer_accepted: "Offer accepted",
   offer_declined: "Offer declined",
