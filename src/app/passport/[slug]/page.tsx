@@ -43,7 +43,15 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
   const timeline = buildTimeline({ listedAt: p.listing.createdAt, checks: p.checks, connections, soldOnDurqoAt: p.soldOnDurqoAt, now });
   const category = CATEGORY_MAP[p.listing.categoryId]?.name ?? p.listing.categoryId;
   const statusText =
-    p.listing.status === "published" ? "Live on Durqo" : p.listing.saleOutcome === "sold_on_durqo" ? "Sold on Durqo" : "No longer for sale";
+    p.listing.status === "published"
+      ? "Live on Durqo"
+      : p.listing.saleOutcome === "sold_on_durqo"
+        ? "Sold on Durqo"
+        : p.listing.saleOutcome === "sold_legacy"
+          ? "Sold"
+          : p.listing.saleOutcome === "sold_outside"
+            ? "Sold outside Durqo"
+            : "No longer for sale";
 
   return (
     <main className="dash-bg min-h-screen">
@@ -78,7 +86,11 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                         {c.expires_at ? ` · valid until ${dateLabel(c.expires_at)}` : ""}
                       </p>
                     ) : (
-                      <p className="text-ink-soft">{preRevenue ? "Pre-revenue business, confirmed by Durqo." : "Not checked by Durqo yet. Numbers on the listing are reported by the seller."}</p>
+                      <p className="text-ink-soft">{preRevenue
+                          ? "Pre-revenue business, confirmed by Durqo."
+                          : t === "ownership"
+                            ? "Not checked by Durqo yet. Ownership is confirmed at handover in the Transfer Room, before the seller is paid."
+                            : "Not checked by Durqo yet. Numbers on the listing are reported by the seller."}</p>
                     )}
                     {c?.public_summary && <p className="mt-0.5 text-ink-soft">{c.public_summary}</p>}
                   </div>
