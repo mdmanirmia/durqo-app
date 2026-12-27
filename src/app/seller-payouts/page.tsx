@@ -137,6 +137,7 @@ const KEY_FACTS = [
   { icon: Percent, label: "A flat Success Fee - 10% under $50k, 7% from $50k–$250k, 5% above $250k" },
   { icon: Wallet, label: "Available to Withdraw is already net of the fee - no surprise deduction later" },
   { icon: Clock, label: "Payout requests are normally reviewed within an estimated 3–5 business days" },
+  { icon: ShieldCheck, label: "Escrow.com sales pay you directly - never through Durqo's own withdrawal system" },
 ];
 
 const FEE_TIERS = [
@@ -395,6 +396,25 @@ export default function SellerPayoutsPage() {
         </Container>
       </section>
 
+      {/* ESCROW.COM SPOTLIGHT */}
+      <section className="border-b border-rule bg-brand-soft py-14 sm:py-16">
+        <Container>
+          <Inner>
+            <div className="mx-auto max-w-[820px] rounded-2xl border border-rule bg-paper-raised p-8 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-10">
+              <div className="mx-auto max-w-[600px] text-center">
+                <DashEyebrow center>The one exception</DashEyebrow>
+                <h2 className="text-2xl font-semibold text-ink sm:text-3xl">Escrow.com sales don&rsquo;t go through this system.</h2>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                  If a sale went through Escrow.com, Escrow.com pays you directly once it releases the funds -
+                  Durqo never creates a second payout for that order. Those orders are excluded from your Durqo
+                  balance entirely, so double-check what Escrow.com has already paid you before assuming an order is
+                  still waiting on a Durqo withdrawal.
+                </p>
+              </div>
+            </div>
+          </Inner>
+        </Container>
+      </section>
 
       {/* REQUESTING YOUR PAYOUT / STATUS FLOW */}
       <section className="border-b border-rule py-14 sm:py-16">
