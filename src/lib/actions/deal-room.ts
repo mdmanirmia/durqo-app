@@ -7,6 +7,9 @@ import { NDA_VERSION, cleanLegalName, fileError, filePath } from "@/lib/deal-roo
 import { sendEmail } from "@/lib/email";
 import { getUserEmails } from "@/lib/notifications";
 import { esc } from "@/lib/listing-action-email";
+import { headers } from "next/headers";
+import { createAgreement, loadAgreement } from "@/lib/agreement.server";
+import { signatureMatches } from "@/lib/agreement";
 
 // Step 14 (26 Dec 2026): private document room actions. Every action checks
 // the caller is the buyer or the seller of this room (admins can read only),
@@ -149,6 +152,54 @@ export async function answerRoomQuestion(roomId: string, questionId: string, ans
   if (error) return { ok: false, error: "Couldn't save. Please try again." };
   await log(ctx, "question_answered");
   await tellOther(ctx, "Deal room: your question was answered", `<p>The ${ctx.side} answered your question in the deal room.</p>`);
+  revalidatePath(`/dashboard/deals/${roomId}`);
+  return { ok: true };
+}
+
+// ---- Step 15 (26 Dec 2026): digital purchase agreement --------------------
+
+export async function prepareAgreement(roomId: string): Promise<Result> {
+  const ctx = await participant(roomId);
+  if (typeof ctx === "string") return { ok: false, error: ctx };
+  const r = await createAgreement(ctx.admin, ctx.room.id as string);
+  if (!r.ok) return r;
+  await log(ctx, "agreement_created");
+  await tellOther(ctx, "Deal room: the purchase agreement is ready", `<p>The purchase agreement for your deal is ready to read and sign.</p>`);
+  revalidatePath(`/dashboard/deals/${roomId}`);
+  return { ok: true };
+}
+
+export async function signAgreement(roomId: string, typedName: string, consent: boolean): Promise<Result> {
+  const ctx = await participant(roomId);
+  if (typeof ctx === "string") return { ok: false, error: ctx };
+  if (!consent) return { ok: false, error: "Tick the box to confirm you agree to sign electronically." };
+  const agreement = await loadAgreement(ctx.admin, ctx.room.id as string);
+  if (!agreement) return { ok: false, error: "The agreement hasn't been prepared yet." };
+  if (!agreement.intact) return { ok: false, error: "This agreement can't be signed: its text doesn't match its record. Please contact Durqo." };
+  const role = ctx.side as "buyer" | "seller";
+  const legal = role === "buyer" ? agreement.input.buyerName : agreement.input.sellerName;
+  if (!signatureMatches(typedName, legal)) return { ok: false, error: `Type your full legal name exactly as it appears in the agreement: ${legal}` };
+  if (agreement.signatures.some((s) => s.role === role)) return { ok: true };
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || null;
+  const { error } = await ctx.admin.from("deal_agreement_signatures").insert({
+    agreement_id: agreement.id,
+    user_id: ctx.user.id,
+    role,
+    typed_name: typedName.replace(/\s+/g, " ").trim().slice(0, 200),
+    ip,
+    user_agent: (h.get("user-agent") ?? "").slice(0, 400) || null,
+  });
+  if (error && error.code !== "23505") return { ok: false, error: "Couldn't save your signature. Please try again." };
+  await log(ctx, "agreement_signed");
+  const both = agreement.signatures.length + 1 >= 2;
+  await tellOther(
+    ctx,
+    both ? "Deal room: the purchase agreement is signed by both sides" : "Deal room: please sign the purchase agreement",
+    both
+      ? `<p>Both sides have signed the purchase agreement (code ${agreement.verifyCode}). ${role === "seller" ? "The buyer can now pay at the agreed price." : ""}</p>`
+      : `<p>The ${role} signed the purchase agreement. Please read and sign it in the deal room.</p>`
+  );
   revalidatePath(`/dashboard/deals/${roomId}`);
   return { ok: true };
 }

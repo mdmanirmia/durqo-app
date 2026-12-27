@@ -3,10 +3,12 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, FileText, Lock, MessageSquare, ShieldCheck, Upload } from "lucide-react";
+import { Eye, FilePen, FileText, Lock, MessageSquare, ShieldCheck, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { MAX_FILE_BYTES, NDA_IS_DRAFT, NDA_SECTIONS, fileError } from "@/lib/deal-room";
+import { MAX_FILE_BYTES, NDA_IS_DRAFT, NDA_SECTIONS, NDA_VERSION, fileError } from "@/lib/deal-room";
 import {
+  prepareAgreement,
+  signAgreement,
   acceptRoomNda,
   answerRoomQuestion,
   askRoomQuestion,
@@ -22,6 +24,8 @@ const when = (d: string) => new Date(d).toLocaleString("en-US", { month: "short"
 const size = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const ACTION: Record<string, string> = {
   nda_accepted: "accepted the confidentiality terms",
+  agreement_created: "prepared the purchase agreement",
+  agreement_signed: "signed the purchase agreement",
   file_uploaded: "added",
   file_opened: "opened",
   file_removed: "removed",
@@ -41,6 +45,8 @@ export default function DealRoomView({ room }: { room: RoomView }) {
   const [question, setQuestion] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
+  const [sigName, setSigName] = useState("");
+  const [sigConsent, setSigConsent] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const meIn = room.side !== "admin" && room.ndas.some((n) => n.side === room.side);
@@ -127,7 +133,7 @@ export default function DealRoomView({ room }: { room: RoomView }) {
               Draft wording, awaiting legal review. Not yet in use on durqo.com.
             </p>
           )}
-          <p className="mt-3 text-sm text-ink-soft">Mutual confidentiality agreement for this deal. Both the buyer and the seller accept it.</p>
+          <p className="mt-3 text-sm text-ink-soft">Mutual confidentiality agreement for this deal (version {NDA_VERSION}). Both the buyer and the seller accept it.</p>
           <div className="mt-2 max-h-[420px] space-y-3 overflow-y-auto rounded-xl border border-rule bg-paper p-4">
             {NDA_SECTIONS.map((sec) => (
               <div key={sec.title}>
@@ -178,6 +184,65 @@ export default function DealRoomView({ room }: { room: RoomView }) {
             </div>
           )}
           {room.access === "needs_nda" && meIn && <p className="mt-3 text-sm text-ink-soft">Waiting for the {other} to accept. We&rsquo;ll email you.</p>}
+        </div>
+      )}
+
+      {(room.access === "open" || (room.side === "admin" && room.agreement)) && (
+        <div className={card}>
+          <h3 className="flex items-center gap-2 font-semibold text-ink"><FilePen size={17} /> Purchase agreement</h3>
+          {!room.agreement ? (
+            <>
+              <p className="mt-1 text-sm text-ink-soft">
+                Durqo fills in the agreement from this deal: both legal names, the business and its assets, the agreed price, the fee and the
+                handover. Both of you sign it here before the buyer pays.
+              </p>
+              {room.side !== "admin" && (
+                <button type="button" disabled={pending} onClick={() => run(() => prepareAgreement(room.id))} className="mt-3 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
+                  Prepare the agreement
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-ink-soft">
+                Code <b className="text-ink">{room.agreement.verifyCode}</b> · prepared {when(room.agreement.createdAt)}.{" "}
+                <Link href={`/dashboard/deals/${room.id}/agreement`} className="font-semibold text-brand-strong hover:underline">Read, print or save as PDF</Link>
+              </p>
+              {!room.agreement.intact && <p className="mt-2 text-sm font-semibold text-danger">This agreement&rsquo;s text doesn&rsquo;t match its record. Don&rsquo;t sign; contact Durqo.</p>}
+              <ul className="mt-2 space-y-1 text-sm">
+                {(["seller", "buyer"] as const).map((r) => {
+                  const sig = room.agreement!.signed.find((x) => x.role === r);
+                  return (
+                    <li key={r}>
+                      {r === "seller" ? "Seller" : "Buyer"} ({r === "seller" ? room.agreement!.sellerName : room.agreement!.buyerName}):{" "}
+                      {sig ? <b className="text-brand-strong">signed {when(sig.at)}</b> : <span className="text-ink-soft">not signed yet</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+              {room.side !== "admin" && room.agreement.intact && !room.agreement.signed.some((x) => x.role === room.side) && (
+                <div className="mt-3 space-y-2 rounded-xl border border-rule bg-paper p-3">
+                  <p className="text-sm text-ink">Read the whole agreement first. To sign, type your full legal name exactly as it appears in it:</p>
+                  <input
+                    value={sigName}
+                    onChange={(e) => setSigName(e.target.value)}
+                    placeholder={room.side === "buyer" ? room.agreement.buyerName : room.agreement.sellerName}
+                    className="w-full rounded-lg border border-rule bg-paper-raised px-3 py-2 font-serif text-base italic text-ink focus:border-brand focus:outline-none"
+                  />
+                  <label className="flex items-start gap-2 text-sm text-ink">
+                    <input type="checkbox" checked={sigConsent} onChange={(e) => setSigConsent(e.target.checked)} className="mt-1" />
+                    <span>I have read the purchase agreement, I agree to it, and I sign it electronically. My signature counts the same as a handwritten one.</span>
+                  </label>
+                  <button type="button" disabled={pending || !sigConsent || sigName.trim().length < 2} onClick={() => run(() => signAgreement(room.id, sigName, sigConsent))} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
+                    Sign the agreement
+                  </button>
+                </div>
+              )}
+              {room.agreement.signed.length >= 2 && (
+                <p className="mt-2 text-sm text-brand-strong">Signed by both sides.{room.side === "buyer" ? " You can now pay at the agreed price from your Offers page." : ""}</p>
+              )}
+            </>
+          )}
         </div>
       )}
 

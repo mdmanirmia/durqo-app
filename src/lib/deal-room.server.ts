@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { roomAccess, type RoomAccess } from "@/lib/deal-room";
+import { loadAgreement } from "@/lib/agreement.server";
 
 type AdminClient = NonNullable<ReturnType<typeof createAdminClient>>;
 export type Side = "buyer" | "seller" | "admin";
@@ -23,6 +24,7 @@ export type RoomView = {
   files: { id: string; name: string; sizeBytes: number; note: string | null; createdAt: string; byMe: boolean; bySide: "buyer" | "seller" }[];
   questions: { id: string; question: string; answer: string | null; askedAt: string; answeredAt: string | null; byMe: boolean }[];
   log: { at: string; who: "buyer" | "seller" | "admin"; action: string; fileName: string | null }[];
+  agreement: { verifyCode: string; createdAt: string; intact: boolean; signed: { role: "buyer" | "seller"; at: string }[]; buyerName: string; sellerName: string } | null;
 };
 
 /** The room for an accepted (or paid) offer, created the first time it is needed. */
@@ -92,7 +94,18 @@ export async function loadRoomView(roomId: string): Promise<RoomView | null> {
       : Promise.resolve({ data: [] }),
     admin.from("deal_room_log").select("at, user_id, action, file_id, deal_room_files(name)").eq("room_id", room.id).order("at", { ascending: false }).limit(200),
   ]);
+  const ag = access === "open" || side === "admin" ? await loadAgreement(admin, room.id as string) : null;
   return {
+    agreement: ag
+      ? {
+          verifyCode: ag.verifyCode,
+          createdAt: ag.createdAt,
+          intact: ag.intact,
+          signed: ag.signatures.map((x) => ({ role: x.role, at: x.signedAt })),
+          buyerName: ag.input.buyerName,
+          sellerName: ag.input.sellerName,
+        }
+      : null,
     id: room.id as string,
     offerId: room.offer_id as string,
     listingTitle: (listing?.title as string) ?? "Listing",
