@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CATEGORY_MULTIPLES, FLIPPA_H1_2026 } from "@/lib/valuation";
+import { CATEGORY_MULTIPLES, MARKET_SOURCES_SHORT } from "@/lib/valuation";
 import { Ban, BarChart3, CheckCircle2, ClipboardList, Coins, Gauge, ShieldCheck, TrendingUp } from "lucide-react";
 import Container from "@/components/ui/Container";
 import ValuationForm from "./ValuationForm";
@@ -65,7 +65,7 @@ const ESTIMATE_STEPS = [
   {
     icon: BarChart3,
     title: "We compare with real sales",
-    body: "We compare your numbers with what similar online businesses actually sold for, from published marketplace sale data.",
+    body: "We compare your numbers with what similar online businesses actually sold for, from sale data published by Flippa, Empire Flippers, Acquire.com and FE International.",
   },
   {
     icon: Gauge,
@@ -128,7 +128,7 @@ export default function ValuationPage() {
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-[0.68rem] text-white/40">Yearly profit multiples, average sale to best quarter ({FLIPPA_H1_2026})</p>
+                <p className="mt-2 text-[0.68rem] text-white/40">Yearly profit multiples of businesses sold ({MARKET_SOURCES_SHORT})</p>
               </div>
 
               <ValuationForm />

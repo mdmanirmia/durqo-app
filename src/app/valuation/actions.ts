@@ -66,7 +66,7 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
     result.basis === "durqo_sales"
       ? `This range is based on ${result.salesCount} businesses in this category that sold on Durqo in the last 24 months, at ${result.multipleLow}x to ${result.multipleHigh}x yearly ${result.measure}.`
       : result.basis === "profit" && result.source
-        ? `The range runs from the average sale to the best quarter of sales of similar businesses (${result.source}).`
+        ? `The range comes from what similar businesses sold for (${result.source}).`
         : "This is an illustrative estimate based on typical multiples for similar businesses.";
 
   // Best-effort: attach the submitter's user id when they happen to be

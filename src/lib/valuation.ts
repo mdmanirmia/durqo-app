@@ -31,38 +31,50 @@ export interface ValuationMultiple {
 // optimistic, since overpromising a seller's price is worse for trust than
 // underpromising it.
 // 26 Dec 2026 (owner: "durqo te temon sale hoini. ... onno business theke
-// valuation data niye durqo te banao"): until Durqo has enough sales of its
-// own (Step 22, src/lib/sales-valuation.ts), the ranges come from published
-// sale data of other marketplaces. low = the average sale, high = the best
-// quarter of sales, both as multiples of yearly profit.
-//   Flippa, Digital M&A Insights Report H1 2026 (sold deals 1 Jan to 30 Jun
-//   2026): Content site 2.32 / 4.68, SaaS 2.47 / 4.06, App 2.62 / 5.46,
-//   Media & community 1.63 / 3.89, YouTube 1.57 / 2.65, Ecommerce 1.55 /
-//   2.75, Service 1.43 / 2.31.
-//   Empire Flippers 2025: Amazon FBA businesses averaged 2.1x.
+// valuation data niye durqo te banao", then "aro business er data dekhe
+// nao"): until Durqo has enough sales of its own (Step 22,
+// src/lib/sales-valuation.ts), ranges come from published sale data of
+// other marketplaces and brokers, as multiples of yearly profit.
+// low = the lowest published average for that kind of business,
+// high = the best quarter / upper typical figure.
+//   Flippa, Digital M&A Insights Report H1 2026 (sold deals Jan to Jun 2026),
+//     average / top quarter: Content site 2.32 / 4.68, SaaS 2.47 / 4.06,
+//     App 2.62 / 5.46, Media & community 1.63 / 3.89, YouTube 1.57 / 2.65,
+//     Ecommerce 1.55 / 2.75, Service 1.43 / 2.31.
+//   Empire Flippers: 2025 closed sales averaged 23.93x monthly (about 2.0x
+//     yearly); content sites about 24x monthly in 2025 (2.0x); Amazon FBA
+//     sales in 2025 averaged 2.1x.
+//   Acquire.com Multiples Report 2025: SaaS median 3.9x net income
+//     (3.7x under $100k); newsletters typically 2x to 4x.
+//   Flippa newsletter guide: 30x to 45x monthly profit (2.5x to 3.75x).
+//   FE International 2026: founder-run agencies 2x to 4x SDE, under
+//     $500k EBITDA usually 2.5x to 3.5x on SDE.
 // Categories with no published data keep Durqo's earlier typical range and
 // say so.
-export const FLIPPA_H1_2026 = "sold deals on Flippa, Jan to Jun 2026";
+export const MARKET_SOURCES_SHORT = "Flippa, Empire Flippers, Acquire.com and FE International sale data, 2025 to 2026";
 const NO_MARKET_DATA = "Durqo's typical range (no public sale data for this category)";
+const FLIPPA = "Flippa sold deals Jan to Jun 2026";
+const EF = "Empire Flippers 2025 sales";
+const ACQ = "Acquire.com 2025";
 
 export const CATEGORY_MULTIPLES: Record<string, ValuationMultiple & { source: string }> = {
-  websites: { low: 2.32, high: 4.68, source: `content sites, ${FLIPPA_H1_2026}` },
-  "e-commerce": { low: 1.55, high: 2.75, source: `ecommerce, ${FLIPPA_H1_2026}` },
-  "youtube-channels": { low: 1.57, high: 2.65, source: `YouTube channels, ${FLIPPA_H1_2026}` },
-  "social-media-accounts": { low: 1.63, high: 3.89, source: `media and community businesses, ${FLIPPA_H1_2026}` },
-  saas: { low: 2.47, high: 4.06, source: `SaaS, ${FLIPPA_H1_2026}` },
-  "ai-apps-tools": { low: 2.47, high: 4.06, source: `SaaS, ${FLIPPA_H1_2026}` },
-  "apps-tools": { low: 2.62, high: 5.46, source: `apps, ${FLIPPA_H1_2026}` },
-  "startup-business": { low: 2.47, high: 4.06, source: `SaaS, ${FLIPPA_H1_2026}` },
-  "plugins-themes-extensions": { low: 2.47, high: 4.06, source: `SaaS, ${FLIPPA_H1_2026}` },
+  websites: { low: 2.0, high: 4.68, source: `content sites: ${EF} (about 2.0x) and ${FLIPPA} (2.32x average, 4.68x best quarter)` },
+  "e-commerce": { low: 1.55, high: 2.75, source: `ecommerce: ${FLIPPA} (1.55x average, 2.75x best quarter); ${EF} averaged about 2.0x` },
+  "youtube-channels": { low: 1.57, high: 2.65, source: `YouTube channels: ${FLIPPA} (1.57x average, 2.65x best quarter)` },
+  "social-media-accounts": { low: 1.63, high: 3.89, source: `media and community businesses: ${FLIPPA} (1.63x average, 3.89x best quarter)` },
+  saas: { low: 2.47, high: 4.06, source: `SaaS: ${FLIPPA} (2.47x average, 4.06x best quarter); ${ACQ} median 3.9x` },
+  "ai-apps-tools": { low: 2.47, high: 4.06, source: `SaaS: ${FLIPPA} (2.47x average, 4.06x best quarter); ${ACQ} median 3.9x` },
+  "apps-tools": { low: 2.62, high: 5.46, source: `apps: ${FLIPPA} (2.62x average, 5.46x best quarter)` },
+  "startup-business": { low: 2.47, high: 4.06, source: `SaaS: ${FLIPPA} (2.47x average, 4.06x best quarter); ${ACQ} median 3.9x` },
+  "plugins-themes-extensions": { low: 2.47, high: 4.06, source: `software: ${FLIPPA} SaaS (2.47x average, 4.06x best quarter)` },
   // Domains don't trade on a profit multiple at all — handled by the
   // revenue/floor fallback below.
   domains: { low: 0, high: 0, source: NO_MARKET_DATA },
-  "amazon-stores-kdp": { low: 2.1, high: 2.75, source: "Amazon FBA sales on Empire Flippers in 2025, and ecommerce sold on Flippa, Jan to Jun 2026" },
-  "service-business": { low: 1.43, high: 2.31, source: `service businesses, ${FLIPPA_H1_2026}` },
-  "digital-agencies": { low: 1.43, high: 2.31, source: `service businesses, ${FLIPPA_H1_2026}` },
-  games: { low: 2.62, high: 5.46, source: `apps, ${FLIPPA_H1_2026}` },
-  newsletters: { low: 1.63, high: 3.89, source: `media and community businesses, ${FLIPPA_H1_2026}` },
+  "amazon-stores-kdp": { low: 2.1, high: 2.75, source: `Amazon FBA: ${EF} (2.1x average); ecommerce best quarter on Flippa, Jan to Jun 2026 (2.75x)` },
+  "service-business": { low: 1.43, high: 2.31, source: `service businesses: ${FLIPPA} (1.43x average, 2.31x best quarter)` },
+  "digital-agencies": { low: 1.43, high: 3.5, source: `agencies: ${FLIPPA} service average 1.43x; FE International 2026, small founder-run agencies 2.5x to 3.5x` },
+  games: { low: 2.62, high: 5.46, source: `apps: ${FLIPPA} (2.62x average, 5.46x best quarter)` },
+  newsletters: { low: 2.0, high: 3.75, source: `newsletters: ${ACQ} (2x to 4x) and Flippa's newsletter guide (2.5x to 3.75x)` },
   "crypto-blockchain": { low: 2, high: 4, source: NO_MARKET_DATA },
 };
 

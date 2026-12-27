@@ -115,7 +115,7 @@ export default function ValuationForm() {
             <p className="mt-4 text-sm leading-relaxed text-ink-soft">{BASIS_NOTE[result.basis]}</p>
             {result.basis === "profit" && result.source && (
               <p className="mt-1 text-xs leading-relaxed text-ink-faint">
-                Range: from the average sale to the best quarter of sales ({result.source}). Weaker businesses can sell for less.
+                Where the range comes from: {result.source}. Weaker businesses can sell for less.
               </p>
             )}
           </>
