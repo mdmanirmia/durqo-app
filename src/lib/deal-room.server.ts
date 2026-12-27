@@ -83,7 +83,7 @@ export async function loadRoomView(roomId: string): Promise<RoomView | null> {
   const { admin, user, room, side, offer, people, nda, access } = ctx;
   const sideOf = (id: string | null): "buyer" | "seller" | "admin" => (id === room.buyer_id ? "buyer" : id === room.seller_id ? "seller" : "admin");
   const [{ data: listing }, { data: files }, { data: qs }, { data: log }] = await Promise.all([
-    admin.from("listings").select("title, slug").eq("id", room.listing_id).maybeSingle(),
+    admin.from("listings").select("title, slug, status").eq("id", room.listing_id).maybeSingle(),
     access === "open" || side === "admin"
       ? admin.from("deal_room_files").select("id, name, size_bytes, note, created_at, uploaded_by").eq("room_id", room.id).is("removed_at", null).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
@@ -96,7 +96,7 @@ export async function loadRoomView(roomId: string): Promise<RoomView | null> {
     id: room.id as string,
     offerId: room.offer_id as string,
     listingTitle: (listing?.title as string) ?? "Listing",
-    listingSlug: (listing?.slug as string) ?? null,
+    listingSlug: listing?.status === "published" ? ((listing?.slug as string) ?? null) : null,
     amount: Number(offer?.amount ?? 0),
     offerStatus: (offer?.status as string) ?? "",
     side,
