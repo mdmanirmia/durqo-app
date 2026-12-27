@@ -125,6 +125,13 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
+    id: "close-a-deal",
+    q: "I found a buyer on Facebook or WhatsApp. Can we still use Durqo?",
+    keys: ["close a deal", "found a buyer", "facebook buyer", "whatsapp buyer", "private link", "invite buyer", "escrow for my own buyer", "nijer buyer"],
+    a: "Yes. Under Close a Deal in your seller dashboard, pick your live listing, enter the price you agreed and create a private link (valid 14 days); you can also have Durqo email it to the buyer. When the buyer accepts, the normal Durqo path follows: both verify ID, accept the confidentiality terms, sign the purchase agreement, the buyer pays Durqo, you hand over in the Transfer Room, and you're paid after the buyer approves. The fee is the same as any Durqo sale and the buyer pays no Durqo fee.",
+    links: [{ href: "/dashboard/seller/close-deal", label: "Close a Deal" }],
+  },
+  {
     id: "transfer-certificate",
     q: "What do I get when the sale is complete?",
     keys: ["certificate", "transfer certificate", "proof of ownership", "after sale", "sale complete", "malikana proman"],

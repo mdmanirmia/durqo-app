@@ -35,6 +35,8 @@ export const SELLER_NAV: DashboardNavItem[] = [
   { href: "/dashboard/seller/questions", label: "Comments", icon: "helpCircle" },
   // Step 12 (Dec 26, 2026): offers and price talks.
   { href: "/dashboard/seller/offers", label: "Offers", icon: "handCoins" },
+  // Step 16 (Dec 26, 2026): private invite for a buyer met elsewhere.
+  { href: "/dashboard/seller/close-deal", label: "Close a Deal", icon: "handshake" },
   { href: "/dashboard/seller/messages", label: "Messages", icon: "messageCircle" },
   { href: "/dashboard/seller/verification", label: "Verification", icon: "shieldCheck" },
   { href: "/dashboard/seller/earnings", label: "Earnings", icon: "wallet" },
