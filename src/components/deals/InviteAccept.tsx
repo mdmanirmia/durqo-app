@@ -13,7 +13,7 @@ export default function InviteAccept({ token, signedIn }: { token: string; signe
   const next = `/deal/${token}`;
   if (!signedIn) {
     return (
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2">
         <Link href={`/login?next=${encodeURIComponent(next)}`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(16,185,129,0.6)] hover:bg-brand-hover">
           Log in to accept <ArrowRight size={16} />
         </Link>
