@@ -1,5 +1,6 @@
 "use client";
 
+import { INVITE_PAY_DAYS } from "@/lib/deal-invite";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -170,7 +171,7 @@ export default function OffersView({ offers, side }: { offers: OfferView[]; side
       <h2 className="text-xl">{side === "buyer" ? "Offers you made" : "Offers on your listings"}</h2>
       <p className="mt-1 max-w-3xl text-sm text-ink-soft">
         Each offer or counter-offer stays open for {OFFER_HOURS} hours. After an offer is accepted the buyer has {PAY_DAYS} days to pay at
-        that price, and both sides need a verified ID. The money is held by Durqo until the handover is done.
+        that price ({INVITE_PAY_DAYS} days for a Close a Deal invite), and both sides need a verified ID. The money is held by Durqo until the handover is done.
       </p>
       {!offers.length && (
         <p className="mt-6 rounded-xl border border-dashed border-rule p-6 text-sm text-ink-soft">
