@@ -27,7 +27,7 @@ export default function AskToConnectButton({ listingId, broken }: { listingId: s
         }
         className="rounded-lg border border-rule-strong px-3 py-1.5 text-xs font-semibold text-ink hover:bg-paper-sunk disabled:opacity-60"
       >
-        {pending ? "Sending…" : broken ? "Ask to reconnect" : "Ask to connect"}
+        {pending ? "Sending…" : broken ? "Ask to reconnect" : "Ask to get verified"}
       </button>
       {state === "error" && <span className="mt-1 text-xs text-danger">{msg}</span>}
     </span>

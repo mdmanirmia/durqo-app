@@ -171,14 +171,30 @@ export function dateLabel(iso?: string | null) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
-/** Plain-English list of what is still missing for the Verified badge. */
+/** True when the business earns: revenue confirmed, or not set and the seller reports income. */
+export function earnsRevenue(v: Pick<ListingVerification, "revenueStatus" | "reportsIncome">): boolean {
+  return v.revenueStatus === "revenue" || (v.revenueStatus === null && v.reportsIncome);
+}
+
+/**
+ * Owner (26 Dec 2026): many businesses have no revenue or no traffic. Only
+ * what exists is checked: ownership always; revenue only when the business
+ * earns; traffic only when it has traffic data.
+ */
+export function checksThatApply(v: Pick<ListingVerification, "revenueStatus" | "reportsIncome" | "reportsTraffic">): CheckType[] {
+  const out: CheckType[] = ["ownership"];
+  if (earnsRevenue(v)) out.push("revenue");
+  if (v.reportsTraffic) out.push("traffic");
+  return out;
+}
+
+/** Plain-English list of what is still missing for the Verified badge (matches compute_listing_verified, migration 112). */
 export function missingForBadge(v: ListingVerification): string[] {
   const out: string[] = [];
   if (!v.reviewed) out.push("Listing review");
-  if (v.checks.ownership.state !== "verified") out.push("Business ownership (connected account)");
+  if (v.checks.ownership.state !== "verified") out.push("Business ownership");
   if (v.revenueStatus === "not_disclosed") out.push("Revenue disclosure");
-  else if (v.revenueStatus === null) out.push(v.reportsIncome ? "Revenue" : "Revenue status");
-  else if (v.revenueStatus === "revenue" && v.checks.revenue.state !== "verified") out.push("Revenue (connected income source)");
+  else if (earnsRevenue(v) && v.checks.revenue.state !== "verified") out.push("Revenue");
   return out;
 }
 

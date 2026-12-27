@@ -31,7 +31,9 @@ export default async function SellerTrackerPage({ searchParams }: { searchParams
   const filter = STAGE_ORDER.includes(stage as SellerStage) ? (stage as SellerStage) : null;
   const shown = filter ? sellers.filter((s) => s.stage === filter) : sellers;
   const needConnection = sellers.flatMap((s) =>
-    s.listings.filter((l) => l.status === "published" && l.gaStatus !== "active").map((l) => ({ seller: s, listing: l }))
+    // 26 Dec 2026 (owner): not every business has traffic or revenue, so the
+    // list is "not verified yet" (plus any broken connection), not "no Google Analytics".
+    s.listings.filter((l) => l.status === "published" && (!l.isVerified || (l.gaStatus !== null && l.gaStatus !== "active"))).map((l) => ({ seller: s, listing: l }))
   );
   const max = Math.max(1, ...Object.values(counts));
 
@@ -53,9 +55,9 @@ export default async function SellerTrackerPage({ searchParams }: { searchParams
       </div>
 
       <section className="mt-8">
-        <h3 className="text-lg font-semibold text-ink">Live listings without a working connection ({needConnection.length})</h3>
+        <h3 className="text-lg font-semibold text-ink">Live listings not verified yet ({needConnection.length})</h3>
         <p className="mt-0.5 text-sm text-ink-soft">
-          Ask the seller to connect Google Analytics (or send a recording / join a live call) so the listing can be verified.
+          Ask the seller to get verified: connect an account where one exists, send a Loom recording or join a live call. Only what the business has is checked: ownership always, revenue if it earns, traffic if it has traffic.
         </p>
         <div className="mt-3 overflow-x-auto rounded-2xl border border-rule bg-paper-raised">
           <table className="w-full text-sm">
@@ -79,8 +81,10 @@ export default async function SellerTrackerPage({ searchParams }: { searchParams
                   <td className="px-4 py-2.5">
                     {listing.gaStatus ? (
                       <span className="font-semibold text-danger">Broken ({listing.gaStatus})</span>
+                    ) : listing.gaStatus === null ? (
+                      <span className="text-ink-soft">No Google Analytics</span>
                     ) : (
-                      <span className="text-ink-soft">Not connected</span>
+                      <span className="text-brand-strong">Google Analytics working</span>
                     )}
                     {listing.pendingVideos > 0 && <span className="ml-2 text-xs text-brand-strong">· video waiting</span>}
                   </td>
@@ -95,7 +99,7 @@ export default async function SellerTrackerPage({ searchParams }: { searchParams
               ))}
               {needConnection.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-4 text-center text-ink-soft">Every live listing has a working connection.</td>
+                  <td colSpan={4} className="px-4 py-4 text-center text-ink-soft">Every live listing is verified.</td>
                 </tr>
               )}
             </tbody>

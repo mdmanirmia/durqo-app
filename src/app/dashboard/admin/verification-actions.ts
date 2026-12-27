@@ -386,9 +386,11 @@ export async function askToConnect(listingId: string) {
   const broken = !!conn && conn.status !== "active";
   const { error } = await admin.from("listing_verification_requests").insert({
     listing_id: listing.id,
-    checks: ["ownership", "traffic"],
+    checks: broken ? ["ownership", "traffic"] : ["ownership"],
     options: ["connect", "video", "live_call"],
-    note: broken ? "The Google Analytics connection stopped working. Please reconnect it." : "Connect Google Analytics to get your listing verified.",
+    note: broken
+      ? "The Google Analytics connection stopped working. Please reconnect it."
+      : "Get your listing verified: connect an account where you have one, send a short Loom recording, or ask for a live call. Only what your business has is checked.",
     created_by: actor.id,
   });
   if (error) throw new Error(error.message);

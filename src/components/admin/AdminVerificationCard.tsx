@@ -12,6 +12,7 @@ import {
   dateLabel,
   methodLabel,
   missingForBadge,
+  checksThatApply,
   periodLabel,
   type CheckType,
   type ListingVerification,
@@ -597,6 +598,9 @@ export default function AdminVerificationCard({
   const [err, setErr] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   const missing = missingForBadge(verification);
+  // 26 Dec 2026 (owner): only checks that exist for this business are needed.
+  const applies = checksThatApply(verification);
+  const notNeeded = TYPES.filter((t) => !applies.includes(t));
 
   return (
     <section className="overflow-hidden rounded-2xl border border-rule bg-paper-raised">
@@ -664,6 +668,13 @@ export default function AdminVerificationCard({
       {videos.length > 0 && <VideoList listingId={listingId} videos={videos} />}
       <AskForProof listingId={listingId} requests={requests} />
 
+      <p className="border-t border-rule bg-paper px-5 py-2.5 text-xs text-ink-soft">
+        Checks this business needs: <b className="text-ink">{applies.map((t) => CHECK_LABELS[t]).join(", ")}</b>
+        {notNeeded.length > 0 &&
+          ` · Nothing to check for ${notNeeded.map((t) => CHECK_LABELS[t].toLowerCase()).join(" or ")} (${notNeeded
+            .map((t) => (t === "revenue" ? (verification.revenueStatus === "pre_revenue" ? "pre-revenue" : "no revenue reported") : "no traffic data"))
+            .join(", ")}). You can still record one if the seller shows it.`}
+      </p>
       {TYPES.map((t) => (
         <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} proofs={proofs} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
       ))}

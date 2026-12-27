@@ -109,3 +109,28 @@ describe("traffic and access checks", () => {
     expect(src).toContain("Write which account you opened");
   });
 });
+
+import { checksThatApply, missingForBadge, type ListingVerification } from "@/lib/verification";
+describe("only what exists is checked (owner, 26 Dec 2026)", () => {
+  const base = (o: Partial<ListingVerification>): ListingVerification => ({
+    isVerified: false, reviewed: true, identityVerified: false, revenueStatus: null, reportsIncome: false, reportsTraffic: false,
+    checks: {
+      ownership: { type: "ownership", state: "verified" },
+      revenue: { type: "revenue", state: "not_verified" },
+      profit: { type: "profit", state: "not_verified" },
+      traffic: { type: "traffic", state: "not_verified" },
+    },
+    ...o,
+  });
+  it("no revenue and no traffic: only ownership applies, and nothing else is missing", () => {
+    expect(checksThatApply(base({}))).toEqual(["ownership"]);
+    expect(missingForBadge(base({}))).toEqual([]);
+  });
+  it("an earning business needs its revenue checked; traffic only when it has traffic", () => {
+    expect(checksThatApply(base({ reportsIncome: true, reportsTraffic: true }))).toEqual(["ownership", "revenue", "traffic"]);
+    expect(missingForBadge(base({ reportsIncome: true }))).toEqual(["Revenue"]);
+  });
+  it("hidden revenue can't be Verified", () => {
+    expect(missingForBadge(base({ revenueStatus: "not_disclosed" }))).toEqual(["Revenue disclosure"]);
+  });
+});

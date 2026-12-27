@@ -20,7 +20,12 @@ const STATUS: Record<string, string> = { pending: "Waiting for review", accepted
 
 const ASK: Record<string, string> = { connect: "connect the business's account", video: "send a Loom screen recording", live_call: "join a short live video call with Durqo" };
 
-export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [], incomeConns = [] }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[]; incomeConns?: SellerIncomeConn[] }) {
+// 26 Dec 2026 (owner): only what exists is asked for. `applies` comes from
+// checksThatApply(): ownership always; revenue only when the business earns;
+// traffic only when it has traffic data.
+export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [], incomeConns = [], applies = TYPES }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[]; incomeConns?: SellerIncomeConn[]; applies?: CheckType[] }) {
+  const needsRevenue = applies.includes("revenue");
+  const needsTraffic = applies.includes("traffic");
   const [url, setUrl] = useState("");
   const [checks, setChecks] = useState<CheckType[]>([]);
   const [note, setNote] = useState("");
@@ -37,8 +42,9 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold text-ink">Get your listing verified</h2>
           <p className="mt-0.5 text-sm text-ink-soft">
-            Verified listings show buyers that your ownership and numbers were checked. Connect an account where you can, and send a
-            short screen recording for the rest.
+            Verified listings show buyers what Durqo checked: {needsRevenue || needsTraffic ? `ownership${needsRevenue ? ", revenue" : ""}${needsTraffic ? " and traffic" : ""}` : "ownership"}. Connect an account where you can, and send a short screen recording for the rest.
+            {!needsRevenue && " Your listing reports no revenue, so there is no revenue to check."}
+            {!needsTraffic && " It shows no traffic, so there is no traffic to check."}
           </p>
         </div>
       </div>
@@ -56,7 +62,7 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
         </div>
       )}
 
-      <IncomeConnectSection listingId={listingId} conns={incomeConns} />
+      {(needsRevenue || incomeConns.length > 0) && <IncomeConnectSection listingId={listingId} conns={incomeConns} />}
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-rule bg-paper p-4">
@@ -64,7 +70,7 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
             <Plug size={15} /> 1. Connect Google Analytics
           </p>
           <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-            Fastest: traffic is verified automatically, and Durqo confirms ownership. Status:{" "}
+            {needsTraffic ? "Fastest: traffic is verified automatically, and Durqo confirms ownership." : "Optional: helps Durqo confirm ownership of a website."} Status:{" "}
             <b className={gaStatus === "active" ? "text-brand-strong" : "text-ink"}>{gaStatus === "active" ? "connected" : gaStatus ? "needs reconnecting" : "not connected"}</b>
           </p>
           <Link href={`/dashboard/seller/listings/ga-connect?listingId=${listingId}`} className="mt-3 inline-block rounded-lg border border-rule-strong px-3 py-1.5 text-sm font-semibold text-ink hover:bg-paper-sunk">
@@ -102,7 +108,7 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
       <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
         <p className="text-sm font-semibold text-ink">What does your video show?</p>
         <div className="mt-2 space-y-2">
-          {TYPES.map((t) => (
+          {applies.map((t) => (
             <label key={t} className="flex items-start gap-2.5 text-sm">
               <input
                 type="checkbox"
@@ -146,7 +152,7 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
         </button>
       </div>
 
-      <LiveCallRequest listingId={listingId} />
+      <LiveCallRequest listingId={listingId} applies={applies} />
 
       {videos.length > 0 && (
         <div className="mt-4">

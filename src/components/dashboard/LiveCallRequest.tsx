@@ -9,7 +9,7 @@ const CHECKS: CheckType[] = ["ownership", "revenue", "traffic"];
 
 // 26 Dec 2026: "4. Ask for a live video call", for sellers who can't connect
 // an account or record a video.
-export default function LiveCallRequest({ listingId }: { listingId: string }) {
+export default function LiveCallRequest({ listingId, applies = CHECKS }: { listingId: string; applies?: CheckType[] }) {
   const [checks, setChecks] = useState<CheckType[]>([]);
   const [when, setWhen] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -23,7 +23,7 @@ export default function LiveCallRequest({ listingId }: { listingId: string }) {
         If you can&rsquo;t connect an account or record a video, show it to Durqo on a short call (about 15 minutes). Durqo will email you to choose a time.
       </p>
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-        {CHECKS.map((c) => (
+        {applies.map((c) => (
           <label key={c} className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"

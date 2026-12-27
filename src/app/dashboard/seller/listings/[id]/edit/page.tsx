@@ -10,6 +10,8 @@ import GetVerifiedCard, { type SellerVideoRow, type SellerProofRequest } from "@
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import PassportSettings from "@/components/dashboard/PassportSettings";
 import type { PassportVisibility } from "@/lib/passport";
+import { loadListingVerification } from "@/lib/data/verification.server";
+import { checksThatApply } from "@/lib/verification";
 
 // Sellers can edit a listing at any time after submission — not just while
 // it's still pending review. This isn't gated to any particular status
@@ -107,6 +109,10 @@ export default async function SellerEditListingPage({ params }: { params: Promis
     }));
   }
 
+  // 26 Dec 2026 (owner): ask only for checks that exist for this business.
+  const ver = await loadListingVerification(id);
+  const applies = ver ? checksThatApply(ver) : undefined;
+
   // Step 8 (Dec 26, 2026): Business Passport visibility (private by default).
   const { data: passport } = await supabase.from("listing_passports").select("visibility").eq("listing_id", id).maybeSingle();
 
@@ -134,7 +140,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
       {(listing.status === "published" || listing.status === "sold") && (
         <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "private")} />
       )}
-      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} />
+      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} />
       <ListingEditForm
         mode="seller"
         listing={listing}
