@@ -1,8 +1,10 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { OfferRow, Side } from "@/lib/offers";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { currentFunds } from "@/lib/funds";
 
-export type OfferView = OfferRow & { listingTitle: string; listingSlug: string | null; listingStatus: string; meVerified: boolean };
+export type OfferView = OfferRow & { listingTitle: string; listingSlug: string | null; listingStatus: string; meVerified: boolean; buyerFunds?: { amount: number; until: string } | null };
 
 // Step 12 (26 Dec 2026): the signed-in user's offers on one side (RLS: only
 // the buyer and the seller can read an offer).
@@ -35,5 +37,22 @@ export async function loadMyOffers(side: Side): Promise<{ offers: OfferView[]; s
       meVerified: !!me?.is_verified,
     };
   });
+  // Step 17 (Dec 26, 2026): sellers see each buyer's verified funds (amount only, never the document).
+  if (side === "seller" && offers.length) {
+    const admin = createAdminClient();
+    if (admin) {
+      const buyerIds = [...new Set(offers.map((o) => o.buyer_id))];
+      const { data: proofs } = await admin
+        .from("buyer_funds_proofs")
+        .select("buyer_id, status, verified_amount_usd, expires_at, reviewed_at")
+        .in("buyer_id", buyerIds)
+        .eq("status", "verified");
+      const now = Date.now();
+      for (const o of offers) {
+        const mine = (proofs ?? []).filter((p) => p.buyer_id === o.buyer_id).map((p) => ({ status: p.status as string, verified_amount_usd: p.verified_amount_usd == null ? null : Number(p.verified_amount_usd), expires_at: p.expires_at as string | null, reviewed_at: p.reviewed_at as string | null }));
+        (o as OfferView).buyerFunds = currentFunds(mine, now);
+      }
+    }
+  }
   return { offers, signedIn: true };
 }
