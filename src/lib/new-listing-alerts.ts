@@ -6,6 +6,7 @@ import { listAllAuthUsers } from "@/lib/notifications";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { loadListingFacts } from "@/lib/listing-facts.server";
 import { mayReceiveMarketing } from "@/lib/marketing-consent";
+import { activeMemberIds } from "@/lib/membership.server";
 import { matchesPrefs, type AlertPrefs } from "@/lib/alert-preferences";
 import { earningStatus, type AdminRevenueStatus, type EarningStatus } from "@/lib/earning-status";
 import {
@@ -66,6 +67,9 @@ export async function sendNewListingAlerts(admin: AdminClient) {
     admin.from("profiles").select("id, full_name"),
     admin.from("buyer_alert_preferences").select("user_id, category_ids, min_price, max_price, earning_only"),
   ]);
+  // Step 20: members may already have had some of these the moment they were approved.
+  const { data: instant } = await admin.from("member_instant_alerts").select("user_id, listing_id").in("listing_id", listings.map((l) => l.id));
+  const instantSent = new Set((instant ?? []).map((r) => `${r.user_id}:${r.listing_id}`));
   // Step 9: each buyer's chosen categories, budget and "earning only".
   const prefsBy = new Map<string, AlertPrefs>(
     (prefRows ?? []).map((r) => [
@@ -95,7 +99,7 @@ export async function sendNewListingAlerts(admin: AdminClient) {
   const batch: (BatchEmail & { userId: string })[] = [];
   for (const u of due) {
     if (!claimedIds.has(u.id)) continue;
-    const mine = listings.filter((l) => l.sellerId !== u.id && matchesPrefs(l, prefsBy.get(u.id)));
+    const mine = listings.filter((l) => l.sellerId !== u.id && !instantSent.has(`${u.id}:${l.id}`) && matchesPrefs(l, prefsBy.get(u.id)));
     if (!mine.length) continue; // nothing today that matches what they asked for (or only their own listing)
     const name = nameById.get(u.id) || "there";
     const unsub = unsubscribeUrl(u.id);
@@ -135,7 +139,8 @@ export async function loadAlertListings(admin: AdminClient, ids: string[]) {
   const listings = rows.map((r) => {
     const f = facts.get(r.id as string);
     const price = (r.discounted_price ?? r.price) != null ? Number(r.discounted_price ?? r.price) : null;
-    const l: AlertListing & { sellerId: string; categoryId: string | null; earning: EarningStatus } = {
+    const l: AlertListing & { id: string; sellerId: string; categoryId: string | null; earning: EarningStatus } = {
+      id: r.id as string,
       sellerId: r.seller_id as string,
       categoryId: (r.category_id as string | null) ?? null,
       earning: earningStatus((r.revenue_status as AdminRevenueStatus) ?? null, f?.revenue ?? null),
@@ -155,4 +160,73 @@ export async function loadAlertListings(admin: AdminClient, ids: string[]) {
   });
 
   return listings;
+}
+
+// Step 20 (Dec 26, 2026): members get a matching new listing by email the
+// moment it is approved, instead of waiting for the daily email. Members
+// exist only by admin grant while the paid plan is switched off.
+export async function sendMemberInstantAlerts(admin: AdminClient, now = Date.now()) {
+  const members = await activeMemberIds(admin, now);
+  if (!members.size) return { sent: 0 };
+  const since = new Date(now - 24 * 3_600_000).toISOString();
+  const { data: queued } = await admin.from("listing_alert_queue").select("listing_id").gte("approved_at", since);
+  if (!queued?.length) return { sent: 0 };
+  const listings = await loadAlertListings(admin, queued.map((q) => q.listing_id as string));
+  if (!listings.length) return { sent: 0 };
+
+  const ids = [...members];
+  const [users, { data: profiles }, { data: prefRows }, { data: sent }, { data: daily }] = await Promise.all([
+    listAllAuthUsers(admin),
+    admin.from("profiles").select("id, full_name, marketing_consent, listing_alerts_opt_out").in("id", ids),
+    admin.from("buyer_alert_preferences").select("user_id, category_ids, min_price, max_price, earning_only").in("user_id", ids),
+    admin.from("member_instant_alerts").select("user_id, listing_id").in("listing_id", listings.map((l) => l.id)),
+    // Anyone already sent today's daily email has these listings in it.
+    admin.from("listing_alert_deliveries").select("user_id").eq("digest_day", new Date(now).toISOString().slice(0, 10)).in("user_id", ids),
+  ]);
+  const allowed = new Map((profiles ?? []).filter((p) => mayReceiveMarketing(p)).map((p) => [p.id as string, (p.full_name as string | null) ?? ""]));
+  const done = new Set((sent ?? []).map((r) => `${r.user_id}:${r.listing_id}`));
+  const hadDaily = new Set((daily ?? []).map((d) => d.user_id as string));
+  const prefsBy = new Map<string, AlertPrefs>(
+    (prefRows ?? []).map((r) => [
+      r.user_id as string,
+      {
+        categoryIds: (r.category_ids as string[]) ?? [],
+        minPrice: r.min_price != null ? Number(r.min_price) : null,
+        maxPrice: r.max_price != null ? Number(r.max_price) : null,
+        earningOnly: !!r.earning_only,
+      },
+    ])
+  );
+
+  const batch: (BatchEmail & { userId: string; listingId: string })[] = [];
+  for (const u of users) {
+    if (!members.has(u.id) || !allowed.has(u.id) || !u.email || !u.email_confirmed_at || hadDaily.has(u.id)) continue;
+    for (const l of listings) {
+      if (l.sellerId === u.id || done.has(`${u.id}:${l.id}`) || !matchesPrefs(l, prefsBy.get(u.id))) continue;
+      const unsub = unsubscribeUrl(u.id);
+      const msg = { buyerName: allowed.get(u.id) || "there", ...l, unsubscribeUrl: unsub };
+      batch.push({
+        userId: u.id,
+        listingId: l.id,
+        to: u.email,
+        subject: newListingAlertSubject(msg),
+        html: renderNewListingAlertEmail(msg),
+        headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      });
+    }
+  }
+  if (!batch.length) return { sent: 0 };
+  // Claim first so overlapping runs never send twice.
+  const { data: claimed } = await admin
+    .from("member_instant_alerts")
+    .upsert(batch.map((b) => ({ user_id: b.userId, listing_id: b.listingId })), { onConflict: "user_id,listing_id", ignoreDuplicates: true })
+    .select("user_id, listing_id");
+  const ok = new Set((claimed ?? []).map((c) => `${c.user_id}:${c.listing_id}`));
+  const go = batch.filter((b) => ok.has(`${b.userId}:${b.listingId}`));
+  if (!go.length) return { sent: 0 };
+  const res = await sendEmailBatch(go.map(({ to, subject, html, headers }) => ({ to, subject, html, headers })));
+  for (const f of go.filter((b) => res.failed.includes(b.to))) {
+    await admin.from("member_instant_alerts").delete().match({ user_id: f.userId, listing_id: f.listingId });
+  }
+  return { sent: res.sent.length, failed: res.failed.length };
 }

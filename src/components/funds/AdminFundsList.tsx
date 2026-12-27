@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { FUNDS_DOC_LABEL, type FundsDocKind } from "@/lib/funds";
 import { openFundsProof, rejectFundsProof, verifyFundsProof } from "@/lib/actions/funds";
 
-export type AdminFundsRow = { id: string; buyerName: string; buyerEmail: string | null; legalName: string | null; idVerified: boolean; doc_kind: string; declared_amount_usd: number | null; note: string | null; created_at: string };
+export type AdminFundsRow = { id: string; buyerName: string; buyerEmail: string | null; legalName: string | null; idVerified: boolean; priority?: boolean; doc_kind: string; declared_amount_usd: number | null; note: string | null; created_at: string };
 
 export default function AdminFundsList({ rows }: { rows: AdminFundsRow[] }) {
   const router = useRouter();
@@ -20,6 +20,8 @@ export default function AdminFundsList({ rows }: { rows: AdminFundsRow[] }) {
         <li key={r.id} className="rounded-xl border border-rule bg-paper-raised p-4 text-sm">
           <p className="font-semibold text-ink">
             {r.buyerName} <span className="font-normal text-ink-soft">{r.buyerEmail}</span>
+            {/* Step 20: members are reviewed first; the check itself is the same. */}
+            {r.priority && <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-strong">Review first (member)</span>}
           </p>
           <p className="text-ink-soft">
             {FUNDS_DOC_LABEL[r.doc_kind as FundsDocKind] ?? r.doc_kind} · buyer says about ${Math.round(Number(r.declared_amount_usd ?? 0)).toLocaleString("en-US")} ·

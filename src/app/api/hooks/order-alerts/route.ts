@@ -5,7 +5,7 @@ import { sendBuyerCheckoutReminders } from "@/lib/buyer-checkout-reminders";
 import { sendValuationFollowups } from "@/lib/valuation-followups";
 import { syncReferralCommissions } from "@/lib/referrals";
 import { sendListingShareGuides } from "@/lib/listing-share-guide";
-import { sendNewListingAlerts } from "@/lib/new-listing-alerts";
+import { sendMemberInstantAlerts, sendNewListingAlerts } from "@/lib/new-listing-alerts";
 import { sendSellerReminders } from "@/lib/seller-reminders";
 import { enforceDisputeDeadlines } from "@/lib/dispute-deadlines";
 import { sendWeeklySummary } from "@/lib/weekly-summary";
@@ -91,6 +91,12 @@ export async function POST() {
     await sendWatchAlerts(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] watch alerts failed:", err);
+  }
+  // Step 20 (Dec 26, 2026): members get matching new listings straight away.
+  try {
+    await sendMemberInstantAlerts(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] member instant alerts failed:", err);
   }
   try {
     await sendSellerReports(admin);

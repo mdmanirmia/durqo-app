@@ -60,6 +60,8 @@ export const ADMIN_NAV: DashboardNavItem[] = [
   // Step 10 (Dec 26, 2026): held payouts, risk reasons and open disputes with deadlines.
   { href: "/dashboard/admin/risk", label: "Risk & Disputes", icon: "shieldAlert" },
   { href: "/dashboard/admin/funds", label: "Proof of Funds", icon: "wallet" },
+  // Step 20 (Dec 26, 2026): paid plan switched off; test memberships only.
+  { href: "/dashboard/admin/membership", label: "Membership", icon: "sparkles" },
   { href: "/dashboard/admin/withdrawals", label: "Withdrawals", icon: "wallet" },
   { href: "/dashboard/admin/referrals", label: "Refer & Earn", icon: "gift" },
   // Sep 27, 2026: new /valuation lead-gen tool (src/lib/valuation.ts) —

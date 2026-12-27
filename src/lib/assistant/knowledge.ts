@@ -125,6 +125,13 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
+    id: "buyer-plans",
+    q: "Do buyers have to pay a membership fee?",
+    keys: ["membership", "premium buyer", "paid plan", "subscription", "durqo plus", "buyer fee"],
+    a: "No. Buying on Durqo is free: browsing, saving, alerts, messaging sellers, offers, the deal room and payment held by Durqo. Buyers pay no Durqo fee on a purchase. There is no paid buyer plan on sale at the moment. Badges and verification can never be bought on any plan; they come only from Durqo's checks.",
+    links: [{ href: "/buy", label: "Browse businesses" }],
+  },
+  {
     id: "saved-listing-alerts",
     q: "Will I be told if a business I saved gets cheaper or sells?",
     keys: ["price drop", "price alert", "wishlist email", "saved listing", "watchlist", "sold alert", "dam komle"],

@@ -4,6 +4,7 @@ import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUserEmails } from "@/lib/notifications";
+import { activeMemberIds } from "@/lib/membership.server";
 
 // Step 17 (Dec 26, 2026): proof of funds waiting for review.
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export default async function AdminFundsPage() {
   const [{ data: people }, emails] = admin && ids.length
     ? await Promise.all([admin.from("profiles").select("id, full_name, legal_name, is_verified").in("id", ids), getUserEmails(admin, ids)])
     : [{ data: [] }, {} as Record<string, string>];
+  const members = admin ? await activeMemberIds(admin) : new Set<string>();
   const by = new Map((people ?? []).map((p) => [p.id as string, p]));
   const rows: AdminFundsRow[] = (data ?? []).map((r) => {
     const p = by.get(r.buyer_id as string);
@@ -27,12 +29,15 @@ export default async function AdminFundsPage() {
       buyerEmail: emails[r.buyer_id as string] ?? null,
       legalName: (p?.legal_name as string) ?? null,
       idVerified: !!p?.is_verified,
+      priority: members.has(r.buyer_id as string),
       doc_kind: r.doc_kind as string,
       declared_amount_usd: r.declared_amount_usd == null ? null : Number(r.declared_amount_usd),
       note: (r.note as string) ?? null,
       created_at: r.created_at as string,
     };
   });
+  // Step 20 (Dec 26, 2026): members' documents first, then oldest first.
+  rows.sort((a, b) => Number(!!b.priority) - Number(!!a.priority));
   return (
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       <h2 className="text-xl">Proof of funds</h2>

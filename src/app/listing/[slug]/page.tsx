@@ -1,4 +1,5 @@
 import { EARNING_LABEL } from "@/lib/earning-status";
+import MemberPriceHistory from "@/components/membership/MemberPriceHistory";
 import { signProofUrls } from "@/lib/storage/proof-urls";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escrowConfirmed } from "@/lib/payment-providers";
@@ -1369,6 +1370,8 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   </span>
                 )}
               </div>
+              {/* Step 20 (Dec 26, 2026): members only; nothing for anyone else. */}
+              <MemberPriceHistory listingId={listing.id} viewerId={viewer?.id ?? null} />
               <div className="flex flex-col gap-1.5 px-5 py-3 sm:px-6">
                 <BuyNowButton
                   listingId={listing.id}

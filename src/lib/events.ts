@@ -30,6 +30,8 @@ export const EVENT_LABELS: Record<string, string> = {
   weekly_summary_sent: "Weekly summary emailed to admin",
   live_call_requested: "Seller asked for a live verification call",
   offer_made: "Buyer made an offer",
+  membership_granted: "Admin gave a test membership",
+  membership_ended: "Membership ended",
   offer_countered: "Counter-offer",
   offer_accepted: "Offer accepted",
   offer_declined: "Offer declined",
