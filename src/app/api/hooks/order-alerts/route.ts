@@ -10,6 +10,7 @@ import { sendSellerReminders } from "@/lib/seller-reminders";
 import { enforceDisputeDeadlines } from "@/lib/dispute-deadlines";
 import { sendWeeklySummary } from "@/lib/weekly-summary";
 import { expireOffers } from "@/lib/offer-expiry";
+import { sendSellerReports, sendWatchAlerts } from "@/lib/come-back.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -83,6 +84,18 @@ export async function POST() {
     await expireOffers(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] offer expiry failed:", err);
+  }
+  // Step 19 (Dec 26, 2026): price-drop / sold emails for saved listings, and
+  // the monthly seller report (src/lib/come-back.server.ts, migration 119).
+  try {
+    await sendWatchAlerts(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] watch alerts failed:", err);
+  }
+  try {
+    await sendSellerReports(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] seller reports failed:", err);
   }
   return NextResponse.json({ ok: true });
 }
