@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestEnv } from "@/lib/test-env";
 
 // 2026-10-02 ("lead hisebe ki excel file e auto sync kora jai" — can leads
 // auto-sync to an excel file, pointed at
@@ -71,7 +72,8 @@ function toRowValues(row: ValuationLeadSheetRow): (string | number)[] {
 }
 
 async function callSheetsWebhook(action: "append" | "replaceAll", payload: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
-  const url = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
+  // Test environment: never write test leads into the real sheet.
+  const url = isTestEnv() ? undefined : process.env.GOOGLE_SHEETS_WEBHOOK_URL;
   const secret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET;
   if (!url || !secret) {
     return { ok: false, error: "Google Sheets isn't set up yet (GOOGLE_SHEETS_WEBHOOK_URL / GOOGLE_SHEETS_WEBHOOK_SECRET aren't configured)." };
