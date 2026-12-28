@@ -126,8 +126,13 @@ export async function saveFormDraftState(listingId: string, state: Record<string
   const json = JSON.stringify(state ?? {});
   if (json.length > 400_000) return { ok: false, error: "The draft is too large to save. Please shorten the longest texts." };
   const savedAt = new Date().toISOString();
+  const { data: before } = await c.admin.from("listings").select("form_saved_at").eq("id", listingId).maybeSingle();
   const { error } = await c.admin.from("listings").update({ form_state: JSON.parse(json), form_saved_at: savedAt }).eq("id", listingId).eq("is_form_draft", true);
   if (error) return { ok: false, error: "Couldn't save the draft. Please try again." };
+  // First save only: one line in the admin activity history, not one per click.
+  if (!before?.form_saved_at) {
+    await c.admin.from("durqo_events").insert({ event: "listing_draft_saved", actor_id: c.user.id, listing_id: listingId, data: {} });
+  }
   return { ok: true, savedAt };
 }
 

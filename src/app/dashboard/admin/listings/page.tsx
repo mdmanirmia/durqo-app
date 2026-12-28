@@ -1,5 +1,6 @@
 import { toSaleOutcome } from "@/lib/sale-outcome";
 import Link from "next/link";
+import { CATEGORY_MAP } from "@/lib/categories";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
@@ -24,7 +25,19 @@ const STATUS_FILTERS: { value: string | null; label: string }[] = [
   { value: "action_required", label: "Action required" },
   // Dec 25, 2026: seller asked for Featured when submitting and hasn't paid yet.
   { value: "wants_featured", label: "★ Wants Featured" },
+  // Dec 28, 2026 (owner): sellers' unfinished Add New Business forms (Save Draft).
+  { value: "saved_drafts", label: "Saved drafts" },
 ];
+
+type SavedDraftRow = {
+  id: string;
+  title: string;
+  categoryId: string;
+  sellerId: string;
+  sellerName: string;
+  createdAt: string;
+  savedAt: string | null;
+};
 
 export default async function AdminListings({
   searchParams,
@@ -38,6 +51,7 @@ export default async function AdminListings({
   let rows: AdminListingRow[] = [];
   let actionCount = 0;
   let wantsFeaturedCount = 0;
+  let savedDrafts: SavedDraftRow[] = [];
   const counts: Record<string, number> = {};
   if (admin) {
     let query = admin
@@ -62,6 +76,31 @@ export default async function AdminListings({
       admin.from("listings").select("id, status, featured_requested").eq("is_form_draft", false),
     ]);
     for (const r of statusRows ?? []) counts[r.status as string] = (counts[r.status as string] ?? 0) + 1;
+    // Saved drafts: private until the seller presses Create Business; shown
+    // here read-only so Durqo can see who is part-way through and follow up.
+    const { data: drafts } = await admin
+      .from("listings")
+      .select("id, title, category_id, seller_id, created_at, form_saved_at")
+      .eq("is_form_draft", true)
+      .eq("status", "draft")
+      .order("created_at", { ascending: false });
+    counts.saved_drafts = (drafts ?? []).length;
+    if (status === "saved_drafts" && drafts?.length) {
+      const ids = [...new Set(drafts.map((d) => d.seller_id as string))];
+      const { data: ps } = await admin.from("profiles").select("id, full_name").in("id", ids);
+      const nameBy = new Map((ps ?? []).map((p) => [p.id as string, (p.full_name as string | null) ?? "-"]));
+      savedDrafts = drafts
+        .map((d) => ({
+          id: d.id as string,
+          title: (d.title as string) || "(no title yet)",
+          categoryId: d.category_id as string,
+          sellerId: d.seller_id as string,
+          sellerName: nameBy.get(d.seller_id as string) ?? "-",
+          createdAt: d.created_at as string,
+          savedAt: (d.form_saved_at as string | null) ?? null,
+        }))
+        .sort((a, b) => (b.savedAt ?? b.createdAt).localeCompare(a.savedAt ?? a.createdAt));
+    }
     counts.all = (statusRows ?? []).length;
     const featuredUntil = new Map<string, string>();
     for (const f of activeFeatures ?? []) {
@@ -179,7 +218,56 @@ export default async function AdminListings({
           })}
         </div>
       </div>
-      <AdminListingsTable rows={rows} />
+      {status === "saved_drafts" ? <SavedDraftsTable rows={savedDrafts} /> : <AdminListingsTable rows={rows} />}
     </DashboardShell>
+  );
+}
+
+function fmt(d: string | null) {
+  return d ? new Date(d).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/St_Johns" }) : "-";
+}
+
+/** Dec 28, 2026 (owner): read-only list of sellers' saved Add New Business drafts. */
+function SavedDraftsTable({ rows }: { rows: SavedDraftRow[] }) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-rule bg-paper-raised">
+      <p className="border-b border-rule px-5 py-3 text-sm text-ink-soft">
+        Listings a seller started in Add New Business and saved but has not submitted yet. They are private: not reviewed and not on the
+        site until the seller presses Create Business, and then they appear under In Review as usual. Sellers get an automatic &ldquo;Finish my
+        listing&rdquo; reminder email.
+      </p>
+      {rows.length === 0 ? (
+        <p className="px-5 py-8 text-center text-sm text-ink-faint">No saved drafts right now.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-paper-sunk text-left text-xs uppercase tracking-wide text-ink-faint">
+              <tr>
+                <th className="px-5 py-3">Business</th>
+                <th className="px-5 py-3">Category</th>
+                <th className="px-5 py-3">Seller</th>
+                <th className="px-5 py-3">Started</th>
+                <th className="px-5 py-3">Last saved</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-t border-rule">
+                  <td className="px-5 py-3 font-semibold text-ink">{r.title}</td>
+                  <td className="px-5 py-3 text-ink-soft">{CATEGORY_MAP[r.categoryId]?.name ?? r.categoryId}</td>
+                  <td className="px-5 py-3">
+                    <Link href={`/dashboard/admin/users/${r.sellerId}`} className="font-semibold text-ink hover:underline">
+                      {r.sellerName}
+                    </Link>
+                  </td>
+                  <td className="px-5 py-3 text-ink-soft">{fmt(r.createdAt)}</td>
+                  <td className="px-5 py-3 text-ink-soft">{r.savedAt ? fmt(r.savedAt) : "Not saved yet (only a connection or upload)"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
