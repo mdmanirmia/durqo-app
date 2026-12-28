@@ -32,7 +32,14 @@ export async function endOldOwnerConnections(admin: AdminClient) {
       .neq("status", "disconnected")
       .lt("connected_at", since)
       .select("listing_id");
-    ended += (inc?.length ?? 0) + (ga?.length ?? 0);
+    // 28 Dec 2026: the previous owner's YouTube connection too (tokens removed).
+    const { data: yt } = await admin
+      .from("listing_youtube_connections")
+      .delete()
+      .eq("listing_id", listingId)
+      .lt("connected_at", since)
+      .select("listing_id");
+    ended += (inc?.length ?? 0) + (ga?.length ?? 0) + (yt?.length ?? 0);
   }
   return { ended };
 }

@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeCodeForTokens, listGa4Properties } from "@/lib/google-analytics";
 import { syncListingGaStats } from "@/lib/data/ga-sync.server";
+import { parseYouTubeState } from "@/lib/youtube-connect";
+import { handleYouTubeCallback } from "@/lib/data/youtube-callback.server";
 
 // Google redirects the browser here after the seller approves (or denies)
 // the consent screen. `state` is the listingId we sent in
@@ -12,6 +14,9 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const rawState = url.searchParams.get("state");
+  // 28 Dec 2026: YouTube connections share this callback ("yt:" state).
+  const yt = parseYouTubeState(rawState);
+  if (yt) return handleYouTubeCallback(url, yt.listingId, yt.popup);
   // "~p": started from the Add New Business form in a small window.
   const popup = !!rawState?.endsWith("~p");
   const listingId = popup ? rawState!.slice(0, -2) : rawState;

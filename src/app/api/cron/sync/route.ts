@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { endOldOwnerConnections } from "@/lib/ownership-handover.server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { syncYouTubeConnection } from "@/lib/data/youtube-sync.server";
 import { syncListingGaStats } from "@/lib/data/ga-sync.server";
 import { syncIncomeConnection, type IncomeProvider } from "@/lib/integrations/income-sync.server";
 import { fetchYoutubeChannelOverview } from "@/lib/youtube";
@@ -74,6 +75,19 @@ export async function GET(request: Request) {
       } catch (err) {
         gaResults.push({ listingId: conn.listing_id, ok: false, error: err instanceof Error ? err.message : "Sync failed." });
       }
+    }
+  }
+
+  // --- Connected YouTube channels (28 Dec 2026): refresh views and revenue
+  // and keep the automatic traffic/revenue checks current.
+  const ytConnResults: { listingId: string; ok: boolean; error?: string }[] = [];
+  const { data: ytConns } = await admin.from("listing_youtube_connections").select("listing_id").not("refresh_token", "is", null);
+  for (const conn of ytConns ?? []) {
+    try {
+      await syncYouTubeConnection(conn.listing_id as string);
+      ytConnResults.push({ listingId: conn.listing_id as string, ok: true });
+    } catch (err) {
+      ytConnResults.push({ listingId: conn.listing_id as string, ok: false, error: err instanceof Error ? err.message : "Sync failed." });
     }
   }
 
@@ -159,5 +173,6 @@ export async function GET(request: Request) {
     income: { total: incomeResults.length, succeeded: incomeResults.filter((r) => r.ok).length },
     ga: { total: gaResults.length, succeeded: gaResults.filter((r) => r.ok).length, results: gaResults },
     youtube: { total: ytResults.length, succeeded: ytResults.filter((r) => r.ok).length, results: ytResults },
+    youtubeConnected: { total: ytConnResults.length, succeeded: ytConnResults.filter((r) => r.ok).length },
   });
 }

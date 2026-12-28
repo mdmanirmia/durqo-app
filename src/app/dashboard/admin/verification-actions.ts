@@ -170,6 +170,22 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     }
     acceptedVideoId = vid.id as string;
     ownershipSummary = "The seller showed this live in a screen recording reviewed by Durqo.";
+  } else if (input.method === "youtube_connected") {
+    // 28 Dec 2026: the seller signed in with Google and connected the channel
+    // (listing_youtube_connections). Traffic and revenue are verified automatically;
+    // ownership needs the admin to confirm it is the listing's channel.
+    if (input.type !== "ownership") throw new Error("Traffic and revenue from YouTube are verified automatically.");
+    const { data: yt } = await admin
+      .from("listing_youtube_connections")
+      .select("status, channel_id")
+      .eq("listing_id", listing.id)
+      .maybeSingle();
+    if (!yt || yt.status !== "active" || !yt.channel_id) {
+      throw new Error("This needs an active YouTube connection on this listing. Ask the seller to connect or reconnect it.");
+    }
+    if (!input.gaPropertyMatches) throw new Error("Confirm that the connected channel is this listing's channel.");
+    if (!input.rightToSell) throw new Error("Confirm that nothing suggests another owner, licence or platform rule blocks the sale.");
+    ownershipSummary = "The seller connected this YouTube channel (signed in with Google), showing they control it.";
   } else if (input.type === "ownership" || input.type === "traffic") {
     // The seller signed in with Google and connected the property (listing_ga_connections).
     const { data: conn } = await admin
@@ -209,8 +225,8 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     listing_id: listing.id,
     check_type: input.type,
     status: "verified",
-    source_kind: input.method === "ga4_connected" || input.method === "stripe_connected" ? "connected_source" : "manual_review",
-    provider: input.method === "ga4_connected" ? "ga4" : input.method === "stripe_connected" ? "stripe" : null,
+    source_kind: input.method === "ga4_connected" || input.method === "stripe_connected" || input.method === "youtube_connected" ? "connected_source" : "manual_review",
+    provider: input.method === "ga4_connected" ? "ga4" : input.method === "stripe_connected" ? "stripe" : input.method === "youtube_connected" ? "youtube" : null,
     method: input.method,
     asset_control: input.type === "ownership" ? true : null,
     right_to_sell: input.type === "ownership" ? true : null,

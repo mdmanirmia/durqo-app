@@ -15,6 +15,7 @@ export default function OwnershipOptions({
   categoryId,
   hasSeoData,
   gaConnected,
+  youtubeConnected = false,
   gscAccessConfirmed,
   setGscAccessConfirmed,
   draftId,
@@ -25,6 +26,7 @@ export default function OwnershipOptions({
   categoryId: string;
   hasSeoData: boolean;
   gaConnected: boolean;
+  youtubeConnected?: boolean;
   gscAccessConfirmed: boolean;
   setGscAccessConfirmed: (v: boolean) => void;
   draftId: string | null;
@@ -37,8 +39,13 @@ export default function OwnershipOptions({
     <div>
       <p className="text-xs text-ink-faint">Use one option or more. Each option has its own upload or button right under it.</p>
       {g.access && (
-        <OptionBox n={1} title="Give Durqo access" tag="Strongest" active={gaConnected || (hasSeoData && gscAccessConfirmed)}>
+        <OptionBox n={1} title="Give Durqo access" tag="Strongest" active={gaConnected || youtubeConnected || (hasSeoData && gscAccessConfirmed)}>
           <p className="mt-1 text-[13px] leading-5 text-ink-soft">{g.access}</p>
+          {youtubeConnected && (
+            <p className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-brand-strong">
+              <Check size={15} aria-hidden /> YouTube channel is connected above
+            </p>
+          )}
           {hasSeoData ? (
             <>
               {gaConnected && (

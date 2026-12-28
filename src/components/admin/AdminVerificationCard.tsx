@@ -43,6 +43,8 @@ export type AdminCheckRow = {
 };
 // The listing's Google Analytics connection (seller signed in with Google), shown on the ownership check.
 export type AdminGaConnection = { status: string; propertyName: string | null; accountName: string | null; website: string | null } | null;
+// 28 Dec 2026: the seller's connected YouTube channel (listing_youtube_connections).
+export type AdminYtConnection = { status: string; channel: string | null; handle: string | null; matches: boolean | null; website: string | null; views: number | null; revenue: boolean } | null;
 export type AdminProofRequest = { id: string; checks: string[]; options: string[]; note: string | null; created_at: string; resolved_at: string | null };
 export type AdminProofImage = { id: string; url: string; kind: string };
 export type AdminVideoRow = { id: string; video_url: string; checks: string[]; note: string | null; status: string; review_note: string | null; created_at: string };
@@ -54,7 +56,7 @@ export type AdminEventRow = { id: number; check_type: string | null; event: stri
 const TYPES: CheckType[] = ACTIVE_CHECKS;
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
-function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], sellerId = { idVerified: false, legalName: null }, category = null }: { category?: string | null; listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
+function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, docs = [], sellerId = { idVerified: false, legalName: null }, category = null }: { category?: string | null; listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; yt?: AdminYtConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
   const usableDocs = docs.filter((d) => d.status === "pending" || d.status === "accepted");
   const [docIds, setDocIds] = useState<string[]>(usableDocs.filter((d) => d.status === "pending").map((d) => d.id));
   const [nameMatches, setNameMatches] = useState(false);
@@ -71,7 +73,8 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
   // 28 Dec 2026 (owner): ownership methods in the category's order; all stay available.
   const methods = type === "ownership" ? orderOwnershipMethods(METHODS_AVAILABLE_NOW.ownership, category) : METHODS_AVAILABLE_NOW[type];
   const suggested = type === "ownership" ? ownershipGuide(category).methods : [];
-  const firstUsable = methods.find((m) => m !== "ga4_connected" || ga?.status === "active") ?? methods[0] ?? "";
+  const firstUsable =
+    methods.find((m) => (m !== "ga4_connected" || ga?.status === "active") && (m !== "youtube_connected" || yt?.status === "active")) ?? methods[0] ?? "";
   const [method, setMethod] = useState(firstUsable);
   const [askAfterReject, setAskAfterReject] = useState(true);
   const [right, setRight] = useState(false);
@@ -123,7 +126,42 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
         </select>
       </label>
 
-      {method === "ga4_connected" ? (
+      {method === "youtube_connected" ? (
+        <div className="space-y-2 text-sm text-ink">
+          <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
+            The seller connected the YouTube channel (signed in with Google, read-only). Confirm it is this listing&rsquo;s channel. Views and,
+            for monetized channels, revenue are verified automatically from the same connection.
+          </p>
+          {yt ? (
+            <div className="rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs leading-relaxed">
+              <div>
+                <b>YouTube connection:</b>{" "}
+                <span className={yt.status === "active" ? "font-semibold text-brand-strong" : "font-semibold text-danger"}>{yt.status}</span>
+              </div>
+              <div>
+                Channel: {yt.channel ?? "unknown"}
+                {yt.handle ? ` (${yt.handle})` : ""}
+              </div>
+              <div>Listing channel URL: {yt.website ?? "not set"}</div>
+              <div className={yt.matches ? "font-semibold text-brand-strong" : "font-semibold text-danger"}>
+                {yt.matches ? "The connected channel matches the listing URL." : "The connected channel does not match the listing URL. Check before verifying."}
+              </div>
+              {yt.views !== null && <div>Views, last 12 months: {yt.views.toLocaleString("en-US")}</div>}
+              <div>Revenue access: {yt.revenue ? "allowed" : "not allowed by the seller"}</div>
+            </div>
+          ) : (
+            <p className="text-xs font-semibold text-danger">No YouTube connection on this listing. Ask the seller to connect it.</p>
+          )}
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={gaMatches} onChange={(e) => setGaMatches(e.target.checked)} />
+            The connected channel is this listing&rsquo;s channel (name, link and subscribers match).
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
+            Nothing in the listing suggests another owner, licence or platform rule that would block the sale.
+          </label>
+        </div>
+      ) : method === "ga4_connected" ? (
         <div className="space-y-2 text-sm text-ink">
           {type === "ownership" ? (
           <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
@@ -475,7 +513,7 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
   );
 }
 
-function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, docs, sellerId, category = null }: { category?: string | null; listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
+function CheckBlock({ listingId, type, rows, publicState, ga, yt = null, videos, proofs, docs, sellerId, category = null }: { category?: string | null; listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; yt?: AdminYtConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [reason, setReason] = useState("");
@@ -549,7 +587,7 @@ function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, do
         </div>
       )}
       {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-      {open && <RecordForm listingId={listingId} type={type} ga={ga} videos={videos} proofs={proofs} docs={docs} sellerId={sellerId} category={category} onDone={() => setOpen(false)} />}
+      {open && <RecordForm listingId={listingId} type={type} ga={ga} yt={yt} videos={videos} proofs={proofs} docs={docs} sellerId={sellerId} category={category} onDone={() => setOpen(false)} />}
     </div>
   );
 }
@@ -712,6 +750,7 @@ export default function AdminVerificationCard({
   rows,
   events,
   ga = null,
+  yt = null,
   videos = [],
   proofs = [],
   requests = [],
@@ -725,6 +764,7 @@ export default function AdminVerificationCard({
   rows: AdminCheckRow[];
   events: AdminEventRow[];
   ga?: AdminGaConnection;
+  yt?: AdminYtConnection;
   videos?: AdminVideoRow[];
   proofs?: AdminProofImage[];
   requests?: AdminProofRequest[];
@@ -813,7 +853,7 @@ export default function AdminVerificationCard({
             .join(", ")}). You can still record one if the seller shows it.`}
       </p>
       {TYPES.map((t) => (
-        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} proofs={proofs} docs={ownershipDocs} sellerId={sellerId} category={category} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
+        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} yt={yt} videos={videos} proofs={proofs} docs={ownershipDocs} sellerId={sellerId} category={category} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
       ))}
 
       <div className="border-t border-rule px-5 py-3">

@@ -353,6 +353,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Each category has its own steps, shown on your listing's edit page under \"Get your listing verified\". There are three ways, strongest first: 1) give Durqo access to the account that controls the business (for example YouTube Studio Permissions as Viewer, Facebook Page access with partial access, Google Play Console or App Store Connect as a read-only user, Shopify staff, Amazon Seller Central user permissions, or support@durqo.com in Search Console); 2) a live video call where you show the account logged in as you; 3) documents or screenshots in your verified name, such as a domain or hosting invoice, trade licence, developer account or a screenshot of the page that shows you as owner. If documents or screenshots can't be confirmed, Durqo rejects them and asks for access or a live call. Platforms that can't add another user (TikTok, X, KDP, most domain registrars) use a live call or screenshots.",
   },
   {
+    id: "connect-youtube",
+    q: "Can I connect my YouTube channel?",
+    keys: ["connect youtube", "youtube connect", "youtube analytics", "youtube channel verify", "youtube revenue", "youtube studio"],
+    a: "Yes. When you list a YouTube channel, press Connect YouTube in the Add New Business form and sign in with the Google account that owns the channel. It is read-only: Durqo can only read the channel and its analytics, never change or post anything. Durqo then confirms the channel is yours, views for the last 12 months are verified automatically, and if the channel is monetized and you allow it, YouTube's estimated monthly revenue fills your Proof of Revenue and verifies it when the last 3 months show income. You can disconnect at any time. If you can't connect, you can still give Durqo Viewer access in YouTube Studio, upload screenshots, send a Loom or ask for a live call.",
+  },
+  {
     id: "verify-while-listing",
     q: "Can I verify my business while I add the listing?",
     keys: ["add new business", "verify while listing", "connect google analytics form", "submit verification", "listing form verification", "draft listing"],

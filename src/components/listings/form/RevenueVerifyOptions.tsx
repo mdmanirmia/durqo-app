@@ -37,6 +37,7 @@ export default function RevenueVerifyOptions({
   ensureDraft,
   incomeConns,
   reloadDraft,
+  youtubeConnected = false,
 }: {
   months: { key: string; label: string }[];
   monthFiles: Record<string, File[]>;
@@ -49,6 +50,7 @@ export default function RevenueVerifyOptions({
   ensureDraft: () => Promise<string | null>;
   incomeConns: SellerIncomeConn[];
   reloadDraft: () => void;
+  youtubeConnected?: boolean;
 }) {
   const filled = months.filter((m) => (monthFiles[m.key]?.length ?? 0) > 0).length;
   const option1Used = filled > 0 || otherFiles.length > 0;
@@ -131,7 +133,12 @@ export default function RevenueVerifyOptions({
         </div>
       </OptionBox>
 
-      <OptionBox n={2} title="Connect your income source" tag="Strongest" active={incomeConns.some((c) => c.status === "active")}>
+      <OptionBox n={2} title="Connect your income source" tag="Strongest" active={youtubeConnected || incomeConns.some((c) => c.status === "active")}>
+        {youtubeConnected && (
+          <p className="mt-1 flex items-center gap-2 text-[13px] font-semibold text-brand-strong">
+            <Check size={14} aria-hidden /> YouTube is connected above: revenue is read from YouTube when the channel is monetized and you allowed it.
+          </p>
+        )}
         <DraftGate draftId={draftId} ensureDraft={ensureDraft} label="Connect Stripe or WooCommerce">
           {(id) => <IncomeConnectSection listingId={id} conns={incomeConns} bare onChanged={reloadDraft} />}
         </DraftGate>

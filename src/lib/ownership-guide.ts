@@ -44,11 +44,11 @@ export const OWNERSHIP_GUIDE: Record<string, OwnershipGuide> = {
     methods: ACCESS_FIRST,
   },
   "youtube-channels": {
-    access: "In YouTube Studio go to Settings, Permissions, Invite, enter support@durqo.com and choose Viewer.",
+    access: "Connect YouTube from this page (sign in with Google, read-only), or in YouTube Studio go to Settings, Permissions, Invite, enter support@durqo.com and choose Viewer.",
     liveCall: "Open YouTube Studio, Settings, Permissions and show you as Owner of this channel.",
     documents: "A screenshot of YouTube Studio Settings, Permissions showing you as Owner, or the channel's AdSense account in your name.",
     adminChecks: ["Channel link and subscriber count match the listing", "The seller is the channel Owner"],
-    methods: ACCESS_FIRST,
+    methods: ["youtube_connected", ...ACCESS_FIRST],
   },
   "social-media-accounts": {
     access: "Facebook or Instagram: on the Page go to Settings, Page setup, Page access, Add new, choose the Durqo team's Facebook profile (ask Durqo for its name in Messages) and give partial access (Insights is enough). TikTok, X and others can't add another user: use a live call or a screenshot.",

@@ -23,7 +23,8 @@ describe("ownership guide per category (owner, 28 Dec 2026)", () => {
   });
   it("keeps every method available, suggested first", () => {
     const o = orderOwnershipMethods(METHODS_AVAILABLE_NOW.ownership, "youtube-channels");
-    expect(o[0]).toBe("durqo_access");
+    expect(o[0]).toBe("youtube_connected");
+    expect(o[1]).toBe("durqo_access");
     expect([...o].sort()).toEqual([...METHODS_AVAILABLE_NOW.ownership].sort());
   });
   it("unknown category falls back", () => {

@@ -34,6 +34,7 @@ import BadgeRuleBox from "@/components/listings/form/BadgeRuleBox";
 import GaConnectInForm, { type GaFormTotals } from "@/components/listings/form/GaConnectInForm";
 import RevenueVerifyOptions from "@/components/listings/form/RevenueVerifyOptions";
 import OwnershipOptions from "@/components/listings/form/OwnershipOptions";
+import YouTubeConnectInForm, { type YtFormState } from "@/components/listings/form/YouTubeConnectInForm";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
@@ -452,6 +453,14 @@ export default function AddNewBusinessPage() {
     }, 800);
     return () => clearTimeout(t);
   }, [draftId, categoryId, title, businessUrl]);
+
+  // 28 Dec 2026: YouTube channel connected inside the form. Its monthly
+  // estimated revenue (when the seller allowed it) fills Proof of Revenue.
+  const [ytConnected, setYtConnected] = useState(false);
+  const onYtState = useCallback((st: YtFormState, monthValues: (string | null)[]) => {
+    setYtConnected(!!st.connected && st.status !== "error");
+    if (monthValues.some((v) => v !== null)) setMonthlyIncome((prev) => prev.map((v, i) => monthValues[i] ?? v));
+  }, []);
 
   const onGaTotals = useCallback((t: GaFormTotals) => {
     if (t.totalUsers) setGaTotalUsers(String(t.totalUsers));
@@ -1000,6 +1009,12 @@ export default function AddNewBusinessPage() {
         </div>
         </Section>
 
+        {categoryId === "youtube-channels" && (
+          <Section badge title="Connect your YouTube channel" hint="The quickest way to verify: one connection covers ownership, views and (for monetized channels) revenue.">
+            <YouTubeConnectInForm draftId={draftId} ensureDraft={ensureDraft} monthKeys={MONTH_KEYS} onState={onYtState} />
+          </Section>
+        )}
+
         {/* Platform — Websites/E-commerce only (Sep 19, 2026 request, changed
             to multi-select same day — a business can be built on more than
             one platform, e.g. a storefront plus a separate blog): same
@@ -1448,6 +1463,7 @@ export default function AddNewBusinessPage() {
             ensureDraft={ensureDraft}
             incomeConns={draftIncomeConns}
             reloadDraft={reloadDraft}
+            youtubeConnected={ytConnected}
           />
         </Section>
 
@@ -1661,6 +1677,7 @@ export default function AddNewBusinessPage() {
             categoryId={categoryId}
             hasSeoData={category.hasSeoData}
             gaConnected={gaConnectedInForm}
+            youtubeConnected={ytConnected}
             gscAccessConfirmed={gscAccessConfirmed}
             setGscAccessConfirmed={setGscAccessConfirmed}
             draftId={draftId}
