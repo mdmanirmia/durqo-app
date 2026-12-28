@@ -69,18 +69,25 @@ export default function DurqoHealth({ data }: { data: HealthData }) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 28 Dec 2026 (owner: "same data koekbar"): only the numbers that change
+          with the period are here. Live, verified and earning listings and
+          sales are in the summary cards at the top; the per-sale table is its
+          own card under Sales & revenue (SaleCostsTable below). */}
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Tile label="Real buyers" value={current.realBuyers} rule={HEALTH_RULES.realBuyers} change={<Change now={current.realBuyers} before={prev("realBuyers")} />} />
         <Tile label="New sellers" value={current.newSellers} rule={HEALTH_RULES.newSellers} change={<Change now={current.newSellers} before={prev("newSellers")} />} />
         <Tile label="New accounts" value={current.newAccounts} rule={HEALTH_RULES.newAccounts} change={<Change now={current.newAccounts} before={prev("newAccounts")} />} />
         <Tile label="Valuation requests" value={current.valuations} rule={HEALTH_RULES.valuations} change={<Change now={current.valuations} before={prev("valuations")} />} />
-        <Tile label="Verified listings" value={`${data.verifiedListings} of ${data.liveListings}`} rule={HEALTH_RULES.verifiedListings} />
-        <Tile label="Earning listings" value={`${data.earningListings} of ${data.liveListings}`} rule={HEALTH_RULES.earningListings} />
         <Tile label="Offers made" value={`${current.offers} (${current.offersAccepted} accepted)`} rule={HEALTH_RULES.offers} change={<Change now={current.offers} before={prev("offers")} />} />
-        <Tile label="Sales on Durqo" value={data.salesOnDurqo} rule={HEALTH_RULES.sales} />
       </div>
+    </section>
+  );
+}
 
-      <h3 className="mt-6 text-base font-semibold">Income and costs per sale</h3>
+export function SaleCostsTable({ data }: { data: HealthData }) {
+  return (
+    <section className="mb-6 rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)]">
+      <h2 className="text-lg">Income and costs per sale</h2>
       <p className="text-xs leading-5 text-ink-soft">
         Completed orders (a buyer buying their own listing is left out). Durqo fee uses today&rsquo;s fee tiers. The payment fee is
         what Stripe or SSLCommerz actually kept, recorded from 26 Dec 2026; older orders show &ldquo;not recorded&rdquo;. &ldquo;Durqo

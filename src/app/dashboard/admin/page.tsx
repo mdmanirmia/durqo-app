@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users, Tag, Clock, Wallet, ListChecks, ReceiptText, ShoppingBag, Store, Globe2 } from "lucide-react";
+import { Users, Tag, Clock, Wallet, ListChecks, ReceiptText, Globe2 } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
@@ -12,7 +12,7 @@ import SalesRevenue, { type RevenueOrder, type RevenuePayout } from "@/component
 import { computeSuccessFee } from "@/lib/fees";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { statusLabel, statusDotClass } from "@/components/ui/Badge";
-import DurqoHealth from "@/components/admin/DurqoHealth";
+import DurqoHealth, { SaleCostsTable } from "@/components/admin/DurqoHealth";
 import { loadHealth } from "@/lib/admin-health.server";
 
 const LISTING_STATUSES = ["draft", "pending_review", "published", "sold", "archived"] as const;
@@ -171,82 +171,44 @@ export default async function AdminOverview() {
         </p>
       )}
 
-      {health && <DurqoHealth data={health} />}
-
-      <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <div className="group rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-lift)]">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-hover">
-              <Users size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="mono text-2xl font-semibold">{userCount}</div>
-              <div className="text-sm text-ink-faint">Total users</div>
-            </div>
-          </div>
-        </div>
-        <div className="group rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-lift)]">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-hover">
-              <ShoppingBag size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="mono text-2xl font-semibold">{buyerCount}</div>
-              <div className="text-sm text-ink-faint">Buyers</div>
-            </div>
-          </div>
-        </div>
-        <div className="group rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-lift)]">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold-soft text-[#92730F]">
-              <Store size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="mono text-2xl font-semibold">{sellerCount}</div>
-              <div className="text-sm text-ink-faint">Sellers</div>
-            </div>
-          </div>
-        </div>
-        <div className="group rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-lift)]">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-hover">
-              <Tag size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="mono text-2xl font-semibold">{listingCounts["published"] ?? 0}</div>
-              <div className="text-sm text-ink-faint">Published listings</div>
-            </div>
-          </div>
-        </div>
-        <div className="group rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-lift)]">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold-soft text-[#92730F]">
-              <Clock size={18} />
-            </div>
-            <div className="min-w-0">
-              <Link href="/dashboard/admin/listings?status=pending_review" className="mono block text-2xl font-semibold text-brand-strong hover:text-brand">
-                {pendingCount}
-              </Link>
-              <div className="text-sm text-ink-faint">Pending review</div>
-            </div>
-          </div>
-        </div>
-        <div className="group rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-lift)]">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-strong text-white">
-              <Wallet size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="mono text-2xl font-semibold">{fmtUSD(gmv)}</div>
-              <div className="text-sm text-ink-faint">Completed GMV</div>
-            </div>
-          </div>
-        </div>
+      {/* 28 Dec 2026 (owner: "same data koekbar kore ache"): one summary row
+          right now; numbers by period are in Health of Durqo below, money in
+          Sales & revenue. Nothing is shown twice. */}
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryCard icon={<Users size={18} />} tone="brand" label="Users" value={userCount} sub={`${buyerCount} buyers · ${sellerCount} sellers`} />
+        <SummaryCard
+          icon={<Tag size={18} />}
+          tone="brand"
+          label="Live listings"
+          value={listingCounts["published"] ?? 0}
+          sub={health ? `${health.verifiedListings} verified · ${health.earningListings} earning` : undefined}
+          href="/dashboard/admin/listings?status=published"
+        />
+        <SummaryCard
+          icon={<Clock size={18} />}
+          tone="gold"
+          label="Waiting for review"
+          value={pendingCount}
+          sub={pendingCount ? "Open In Review to check them" : "Nothing waiting"}
+          href="/dashboard/admin/listings?status=pending_review"
+          alert={pendingCount > 0}
+        />
+        <SummaryCard
+          icon={<Wallet size={18} />}
+          tone="navy"
+          label="Completed sales"
+          value={health ? health.salesOnDurqo : "-"}
+          sub={`${fmtUSD(gmv)} completed GMV`}
+        />
       </div>
+
+      {health && <DurqoHealth data={health} />}
 
       <div className="mb-6">
         <SalesRevenue orders={revenueOrders} payouts={revenuePayouts} now={renderedAt} />
       </div>
+
+      {health && <SaleCostsTable data={health} />}
 
       <div className="mb-6">
         <RegistrationsChart points={signups} />
@@ -393,5 +355,46 @@ export default async function AdminOverview() {
         )}
       </div>
     </DashboardShell>
+  );
+}
+
+function SummaryCard({
+  icon,
+  tone,
+  label,
+  value,
+  sub,
+  href,
+  alert,
+}: {
+  icon: React.ReactNode;
+  tone: "brand" | "gold" | "navy";
+  label: string;
+  value: number | string;
+  sub?: string;
+  href?: string;
+  alert?: boolean;
+}) {
+  const chip = tone === "gold" ? "bg-gold-soft text-[#92730F]" : tone === "navy" ? "bg-brand-strong text-white" : "bg-brand-soft text-brand-hover";
+  const body = (
+    <div
+      className={`flex h-full items-start gap-3 rounded-2xl border bg-paper-raised p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${
+        alert ? "border-gold/60" : "border-rule hover:border-rule-strong"
+      }`}
+    >
+      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${chip}`}>{icon}</div>
+      <div className="min-w-0">
+        <div className="text-sm font-medium text-ink-soft">{label}</div>
+        <div className="mono mt-0.5 text-2xl font-semibold text-ink">{value}</div>
+        {sub && <div className="mt-1 text-xs text-ink-faint">{sub}</div>}
+      </div>
+    </div>
+  );
+  return href ? (
+    <Link href={href} className="block">
+      {body}
+    </Link>
+  ) : (
+    body
   );
 }
