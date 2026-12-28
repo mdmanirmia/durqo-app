@@ -76,10 +76,11 @@ export default function WishlistButton({
           onClick={handleClick}
           disabled={busy || isDemo}
           title={title}
-          className="flex items-center justify-center gap-1.5 py-1 text-sm font-medium text-ink-soft transition-colors hover:text-brand-hover disabled:opacity-60"
+          // 28 Dec 2026 (owner): its own colour, a soft rose heart, so it stands apart from the buttons above.
+          className="group flex items-center justify-center gap-1.5 py-1 text-sm font-semibold text-[#BE123C] transition-colors hover:text-[#9F1239] disabled:opacity-60 dark:text-[#FB7185]"
         >
-          <Heart size={15} className={saved ? "fill-brand text-brand" : ""} />
-          {isDemo ? "Sample listing" : saved ? "Saved to wishlist" : "Add to Wishlist"}
+          <Heart size={15} className={saved ? "fill-[#E11D48] text-[#E11D48]" : "text-[#E11D48] group-hover:fill-[#FFE4E6]"} />
+          {isDemo ? "Sample listing" : saved ? "Saved to Wishlist" : "Add to Wishlist"}
         </button>
         {error && <span className="text-xs text-red-600">Couldn&apos;t save - please try again.</span>}
       </div>
