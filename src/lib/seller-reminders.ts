@@ -33,7 +33,7 @@ export async function sendSellerReminders(admin: AdminClient) {
 
   const [{ data: sellers }, { data: drafts }, { data: allListings }, { data: done }, users] = await Promise.all([
     admin.from("profiles").select("id, full_name, role, created_at, marketing_consent, listing_alerts_opt_out").eq("role", "seller").gte("created_at", since),
-    admin.from("listings").select("id, title, seller_id, created_at").eq("status", "draft").gte("created_at", since),
+    admin.from("listings").select("id, title, seller_id, created_at, is_form_draft").eq("status", "draft").gte("created_at", since),
     admin.from("listings").select("seller_id"),
     admin.from("durqo_events").select("actor_id, listing_id, data").eq("event", "seller_reminder_sent"),
     listAllAuthUsers(admin),
@@ -87,7 +87,7 @@ export async function sendSellerReminders(admin: AdminClient) {
       `Finish your listing: ${l.title || "your business"}`,
       shell(
         `<p>Hi,</p><p>You started listing <b>${esc((l.title as string) || "your business")}</b> on Durqo but haven't submitted it yet. Submit it and Durqo will review it, usually within a day.</p>
-         <p><a href="${SITE}/dashboard/seller/listings/${l.id}/edit" style="display:inline-block;background:#10B981;color:#fff;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:10px">Finish my listing</a></p>
+         <p><a href="${SITE}/dashboard/seller/listings/${l.is_form_draft ? "new" : `${l.id}/edit`}" style="display:inline-block;background:#10B981;color:#fff;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:10px">Finish my listing</a></p>
          <p>- Durqo</p>`,
         unsubscribeUrl(sellerId)
       )

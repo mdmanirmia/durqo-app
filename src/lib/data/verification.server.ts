@@ -36,7 +36,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
   if (!admin) return null;
 
   const [{ data: listing }, { data: rows }, { data: stats }, { data: seo }, { data: gaConn }, { count: trafficProofs }] = await Promise.all([
-    admin.from("listings").select("id, status, seller_id, is_verified, revenue_status, ga_verified").eq("id", listingId).maybeSingle(),
+    admin.from("listings").select("id, status, seller_id, category_id, is_verified, revenue_status, ga_verified").eq("id", listingId).maybeSingle(),
     admin
       .from("listing_verifications")
       .select("id, check_type, status, source_kind, method, provider, asset_control, right_to_sell, period_start, period_end, public_summary, verified_at, expires_at, ended_reason")
@@ -127,6 +127,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
     revenueStatus,
     reportsIncome,
     reportsTraffic,
+    categoryId: listing.category_id ?? undefined,
     checks,
   };
 }

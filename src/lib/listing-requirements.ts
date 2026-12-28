@@ -34,7 +34,9 @@ export type ListingFieldKey =
   | "ga_images"
   | "gsc_images"
   | "semrush_images"
-  | "ahrefs_images";
+  | "ahrefs_images"
+  | "ga_access"
+  | "gsc_access";
 
 // Whether the category's form shows a manual Age input (the "age" quick stat
 // outside Domains and YouTube Channels, whose ages come from other fields).
@@ -68,6 +70,11 @@ export function validateListing(
     // dite hobe"): each data section that has any value entered needs at
     // least one screenshot in its own gallery. Empty sections need nothing.
     dataProofs?: { key: ListingFieldKey; section: string; values: string[]; imageCount: number }[];
+    // 28 Dec 2026 (owner: "image dile obossoi amader email add korte hobe"):
+    // Google Analytics screenshots, or any Search Console data, need the
+    // "I've added support@durqo.com" box ticked (not needed when Google
+    // Analytics is connected). Only the Add New Business form passes this.
+    accessConfirms?: { key: ListingFieldKey; label: string; needed: boolean; confirmed: boolean }[];
   }
 ): { keys: Set<ListingFieldKey>; message: string | null } {
   const keys = new Set<ListingFieldKey>();
@@ -99,6 +106,9 @@ export function validateListing(
       return t !== "" && t !== "0";
     });
     if (hasData && d.imageCount === 0) add(d.key, `${d.section} images (at least one, since you entered ${d.section} data)`);
+  }
+  for (const a of data.accessConfirms ?? []) {
+    if (a.needed && !a.confirmed) add(a.key, a.label);
   }
   // Mandatory for every category since 2026-09-16.
   if (data.assetCount === 0) add("assets", "Sale Includes (at least one asset)");

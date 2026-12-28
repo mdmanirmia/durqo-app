@@ -49,7 +49,7 @@ export default async function AdminOverview() {
 
   if (admin) {
     const [{ data: listings }, { data: orders }, { count: profileCount }, { data: people }] = await Promise.all([
-      admin.from("listings").select("status"),
+      admin.from("listings").select("status").eq("is_form_draft", false),
       admin.from("orders").select("id, status, amount, created_at, completed_at"),
       admin.from("profiles").select("id", { count: "exact", head: true }),
       admin.from("profiles").select("role, country, created_at").range(0, 49999),

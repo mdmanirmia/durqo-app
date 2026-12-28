@@ -338,7 +338,7 @@ export default function VerifyBeforeBuyingPage() {
                         <td className="px-4 py-3 align-top font-semibold text-ink">
                           {check as string}
                           <span className={`mt-1 block text-[11px] font-semibold ${required ? "text-brand-strong" : "text-ink-faint"}`}>
-                            {required ? (check === "Revenue" ? "Required if the business earns income" : "Required") : check === "Seller identity" ? "Before payout and NDAs" : "Extra check"}
+                            {required ? (check === "Revenue" ? "Required if the business earns income" : "Required") : check === "Seller identity" ? "Before payout and NDAs" : check === "Traffic" ? "Required for websites; an extra check for other businesses" : "Extra check"}
                           </span>
                         </td>
                         <td className="px-4 py-3 align-top leading-relaxed">

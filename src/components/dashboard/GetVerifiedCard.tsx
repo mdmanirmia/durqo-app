@@ -50,7 +50,7 @@ function StateChip({ state, waiting }: { state: SellerCheckState; waiting: boole
   return <span className="text-[11px] font-semibold text-ink-faint">Not verified</span>;
 }
 
-function RecordingForm({ listingId, check }: { listingId: string; check: CheckType }) {
+export function RecordingForm({ listingId, check }: { listingId: string; check: CheckType }) {
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);

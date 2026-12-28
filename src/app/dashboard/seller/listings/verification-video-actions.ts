@@ -9,6 +9,11 @@ import { CHECK_LABELS, isLoomUrl, type CheckType } from "@/lib/verification";
 
 const TYPES: CheckType[] = ["ownership", "revenue", "traffic"];
 
+// 28 Dec 2026: sellers can do this from inside the Add New Business form,
+// before the listing is submitted (form-draft-actions.ts).
+const DRAFT_NOTE = (draft: unknown) =>
+  draft ? "<p><i>Sent from the Add New Business form: the listing is still being filled in and appears in Listings once the seller submits it.</i></p>" : "";
+
 // 26 Dec 2026: the seller submits a Loom screen recording for checks that
 // cannot be connected. Written by the server (users can only read their own
 // rows, migration 101); the admin gets an email to review it.
@@ -22,7 +27,7 @@ export async function submitVerificationVideo(input: { listingId: string; url: s
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "Not available right now." };
 
-  const { data: listing } = await admin.from("listings").select("id, title, seller_id").eq("id", input.listingId).maybeSingle();
+  const { data: listing } = await admin.from("listings").select("id, title, seller_id, is_form_draft").eq("id", input.listingId).maybeSingle();
   if (!listing || listing.seller_id !== user.id) return { ok: false, error: "Listing not found." };
 
   const url = input.url.trim();
@@ -48,7 +53,7 @@ export async function submitVerificationVideo(input: { listingId: string; url: s
     `Verification video to review - ${listing.title}`,
     `<p>The seller of <b>${esc(listing.title)}</b> submitted a screen recording for: ${checks.map((c) => CHECK_LABELS[c]).join(", ")}.</p>
      <p><a href="${esc(url)}">Watch on Loom</a></p>${note ? `<p>Seller's note: ${esc(note)}</p>` : ""}
-     <p><a href="https://www.durqo.com/dashboard/admin/listings/${listing.id}/edit#verification">Review it on the listing</a></p>`
+     ${DRAFT_NOTE(listing.is_form_draft)}<p><a href="https://www.durqo.com/dashboard/admin/listings/${listing.id}/edit#verification">Review it on the listing</a></p>`
   );
   revalidatePath(`/dashboard/seller/listings/${listing.id}/edit`);
   return { ok: true };
@@ -67,7 +72,7 @@ export async function requestLiveCall(input: { listingId: string; checks: CheckT
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "Not available right now." };
 
-  const { data: listing } = await admin.from("listings").select("id, title, seller_id").eq("id", input.listingId).maybeSingle();
+  const { data: listing } = await admin.from("listings").select("id, title, seller_id, is_form_draft").eq("id", input.listingId).maybeSingle();
   if (!listing || listing.seller_id !== user.id) return { ok: false, error: "Listing not found." };
   const checks = [...new Set(input.checks)].filter((c) => TYPES.includes(c));
   if (!checks.length) return { ok: false, error: "Tick what you want checked on the call." };
@@ -89,7 +94,7 @@ export async function requestLiveCall(input: { listingId: string; checks: CheckT
     `<p>The seller of <b>${esc(String(listing.title))}</b> asked for a live video call to verify: ${checks.map((c) => CHECK_LABELS[c]).join(", ")}.</p>
      ${when ? `<p>Times that suit them: <i>${esc(when)}</i></p>` : ""}
      <p>Reply to the seller to set a time, then record the result with "Live video call" on the listing's verification card.</p>
-     <p><a href="https://www.durqo.com/dashboard/admin/listings">Open listings</a></p>`
+     ${DRAFT_NOTE(listing.is_form_draft)}<p><a href="https://www.durqo.com/dashboard/admin/listings">Open listings</a></p>`
   );
   return { ok: true };
 }

@@ -1,0 +1,211 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { CATEGORY_MAP } from "@/lib/categories";
+import { FORM_DRAFT_COLUMNS, isFormDraftSlug } from "@/lib/form-draft";
+import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
+import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
+
+// 28 Dec 2026 (owner: "form er vitorei rakha"): connecting Google Analytics
+// or an income source, uploading ownership documents and asking for a live
+// call all need a listing id, but the Add New Business form only creates the
+// listing on "Create Business". So the form quietly saves a private draft
+// (status 'draft', is_form_draft true) the first time one of those is used.
+// A form draft is never shown to admins, buyers or in the seller's lists.
+// Create Business then fills in that same row and sends it to review.
+
+type R<T = object> = ({ ok: true } & T) | { ok: false; error: string };
+
+async function me() {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) return null;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  return { admin, user };
+}
+
+async function myDraft(listingId: string) {
+  const c = await me();
+  if (!c) return null;
+  const { data: l } = await c.admin
+    .from("listings")
+    .select("id, seller_id, status, is_form_draft")
+    .eq("id", listingId)
+    .maybeSingle();
+  if (!l || l.seller_id !== c.user.id || !l.is_form_draft || l.status !== "draft") return null;
+  return c;
+}
+
+/** Saves the private draft the form needs before connecting or uploading. */
+export async function createFormDraft(input: { categoryId: string; title: string; businessUrl?: string }): Promise<R<{ id: string }>> {
+  const c = await me();
+  if (!c) return { ok: false, error: "Please log in again." };
+  if (!CATEGORY_MAP[input.categoryId]) return { ok: false, error: "Choose a category first." };
+  const title = input.title.trim().slice(0, 200);
+  if (!title) return { ok: false, error: "Type the business title first." };
+  // At most 5 open form drafts at a time, so a script can't fill the table.
+  const { count } = await c.admin
+    .from("listings")
+    .select("id", { count: "exact", head: true })
+    .eq("seller_id", c.user.id)
+    .eq("is_form_draft", true);
+  if ((count ?? 0) >= 5) {
+    // Reuse the newest one instead of failing.
+    const { data: last } = await c.admin
+      .from("listings")
+      .select("id")
+      .eq("seller_id", c.user.id)
+      .eq("is_form_draft", true)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (last) {
+      await c.admin.from("listings").update({ title, category_id: input.categoryId, business_url: input.businessUrl?.trim() || null }).eq("id", last.id);
+      return { ok: true, id: last.id };
+    }
+  }
+  const { data, error } = await c.admin
+    .from("listings")
+    .insert({
+      seller_id: c.user.id,
+      slug: `draft-${randomUUID()}`,
+      category_id: input.categoryId,
+      title,
+      business_url: input.businessUrl?.trim() || null,
+      price: 0,
+      status: "draft",
+      is_form_draft: true,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, error: "Couldn't save a draft. Please try again." };
+  return { ok: true, id: data.id };
+}
+
+/** The seller's newest form draft, so reopening Add New Business continues it. */
+export async function findMyFormDraft(): Promise<{ id: string; title: string; categoryId: string; businessUrl: string } | null> {
+  const c = await me();
+  if (!c) return null;
+  const { data } = await c.admin
+    .from("listings")
+    .select("id, title, category_id, business_url")
+    .eq("seller_id", c.user.id)
+    .eq("is_form_draft", true)
+    .eq("status", "draft")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return { id: data.id, title: (data.title as string) ?? "", categoryId: data.category_id as string, businessUrl: (data.business_url as string | null) ?? "" };
+}
+
+/** Keeps the draft's title, URL and category in step with the form (so
+ *  Google Analytics and income connections are checked against the right business). */
+export async function updateFormDraftBasics(listingId: string, input: { categoryId: string; title: string; businessUrl?: string }): Promise<R> {
+  const c = await myDraft(listingId);
+  if (!c) return { ok: false, error: "Draft not found." };
+  if (!CATEGORY_MAP[input.categoryId]) return { ok: false, error: "Choose a category first." };
+  const title = input.title.trim().slice(0, 200);
+  if (!title) return { ok: true };
+  await c.admin.from("listings").update({ title, category_id: input.categoryId, business_url: input.businessUrl?.trim() || null }).eq("id", listingId);
+  return { ok: true };
+}
+
+const CHILD_TABLES = [
+  "listing_assets",
+  "listing_faqs",
+  "listing_monthly_stats",
+  "listing_seo_data",
+  "listing_social_stats",
+  "listing_copyright_notes",
+  "listing_top_videos",
+  "listing_youtube_channel_overview",
+];
+const FORM_IMAGE_KINDS = ["proof_of_income", "google_analytics", "search_console", "semrush", "ahrefs", "copyright_notes"];
+
+/**
+ * Create Business for a form that has a draft: fills in the draft row with
+ * the form's values and sends it to review. Only the columns the form
+ * itself writes are accepted. Rows left by an earlier failed attempt are
+ * cleared first so nothing is saved twice.
+ */
+export async function submitFormDraft(listingId: string, fields: Record<string, unknown>, slugs: string[]): Promise<R<{ id: string }>> {
+  const c = await myDraft(listingId);
+  if (!c) return { ok: false, error: "This draft was already submitted or can't be found. Please reload the page." };
+  const row: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(fields)) if (FORM_DRAFT_COLUMNS.has(k)) row[k] = v;
+  if (typeof row.category_id !== "string" || !CATEGORY_MAP[row.category_id]) return { ok: false, error: "Choose a category." };
+
+  for (const t of CHILD_TABLES) await c.admin.from(t).delete().eq("listing_id", listingId);
+  await c.admin.from("listing_images").delete().eq("listing_id", listingId).in("kind", FORM_IMAGE_KINDS);
+
+  let lastError = "Could not create the listing.";
+  for (const slug of slugs.slice(0, 20)) {
+    if (!slug || isFormDraftSlug(slug)) continue;
+    const { error } = await c.admin
+      .from("listings")
+      .update({ ...row, slug, status: "pending_review", is_form_draft: false })
+      .eq("id", listingId)
+      .eq("is_form_draft", true);
+    if (!error) return { ok: true, id: listingId };
+    lastError = error.message;
+    if (error.code !== "23505" || !error.message.includes("slug")) break;
+  }
+  return { ok: false, error: lastError };
+}
+
+/** If saving the rest of the form fails after submitFormDraft, the listing
+ *  goes back to being a private draft (its connections are kept). */
+export async function revertFormDraft(listingId: string): Promise<R> {
+  const c = await me();
+  if (!c) return { ok: false, error: "Please log in again." };
+  const { data: l } = await c.admin.from("listings").select("id, seller_id, status").eq("id", listingId).maybeSingle();
+  if (!l || l.seller_id !== c.user.id || l.status !== "pending_review") return { ok: false, error: "Not found." };
+  await c.admin
+    .from("listings")
+    .update({ status: "draft", is_form_draft: true, slug: `draft-${randomUUID()}` })
+    .eq("id", listingId);
+  return { ok: true };
+}
+
+/** What the form shows inside its cards for a draft: ownership documents,
+ *  income connections and the Google Analytics connection. */
+export async function getFormDraftState(listingId: string): Promise<
+  R<{ docs: SellerOwnershipDoc[]; incomeConns: SellerIncomeConn[]; ga: { status: string; property: string | null } | null }>
+> {
+  const c = await myDraft(listingId);
+  if (!c) return { ok: false, error: "Draft not found." };
+  const [{ data: docs }, { data: conns }, { data: months }, { data: ga }] = await Promise.all([
+    c.admin
+      .from("listing_ownership_docs")
+      .select("id, name, doc_type, status, review_note, created_at")
+      .eq("listing_id", listingId)
+      .neq("status", "removed")
+      .order("created_at", { ascending: false }),
+    c.admin
+      .from("listing_income_connections")
+      .select("provider, status, error_message, last_synced_at, currency, account_label")
+      .eq("listing_id", listingId),
+    c.admin.from("listing_connected_income").select("provider").eq("listing_id", listingId),
+    c.admin.from("listing_ga_connections").select("status, ga_property_display_name").eq("listing_id", listingId).maybeSingle(),
+  ]);
+  return {
+    ok: true,
+    docs: (docs ?? []) as SellerOwnershipDoc[],
+    incomeConns: (conns ?? []).map((r) => ({
+      provider: r.provider as "stripe" | "woocommerce",
+      status: r.status as string,
+      error: (r.error_message as string | null) ?? null,
+      lastSynced: (r.last_synced_at as string | null) ?? null,
+      months: (months ?? []).filter((m) => m.provider === r.provider).length,
+      currency: (r.currency as string | null) ?? null,
+      label: (r.account_label as string | null) ?? null,
+    })),
+    ga: ga ? { status: ga.status as string, property: (ga.ga_property_display_name as string | null) ?? null } : null,
+  };
+}

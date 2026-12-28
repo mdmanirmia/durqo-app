@@ -39,8 +39,17 @@ export type ListingVerification = {
   /** True when the business has any traffic data: Google Analytics connected,
    *  traffic numbers on the listing, or Analytics / Search Console screenshots. */
   reportsTraffic: boolean;
+  /** The listing's category (optional so older callers and tests still work). */
+  categoryId?: string;
   checks: Record<CheckType, PublicCheck>;
 };
+
+/** 28 Dec 2026 (owner): a Website needs verified traffic for the badge
+ *  (matches compute_listing_verified, migration 126). */
+export const TRAFFIC_REQUIRED_CATEGORIES = new Set(["websites"]);
+export function trafficRequiredForBadge(categoryId: string | null | undefined): boolean {
+  return !!categoryId && TRAFFIC_REQUIRED_CATEGORIES.has(categoryId);
+}
 
 export const CHECK_LABELS: Record<CheckType, string> = {
   ownership: "Business ownership",
@@ -194,20 +203,21 @@ export function earnsRevenue(v: Pick<ListingVerification, "revenueStatus" | "rep
  * what exists is checked: ownership always; revenue only when the business
  * earns; traffic only when it has traffic data.
  */
-export function checksThatApply(v: Pick<ListingVerification, "revenueStatus" | "reportsIncome" | "reportsTraffic">): CheckType[] {
+export function checksThatApply(v: Pick<ListingVerification, "revenueStatus" | "reportsIncome" | "reportsTraffic"> & { categoryId?: string }): CheckType[] {
   const out: CheckType[] = ["ownership"];
   if (earnsRevenue(v)) out.push("revenue");
-  if (v.reportsTraffic) out.push("traffic");
+  if (v.reportsTraffic || trafficRequiredForBadge(v.categoryId)) out.push("traffic");
   return out;
 }
 
-/** Plain-English list of what is still missing for the Verified badge (matches compute_listing_verified, migration 112). */
+/** Plain-English list of what is still missing for the Verified badge (matches compute_listing_verified, migration 126). */
 export function missingForBadge(v: ListingVerification): string[] {
   const out: string[] = [];
   if (!v.reviewed) out.push("Listing review");
   if (v.checks.ownership.state !== "verified") out.push("Business ownership");
   if (v.revenueStatus === "not_disclosed") out.push("Revenue disclosure");
   else if (earnsRevenue(v) && v.checks.revenue.state !== "verified") out.push("Revenue");
+  if (trafficRequiredForBadge(v.categoryId) && v.checks.traffic.state !== "verified") out.push("Traffic");
   return out;
 }
 

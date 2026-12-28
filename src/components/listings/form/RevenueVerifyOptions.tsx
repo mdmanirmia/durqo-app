@@ -1,0 +1,166 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Check, Trash2, Upload } from "lucide-react";
+import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
+import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
+import DraftGate from "@/components/listings/form/DraftGate";
+
+export function OptionBox({ n, title, tag, active, children }: { n: number; title: string; tag?: string; active?: boolean; children: ReactNode }) {
+  return (
+    <div className={`mt-3 rounded-xl border p-4 ${active ? "border-2 border-brand-strong bg-brand-soft/20" : "border-rule bg-paper-raised"}`}>
+      <p className="flex flex-wrap items-center gap-2 text-[15px] font-bold text-ink">
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-strong text-xs font-extrabold text-white">{n}</span>
+        Option {n}: {title}
+        {tag && <span className="rounded-full bg-brand-strong px-2 py-0.5 text-[11px] font-bold text-white">{tag}</span>}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+const ACCEPT = ".pdf,.png,.jpg,.jpeg";
+
+// 28 Dec 2026 (owner): "Proof of Revenue er data dibe and Verify the Revenue
+// er under option gulo asbe": each option has its own upload or button right
+// under it. Option 1 keeps the existing public Proof of Revenue gallery and
+// adds one slot per month.
+export default function RevenueVerifyOptions({
+  months,
+  monthFiles,
+  setMonthFiles,
+  otherFiles,
+  setOtherFiles,
+  loomUrl,
+  setLoomUrl,
+  draftId,
+  ensureDraft,
+  incomeConns,
+  reloadDraft,
+}: {
+  months: { key: string; label: string }[];
+  monthFiles: Record<string, File[]>;
+  setMonthFiles: (v: Record<string, File[]>) => void;
+  otherFiles: File[];
+  setOtherFiles: (v: File[]) => void;
+  loomUrl: string;
+  setLoomUrl: (v: string) => void;
+  draftId: string | null;
+  ensureDraft: () => Promise<string | null>;
+  incomeConns: SellerIncomeConn[];
+  reloadDraft: () => void;
+}) {
+  const filled = months.filter((m) => (monthFiles[m.key]?.length ?? 0) > 0).length;
+  const option1Used = filled > 0 || otherFiles.length > 0;
+  return (
+    <div className="mt-6 border-t border-dashed border-rule-strong pt-5">
+      <p className="text-xs font-bold uppercase tracking-[0.06em] text-brand-strong">2 · Verify the Revenue</p>
+      <p className="mt-1 text-xs text-ink-faint">Use one option or more. Each option has its own upload or button right under it.</p>
+
+      <OptionBox n={1} title="Upload each month’s income image or document" active={option1Used}>
+        <p className="mt-1 text-xs leading-5 text-ink-faint">
+          Upload bank statements, payment processor dashboards, etc. (PDF, PNG, JPG). These images will be shown publicly on your listing so buyers can
+          verify your revenue. {months.length ? `${filled} of ${months.length} months uploaded.` : ""}
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          {months.map((m) => {
+            const files = monthFiles[m.key] ?? [];
+            return (
+              <div key={m.key} className={`rounded-lg border p-2 text-[11px] ${files.length ? "border-emerald-200 bg-emerald-50" : "border-dashed border-rule-strong bg-paper"}`}>
+                <p className="text-xs font-semibold text-ink">{m.label}</p>
+                {files.map((f, i) => (
+                  <span key={i} className="mt-1 flex items-center gap-1 text-brand-strong">
+                    <Check size={11} aria-hidden className="shrink-0" />
+                    <span className="truncate" title={f.name}>
+                      {f.name}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${f.name}`}
+                      onClick={() => setMonthFiles({ ...monthFiles, [m.key]: files.filter((_, idx) => idx !== i) })}
+                      className="ml-auto shrink-0 text-ink-faint hover:text-danger"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </span>
+                ))}
+                <label className="mt-1 flex cursor-pointer items-center gap-1 text-ink-soft hover:text-brand-strong">
+                  <Upload size={11} aria-hidden /> {files.length ? "Add more" : "Upload"}
+                  <input
+                    type="file"
+                    multiple
+                    accept={ACCEPT}
+                    className="hidden"
+                    onChange={(e) => {
+                      setMonthFiles({ ...monthFiles, [m.key]: [...files, ...Array.from(e.target.files ?? [])] });
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-3 rounded-lg border border-rule bg-paper p-3">
+          <p className="text-xs font-semibold text-ink">One file for several months (for example a yearly statement)</p>
+          {otherFiles.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {otherFiles.map((f, i) => (
+                <span key={i} className="flex items-center gap-1.5 rounded-md border border-rule-strong bg-paper px-2.5 py-1 text-xs text-ink-soft">
+                  {f.name}
+                  <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setOtherFiles(otherFiles.filter((_, idx) => idx !== i))} className="text-ink-faint hover:text-danger">
+                    <Trash2 size={11} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 rounded-md border border-dashed border-rule-strong px-3 py-1.5 text-xs text-ink-soft hover:border-brand-strong">
+            <Upload size={13} aria-hidden /> Add to gallery
+            <input
+              type="file"
+              multiple
+              accept={ACCEPT}
+              className="hidden"
+              onChange={(e) => {
+                setOtherFiles([...otherFiles, ...Array.from(e.target.files ?? [])]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+      </OptionBox>
+
+      <OptionBox n={2} title="Connect your income source" tag="Strongest" active={incomeConns.some((c) => c.status === "active")}>
+        <DraftGate draftId={draftId} ensureDraft={ensureDraft} label="Connect Stripe or WooCommerce">
+          {(id) => <IncomeConnectSection listingId={id} conns={incomeConns} bare onChanged={reloadDraft} />}
+        </DraftGate>
+      </OptionBox>
+
+      <OptionBox n={3} title="Add a revenue Loom video" active={!!loomUrl.trim()}>
+        <label className="mt-2 block text-sm font-semibold text-ink-soft" htmlFor="loom-video-url">
+          Loom video walkthrough (optional)
+        </label>
+        <input
+          id="loom-video-url"
+          type="url"
+          placeholder="https://www.loom.com/share/..."
+          value={loomUrl}
+          onChange={(e) => setLoomUrl(e.target.value)}
+          className="mt-1.5 w-full rounded-md border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-brand-strong focus:outline-none"
+        />
+        <p className="mt-1.5 text-xs text-ink-faint">
+          A short screen recording of your live income dashboard (Loom or similar) speeds up review - it&rsquo;s much harder to fake than a static
+          screenshot. Shared with our review team only, not shown publicly.
+        </p>
+      </OptionBox>
+
+      <OptionBox n={4} title="Live call">
+        <p className="mt-1 text-xs text-ink-faint">Durqo books a short video call (about 15 minutes); you log in to where the money arrives on screen.</p>
+        <DraftGate draftId={draftId} ensureDraft={ensureDraft} label="Ask for a live call">
+          {(id) => <LiveCallRequest listingId={id} fixed="revenue" bare />}
+        </DraftGate>
+      </OptionBox>
+    </div>
+  );
+}

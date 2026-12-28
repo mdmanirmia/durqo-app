@@ -12,7 +12,7 @@ export type SellerIncomeConn = { provider: "stripe" | "woocommerce"; status: str
 
 const field = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
-function Status({ c, listingId }: { c: SellerIncomeConn; listingId: string }) {
+function Status({ c, listingId, onChanged }: { c: SellerIncomeConn; listingId: string; onChanged?: () => void }) {
   const [pending, start] = useTransition();
   return (
     <div className="mt-2 rounded-lg border border-rule bg-paper-raised px-3 py-2 text-[13px] leading-5">
@@ -26,7 +26,7 @@ function Status({ c, listingId }: { c: SellerIncomeConn; listingId: string }) {
       <button
         type="button"
         disabled={pending}
-        onClick={() => start(async () => void (await disconnectIncome(listingId, c.provider)))}
+        onClick={() => start(async () => { await disconnectIncome(listingId, c.provider); onChanged?.(); })}
         className="ml-2 text-xs font-semibold text-ink-soft underline hover:text-danger"
       >
         Disconnect
@@ -35,7 +35,7 @@ function Status({ c, listingId }: { c: SellerIncomeConn; listingId: string }) {
   );
 }
 
-export default function IncomeConnectSection({ listingId, conns, bare = false }: { listingId: string; conns: SellerIncomeConn[]; bare?: boolean }) {
+export default function IncomeConnectSection({ listingId, conns, bare = false, onChanged }: { listingId: string; conns: SellerIncomeConn[]; bare?: boolean; onChanged?: () => void }) {
   const stripe = conns.find((c) => c.provider === "stripe");
   const woo = conns.find((c) => c.provider === "woocommerce");
   const [key, setKey] = useState("");
@@ -45,8 +45,10 @@ export default function IncomeConnectSection({ listingId, conns, bare = false }:
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
-  const done = (r: { ok: boolean; error?: string; months?: number }) =>
+  const done = (r: { ok: boolean; error?: string; months?: number }) => {
+    onChanged?.();
     setMsg(r.ok ? { ok: true, text: `Connected. ${r.months ?? 0} months of income read. Revenue is verified automatically when the last 3 months show income.` } : { ok: false, text: r.error ?? "Couldn't connect." });
+  };
 
   return (
     <div className={bare ? "" : "mt-4 rounded-xl border-2 border-brand/40 bg-brand-soft/20 p-4"}>
@@ -63,7 +65,7 @@ export default function IncomeConnectSection({ listingId, conns, bare = false }:
         <div className="rounded-lg border border-rule bg-paper p-3">
           <p className="text-sm font-semibold text-ink">Stripe</p>
           {stripe ? (
-            <Status c={stripe} listingId={listingId} />
+            <Status c={stripe} listingId={listingId} onChanged={onChanged} />
           ) : (
             <>
               <p className="mt-1 text-[12.5px] leading-5 text-ink-soft">
@@ -86,7 +88,7 @@ export default function IncomeConnectSection({ listingId, conns, bare = false }:
         <div className="rounded-lg border border-rule bg-paper p-3">
           <p className="text-sm font-semibold text-ink">WooCommerce</p>
           {woo ? (
-            <Status c={woo} listingId={listingId} />
+            <Status c={woo} listingId={listingId} onChanged={onChanged} />
           ) : (
             <>
               <p className="mt-1 text-[12.5px] leading-5 text-ink-soft">

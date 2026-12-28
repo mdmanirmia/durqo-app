@@ -23,7 +23,7 @@ async function mine(listingId: string) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: l } = await admin.from("listings").select("id, title, seller_id").eq("id", listingId).maybeSingle();
+  const { data: l } = await admin.from("listings").select("id, title, seller_id, is_form_draft").eq("id", listingId).maybeSingle();
   if (!l || l.seller_id !== user.id) return null;
   return { admin, user, listing: l };
 }
@@ -67,6 +67,7 @@ export async function registerOwnershipDoc(listingId: string, docId: string, nam
     `Ownership document to review: ${c.listing.title}`,
     `<p>The seller of <b>${esc(String(c.listing.title))}</b> uploaded an ownership document: ${DOC_TYPE_LABEL[docType]}.</p>
      <p>Check the name matches their verified ID, then record it under Business ownership.</p>
+     ${c.listing.is_form_draft ? "<p><i>Sent from the Add New Business form: the listing appears in Listings once the seller submits it.</i></p>" : ""}
      <p><a href="https://www.durqo.com/dashboard/admin/listings/${listingId}/edit#verification">Open the listing</a></p>`
   );
   revalidatePath(`/dashboard/seller/listings/${listingId}/edit`);

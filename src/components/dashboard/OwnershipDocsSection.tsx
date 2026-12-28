@@ -12,8 +12,10 @@ export type SellerOwnershipDoc = { id: string; name: string; doc_type: string; s
 const STATUS: Record<string, string> = { pending: "Waiting for review", accepted: "Accepted", rejected: "Not accepted" };
 
 // 26 Dec 2026 (owner): ownership from documents in the seller's verified name.
-export default function OwnershipDocsSection({ listingId, docs, bare = false }: { listingId: string; docs: SellerOwnershipDoc[]; bare?: boolean }) {
-  const router = useRouter();
+export default function OwnershipDocsSection({ listingId, docs, bare = false, onChanged }: { listingId: string; docs: SellerOwnershipDoc[]; bare?: boolean; onChanged?: () => void }) {
+  const nav = useRouter();
+  // 28 Dec 2026: inside the Add New Business form the list is held by the form, which reloads it itself.
+  const router = { refresh: () => (onChanged ? onChanged() : nav.refresh()) };
   const [type, setType] = useState<OwnershipDocType>("domain_registration");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);

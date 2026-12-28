@@ -51,7 +51,7 @@ export function getRedirectUri(origin: string): string {
 // currently-logged-in seller actually owns whatever listingId comes back,
 // so a forged state can't attach a connection to a listing the requester
 // doesn't own.
-export function buildGoogleAuthUrl(origin: string, listingId: string): string {
+export function buildGoogleAuthUrl(origin: string, listingId: string, popup = false): string {
   const config = getGoogleOAuthConfig();
   if (!config) throw new Error("Google OAuth isn't configured yet.");
 
@@ -62,7 +62,9 @@ export function buildGoogleAuthUrl(origin: string, listingId: string): string {
     scope: GA_SCOPE,
     access_type: "offline",
     prompt: "consent",
-    state: listingId,
+    // 28 Dec 2026: "~p" marks a connect started inside the Add New Business
+    // form, which opens Google in a small window (see GaPopupDone).
+    state: popup ? `${listingId}~p` : listingId,
   });
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
 }
@@ -296,4 +298,34 @@ export async function runGa4Report(
 // GA4 returns dates as "20260603" — reformat to "2026-06-03" for our charts.
 function formatGaDate(raw: string): string {
   return `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+}
+
+/** 28 Dec 2026: the four numbers the Add New Business form asks for under
+ *  "Google Analytics Data", for the last 12 months. */
+export interface Ga4FormTotals {
+  totalUsers: number;
+  newUsers: number;
+  pageViews: number;
+  avgEngagementSeconds: number;
+}
+
+export async function runGa4FormTotals(propertyId: string, accessToken: string): Promise<Ga4FormTotals> {
+  const res = await fetch(`${GA_DATA_API}/${propertyId}:runReport`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      dateRanges: [{ startDate: "365daysAgo", endDate: "yesterday" }],
+      metrics: [{ name: "totalUsers" }, { name: "newUsers" }, { name: "screenPageViews" }, { name: "userEngagementDuration" }, { name: "activeUsers" }],
+    }),
+  });
+  if (!res.ok) throw new Error(`Google Analytics report failed: ${await res.text()}`);
+  const body = await res.json();
+  const v = (body.rows?.[0]?.metricValues ?? []).map((m: { value?: string }) => Number(m.value ?? 0));
+  const [totalUsers = 0, newUsers = 0, pageViews = 0, engagement = 0, active = 0] = v;
+  return {
+    totalUsers: Math.round(totalUsers),
+    newUsers: Math.round(newUsers),
+    pageViews: Math.round(pageViews),
+    avgEngagementSeconds: active > 0 ? Math.round(engagement / active) : 0,
+  };
 }

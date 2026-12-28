@@ -43,6 +43,7 @@ export default async function AdminListings({
     let query = admin
       .from("listings")
       .select("id, slug, title, category_id, status, sale_outcome, price, seller_id, created_at, ga_access_confirmed, ga_verified, loom_video_url, featured_requested")
+      .eq("is_form_draft", false)
       .order("created_at", { ascending: false });
     const actionFilter = status === "action_required";
     const featuredFilter = status === "wants_featured";
@@ -58,7 +59,7 @@ export default async function AdminListings({
       // Dec 25, 2026: paid Featured weeks still running.
       admin.from("listing_features").select("listing_id, ends_at").eq("status", "paid").gt("ends_at", new Date().toISOString()),
       // Dec 25, 2026: counts for the filter tabs.
-      admin.from("listings").select("id, status, featured_requested"),
+      admin.from("listings").select("id, status, featured_requested").eq("is_form_draft", false),
     ]);
     for (const r of statusRows ?? []) counts[r.status as string] = (counts[r.status as string] ?? 0) + 1;
     counts.all = (statusRows ?? []).length;

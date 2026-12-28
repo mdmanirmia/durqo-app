@@ -38,5 +38,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "You don't own this listing." }, { status: 403 });
   }
 
-  return NextResponse.redirect(buildGoogleAuthUrl(url.origin, listingId));
+  return NextResponse.redirect(buildGoogleAuthUrl(url.origin, listingId, url.searchParams.get("popup") === "1"));
 }

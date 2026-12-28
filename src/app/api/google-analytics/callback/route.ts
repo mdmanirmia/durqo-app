@@ -11,11 +11,14 @@ import { syncListingGaStats } from "@/lib/data/ga-sync.server";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const listingId = url.searchParams.get("state");
+  const rawState = url.searchParams.get("state");
+  // "~p": started from the Add New Business form in a small window.
+  const popup = !!rawState?.endsWith("~p");
+  const listingId = popup ? rawState!.slice(0, -2) : rawState;
   const oauthError = url.searchParams.get("error");
 
   const redirectToListings = (message?: string, ok?: string) => {
-    const dest = new URL("/dashboard/seller", url.origin);
+    const dest = new URL(popup ? "/dashboard/seller/listings/ga-connect/done" : "/dashboard/seller", url.origin);
     if (message) dest.searchParams.set("ga_error", message);
     if (ok) dest.searchParams.set("ga_connected", ok);
     return NextResponse.redirect(dest);
@@ -98,7 +101,7 @@ export async function GET(request: Request) {
       connected_at: new Date().toISOString(),
     });
 
-    return NextResponse.redirect(new URL(`/dashboard/seller/listings/ga-connect?listingId=${listingId}`, url.origin));
+    return NextResponse.redirect(new URL(`/dashboard/seller/listings/ga-connect?listingId=${listingId}${popup ? "&popup=1" : ""}`, url.origin));
   } catch (err) {
     const message = err instanceof Error ? err.message : "Couldn't connect Google Analytics.";
     return redirectToListings(message);
