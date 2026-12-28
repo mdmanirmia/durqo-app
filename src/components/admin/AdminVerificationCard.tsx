@@ -18,6 +18,7 @@ import {
   type ListingVerification,
   type RevenueStatus,
 } from "@/lib/verification";
+import { unwrapAction } from "@/lib/action-result";
 import { endListingCheck, openOwnershipDoc, recordListingCheck, rejectOwnershipDoc, rejectVerificationVideo, requestStrongerProof, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
 import { DOC_TYPE_LABEL, type OwnershipDocType } from "@/lib/ownership-docs";
 
@@ -255,7 +256,7 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
                       type="button"
                       onClick={async () => {
                         try {
-                          const url = await openOwnershipDoc(listingId, d.id);
+                          const url = unwrapAction(await openOwnershipDoc(listingId, d.id));
                           window.open(url, "_blank", "noopener");
                         } catch (e) {
                           setErr(e instanceof Error ? e.message : "Couldn't open it.");
@@ -277,7 +278,7 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
                           type="button"
                           onClick={async () => {
                             try {
-                              await rejectOwnershipDoc(listingId, d.id, rejectFor[d.id] ?? "");
+                              unwrapAction(await rejectOwnershipDoc(listingId, d.id, rejectFor[d.id] ?? ""));
                               onDone();
                             } catch (e) {
                               setErr(e instanceof Error ? e.message : "Couldn't reject it.");
@@ -410,7 +411,7 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
             start(async () => {
               setErr("");
               try {
-                await recordListingCheck({
+                unwrapAction(await recordListingCheck({
                   listingId,
                   type,
                   method,
@@ -430,7 +431,7 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
                   docIds: method === "ownership_documents" ? docIds : undefined,
                   nameMatchesId: method === "ownership_documents" ? nameMatches : undefined,
                   docMatchesBusiness: method === "ownership_documents" ? docForBusiness : undefined,
-                });
+                }));
                 onDone();
               } catch (e) {
                 setErr(e instanceof Error ? e.message : "Couldn't save.");
@@ -507,7 +508,7 @@ function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, do
               start(async () => {
                 setErr("");
                 try {
-                  await endListingCheck(listingId, active.id, reason);
+                  unwrapAction(await endListingCheck(listingId, active.id, reason));
                   setRevoking(false);
                   setReason("");
                 } catch (e) {
@@ -599,7 +600,7 @@ function AskForProof({ listingId, requests }: { listingId: string; requests: Adm
               start(async () => {
                 setErr("");
                 try {
-                  await requestStrongerProof(listingId, { checks, options: opts, note });
+                  unwrapAction(await requestStrongerProof(listingId, { checks, options: opts, note }));
                   setOpen(false);
                   setChecks([]);
                   setNote("");
@@ -656,7 +657,7 @@ function VideoList({ listingId, videos }: { listingId: string; videos: AdminVide
                     start(async () => {
                       setErr("");
                       try {
-                        await rejectVerificationVideo(listingId, v.id, why);
+                        unwrapAction(await rejectVerificationVideo(listingId, v.id, why));
                         setRejecting(null);
                         setWhy("");
                       } catch (e) {
@@ -754,7 +755,7 @@ export default function AdminVerificationCard({
               start(async () => {
                 setErr("");
                 try {
-                  await setRevenueStatus(listingId, v);
+                  unwrapAction(await setRevenueStatus(listingId, v));
                 } catch (x) {
                   setErr(x instanceof Error ? x.message : "Couldn't save.");
                 }

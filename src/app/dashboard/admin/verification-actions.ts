@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
+import type { ActionError } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logActivity } from "@/lib/admin-activity";
@@ -71,7 +73,7 @@ export type RecordCheckInput = {
   docMatchesBusiness?: boolean;
 };
 
-export async function recordListingCheck(input: RecordCheckInput) {
+async function recordListingCheckImpl(input: RecordCheckInput) {
   const { actor, admin, listing } = await context(input.listingId);
   if (!TYPES.includes(input.type)) throw new Error("Unknown check.");
 
@@ -252,7 +254,7 @@ export async function recordListingCheck(input: RecordCheckInput) {
   refresh(listing.slug, listing.id);
 }
 
-export async function endListingCheck(listingId: string, verificationId: string, reason: string) {
+async function endListingCheckImpl(listingId: string, verificationId: string, reason: string) {
   const { actor, admin, listing } = await context(listingId);
   const why = reason.trim();
   if (why.length < 5) throw new Error("Write a short reason.");
@@ -281,7 +283,7 @@ export async function endListingCheck(listingId: string, verificationId: string,
   refresh(listing.slug, listing.id);
 }
 
-export async function setRevenueStatus(listingId: string, status: RevenueStatus | null) {
+async function setRevenueStatusImpl(listingId: string, status: RevenueStatus | null) {
   const { actor, admin, listing } = await context(listingId);
   if (status !== null && !["revenue", "pre_revenue", "not_disclosed"].includes(status)) throw new Error("Unknown status.");
   const { error } = await admin
@@ -304,7 +306,7 @@ export async function setRevenueStatus(listingId: string, status: RevenueStatus 
 
 // 26 Dec 2026: a screen recording that can't be accepted goes back to the
 // seller with the reason (shown on their listing and emailed).
-export async function rejectVerificationVideo(listingId: string, videoId: string, reason: string) {
+async function rejectVerificationVideoImpl(listingId: string, videoId: string, reason: string) {
   const { actor, admin, listing } = await context(listingId);
   const why = reason.trim();
   if (why.length < 5) throw new Error("Write a short reason for the seller.");
@@ -338,7 +340,7 @@ const ASK_LABEL: Record<string, string> = {
   video: "send a short Loom screen recording",
   live_call: "join a short live video call with Durqo",
 };
-export async function requestStrongerProof(listingId: string, input: { checks: CheckType[]; options: string[]; note?: string }) {
+async function requestStrongerProofImpl(listingId: string, input: { checks: CheckType[]; options: string[]; note?: string }) {
   const { actor, admin, listing } = await context(listingId);
   const checks = [...new Set(input.checks)].filter((c) => TYPES.includes(c));
   const options = [...new Set(input.options)].filter((o) => o in ASK_LABEL);
@@ -401,7 +403,7 @@ async function resolveDoneRequests(admin: NonNullable<ReturnType<typeof createAd
 // Step 7 (26 Dec 2026): from the Seller Tracker, ask a seller whose live
 // listing has no connection (or a broken one) to connect it, or to use a
 // recording or live call instead. Recorded as an open request on the listing.
-export async function askToConnect(listingId: string) {
+async function askToConnectImpl(listingId: string) {
   const { actor, admin, listing } = await context(listingId);
   const { data: open } = await admin
     .from("listing_verification_requests")
@@ -454,7 +456,7 @@ export async function askToConnect(listingId: string) {
 }
 
 // 26 Dec 2026: open a seller's private ownership document (admin only; 5-minute link).
-export async function openOwnershipDoc(listingId: string, docId: string) {
+async function openOwnershipDocImpl(listingId: string, docId: string) {
   const { admin, listing } = await context(listingId);
   const { data: d } = await admin.from("listing_ownership_docs").select("path, name, listing_id").eq("id", docId).maybeSingle();
   if (!d || d.listing_id !== listing.id) throw new Error("Document not found.");
@@ -464,7 +466,7 @@ export async function openOwnershipDoc(listingId: string, docId: string) {
 }
 
 // 26 Dec 2026: reject a seller's ownership document with a reason (the seller sees it).
-export async function rejectOwnershipDoc(listingId: string, docId: string, reason: string) {
+async function rejectOwnershipDocImpl(listingId: string, docId: string, reason: string) {
   const { actor, admin, listing } = await context(listingId);
   const r = reason.trim();
   if (r.length < 5) throw new Error("Write a short reason the seller will see.");
@@ -476,4 +478,47 @@ export async function rejectOwnershipDoc(listingId: string, docId: string, reaso
     .eq("status", "pending");
   if (error) throw new Error(error.message);
   revalidatePath(`/dashboard/admin/listings/${listing.id}/edit`);
+}
+
+// Readable errors in production (see src/lib/action-result.ts). Next.js
+// redirects/not-found are rethrown untouched.
+async function safeAction<T>(fn: () => Promise<T>): Promise<T | ActionError> {
+  try {
+    return await fn();
+  } catch (e) {
+    unstable_rethrow(e);
+    return { actionError: e instanceof Error ? e.message : "Couldn't save." };
+  }
+}
+
+export async function recordListingCheck(input: RecordCheckInput) {
+  return safeAction(() => recordListingCheckImpl(input));
+}
+
+export async function endListingCheck(listingId: string, verificationId: string, reason: string) {
+  return safeAction(() => endListingCheckImpl(listingId, verificationId, reason));
+}
+
+export async function setRevenueStatus(listingId: string, status: RevenueStatus | null) {
+  return safeAction(() => setRevenueStatusImpl(listingId, status));
+}
+
+export async function rejectVerificationVideo(listingId: string, videoId: string, reason: string) {
+  return safeAction(() => rejectVerificationVideoImpl(listingId, videoId, reason));
+}
+
+export async function requestStrongerProof(listingId: string, input: { checks: CheckType[]; options: string[]; note?: string }) {
+  return safeAction(() => requestStrongerProofImpl(listingId, input));
+}
+
+export async function askToConnect(listingId: string) {
+  return safeAction(() => askToConnectImpl(listingId));
+}
+
+export async function openOwnershipDoc(listingId: string, docId: string) {
+  return safeAction(() => openOwnershipDocImpl(listingId, docId));
+}
+
+export async function rejectOwnershipDoc(listingId: string, docId: string, reason: string) {
+  return safeAction(() => rejectOwnershipDocImpl(listingId, docId, reason));
 }

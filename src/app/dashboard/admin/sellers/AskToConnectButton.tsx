@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { askToConnect } from "@/app/dashboard/admin/verification-actions";
+import { unwrapAction } from "@/lib/action-result";
 
 // Step 7: one click emails the seller and records an open request on the listing.
 export default function AskToConnectButton({ listingId, broken }: { listingId: string; broken: boolean }) {
@@ -17,7 +18,7 @@ export default function AskToConnectButton({ listingId, broken }: { listingId: s
         onClick={() =>
           start(async () => {
             try {
-              await askToConnect(listingId);
+              unwrapAction(await askToConnect(listingId));
               setState("sent");
             } catch (e) {
               setState("error");
