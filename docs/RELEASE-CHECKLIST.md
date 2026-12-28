@@ -33,6 +33,8 @@ code is live**, never before.
    traffic (owner). Run right after 129.
 9. `supabase/migrations/131_newsletter_subscribers_are_traffic.sql`: a newsletter's subscribers count
    as traffic. Run right after 130.
+10. `supabase/migrations/132_listing_form_state.sql` (owner, 28 Dec 2026): Save Draft on Add New
+   Business; adds `listings.form_state` and `listings.form_saved_at`. Additive. Run right after 131.
 
 ## Settings to check at release
 - `ESCROW_CONFIRMED`: Escrow.com is ON by default (owner, 26 Dec 2026 23:37). Set it to `false` only to hide Escrow.com.

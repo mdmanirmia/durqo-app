@@ -2,7 +2,7 @@
 
 import { cleanUrl } from "@/lib/format";
 import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY, type ListingFieldKey } from "@/lib/listing-requirements";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIncomeMonths } from "@/lib/income-months";
 import { BarChart3, CheckCircle2, Plus, Sparkles, Trash2, Upload } from "lucide-react";
@@ -39,7 +39,7 @@ import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import { publicChannelUrl } from "@/lib/youtube-connect";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
-import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
+import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
 import { formatDuration } from "@/lib/form-draft";
 import { trackListingSubmitted, trackListingStarted } from "@/lib/analytics";
 import { sanitizeFileName } from "@/lib/sanitize-filename";
@@ -411,6 +411,106 @@ export default function AddNewBusinessPage() {
     reloadDraft();
   }, [reloadDraft]);
 
+  // 28 Dec 2026 (owner): Save Draft. Everything typed is kept on the private
+  // draft (form_state) and filled back in when the seller comes back. Picked
+  // screenshot files are not kept (they upload on Create Business); documents
+  // and connections made inside the cards are already saved on the draft.
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftMsg, setDraftMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // Monthly revenue is saved by month (2026-11 etc.), so it lands in the right
+  // row even if the 12-month window has moved on since.
+  const [pendingIncome, setPendingIncome] = useState<Record<string, string> | null>(null);
+
+  function snapshotForm(): Record<string, unknown> {
+    const income: Record<string, string> = {};
+    MONTH_KEYS.forEach((k, i) => {
+      if (monthlyIncome[i]) income[k] = monthlyIncome[i];
+    });
+    return {
+      v: 1,
+      categoryId, title, businessUrl, location, price, discountedPrice, overview, saleIncludesSupport,
+      assetRows, faqRows, quickStats, niches, income, loomVideoUrl, expenses, monetization,
+      gaAccessConfirmed, gscAccessConfirmed, businessPlatform,
+      gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime,
+      gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr,
+      semrush, ahrefs, socialStats, copyrightNotes, topVideos, channelOverview, featuredRequested,
+    };
+  }
+
+  function restoreFormState(st: Record<string, unknown>) {
+    const str = (k: string) => (typeof st[k] === "string" ? (st[k] as string) : undefined);
+    const arr = <T,>(k: string) => (Array.isArray(st[k]) ? (st[k] as T[]) : undefined);
+    const obj = <T,>(k: string) => (st[k] && typeof st[k] === "object" && !Array.isArray(st[k]) ? (st[k] as T) : undefined);
+    const bool = (k: string) => (typeof st[k] === "boolean" ? (st[k] as boolean) : undefined);
+    const c = str("categoryId");
+    if (c && CATEGORY_MAP[c]) setCategoryId(c);
+    const setters: [string, (v: string) => void][] = [
+      ["title", setTitle], ["businessUrl", setBusinessUrl], ["location", setLocation], ["price", setPrice],
+      ["discountedPrice", setDiscountedPrice], ["overview", setOverview], ["saleIncludesSupport", setSaleIncludesSupport],
+      ["loomVideoUrl", setLoomVideoUrl], ["businessPlatform", setBusinessPlatform],
+      ["gaTotalUsers", setGaTotalUsers], ["gaNewUsers", setGaNewUsers], ["gaPageViews", setGaPageViews], ["gaEngagementTime", setGaEngagementTime],
+      ["gscClicks", setGscClicks], ["gscImpressions", setGscImpressions], ["gscIndexed", setGscIndexed], ["gscNonIndexed", setGscNonIndexed], ["gscCtr", setGscCtr],
+      ["copyrightNotes", setCopyrightNotes],
+    ];
+    for (const [k, set] of setters) {
+      const v = str(k);
+      if (v !== undefined) set(v);
+    }
+    const a1 = arr<AssetRow>("assetRows"); if (a1) setAssetRows(a1);
+    const a2 = arr<QaRow>("faqRows"); if (a2) setFaqRows(a2);
+    const a3 = arr<string>("niches"); if (a3) setNiches(a3);
+    const a4 = arr<{ label: string; amount: string }>("expenses"); if (a4?.length) setExpenses(a4);
+    const a5 = arr<string>("monetization"); if (a5) setMonetization(a5);
+    const a6 = arr<{ name: string; value: string; url: string }>("socialStats"); if (a6?.length) setSocialStats(a6);
+    const a7 = arr<{ title: string; videoUrl: string; views: string; likes: string; duration: string; publishedOn: string }>("topVideos");
+    if (a7?.length === 5) setTopVideos(a7);
+    const o1 = obj<Record<string, string>>("quickStats"); if (o1) setQuickStats(o1);
+    const o2 = obj<typeof semrush>("semrush"); if (o2) setSemrush(o2);
+    const o3 = obj<typeof ahrefs>("ahrefs"); if (o3) setAhrefs(o3);
+    const o4 = obj<NonNullable<typeof channelOverview>>("channelOverview"); if (o4) setChannelOverview(o4);
+    const o5 = obj<Record<string, string>>("income"); if (o5) setPendingIncome(o5);
+    const b1 = bool("gaAccessConfirmed"); if (b1 !== undefined) setGaAccessConfirmed(b1);
+    const b2 = bool("gscAccessConfirmed"); if (b2 !== undefined) setGscAccessConfirmed(b2);
+    const b3 = bool("featuredRequested"); if (b3 !== undefined) setFeaturedRequested(b3);
+  }
+
+  // The empty form, so "Start a new listing instead" clears what a saved draft filled in.
+  const blankForm = useRef<Record<string, unknown> | null>(null);
+  if (blankForm.current === null) blankForm.current = snapshotForm();
+
+  const monthKeysJoined = MONTH_KEYS.join(",");
+  useEffect(() => {
+    if (!pendingIncome || !monthKeysJoined) return;
+    const keys = monthKeysJoined.split(",");
+    const t = setTimeout(() => {
+      setMonthlyIncome((prev) => prev.map((v, i) => pendingIncome[keys[i]] ?? v));
+      setPendingIncome(null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [pendingIncome, monthKeysJoined]);
+
+  async function handleSaveDraft() {
+    setDraftMsg(null);
+    setSavingDraft(true);
+    try {
+      const id = await ensureDraft();
+      if (!id) {
+        setDraftMsg({ ok: false, text: "Type the business title at the top first, then press Save Draft." });
+        return;
+      }
+      const r = await saveFormDraftState(id, snapshotForm());
+      if (!r.ok) {
+        setDraftMsg({ ok: false, text: r.error });
+        return;
+      }
+      setDraftSavedAt(r.savedAt);
+      setDraftMsg({ ok: true, text: "Draft saved. Come back to Add New Business any time to continue." });
+    } finally {
+      setSavingDraft(false);
+    }
+  }
+
   // Reopening Add New Business continues the newest saved draft (its
   // connections and uploads are kept); "Start a new listing" leaves it.
   const [resumedDraftTitle, setResumedDraftTitle] = useState<string | null>(null);
@@ -423,6 +523,8 @@ export default function AddNewBusinessPage() {
       setTitle((t) => t || d.title);
       setBusinessUrl((u) => u || d.businessUrl);
       if (CATEGORY_MAP[d.categoryId]) setCategoryId(d.categoryId);
+      if (d.formState) restoreFormState(d.formState);
+      if (d.savedAt) setDraftSavedAt(d.savedAt);
     });
     return () => {
       off = true;
@@ -997,7 +1099,7 @@ export default function AddNewBusinessPage() {
         {resumedDraftTitle && draftId && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brand-strong/40 bg-brand-soft/30 px-4 py-3 text-sm text-ink">
             <span className="flex-1">
-              Continuing your saved draft for <b>{resumedDraftTitle}</b>. Its connections and uploaded documents are kept; fill in the rest and press Create Business.
+              Continuing your saved draft for <b>{resumedDraftTitle}</b>. Everything you saved, its connections and uploaded documents are kept; fill in the rest and press Create Business.
             </span>
             <button
               type="button"
@@ -1009,6 +1111,11 @@ export default function AddNewBusinessPage() {
                 setGaConnectedInForm(false);
                 setTitle("");
                 setBusinessUrl("");
+                setDraftSavedAt(null);
+                setDraftMsg(null);
+                if (blankForm.current) restoreFormState(blankForm.current);
+                setMonthlyIncome(Array(12).fill(""));
+                setPendingIncome(null);
               }}
               className="rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft hover:border-brand-strong"
             >
@@ -1806,9 +1913,29 @@ export default function AddNewBusinessPage() {
         </label>
 
         <div className="border-t border-rule pt-8">
-          <button type="submit" disabled={saving} className="rounded-md bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
-            {saving ? "Creating…" : "Create Business"}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={saving || savingDraft} className="rounded-md bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
+              {saving ? "Creating…" : "Create Business"}
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              disabled={saving || savingDraft}
+              className="rounded-md border border-rule-strong bg-paper-raised px-6 py-3 text-sm font-semibold text-ink hover:border-brand-strong disabled:opacity-60"
+            >
+              {savingDraft ? "Saving…" : "Save Draft"}
+            </button>
+            {draftSavedAt && !draftMsg && (
+              <span className="text-xs text-ink-faint">
+                Last saved {new Date(draftSavedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+              </span>
+            )}
+          </div>
+          {draftMsg && <p className={`mt-3 text-sm ${draftMsg.ok ? "text-brand-hover" : "text-danger"}`}>{draftMsg.text}</p>}
+          <p className="mt-2 text-xs text-ink-faint">
+            Save Draft keeps everything you have typed. Screenshots you picked are uploaded when you press Create Business, so add them again if you come back later.
+            Documents and connections made inside the cards are already saved.
+          </p>
           {submitted && <p className="mt-3 text-sm text-brand-strong">Submitted for review - a Durqo team member verifies every listing before it goes live. Redirecting…</p>}
           {error && <p className="mt-3 text-sm text-danger">{error}</p>}
         </div>

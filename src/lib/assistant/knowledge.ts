@@ -371,6 +371,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "You can do the verification steps while you fill in Add New Business, before you submit. The first card shows, for your category only, what earns the Verified badge. Proof of Revenue: enter the last 12 months, then use one or more options right under it: upload an income image or document for each month (shown publicly), connect the income source that fits your category (read-only; today Stripe, WooCommerce or YouTube, and the form says which ones work for your kind of business), add a Loom video (seen by Durqo only) or ask for a live call. Google Analytics can be connected inside the form: Google opens in a small window and the last-12-months numbers are filled in for you. If you upload Google Analytics screenshots instead, or enter any Search Console data, you must tick that you added support@durqo.com. Business ownership has its own options: give Durqo access, upload documents or screenshots in your name (private), a live call or a Loom recording. Using any of these saves a private draft of your listing; reopening Add New Business continues it. Only you see the draft until you press Create Business.",
   },
   {
+    id: "save-draft",
+    q: "Can I save my listing and finish it later?",
+    keys: ["save draft", "draft", "finish later", "save listing", "continue later", "save kore rakhte", "draft save"],
+    a: "Yes. At the bottom of Add New Business press Save Draft (type the business title first). Everything you have typed is kept privately on your draft; only you can see it. Open Add New Business again any time and the form is filled back in, so you can finish and press Create Business when everything is ready. Screenshots you picked but did not submit are not kept, so add them again when you come back; documents and connections made inside the cards are already saved. A saved draft is not reviewed or published until you press Create Business.",
+  },
+  {
     id: "verified-listing",
     q: "What does a Verified listing mean?",
     keys: ["verified", "verified listing", "badge", "reviewed by durqo", "ownership", "verify", "trust", "verified mane"],

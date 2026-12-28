@@ -88,12 +88,19 @@ export async function createFormDraft(input: { categoryId: string; title: string
 }
 
 /** The seller's newest form draft, so reopening Add New Business continues it. */
-export async function findMyFormDraft(): Promise<{ id: string; title: string; categoryId: string; businessUrl: string } | null> {
+export async function findMyFormDraft(): Promise<{
+  id: string;
+  title: string;
+  categoryId: string;
+  businessUrl: string;
+  formState: Record<string, unknown> | null;
+  savedAt: string | null;
+} | null> {
   const c = await me();
   if (!c) return null;
   const { data } = await c.admin
     .from("listings")
-    .select("id, title, category_id, business_url")
+    .select("id, title, category_id, business_url, form_state, form_saved_at")
     .eq("seller_id", c.user.id)
     .eq("is_form_draft", true)
     .eq("status", "draft")
@@ -101,7 +108,27 @@ export async function findMyFormDraft(): Promise<{ id: string; title: string; ca
     .limit(1)
     .maybeSingle();
   if (!data) return null;
-  return { id: data.id, title: (data.title as string) ?? "", categoryId: data.category_id as string, businessUrl: (data.business_url as string | null) ?? "" };
+  return {
+    id: data.id,
+    title: (data.title as string) ?? "",
+    categoryId: data.category_id as string,
+    businessUrl: (data.business_url as string | null) ?? "",
+    formState: (data.form_state as Record<string, unknown> | null) ?? null,
+    savedAt: (data.form_saved_at as string | null) ?? null,
+  };
+}
+
+/** 28 Dec 2026 (owner): Save Draft. Keeps everything typed in the form on the
+ *  seller's own private draft; filled back in when they come back. */
+export async function saveFormDraftState(listingId: string, state: Record<string, unknown>): Promise<R<{ savedAt: string }>> {
+  const c = await myDraft(listingId);
+  if (!c) return { ok: false, error: "Draft not found. Please reload the page." };
+  const json = JSON.stringify(state ?? {});
+  if (json.length > 400_000) return { ok: false, error: "The draft is too large to save. Please shorten the longest texts." };
+  const savedAt = new Date().toISOString();
+  const { error } = await c.admin.from("listings").update({ form_state: JSON.parse(json), form_saved_at: savedAt }).eq("id", listingId).eq("is_form_draft", true);
+  if (error) return { ok: false, error: "Couldn't save the draft. Please try again." };
+  return { ok: true, savedAt };
 }
 
 /** Keeps the draft's title, URL and category in step with the form (so
@@ -149,7 +176,7 @@ export async function submitFormDraft(listingId: string, fields: Record<string, 
     if (!slug || isFormDraftSlug(slug)) continue;
     const { error } = await c.admin
       .from("listings")
-      .update({ ...row, slug, status: "pending_review", is_form_draft: false })
+      .update({ ...row, slug, status: "pending_review", is_form_draft: false, form_state: null })
       .eq("id", listingId)
       .eq("is_form_draft", true);
     if (!error) return { ok: true, id: listingId };
