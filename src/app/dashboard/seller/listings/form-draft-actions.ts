@@ -241,3 +241,41 @@ export async function getFormDraftState(listingId: string): Promise<
     ga: ga ? { status: ga.status as string, property: (ga.ga_property_display_name as string | null) ?? null } : null,
   };
 }
+
+/** 28 Dec 2026 (owner): a seller may delete their own saved draft (never
+ *  submitted). Submitted listings can only be deleted by an admin. Removes the
+ *  draft's private ownership files too; everything else on the draft
+ *  (connections, uploads, checks) is removed with it by the database. */
+export async function deleteMyFormDraft(listingId: string): Promise<R> {
+  const c = await myDraft(listingId);
+  if (!c) return { ok: false, error: "Only a saved draft that was never submitted can be deleted." };
+  const { data: docs } = await c.admin.from("listing_ownership_docs").select("path").eq("listing_id", listingId);
+  const paths = (docs ?? []).map((d) => d.path as string).filter(Boolean);
+  if (paths.length) await c.admin.storage.from("ownership-docs").remove(paths);
+  const { error } = await c.admin
+    .from("listings")
+    .delete()
+    .eq("id", listingId)
+    .eq("seller_id", c.user.id)
+    .eq("is_form_draft", true)
+    .eq("status", "draft");
+  if (error) return { ok: false, error: "Couldn't delete the draft. Please try again." };
+  await c.admin.from("durqo_events").insert({ event: "listing_draft_deleted", actor_id: c.user.id, listing_id: null, data: { listing_id: listingId } });
+  return { ok: true };
+}
+
+/** Clean-up when Create Business fails part-way for a listing created in one
+ *  go (no saved draft): removes the seller's own just-created listing. */
+export async function rollbackNewListing(listingId: string): Promise<R> {
+  const c = await me();
+  if (!c) return { ok: false, error: "Please log in again." };
+  const since = new Date(Date.now() - 30 * 60000).toISOString();
+  await c.admin
+    .from("listings")
+    .delete()
+    .eq("id", listingId)
+    .eq("seller_id", c.user.id)
+    .eq("status", "pending_review")
+    .gte("created_at", since);
+  return { ok: true };
+}

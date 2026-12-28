@@ -7,6 +7,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { fmtUSD } from "@/lib/format";
+import DeleteDraftButton from "@/components/dashboard/DeleteDraftButton";
 import { getMyListings, getMyOpenActionRequests, getMyListingRejections, type SellerListingRow, type MyOpenActionRequest, type MyListingRejection } from "@/lib/data/seller-listings.client";
 import RejectedListingCard from "@/components/dashboard/RejectedListingCard";
 import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
@@ -286,9 +287,12 @@ export default function SellerOverview() {
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-3">
                           {l.isFormDraft ? (
-                            <Link href={`/dashboard/seller/listings/new?draft=${l.id}`} className="text-sm font-semibold text-brand-hover hover:text-brand-strong">
-                              Continue editing
-                            </Link>
+                            <>
+                              <Link href={`/dashboard/seller/listings/new?draft=${l.id}`} className="text-sm font-semibold text-brand-hover hover:text-brand-strong">
+                                Continue editing
+                              </Link>
+                              <DeleteDraftButton listingId={l.id} onDeleted={() => setMyListings((prev) => (prev ?? []).filter((x) => x.id !== l.id))} />
+                            </>
                           ) : (
                             <Link href={`/dashboard/seller/listings/${l.id}/edit`} className="text-sm font-semibold text-ink-soft hover:text-brand-strong">Edit</Link>
                           )}
@@ -360,9 +364,12 @@ export default function SellerOverview() {
                   </div>
                   <div className="flex items-center gap-4 border-t border-rule pt-3">
                     {l.isFormDraft ? (
-                      <Link href={`/dashboard/seller/listings/new?draft=${l.id}`} className="text-sm font-semibold text-brand-hover hover:text-brand-strong">
-                        Continue editing
-                      </Link>
+                      <>
+                        <Link href={`/dashboard/seller/listings/new?draft=${l.id}`} className="text-sm font-semibold text-brand-hover hover:text-brand-strong">
+                          Continue editing
+                        </Link>
+                        <DeleteDraftButton listingId={l.id} onDeleted={() => setMyListings((prev) => (prev ?? []).filter((x) => x.id !== l.id))} />
+                      </>
                     ) : (
                       <Link href={`/dashboard/seller/listings/${l.id}/edit`} className="text-sm font-semibold text-ink-soft hover:text-brand-strong">Edit</Link>
                     )}

@@ -373,8 +373,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
   {
     id: "save-draft",
     q: "Can I save my listing and finish it later?",
-    keys: ["save draft", "draft", "finish later", "save listing", "continue later", "save kore rakhte", "draft save"],
-    a: "Yes. At the bottom of Add New Business press Save Draft (type the business title first). Everything you have typed is kept privately on your draft; only you can see it. Open Add New Business again any time and the form is filled back in, so you can finish and press Create Business when everything is ready. Screenshots you picked but did not submit are not kept, so add them again when you come back; documents and connections made inside the cards are already saved. A saved draft is not reviewed or published until you press Create Business.",
+    keys: ["save draft", "draft", "finish later", "save listing", "continue later", "save kore rakhte", "draft save", "delete draft", "delete listing"],
+    a: "Yes. At the bottom of Add New Business press Save Draft (type the business title first). Everything you have typed is kept privately on your draft; only you can see it. Your saved drafts show in My Listings as Draft: press Continue editing to open one with everything filled back in, and press Create Business when everything is ready. You can delete a saved draft yourself from My Listings. Once a listing is submitted you can't delete it; contact Durqo if it needs removing. Screenshots you picked but did not submit are not kept, so add them again when you come back; documents and connections made inside the cards are already saved. A saved draft is not reviewed or published until you press Create Business.",
   },
   {
     id: "verified-listing",

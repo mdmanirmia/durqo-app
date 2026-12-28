@@ -8,6 +8,7 @@ export const EVENT_LABELS: Record<string, string> = {
   account_created: "Account created",
   listing_submitted: "Listing submitted",
   listing_draft_saved: "Listing draft saved (not submitted yet)",
+  listing_draft_deleted: "Seller deleted a saved draft",
   listing_published: "Listing went live",
   listing_sold: "Listing marked sold",
   listing_status_changed: "Listing status changed",

@@ -39,7 +39,7 @@ import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import { publicChannelUrl } from "@/lib/youtube-connect";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
-import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
+import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, rollbackNewListing, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
 import { formatDuration } from "@/lib/form-draft";
 import { trackListingSubmitted, trackListingStarted } from "@/lib/analytics";
 import { sanitizeFileName } from "@/lib/sanitize-filename";
@@ -1038,7 +1038,7 @@ export default function AddNewBusinessPage() {
         }
       } else if (listingIdToRollback) {
         try {
-          await supabase.from("listings").delete().eq("id", listingIdToRollback);
+          await rollbackNewListing(listingIdToRollback);
         } catch (cleanupErr) {
           console.error("[new listing] rollback delete failed:", cleanupErr);
         }

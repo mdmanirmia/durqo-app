@@ -35,6 +35,9 @@ code is live**, never before.
    as traffic. Run right after 130.
 10. `supabase/migrations/132_listing_form_state.sql` (owner, 28 Dec 2026): Save Draft on Add New
    Business; adds `listings.form_state` and `listings.form_saved_at`. Additive. Run right after 131.
+11. `supabase/migrations/133_seller_deletes_only_unsubmitted_drafts.sql` (owner, 28 Dec 2026): sellers can
+   delete only their own unsubmitted drafts; submitted listings only by admin. Run together with the
+   code deploy (the new form no longer deletes from the browser), right after 132.
 
 ## Settings to check at release
 - `ESCROW_CONFIRMED`: Escrow.com is ON by default (owner, 26 Dec 2026 23:37). Set it to `false` only to hide Escrow.com.
