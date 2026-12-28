@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { channelMatchesUrl, lastTwelveMonthsRange, parseYouTubeState, ytRevenueVerifiable, YT_SCOPES } from "@/lib/youtube-connect";
+import { validateListing } from "@/lib/listing-requirements";
+import { isoDurationToClock, channelMatchesUrl, lastTwelveMonthsRange, parseYouTubeState, ytRevenueVerifiable, YT_SCOPES } from "@/lib/youtube-connect";
 import { badgeSteps } from "@/lib/badge-rules";
 import { ownershipGuide } from "@/lib/ownership-guide";
 
@@ -33,5 +34,15 @@ describe("Connect YouTube (owner, 28 Dec 2026)", () => {
     expect(ownershipGuide("youtube-channels").access).toContain("Connect YouTube");
     expect(ownershipGuide("youtube-channels").methods[0]).toBe("youtube_connected");
     expect(badgeSteps("youtube-channels")[0].how).toContain("Connect YouTube");
+  });
+  it("formats video length like the form", () => {
+    expect(isoDurationToClock("PT18M42S")).toBe("18:42");
+    expect(isoDurationToClock("PT1H5M9S")).toBe("1:05:09");
+    expect(isoDurationToClock("PT45S")).toBe("0:45");
+  });
+  it("connected revenue needs no screenshot", () => {
+    const base = { title: "T", price: "1", ageLabel: "Age", overview: "x", overviewLabel: "O", assetCount: 1, niches: [], monthlyIncome: ["120"], incomeImageCount: 0, monetization: [] };
+    expect(validateListing("youtube-channels", base).keys.has("income_images")).toBe(true);
+    expect(validateListing("youtube-channels", { ...base, incomeConnected: true }).keys.has("income_images")).toBe(false);
   });
 });

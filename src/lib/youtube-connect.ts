@@ -79,7 +79,48 @@ export type YtTotals = {
   /** First and last full month read, "YYYY-MM". */
   from: string;
   to: string;
+  /** The channel's 5 most-viewed videos (all time), for Top Performing Videos. */
+  topVideos?: YtTopVideo[];
 };
+
+export type YtTopVideo = { videoUrl: string; title: string; views: number | null; likes: number | null; duration: string; publishedOn: string };
+
+/** "PT18M42S" -> "18:42", the form's Duration style. */
+export function isoDurationToClock(iso: string): string {
+  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!m) return "";
+  const h = Number(m[1] ?? 0);
+  const min = Number(m[2] ?? 0);
+  const sec = String(Number(m[3] ?? 0)).padStart(2, "0");
+  return h > 0 ? `${h}:${String(min).padStart(2, "0")}:${sec}` : `${min}:${sec}`;
+}
+
+async function fetchTopVideos(accessToken: string, endDate: string): Promise<YtTopVideo[]> {
+  const top = await ytReport(accessToken, { startDate: "2005-04-23", endDate, metrics: "views", dimensions: "video", sort: "-views", maxResults: "5" });
+  const ids: string[] = (top.rows ?? []).map((r: unknown[]) => String(r[0]));
+  if (!ids.length) return [];
+  const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids.map(encodeURIComponent).join(",")}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) return [];
+  const body = await res.json();
+  const byId = new Map<string, { snippet?: Record<string, unknown>; statistics?: Record<string, unknown>; contentDetails?: Record<string, unknown> }>(
+    (body.items ?? []).map((it: { id: string }) => [it.id, it])
+  );
+  return ids.map((id) => {
+    const it = byId.get(id) ?? {};
+    const sn = it.snippet ?? {};
+    const st = it.statistics ?? {};
+    return {
+      videoUrl: `https://www.youtube.com/watch?v=${id}`,
+      title: typeof sn.title === "string" ? sn.title : "",
+      views: st.viewCount !== undefined ? Number(st.viewCount) : null,
+      likes: st.likeCount !== undefined ? Number(st.likeCount) : null,
+      duration: isoDurationToClock(String(it.contentDetails?.duration ?? "")),
+      publishedOn: typeof sn.publishedAt === "string" ? sn.publishedAt.slice(0, 10) : "",
+    };
+  });
+}
 
 function ym(d: Date) {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -119,7 +160,13 @@ export async function fetchYtTotals(accessToken: string, monetary: boolean, now:
       revenueByMonth = null; // not monetized, or YouTube won't report revenue for this channel
     }
   }
-  return { views, minutesWatched: minutes, subscribersGained: gained, subscribersLost: lost, revenueByMonth, from: r.from, to: r.to };
+  let topVideos: YtTopVideo[] = [];
+  try {
+    topVideos = await fetchTopVideos(accessToken, r.end);
+  } catch {
+    topVideos = [];
+  }
+  return { views, minutesWatched: minutes, subscribersGained: gained, subscribersLost: lost, revenueByMonth, from: r.from, to: r.to, topVideos };
 }
 
 /** Revenue counts as shown when each of the last 3 full months has income. */

@@ -20,6 +20,7 @@ export type YtFormState = {
     revenueByMonth: Record<string, number> | null;
     from: string;
     to: string;
+    topVideos?: { videoUrl: string; title: string; views: number | null; likes: number | null; duration: string; publishedOn: string }[];
   } | null;
 };
 
@@ -137,6 +138,7 @@ export default function YouTubeConnectInForm({
                 : shown.monetary
                   ? "YouTube didn't report revenue for this channel (not monetized, or no earnings yet)."
                   : "Revenue wasn't shared; you can verify it with the other options under Proof of Revenue."}
+              {t.topVideos?.length ? " Your 5 most-viewed videos were filled in under Top Performing Videos." : ""}
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-2">

@@ -457,9 +457,29 @@ export default function AddNewBusinessPage() {
   // 28 Dec 2026: YouTube channel connected inside the form. Its monthly
   // estimated revenue (when the seller allowed it) fills Proof of Revenue.
   const [ytConnected, setYtConnected] = useState(false);
+  const [ytRevenueRead, setYtRevenueRead] = useState(false);
   const onYtState = useCallback((st: YtFormState, monthValues: (string | null)[]) => {
     setYtConnected(!!st.connected && st.status !== "error");
+    setYtRevenueRead(!!st.connected && !!st.totals?.revenueByMonth);
     if (monthValues.some((v) => v !== null)) setMonthlyIncome((prev) => prev.map((v, i) => monthValues[i] ?? v));
+    // Top Performing Videos: filled from the channel only where the seller hasn't typed a video yet.
+    const top = st.totals?.topVideos ?? [];
+    if (top.length) {
+      setTopVideos((prev) =>
+        prev.map((row, i) =>
+          row.videoUrl.trim() || row.title.trim() || !top[i]
+            ? row
+            : {
+                title: top[i].title,
+                videoUrl: top[i].videoUrl,
+                views: top[i].views !== null ? String(top[i].views) : "",
+                likes: top[i].likes !== null ? String(top[i].likes) : "",
+                duration: top[i].duration,
+                publishedOn: top[i].publishedOn,
+              }
+        )
+      );
+    }
   }, []);
 
   const onGaTotals = useCallback((t: GaFormTotals) => {
@@ -555,6 +575,8 @@ export default function AddNewBusinessPage() {
     niches,
     monthlyIncome,
     incomeImageCount: incomeImages.length + Object.values(incomeMonthFiles).reduce((n, f) => n + f.length, 0),
+    // 28 Dec 2026: revenue read from a connection needs no screenshot.
+    incomeConnected: ytRevenueRead || draftIncomeConns.some((c) => c.status === "active"),
     monetization,
     dataProofs: category.hasSeoData
       ? [
@@ -1625,7 +1647,7 @@ export default function AddNewBusinessPage() {
         )}
 
         {categoryId === "youtube-channels" && (
-          <Section title="Top Performing Videos" hint="Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL.">
+          <Section title="Top Performing Videos" hint="Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL. Connect YouTube above and your 5 most-viewed videos are filled in for you.">
             <div className="flex flex-col gap-4">
               {topVideos.map((v, i) => (
                 <div key={i} className="rounded-xl border border-rule bg-paper-raised p-4">

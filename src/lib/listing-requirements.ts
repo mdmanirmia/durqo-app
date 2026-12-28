@@ -64,6 +64,8 @@ export function validateListing(
     niches: string[];
     monthlyIncome: string[];
     incomeImageCount: number;
+    /** Revenue is read from a connected source (YouTube, Stripe, WooCommerce): no screenshot needed. */
+    incomeConnected?: boolean;
     monetization: string[];
     // Nov 4, 2026 ("Google Analytics Data, Google Search Console Data,
     // SEMrush Data, Ahrefs Data ei gulo data dile obosoi at least 1 ta image
@@ -96,7 +98,7 @@ export function validateListing(
   // obossoi image upload korte hobe at least akta"): income itself is
   // optional for every category (no data shows as $0 on the listing), but
   // once any month has income above 0, at least one proof image is required.
-  if (data.monthlyIncome.some((v) => Number(v) > 0) && data.incomeImageCount === 0) {
+  if (data.monthlyIncome.some((v) => Number(v) > 0) && data.incomeImageCount === 0 && !data.incomeConnected) {
     add("income_images", "Proof of Revenue images (at least one, since you entered monthly revenue)");
   }
   if (categoryId === PRODUCT_CATEGORY && data.monetization.length === 0) add("monetization", "Monetization Methods");
