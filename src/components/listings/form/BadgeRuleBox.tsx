@@ -38,8 +38,8 @@ export default function BadgeRuleBox({ categoryId, categoryName }: { categoryId:
         ))}
       </div>
       <p className="mt-3 text-justify text-xs leading-5 text-slate-300">
-        Durqo reviews every listing before it is published. You can submit before every step is done: Durqo can still publish your listing and will tell
-        you what is left for the badge.
+        Your listing can be published before every step is done. Buyers see each check that Durqo has verified, and the Verified badge appears once all
+        the needed steps are complete. You can finish the rest after your listing is live.
       </p>
     </section>
   );

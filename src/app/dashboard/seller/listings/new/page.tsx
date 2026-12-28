@@ -977,7 +977,7 @@ export default function AddNewBusinessPage() {
       <form noValidate onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-6">
         <div>
           <h2 className="mb-1 text-xl">Add New Business</h2>
-          <p className="text-sm text-ink-faint">Every listing is reviewed by Durqo before it is published.</p>
+          <p className="text-sm text-ink-faint">Every listing is reviewed by Durqo before it is published. Verification is not required to publish: buyers see whatever has been verified.</p>
         </div>
 
         {resumedDraftTitle && draftId && (
