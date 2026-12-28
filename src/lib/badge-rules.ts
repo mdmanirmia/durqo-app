@@ -49,20 +49,29 @@ export function trafficWhat(categoryId: string): string {
   return TRAFFIC_WHAT[categoryId] ?? "visitors, users or customers";
 }
 
-export type BadgeStep = { label: string; needed: "always" | "if_earns" | "if_traffic" | "optional"; how: string };
+export type BadgeStep = {
+  label: string;
+  needed: "always" | "if_earns" | "if_traffic" | "optional";
+  how: string;
+  /** Optional labelled ways, shown as a short list under "how" (28 Dec 2026, owner: say which documents). */
+  ways?: { label: string; text: string }[];
+};
 
 export function badgeSteps(categoryId: string): BadgeStep[] {
   const guide = ownershipGuide(categoryId);
   const category = CATEGORY_MAP[categoryId];
-  const ownershipHow = guide.access
-    ? `${guide.access} You can also upload documents or screenshots in your own name, send a Loom recording, or ask for a live video call.`
-    : "Upload documents or screenshots in your own name, send a Loom recording, or ask for a live video call.";
+  const ownershipHow = "Prove the business is yours in any one of these ways:";
+  const ownershipWays = [
+    ...(guide.access ? [{ label: "Give Durqo access", text: guide.access }] : []),
+    { label: "Documents or screenshots", text: `${guide.documents} The name on it must match your verified ID.` },
+    { label: "Loom recording or live video call", text: guide.liveCall },
+  ];
   const connect = connectNames(categoryId);
   const revenueHow = `Enter your revenue for the last 12 months, then prove it in any one way: upload an income document or screenshot for each month (for example ${
     REVENUE_SOURCES[categoryId] ?? "payout or bank statements"
   })${connect ? `, connect ${connect}` : ""}, send a Loom video, or ask for a live call. If the business has no revenue yet, this step is skipped.`;
   const steps: BadgeStep[] = [
-    { label: "Business ownership", needed: "always", how: ownershipHow },
+    { label: "Business ownership", needed: "always", how: ownershipHow, ways: ownershipWays },
     { label: "Proof of Revenue", needed: "if_earns", how: revenueHow },
   ];
   const trafficLabel = `Traffic: ${trafficWhat(categoryId)}`;

@@ -34,6 +34,15 @@ export default function BadgeRuleBox({ categoryId, categoryName }: { categoryId:
             </p>
             <p className="mt-1.5 text-[15px] font-bold text-white">{s.label}</p>
             <p className="mt-1.5 text-justify hyphens-auto">{s.how}</p>
+            {s.ways && (
+              <ul className="mt-2 space-y-1.5">
+                {s.ways.map((w) => (
+                  <li key={w.label} className="text-justify hyphens-auto">
+                    <span className="font-semibold text-white">{w.label}:</span> {w.text}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         ))}
       </div>
