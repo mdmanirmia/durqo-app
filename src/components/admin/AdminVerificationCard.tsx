@@ -21,6 +21,7 @@ import {
 import { unwrapAction } from "@/lib/action-result";
 import { ownershipGuide, orderOwnershipMethods } from "@/lib/ownership-guide";
 import { endListingCheck, openOwnershipDoc, recordListingCheck, rejectOwnershipDoc, rejectVerificationVideo, requestStrongerProof, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
+import { lastTwelveIncomeMonths } from "@/lib/income-months";
 import SellerEvidencePanel, { type SellerEvidence } from "@/components/admin/SellerEvidencePanel";
 import { DOC_TYPE_LABEL, type OwnershipDocType } from "@/lib/ownership-docs";
 
@@ -57,6 +58,45 @@ export type AdminEventRow = { id: number; check_type: string | null; event: stri
 const TYPES: CheckType[] = ACTIVE_CHECKS;
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
+// 28 Dec 2026 (owner: "first month and last month keno abar ... ei dhoroner
+// issue full solve koro"): the months a check covers are filled in by the
+// server (revenue: the months the seller reported income in the last 12
+// full months; traffic: the last 12 full months). An admin only opens this
+// to change them.
+function PeriodChooser({ type, from, to, setFrom, setTo }: { type: CheckType; from: string; to: string; setFrom: (v: string) => void; setTo: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const months = lastTwelveIncomeMonths();
+  const label = (k: string) => {
+    const m = months.find((x) => x.key.slice(0, 7) === k);
+    return m?.label ?? k;
+  };
+  return (
+    <div className="rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs text-ink">
+      <span className="font-semibold">Months covered: </span>
+      {from && to
+        ? `${label(from)} – ${label(to)}`
+        : type === "revenue"
+          ? "set automatically: the months the seller reported income (last 12 full months)"
+          : `set automatically: ${months[months.length - 1]?.label} – ${months[0]?.label}`}{" "}
+      <button type="button" onClick={() => setOpen((o) => !o)} className="font-semibold text-brand-hover underline">
+        {open ? "Use automatic" : "Change"}
+      </button>
+      {open && (
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          <label className="block font-semibold text-ink-soft">
+            First month
+            <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="block font-semibold text-ink-soft">
+            Last month
+            <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, docs = [], sellerId = { idVerified: false, legalName: null }, category = null }: { category?: string | null; listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; yt?: AdminYtConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
   const usableDocs = docs.filter((d) => d.status === "pending" || d.status === "accepted");
   const [docIds, setDocIds] = useState<string[]>(usableDocs.filter((d) => d.status === "pending").map((d) => d.id));
@@ -65,7 +105,18 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
   const [rejectFor, setRejectFor] = useState<Record<string, string>>({});
   const myProofs = proofs.filter((p) => (PROOF_KINDS[type] ?? []).includes(p.kind));
   const [proofMatches, setProofMatches] = useState(false);
-  const [accessAccount, setAccessAccount] = useState("");
+  // 28 Dec 2026: prefilled with the account this kind of check usually uses; the admin can change it.
+  const [accessAccount, setAccessAccount] = useState(
+    category === "youtube-channels"
+      ? "YouTube Studio"
+      : type === "traffic"
+        ? "Google Search Console"
+        : type === "revenue"
+          ? category === "websites"
+            ? "Google AdSense"
+            : ""
+          : ""
+  );
   const usable = videos.filter((v) => v.status !== "rejected" && v.checks.includes(type));
   const [videoId, setVideoId] = useState(usable[0]?.id ?? "");
   const [callDate, setCallDate] = useState("");
@@ -199,16 +250,7 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
             </label>
           )}
           {type === "traffic" && (
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block text-xs font-semibold text-ink-soft">
-                First month checked
-                <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
-              </label>
-              <label className="block text-xs font-semibold text-ink-soft">
-                Last month checked
-                <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
-              </label>
-            </div>
+            <PeriodChooser type={type} from={from} to={to} setFrom={setFrom} setTo={setTo} />
           )}
         </div>
       ) : method === "durqo_access" ? (
@@ -231,16 +273,7 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
               The account belongs to this listing&rsquo;s business, and nothing suggests another owner or a rule that blocks the sale.
             </label>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block text-xs font-semibold text-ink-soft">
-                First month checked
-                <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
-              </label>
-              <label className="block text-xs font-semibold text-ink-soft">
-                Last month checked
-                <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
-              </label>
-            </div>
+            <PeriodChooser type={type} from={from} to={to} setFrom={setFrom} setTo={setTo} />
           )}
         </div>
       ) : method === "proof_screenshots" ? (
@@ -267,16 +300,7 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
             <input type="checkbox" className="mt-1" checked={proofMatches} onChange={(e) => setProofMatches(e.target.checked)} />
             The screenshots match the months and figures the seller entered, and nothing looks edited.
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-xs font-semibold text-ink-soft">
-              First month checked
-              <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
-            </label>
-            <label className="block text-xs font-semibold text-ink-soft">
-              Last month checked
-              <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
-            </label>
-          </div>
+          <PeriodChooser type={type} from={from} to={to} setFrom={setFrom} setTo={setTo} />
         </div>
       ) : method === "ownership_documents" ? (
         <div className="space-y-3 text-sm text-ink">
@@ -387,7 +411,7 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
             &ldquo;Checked on a live video call with Durqo&rdquo; and the date.
           </p>
           <label className="block text-xs font-semibold text-ink-soft">
-            Date of the call
+            Date of the call (today if left empty)
             <input type="date" className={`${input} mt-1 w-48`} value={callDate} onChange={(e) => setCallDate(e.target.value)} />
           </label>
           <label className="flex items-start gap-2">
@@ -400,16 +424,7 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
               Nothing suggests another owner, licence or platform rule that would block the sale.
             </label>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block text-xs font-semibold text-ink-soft">
-                First month shown
-                <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
-              </label>
-              <label className="block text-xs font-semibold text-ink-soft">
-                Last month shown
-                <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
-              </label>
-            </div>
+            <PeriodChooser type={type} from={from} to={to} setFrom={setFrom} setTo={setTo} />
           )}
         </div>
       ) : (
@@ -444,16 +459,7 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
               The seller logged in to the account that controls this business, and nothing suggests another owner or a rule that blocks the sale.
             </label>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block text-xs font-semibold text-ink-soft">
-                First month shown
-                <input type="month" className={`${input} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} />
-              </label>
-              <label className="block text-xs font-semibold text-ink-soft">
-                Last month shown
-                <input type="month" className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} />
-              </label>
-            </div>
+            <PeriodChooser type={type} from={from} to={to} setFrom={setFrom} setTo={setTo} />
           )}
         </div>
       )}
@@ -463,7 +469,7 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
         <input className={`${input} mt-1`} maxLength={240} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Leave empty to use the standard text" />
       </label>
       <label className="block text-xs font-semibold text-ink-soft">
-        Internal notes (admins only{method === "live_call" ? "; required: what you saw on the call" : method === "ownership_documents" ? "; required: what the documents show" : ""})
+        Internal notes (admins only, optional{method === "live_call" ? ": what you saw on the call" : method === "ownership_documents" ? ": what the documents show" : ""})
         <textarea className={`${input} mt-1`} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
 

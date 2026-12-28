@@ -43,12 +43,18 @@ describe("connection-only checks", () => {
 });
 
 describe("live call approvals", () => {
-  it("the server demands a call date, a confirmation and notes", () => {
+  it("the server demands a confirmation; the date defaults to today and notes are optional (owner, 28 Dec 2026)", () => {
     const src = rf("src/app/dashboard/admin/verification-actions.ts", "utf8");
     expect(src).toContain('input.method === "live_call"');
     expect(src).toContain("Enter the date of the call.");
     expect(src).toContain("Confirm you saw the seller log in live");
-    expect(src).toContain("Write what you saw on the call");
+    expect(src).not.toContain("Write what you saw on the call");
+    expect(src).toContain("input.callDate || new Date().toISOString()");
+  });
+  it("months covered are filled in automatically", () => {
+    const src = rf("src/app/dashboard/admin/verification-actions.ts", "utf8");
+    expect(src).not.toContain("Enter the first and last month checked.");
+    expect(src).toContain("defaultCheckPeriod");
   });
 });
 

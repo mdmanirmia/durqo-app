@@ -73,6 +73,14 @@ export type RecordCheckInput = {
   docMatchesBusiness?: boolean;
 };
 
+/** The last 12 full months, "YYYY-MM" (28 Dec 2026 -> 2025-12 .. 2026-11). */
+function defaultCheckPeriod(now: Date): { from: string; to: string } {
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 11, 1));
+  const f = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  return { from: f(start), to: f(end) };
+}
+
 async function recordListingCheckImpl(input: RecordCheckInput) {
   const { actor, admin, listing } = await context(input.listingId);
   if (!TYPES.includes(input.type)) throw new Error("Unknown check.");
@@ -118,7 +126,6 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     if (!input.nameMatchesId) throw new Error("Confirm the name on the document matches the seller's verified ID.");
     if (!input.docMatchesBusiness) throw new Error("Confirm the document is for this listing's business (same domain, app or company).");
     if (!input.rightToSell) throw new Error("Confirm nothing suggests another owner or a rule that blocks the sale.");
-    if ((input.internalNotes ?? "").trim().length < 20) throw new Error("Write what the documents show in the internal notes (at least a sentence).");
     acceptedDocIds = ids;
     ownershipSummary = "Ownership documents in the seller's verified name, checked by Durqo.";
   } else if (input.method === "proof_screenshots") {
@@ -143,13 +150,13 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
   } else if (input.method === "live_call") {
     // Owner decision 26 Dec 2026: an admin may approve any check after a live
     // video call with the seller, with the date and what was seen recorded.
-    const d = (input.callDate ?? "").slice(0, 10);
+    // 28 Dec 2026: today unless the admin picked another day.
+    const d = (input.callDate || new Date().toISOString()).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error("Enter the date of the call.");
     const callAt = new Date(`${d}T12:00:00Z`).getTime();
     if (callAt > Date.now() + 86400000) throw new Error("The call date can't be in the future.");
     if (callAt < Date.now() - 30 * 86400000) throw new Error("Record the call within 30 days of it.");
     if (!input.sawLive) throw new Error("Confirm you saw the seller log in live and checked it yourself.");
-    if ((input.internalNotes ?? "").trim().length < 20) throw new Error("Write what you saw on the call in the internal notes (at least a sentence).");
     if (input.type === "ownership" && !input.rightToSell) {
       throw new Error("Confirm nothing suggests another owner or a rule that blocks the sale.");
     }
@@ -211,9 +218,30 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
   let periodStart: string | null = null;
   let periodEnd: string | null = null;
   if (input.type !== "ownership") {
-    if (!input.periodStart || !input.periodEnd) throw new Error("Enter the first and last month checked.");
-    periodStart = `${input.periodStart.slice(0, 7)}-01`;
-    const [y, m] = input.periodEnd.slice(0, 7).split("-").map(Number);
+    // 28 Dec 2026 (owner): the months are filled in automatically unless the
+    // admin changed them: revenue = the months the seller reported income in
+    // the last 12 full months, traffic = the last 12 full months.
+    let fromMonth = input.periodStart?.slice(0, 7) || "";
+    let toMonth = input.periodEnd?.slice(0, 7) || "";
+    if (!fromMonth || !toMonth) {
+      const d = defaultCheckPeriod(new Date());
+      if (input.type === "revenue" || input.type === "profit") {
+        const { data: ms } = await admin
+          .from("listing_monthly_stats")
+          .select("month, income")
+          .eq("listing_id", listing.id)
+          .gte("month", `${d.from}-01`)
+          .lte("month", `${d.to}-01`);
+        const withIncome = (ms ?? []).filter((r) => Number(r.income ?? 0) > 0).map((r) => String(r.month).slice(0, 7)).sort();
+        fromMonth = fromMonth || withIncome[0] || d.from;
+        toMonth = toMonth || withIncome[withIncome.length - 1] || d.to;
+      } else {
+        fromMonth = fromMonth || d.from;
+        toMonth = toMonth || d.to;
+      }
+    }
+    periodStart = `${fromMonth}-01`;
+    const [y, m] = toMonth.split("-").map(Number);
     periodEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); // last day of that month
     if (periodEnd < periodStart) throw new Error("The last month is before the first month.");
   }
