@@ -25,6 +25,15 @@ function Status({ c, listingId, onChanged }: { c: SellerIncomeConn; listingId: s
       )}
       {c.label ? ` · ${c.label}` : ""}
       {c.months ? ` · ${c.months} months of income read${c.currency ? ` (${c.currency})` : ""}` : ""}
+      {c.status !== "active" && (c.provider === "adsense" || c.provider === "admob") && (
+        <button
+          type="button"
+          onClick={() => window.open(`/api/google-extra/connect?kind=${c.provider}&listingId=${listingId}&popup=1`, `durqo-${c.provider}`, "width=520,height=680")}
+          className="ml-2 text-xs font-semibold text-brand-hover underline"
+        >
+          Connect again
+        </button>
+      )}
       <button
         type="button"
         disabled={pending}

@@ -22,7 +22,10 @@ async function getJson(url: string, accessToken: string, init?: RequestInit) {
     } catch {
       // keep the raw text
     }
-    throw new Error(msg || `Google returned ${res.status}.`);
+    console.error("[google-extra]", res.status, url.split("?")[0], text.slice(0, 500));
+    const e = new Error(msg || `Google returned ${res.status}.`) as Error & { status?: number };
+    e.status = res.status;
+    throw e;
   }
   return text ? JSON.parse(text) : {};
 }
@@ -176,7 +179,7 @@ async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {
 
 export type AdsIncome = { currency: string; months: MonthIncome[]; label: string };
 
-export async function readAdsenseIncome(accessToken: string, now: Date = new Date()): Promise<AdsIncome> {
+async function readAdsenseIncomeRaw(accessToken: string, now: Date): Promise<AdsIncome> {
   const accounts = (await getJson("https://adsense.googleapis.com/v2/accounts", accessToken)) as { accounts?: { name: string; displayName?: string }[] };
   const acc = accounts.accounts?.[0];
   if (!acc) throw new Error("This Google account has no AdSense account.");
@@ -203,7 +206,47 @@ export async function readAdsenseIncome(accessToken: string, now: Date = new Dat
   return { currency: "USD", months, label: acc.displayName || acc.name.replace("accounts/", "") };
 }
 
+/** What Google granted this token (to tell "permission not given" from "no account"). */
+async function tokenScopes(accessToken: string): Promise<string[]> {
+  try {
+    const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+    const j = (await r.json()) as { scope?: string };
+    return (j.scope ?? "").split(/\s+/).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** Plain words for the errors Google gives when the account has no access. */
+async function friendlyAdsError(e: unknown, accessToken: string, product: "AdSense" | "AdMob", scope: string): Promise<Error> {
+  const status = (e as { status?: number })?.status;
+  if (status === 401 || status === 403) {
+    const scopes = await tokenScopes(accessToken);
+    if (!scopes.includes(scope)) return new Error(`Durqo wasn't given permission to read ${product}. Connect again and tick the ${product} box on Google's screen.`);
+    return new Error(
+      `Google says this Google account can't open an ${product} account. Sign in with the Google account that owns the ${product} account (the one you use at ${product === "AdMob" ? "admob.google.com" : "adsense.google.com"}).`
+    );
+  }
+  return e instanceof Error ? e : new Error(`Couldn't read ${product}.`);
+}
+
 export async function readAdmobIncome(accessToken: string, now: Date = new Date()): Promise<AdsIncome> {
+  try {
+    return await readAdmobIncomeRaw(accessToken, now);
+  } catch (e) {
+    throw await friendlyAdsError(e, accessToken, "AdMob", "https://www.googleapis.com/auth/admob.readonly");
+  }
+}
+
+export async function readAdsenseIncome(accessToken: string, now: Date = new Date()): Promise<AdsIncome> {
+  try {
+    return await readAdsenseIncomeRaw(accessToken, now);
+  } catch (e) {
+    throw await friendlyAdsError(e, accessToken, "AdSense", "https://www.googleapis.com/auth/adsense.readonly");
+  }
+}
+
+async function readAdmobIncomeRaw(accessToken: string, now: Date): Promise<AdsIncome> {
   const accounts = (await getJson("https://admob.googleapis.com/v1/accounts", accessToken)) as { account?: { name: string; publisherId?: string }[] };
   const acc = accounts.account?.[0];
   if (!acc) throw new Error("This Google account has no AdMob account.");
