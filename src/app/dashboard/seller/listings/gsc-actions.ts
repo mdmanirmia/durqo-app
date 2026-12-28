@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { revokeToken } from "@/lib/google-analytics";
 import { syncGscConnection, type GscTotals } from "@/lib/integrations/google-extra.server";
 
 // 28 Dec 2026 (owner): Search Console connected by the seller (read-only).
@@ -86,8 +85,9 @@ export async function refreshGsc(listingId: string): Promise<{ ok: boolean; erro
 export async function disconnectGsc(listingId: string): Promise<{ ok: boolean }> {
   try {
     const admin = await own(listingId);
-    const { data: c } = await admin.from("listing_gsc_connections").select("refresh_token").eq("listing_id", listingId).maybeSingle();
-    if (c?.refresh_token) await revokeToken(c.refresh_token as string);
+    // 28 Dec 2026: no revoke at Google. Analytics, YouTube, Search Console,
+    // AdSense and AdMob share one Google sign-in, and revoking one token ends
+    // them all for that account. The stored token is deleted here instead.
     await admin.from("listing_gsc_connections").delete().eq("listing_id", listingId);
     revalidatePath(`/dashboard/seller/listings/${listingId}/edit`);
     return { ok: true };

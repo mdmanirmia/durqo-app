@@ -2,11 +2,10 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { revokeToken } from "@/lib/google-analytics";
 
-// Removes a listing's Google Analytics connection: revokes the token with
-// Google (best-effort) and deletes both the connection row and the public
-// stats row, so the listing page falls back to the manual GA section.
+// Removes a listing's Google Analytics connection: deletes the stored token
+// (not revoked at Google, see below), the connection row and the public stats
+// row, so the listing page falls back to the manual GA section.
 export async function POST(request: Request) {
   const supabase = await createClient();
   if (!supabase) return NextResponse.json({ error: "Backend isn't connected yet." }, { status: 500 });
@@ -30,7 +29,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "You don't own this listing." }, { status: 403 });
   }
 
-  if (connection.refresh_token) await revokeToken(connection.refresh_token);
+  // 28 Dec 2026: no revoke at Google. Analytics, YouTube, Search Console,
+  // AdSense and AdMob share one Google sign-in, and revoking one token ends
+  // them all for that account. The stored token is deleted here instead.
 
   await admin.from("listing_ga_connections").delete().eq("listing_id", listingId);
   await admin.from("listing_ga_public_stats").delete().eq("listing_id", listingId);
