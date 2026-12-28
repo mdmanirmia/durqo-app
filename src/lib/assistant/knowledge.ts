@@ -359,6 +359,24 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "When you list a Newsletter, the Add New Business form has a Newsletter statistics card: Subscribers, Open rate, Click-through rate and Unsubscribe rate. They show as Quick Stats on your listing. Your subscribers are your traffic, so they need verifying for the Verified badge: give Durqo access to your newsletter tool (for example add support@durqo.com as a team member in Substack, Beehiiv or Kit), upload screenshots, send a Loom or ask for a live call.",
   },
   {
+    id: "connect-search-console",
+    q: "Can I connect Google Search Console?",
+    keys: ["search console", "connect search console", "gsc", "google search console", "webmasters", "search clicks"],
+    a: "Yes, for websites and online stores. Press Connect Search Console in the Add New Business form (Google Search Console Data) or on your listing's Get verified card, and sign in with the Google account that has the website in Search Console. It is read-only: Durqo reads only clicks, impressions and click-through rate for the last 12 complete months, which fill in your Search Console numbers. If the Search Console site is your listing's website, traffic is verified automatically. If you are a verified owner of the site in Search Console, Durqo can also confirm ownership with one check. Indexed and non-indexed pages are still typed by you. You can disconnect at any time.",
+  },
+  {
+    id: "connect-adsense-admob",
+    q: "Can I connect Google AdSense or AdMob?",
+    keys: ["adsense", "admob", "connect adsense", "connect admob", "ad income", "ad revenue"],
+    a: "Yes. Websites can connect Google AdSense, and apps and games can connect AdMob, under Proof of Revenue (Option 2) in the Add New Business form or on your listing's Get verified card. Sign in with the Google account that owns the AdSense or AdMob account. It is read-only: Durqo reads only the estimated monthly earnings for the last 12 complete months, in US dollars as Google reports them. Revenue is verified automatically when the last 3 complete months show income. You can disconnect at any time.",
+  },
+  {
+    id: "connected-data-refresh",
+    q: "Do connected accounts keep updating?",
+    keys: ["refresh", "update connected", "connected data", "reconnect", "connection broken", "stopped working"],
+    a: "Yes. Everything you connect (Google Analytics, Search Console, YouTube, Stripe, WooCommerce, AdSense, AdMob) is read again automatically every day, and the automatic checks are renewed about every 20 days while the connection works. If a connection stops working, for example because access was removed, Durqo emails you once with a link to reconnect. Your existing checks stay on the listing meanwhile.",
+  },
+  {
     id: "connect-youtube",
     q: "Can I connect my YouTube channel?",
     keys: ["connect youtube", "youtube connect", "youtube analytics", "youtube channel verify", "youtube revenue", "youtube studio"],
