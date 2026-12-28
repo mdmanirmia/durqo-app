@@ -173,12 +173,16 @@ export function isStaleCheck(verifiedAt: string | null | undefined, now: number 
   return now - new Date(verifiedAt).getTime() > STALE_AFTER_DAYS * 86400000;
 }
 
-/** "Nov 2026" from a period end date, for "data up to". */
+/** "Nov 2026" for a whole month, or "Dec 28, 2026" for data read up to a day
+ *  (28 Dec 2026, owner: connected data shows its latest date). */
 export function dataUpTo(periodEnd: string | null | undefined): string | null {
   if (!periodEnd) return null;
   const d = new Date(`${periodEnd.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  const monthEnd = new Date(d.getTime() + 86400000).getUTCDate() === 1;
+  return monthEnd
+    ? d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })
+    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 export const REVENUE_STATUS_LABELS: Record<RevenueStatus, string> = {

@@ -12,6 +12,7 @@ describe("checks don't expire (owner, 28 Dec 2026)", () => {
   });
   it("shows data up to the last month", () => {
     expect(dataUpTo("2026-11-30")).toBe("Nov 2026");
+    expect(dataUpTo("2026-12-28")).toBe("Dec 28, 2026");
     expect(dataUpTo(null)).toBeNull();
   });
   it("reminder says the badge stays and is optional", () => {
