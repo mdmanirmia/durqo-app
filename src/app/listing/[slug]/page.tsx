@@ -78,6 +78,7 @@ import { sellerProfilePath } from "@/lib/seller-url";
 import GatedContent from "@/components/GatedContent";
 import ConnectedBadge from "@/components/ConnectedBadge";
 import { gscSiteMatches } from "@/lib/google-extra-connect";
+import GscTopTables, { type GscTopRow } from "@/components/listings/GscTopTables";
 import Container from "@/components/ui/Container";
 import { Badge, statusLabel } from "@/components/ui/Badge";
 import { OverviewText } from "@/components/listings/OverviewText";
@@ -517,11 +518,12 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // Connected like Google Analytics, numbers read daily, no screenshots needed.
   const gscConnAdmin = category?.hasSeoData ? createAdminClient() : null;
   const { data: gscConn } = gscConnAdmin
-    ? await gscConnAdmin.from("listing_gsc_connections").select("status, site_url, last_synced_at").eq("listing_id", listing.id).maybeSingle()
+    ? await gscConnAdmin.from("listing_gsc_connections").select("status, site_url, last_synced_at, totals").eq("listing_id", listing.id).maybeSingle()
     : { data: null };
   // Matched live: the seller may have typed the website after connecting.
   const gscConnected = gscConn?.status === "active" && !!gscConn.site_url && gscSiteMatches(gscConn.site_url as string, listing.businessUrl);
   const gscSyncedAt = (gscConn?.last_synced_at as string | null) ?? null;
+  const gscTop = (gscConn?.totals ?? null) as { topQueries?: GscTopRow[]; topPages?: GscTopRow[]; topCountries?: GscTopRow[] } | null;
   const hasGscData =
     gscImageUrls.length > 0 ||
     listing.seo?.gscTotalClicks !== undefined ||
@@ -1073,6 +1075,9 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                     ]}
                   />
                 </div>
+                {gscConnected && gscTop && (
+                  <GscTopTables queries={gscTop.topQueries ?? []} pages={gscTop.topPages ?? []} countries={gscTop.topCountries ?? []} />
+                )}
                 {(!gscConnected || gscImageUrls.length > 0) && (
                   <div className="border-t border-rule px-5 py-4 sm:px-6">
                     <ProofGalleryButton label="Google Search Console Data" images={gscImageUrls} count={2} />

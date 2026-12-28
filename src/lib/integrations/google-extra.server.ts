@@ -54,7 +54,12 @@ export type GscTotals = {
   ctr: number | null; // percent
   position: number | null;
   byMonth: Record<string, { clicks: number; impressions: number }>;
+  /** 28 Dec 2026 (owner): top 10 queries, pages and countries, last 12 months. */
+  topQueries?: GscTopRow[];
+  topPages?: GscTopRow[];
+  topCountries?: GscTopRow[];
 };
+export type GscTopRow = { key: string; clicks: number; impressions: number; ctr: number | null; position: number | null };
 
 export async function listGscSites(accessToken: string): Promise<GscSite[]> {
   const j = (await getJson("https://www.googleapis.com/webmasters/v3/sites", accessToken)) as { siteEntry?: GscSite[] };
@@ -81,7 +86,29 @@ export async function readGscTotals(accessToken: string, siteUrl: string, now: D
     impressions += row.impressions;
     posWeighted += row.position * row.impressions;
   }
+  // Top 10 by clicks for queries, pages and countries (Google sorts by clicks).
+  const top = async (dimension: "query" | "page" | "country"): Promise<GscTopRow[]> => {
+    try {
+      const t = (await getJson(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, accessToken, {
+        method: "POST",
+        body: JSON.stringify({ startDate: r.start, endDate: r.end, dimensions: [dimension], rowLimit: 10, dataState: "final" }),
+      })) as { rows?: { keys: string[]; clicks: number; impressions: number; ctr: number; position: number }[] };
+      return (t.rows ?? []).map((x) => ({
+        key: x.keys[0],
+        clicks: Math.round(x.clicks),
+        impressions: Math.round(x.impressions),
+        ctr: x.impressions ? Math.round(x.ctr * 10000) / 100 : null,
+        position: Number.isFinite(x.position) ? Math.round(x.position * 10) / 10 : null,
+      }));
+    } catch {
+      return []; // the totals still count; a missing table is shown as nothing
+    }
+  };
+  const [topQueries, topPages, topCountries] = await Promise.all([top("query"), top("page"), top("country")]);
   return {
+    topQueries,
+    topPages,
+    topCountries,
     from: r.from,
     to: r.to,
     clicks: Math.round(clicks),

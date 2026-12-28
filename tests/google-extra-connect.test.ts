@@ -39,3 +39,13 @@ describe("Business Passport is always public (owner, 28 Dec 2026)", () => {
     expect(canViewPassport("private", { id: null, isAdmin: false }, "o")).toBe(false);
   });
 });
+
+import { iso2FromIso3 } from "@/lib/iso3";
+describe("Search Console countries", () => {
+  it("turn Google's three-letter codes into the site's country codes", () => {
+    expect(iso2FromIso3("bgd")).toBe("BD");
+    expect(iso2FromIso3("USA")).toBe("US");
+    expect(iso2FromIso3("can")).toBe("CA");
+    expect(iso2FromIso3("zzz")).toBeNull();
+  });
+});
