@@ -41,7 +41,6 @@ import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSec
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
 import { formatDuration } from "@/lib/form-draft";
-import { trafficRequiredForBadge } from "@/lib/verification";
 import { trackListingSubmitted, trackListingStarted } from "@/lib/analytics";
 import { sanitizeFileName } from "@/lib/sanitize-filename";
 import { OverviewEditor } from "@/components/listings/OverviewEditor";
@@ -76,21 +75,7 @@ const NO_AUTO_QUICK_STAT_CATEGORY = "domains";
 // so this must be a public bucket, not a private/signed-URL one.
 const STORAGE_BUCKET = "listing-proofs";
 
-// 28 Dec 2026 (owner): "Needed for the [tick] badge" on sections the Verified badge depends on.
-function BadgeNeeded() {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#0B1324] px-2.5 py-1 text-[11px] font-semibold text-white">
-      Needed for the
-      <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden>
-        <circle cx="12" cy="12" r="11" fill="#10B981" />
-        <path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      badge
-    </span>
-  );
-}
-
-function Section({ title, hint, children, invalid, badge }: { title: React.ReactNode; hint?: string; children: React.ReactNode; invalid?: boolean; badge?: boolean }) {
+function Section({ title, hint, children, invalid }: { title: React.ReactNode; hint?: string; children: React.ReactNode; invalid?: boolean }) {
   // Nov 4, 2026: `invalid` outlines a required section the seller left
   // empty (see validateListing in src/lib/listing-requirements.ts).
   return (
@@ -99,7 +84,7 @@ function Section({ title, hint, children, invalid, badge }: { title: React.React
       data-invalid={invalid || undefined}
       className={`rounded-2xl border bg-paper p-5 shadow-[0_12px_32px_-24px_rgba(15,23,42,0.35)] sm:p-6 ${invalid ? "border-danger bg-danger/5 ring-1 ring-danger" : "border-rule"}`}
     >
-      <h2 className={`flex flex-wrap items-center gap-2 text-xl ${invalid ? "text-danger" : ""}`}>{title}{badge && <BadgeNeeded />}</h2>
+      <h2 className={`flex flex-wrap items-center gap-2 text-xl ${invalid ? "text-danger" : ""}`}>{title}</h2>
       {hint && <p className="mb-4 mt-1 text-sm text-ink-faint">{hint}</p>}
       <div className={hint ? "" : "mt-4"}>{children}</div>
     </section>
@@ -633,14 +618,7 @@ export default function AddNewBusinessPage() {
       : [],
   });
   const bad = (k: ListingFieldKey) => showErrors && validation.keys.has(k);
-  // 28 Dec 2026 (owner): traffic is needed for the badge on Websites and on
-  // any business that has traffic data.
-  const trafficNeededInForm =
-    trafficRequiredForBadge(categoryId) ||
-    gaConnectedInForm ||
-    gaImages.length > 0 ||
-    gscImages.length > 0 ||
-    [gaTotalUsers, gaNewUsers, gaPageViews, gscClicks, gscImpressions].some((v) => v.trim() !== "" && v.trim() !== "0");
+
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1069,7 +1047,7 @@ export default function AddNewBusinessPage() {
         </Section>
 
         {categoryId === "youtube-channels" && (
-          <Section badge title="Connect your YouTube channel" hint="The quickest way to verify: one connection covers ownership, views and (for monetized channels) revenue.">
+          <Section title="Connect your YouTube channel" hint="The quickest way to verify: one connection covers ownership, views and (for monetized channels) revenue.">
             <YouTubeConnectInForm draftId={draftId} ensureDraft={ensureDraft} monthKeys={MONTH_KEYS} onState={onYtState} />
           </Section>
         )}
@@ -1215,7 +1193,6 @@ export default function AddNewBusinessPage() {
 
         {categoryId === "newsletters" && (
           <Section
-            badge={Number(quickStats.subscribers ?? 0) > 0}
             title="Newsletter statistics"
             hint="Your subscribers are your traffic. Shown as Quick Stats on your published listing; verify them under Business ownership or with screenshots of your newsletter tool."
           >
@@ -1509,7 +1486,7 @@ export default function AddNewBusinessPage() {
           />
         </Section>
 
-        <Section invalid={bad("income_images")} badge title="Proof of Revenue" hint="Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image.">
+        <Section invalid={bad("income_images")} title="Proof of Revenue" hint="Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image.">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">1 · Enter the data</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {MONTHS.map((m, i) => (
@@ -1599,7 +1576,7 @@ export default function AddNewBusinessPage() {
 
         {category.hasSeoData && (
           <>
-            <Section invalid={bad("ga_images") || bad("ga_access")} badge={trafficNeededInForm} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            <Section invalid={bad("ga_images") || bad("ga_access")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
               <GaConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGaTotals} onConnectedChange={setGaConnectedInForm} />
               <div className="mb-5 grid gap-4 sm:grid-cols-3">
                 <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} className={inputCls} /></Field>
@@ -1627,7 +1604,7 @@ export default function AddNewBusinessPage() {
               </label>
             </Section>
 
-            <Section invalid={bad("gsc_images") || bad("gsc_access")} badge={trafficNeededInForm} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            <Section invalid={bad("gsc_images") || bad("gsc_access")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} className={inputCls} /></Field>
                 <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} className={inputCls} /></Field>
@@ -1746,7 +1723,7 @@ export default function AddNewBusinessPage() {
           </Section>
         )}
 
-        <Section badge title="Business ownership" hint="Prove the business is yours. The steps follow the category you picked.">
+        <Section title="Business ownership" hint="Prove the business is yours. The steps follow the category you picked.">
           <OwnershipOptions
             categoryId={categoryId}
             hasSeoData={category.hasSeoData}
