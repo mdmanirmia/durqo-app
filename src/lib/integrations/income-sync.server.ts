@@ -2,6 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { decryptSecret } from "@/lib/integrations/crypto";
+import { writeConnectedIncomeToListing } from "@/lib/data/listing-connections.server";
 import { lastCompleteMonths, monthlyTotals } from "@/lib/integrations/income-math";
 import { readStripeIncome, readWooIncome } from "@/lib/integrations/income-providers";
 import { freshAccessToken, readAdmobIncome, readAdsenseIncome } from "@/lib/integrations/google-extra.server";
@@ -65,6 +66,8 @@ export async function syncIncomeConnection(listingId: string, provider: IncomePr
     if (currency && last3.every((m) => (byMonth.get(m) ?? 0) > 0)) {
       await autoVerifyRevenue(listingId, provider, currency, last3, last3.map((m) => byMonth.get(m) ?? 0));
     }
+    // 28 Dec 2026 (owner): connected income replaces the typed Proof of Revenue months.
+    await writeConnectedIncomeToListing(listingId).catch(() => false);
     revalidatePath("/listing/[slug]", "page");
     return { currency, months };
   } catch (err) {

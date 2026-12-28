@@ -1149,16 +1149,18 @@ export default function ListingEditForm({
                 type="number"
                 min="0"
                 value={monthlyIncome[i]}
+                readOnly={!!connections.income}
+                title={connections.income ? `Read from ${connections.income}` : undefined}
                 onChange={(e) => setMonthlyIncome((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
-                className={inputCls}
+                className={`${inputCls} ${connections.income ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`}
               />
             </Field>
           ))}
         </div>
         {connections.income ? (
           <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
-            Connected: income is read from {connections.income} every day, so proof images and a Loom video aren&rsquo;t needed. The numbers above are
-            only used if the connection stops.
+            Connected: the months above are read from {connections.income} every day (a month with nothing reported is $0), so they can&rsquo;t be
+            typed, and proof images and a Loom video aren&rsquo;t needed.
           </p>
         ) : (
           <>

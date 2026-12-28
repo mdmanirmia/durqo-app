@@ -2,6 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAccessToken } from "@/lib/google-analytics";
+import { writeConnectedIncomeToListing } from "@/lib/data/listing-connections.server";
 import { channelMatchesUrl, fetchMyChannel, fetchYtTotals, publicChannelUrl, ytRevenueVerifiable, type YtTotals } from "@/lib/youtube-connect";
 
 // 28 Dec 2026 (owner): a connected YouTube channel verifies traffic (views)
@@ -109,6 +110,8 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
     } catch (e) {
       console.warn("[youtube-sync] auto verification failed:", e);
     }
+    // 28 Dec 2026 (owner): connected revenue replaces the typed Proof of Revenue months.
+    await writeConnectedIncomeToListing(listingId).catch(() => false);
     revalidatePath("/listing/[slug]", "page");
     return totals;
   } catch (err) {
