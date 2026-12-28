@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { encryptSecret } from "@/lib/integrations/crypto";
+import { decryptSecret, encryptSecret } from "@/lib/integrations/crypto";
+import { revokeToken } from "@/lib/google-analytics";
 import { isStripeRestrictedKey, isWooKeyPair, normaliseStoreUrl } from "@/lib/integrations/income-math";
 import { syncIncomeConnection, type IncomeProvider } from "@/lib/integrations/income-sync.server";
 
@@ -65,6 +66,16 @@ export async function connectWooIncome(listingId: string, storeUrl: string, ck: 
 export async function disconnectIncome(listingId: string, provider: IncomeProvider) {
   try {
     const { admin } = await ownListing(listingId);
+    // 28 Dec 2026: for AdSense / AdMob, also end Durqo's access at Google.
+    if (provider === "adsense" || provider === "admob") {
+      const { data: c } = await admin.from("listing_income_connections").select("credentials_enc").eq("listing_id", listingId).eq("provider", provider).maybeSingle();
+      try {
+        const t = c?.credentials_enc ? (JSON.parse(decryptSecret(c.credentials_enc as string)) as { refresh_token?: string }).refresh_token : null;
+        if (t) await revokeToken(t);
+      } catch {
+        // stored key unreadable: just remove it
+      }
+    }
     await admin.from("listing_income_connections").delete().eq("listing_id", listingId).eq("provider", provider);
     revalidatePath(`/dashboard/seller/listings/${listingId}/edit`);
     return { ok: true as const };

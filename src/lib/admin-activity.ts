@@ -34,7 +34,9 @@ export type ActivityKind =
   | "listing_revenue_status_set"
   | "listing_proof_requested"
   | "order_refunded"
-  | "payout_hold_released";
+  | "payout_hold_released"
+  | "passport_hidden"
+  | "passport_shown";
 
 export interface ActivityEntry {
   kind: ActivityKind;

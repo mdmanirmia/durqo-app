@@ -19,6 +19,8 @@ export type SellerEvidence = {
   liveCalls: { checks: string[]; when: string; at: string }[];
   ga: { status: string; property: string | null } | null;
   yt: { status: string; channel: string | null; handle: string | null; matches: boolean; views: number | null; revenueMonths: number; monetary: boolean } | null;
+  /** 28 Dec 2026: Google Search Console connected by the seller. */
+  gsc?: { status: string; site: string | null; owner: boolean; matches: boolean; clicks: number | null; impressions: number | null; error: string | null } | null;
   income: { provider: string; status: string; months: number }[];
   gaAccessTicked: boolean;
   gscAccessTicked: boolean;
@@ -79,10 +81,10 @@ export default function SellerEvidencePanel({ listingId, e }: { listingId: strin
   const nothing = (l: number) => (l === 0 ? <li className="text-[13px] text-ink-faint">Nothing sent yet.</li> : null);
 
   const ownItems =
-    (e.yt ? 1 : 0) + (e.ga ? 1 : 0) + (e.gscAccessTicked ? 1 : 0) + e.docs.length + own.videos.length + own.calls.length;
+    (e.yt ? 1 : 0) + (e.ga ? 1 : 0) + (e.gsc ? 1 : 0) + (e.gscAccessTicked ? 1 : 0) + e.docs.length + own.videos.length + own.calls.length;
   const revItems =
     e.proofCounts.revenue + e.income.length + (e.yt?.revenueMonths ? 1 : 0) + rev.videos.length + rev.calls.length + (e.loomWalkthrough ? 1 : 0);
-  const traItems = (e.ga ? 1 : 0) + (e.yt ? 1 : 0) + e.proofCounts.ga + e.proofCounts.gsc + tra.videos.length + tra.calls.length;
+  const traItems = (e.ga ? 1 : 0) + (e.yt ? 1 : 0) + (e.gsc ? 1 : 0) + e.proofCounts.ga + e.proofCounts.gsc + tra.videos.length + tra.calls.length;
 
   return (
     <div className="border-t border-rule bg-paper px-5 py-4">
@@ -125,6 +127,14 @@ export default function SellerEvidencePanel({ listingId, e }: { listingId: strin
             {e.ga && (
               <Row ok={e.ga.status === "active"}>
                 Google Analytics connected ({e.ga.status}){e.ga.property ? `: ${e.ga.property}` : ""}.
+              </Row>
+            )}
+            {e.gsc && (
+              <Row ok={e.gsc.status === "active" && e.gsc.owner && e.gsc.matches}>
+                Search Console connected ({e.gsc.status}){e.gsc.site ? `: ${e.gsc.site.replace(/^sc-domain:/, "")}` : ""}.{" "}
+                {e.gsc.owner ? "Seller is a verified owner of the site." : <span className="font-semibold text-danger">Seller is not an owner of the site in Search Console.</span>}{" "}
+                {e.gsc.matches ? "Matches the listing's website." : <span className="font-semibold text-danger">Doesn&rsquo;t match the listing&rsquo;s website.</span>}{" "}
+                Record with &ldquo;Google Search Console (connected by the seller)&rdquo;.
               </Row>
             )}
             {e.gscAccessTicked && <Row>Seller ticked: added support@durqo.com to Search Console. Check it there.</Row>}
@@ -201,6 +211,13 @@ export default function SellerEvidencePanel({ listingId, e }: { listingId: strin
               </Row>
             )}
             {e.ga && <Row ok={e.ga.status === "active"}>Google Analytics connected: traffic is verified automatically.</Row>}
+            {e.gsc && (
+              <Row ok={e.gsc.status === "active" && e.gsc.matches}>
+                Search Console, last 12 months:{" "}
+                {e.gsc.clicks !== null ? `${e.gsc.clicks.toLocaleString("en-US")} clicks, ${(e.gsc.impressions ?? 0).toLocaleString("en-US")} impressions` : "not read yet"}
+                {e.gsc.status === "active" && e.gsc.matches ? " (verified automatically)." : e.gsc.error ? ` · ${e.gsc.error}` : "."}
+              </Row>
+            )}
             {e.proofCounts.ga > 0 && (
               <Row>
                 {e.proofCounts.ga} Google Analytics screenshot{e.proofCounts.ga === 1 ? "" : "s"}

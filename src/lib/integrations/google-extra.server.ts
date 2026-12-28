@@ -1,0 +1,232 @@
+import "server-only";
+import { revalidatePath } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshAccessToken } from "@/lib/google-analytics";
+import { lastTwelveFullMonths, pickGscSite, gscSiteMatches } from "@/lib/google-extra-connect";
+import type { MonthIncome } from "@/lib/integrations/income-math";
+
+// 28 Dec 2026 (owner): read-only readers for Google Search Console, Google
+// AdSense and AdMob. Numbers are only what Google reports; nothing is
+// estimated or converted by Durqo (AdSense and AdMob are asked for US dollars).
+
+async function getJson(url: string, accessToken: string, init?: RequestInit) {
+  const res = await fetch(url, {
+    ...init,
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", ...(init?.headers ?? {}) },
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = text.slice(0, 300);
+    try {
+      msg = (JSON.parse(text) as { error?: { message?: string } }).error?.message ?? msg;
+    } catch {
+      // keep the raw text
+    }
+    throw new Error(msg || `Google returned ${res.status}.`);
+  }
+  return text ? JSON.parse(text) : {};
+}
+
+export async function freshAccessToken(refreshToken: string) {
+  const t = await refreshAccessToken(refreshToken);
+  return { accessToken: t.access_token, expiresAt: new Date(Date.now() + t.expires_in * 1000).toISOString() };
+}
+
+// ---------------- Search Console ----------------
+
+export type GscSite = { siteUrl: string; permissionLevel: string };
+export type GscTotals = {
+  from: string;
+  to: string;
+  clicks: number;
+  impressions: number;
+  ctr: number | null; // percent
+  position: number | null;
+  byMonth: Record<string, { clicks: number; impressions: number }>;
+};
+
+export async function listGscSites(accessToken: string): Promise<GscSite[]> {
+  const j = (await getJson("https://www.googleapis.com/webmasters/v3/sites", accessToken)) as { siteEntry?: GscSite[] };
+  return (j.siteEntry ?? []).map((s) => ({ siteUrl: s.siteUrl, permissionLevel: s.permissionLevel }));
+}
+
+export async function readGscTotals(accessToken: string, siteUrl: string, now: Date = new Date()): Promise<GscTotals> {
+  const r = lastTwelveFullMonths(now);
+  const j = (await getJson(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, accessToken, {
+    method: "POST",
+    body: JSON.stringify({ startDate: r.start, endDate: r.end, dimensions: ["date"], rowLimit: 25000, dataState: "final" }),
+  })) as { rows?: { keys: string[]; clicks: number; impressions: number; position: number }[] };
+  const byMonth: GscTotals["byMonth"] = {};
+  let clicks = 0;
+  let impressions = 0;
+  let posWeighted = 0;
+  for (const row of j.rows ?? []) {
+    const m = row.keys[0].slice(0, 7);
+    const cur = byMonth[m] ?? { clicks: 0, impressions: 0 };
+    cur.clicks += row.clicks;
+    cur.impressions += row.impressions;
+    byMonth[m] = cur;
+    clicks += row.clicks;
+    impressions += row.impressions;
+    posWeighted += row.position * row.impressions;
+  }
+  return {
+    from: r.from,
+    to: r.to,
+    clicks: Math.round(clicks),
+    impressions: Math.round(impressions),
+    ctr: impressions ? Math.round((clicks / impressions) * 10000) / 100 : null,
+    position: impressions ? Math.round((posWeighted / impressions) * 10) / 10 : null,
+    byMonth,
+  };
+}
+
+const RENEW_DAYS = 20;
+
+/** Refreshes one Search Console connection; fills the listing's Search Console numbers and verifies traffic. */
+export async function syncGscConnection(listingId: string) {
+  const admin = createAdminClient();
+  if (!admin) throw new Error("Backend isn't connected yet.");
+  const { data: conn } = await admin.from("listing_gsc_connections").select("refresh_token, site_url").eq("listing_id", listingId).maybeSingle();
+  if (!conn?.refresh_token) throw new Error("Not connected.");
+  try {
+    const { accessToken, expiresAt } = await freshAccessToken(conn.refresh_token as string);
+    const { data: listing } = await admin.from("listings").select("business_url").eq("id", listingId).maybeSingle();
+    const sites = await listGscSites(accessToken);
+    let siteUrl = conn.site_url as string | null;
+    if (!siteUrl || !sites.some((s) => s.siteUrl === siteUrl)) siteUrl = pickGscSite(sites, listing?.business_url as string | null)?.siteUrl ?? null;
+    if (!siteUrl) {
+      await admin
+        .from("listing_gsc_connections")
+        .update({
+          access_token: accessToken,
+          token_expires_at: expiresAt,
+          sites,
+          status: "pending_site",
+          error_message: sites.length ? "Choose which Search Console site is this business." : "This Google account has no Search Console sites.",
+        })
+        .eq("listing_id", listingId);
+      return null;
+    }
+    const site = sites.find((s) => s.siteUrl === siteUrl)!;
+    const totals = await readGscTotals(accessToken, siteUrl);
+    const matches = gscSiteMatches(siteUrl, listing?.business_url as string | null);
+    await admin
+      .from("listing_gsc_connections")
+      .update({
+        access_token: accessToken,
+        token_expires_at: expiresAt,
+        sites,
+        site_url: siteUrl,
+        permission_level: site.permissionLevel,
+        site_matches: matches,
+        status: "active",
+        error_message: null,
+        last_synced_at: new Date().toISOString(),
+        totals,
+        broken_notified_at: null,
+      })
+      .eq("listing_id", listingId);
+    // The listing's Search Console numbers come from the connection while it works.
+    await admin.from("listing_seo_data").upsert(
+      { listing_id: listingId, gsc_total_clicks: totals.clicks, gsc_total_impressions: totals.impressions, gsc_avg_ctr: totals.ctr },
+      { onConflict: "listing_id" }
+    );
+    if (matches && totals.clicks + totals.impressions > 0) await autoVerifyTrafficFromGsc(listingId, totals);
+    revalidatePath("/listing/[slug]", "page");
+    return totals;
+  } catch (err) {
+    const message = err instanceof Error ? err.message.slice(0, 300) : "Sync failed.";
+    await admin.from("listing_gsc_connections").update({ status: "error", error_message: message }).eq("listing_id", listingId);
+    throw err;
+  }
+}
+
+async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {
+  const admin = createAdminClient();
+  if (!admin) return;
+  const { data: current } = await admin
+    .from("listing_verifications")
+    .select("verified_at")
+    .eq("listing_id", listingId)
+    .eq("check_type", "traffic")
+    .eq("status", "verified")
+    .eq("method", "gsc_connected")
+    .order("verified_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const age = current?.verified_at ? (Date.now() - new Date(current.verified_at as string).getTime()) / 86400000 : Infinity;
+  if (age < RENEW_DAYS) return;
+  const [y, m] = totals.to.split("-").map(Number);
+  await admin.from("listing_verifications").insert({
+    listing_id: listingId,
+    check_type: "traffic",
+    status: "verified",
+    source_kind: "connected_source",
+    provider: "gsc",
+    method: "gsc_connected",
+    period_start: `${totals.from}-01`,
+    period_end: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10),
+    public_summary: "Google search clicks and impressions for the last 12 months.",
+    expires_at: null,
+  });
+}
+
+// ---------------- AdSense and AdMob (income) ----------------
+
+export type AdsIncome = { currency: string; months: MonthIncome[]; label: string };
+
+export async function readAdsenseIncome(accessToken: string, now: Date = new Date()): Promise<AdsIncome> {
+  const accounts = (await getJson("https://adsense.googleapis.com/v2/accounts", accessToken)) as { accounts?: { name: string; displayName?: string }[] };
+  const acc = accounts.accounts?.[0];
+  if (!acc) throw new Error("This Google account has no AdSense account.");
+  const r = lastTwelveFullMonths(now);
+  const q = new URLSearchParams({
+    dateRange: "CUSTOM",
+    "startDate.year": String(r.startD.getUTCFullYear()),
+    "startDate.month": String(r.startD.getUTCMonth() + 1),
+    "startDate.day": "1",
+    "endDate.year": String(r.endD.getUTCFullYear()),
+    "endDate.month": String(r.endD.getUTCMonth() + 1),
+    "endDate.day": String(r.endD.getUTCDate()),
+    metrics: "ESTIMATED_EARNINGS",
+    dimensions: "MONTH",
+    currencyCode: "USD",
+  });
+  const rep = (await getJson(`https://adsense.googleapis.com/v2/${acc.name}/reports:generate?${q.toString()}`, accessToken)) as {
+    rows?: { cells: { value: string }[] }[];
+  };
+  const months = (rep.rows ?? [])
+    .map((row) => ({ month: row.cells[0]?.value?.slice(0, 7) ?? "", amount: Math.round(Number(row.cells[1]?.value ?? 0) * 100) / 100, orders: 0 }))
+    .filter((m) => /^\d{4}-\d{2}$/.test(m.month))
+    .sort((a, b) => (a.month < b.month ? -1 : 1));
+  return { currency: "USD", months, label: acc.displayName || acc.name.replace("accounts/", "") };
+}
+
+export async function readAdmobIncome(accessToken: string, now: Date = new Date()): Promise<AdsIncome> {
+  const accounts = (await getJson("https://admob.googleapis.com/v1/accounts", accessToken)) as { account?: { name: string; publisherId?: string }[] };
+  const acc = accounts.account?.[0];
+  if (!acc) throw new Error("This Google account has no AdMob account.");
+  const r = lastTwelveFullMonths(now);
+  const d = (x: Date) => ({ year: x.getUTCFullYear(), month: x.getUTCMonth() + 1, day: x.getUTCDate() });
+  const rep = (await getJson(`https://admob.googleapis.com/v1/${acc.name}/networkReport:generate`, accessToken, {
+    method: "POST",
+    body: JSON.stringify({
+      reportSpec: {
+        dateRange: { startDate: d(r.startD), endDate: d(r.endD) },
+        dimensions: ["MONTH"],
+        metrics: ["ESTIMATED_EARNINGS"],
+        localizationSettings: { currencyCode: "USD" },
+      },
+    }),
+  })) as { row?: { dimensionValues?: { MONTH?: { value?: string } }; metricValues?: { ESTIMATED_EARNINGS?: { microsValue?: string } } } }[];
+  const months = (Array.isArray(rep) ? rep : [])
+    .filter((x) => x.row)
+    .map((x) => {
+      const v = x.row!.dimensionValues?.MONTH?.value ?? ""; // "202611"
+      return { month: v.length === 6 ? `${v.slice(0, 4)}-${v.slice(4)}` : "", amount: Math.round(Number(x.row!.metricValues?.ESTIMATED_EARNINGS?.microsValue ?? 0) / 10000) / 100, orders: 0 };
+    })
+    .filter((m) => /^\d{4}-\d{2}$/.test(m.month))
+    .sort((a, b) => (a.month < b.month ? -1 : 1));
+  return { currency: "USD", months, label: acc.publisherId ?? acc.name.replace("accounts/", "") };
+}

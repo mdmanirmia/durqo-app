@@ -7,12 +7,14 @@ import { CHECK_LABELS, methodLabel, type CheckType } from "@/lib/verification";
 export type PassportVisibility = "private" | "signed_in" | "public";
 
 export const VISIBILITY_LABEL: Record<PassportVisibility, string> = {
-  private: "Only me (and Durqo)",
-  signed_in: "Signed-in Durqo members",
-  public: "Anyone with the link",
+  private: "Hidden by Durqo",
+  signed_in: "Anyone (public)",
+  public: "Anyone (public)",
 };
 
-/** Who may open a Passport. The owner and Durqo admins always can. */
+/** Who may open a Passport. 28 Dec 2026 (owner): every Passport is public;
+ *  only a Durqo admin can hide one ("private"), and then only the owner and
+ *  admins see it. Sellers can't change this. */
 export function canViewPassport(
   visibility: PassportVisibility | null | undefined,
   viewer: { id: string | null; isAdmin: boolean },
@@ -20,10 +22,7 @@ export function canViewPassport(
 ): boolean {
   if (viewer.isAdmin) return true;
   if (viewer.id && viewer.id === ownerId) return true;
-  const v = visibility ?? "private";
-  if (v === "public") return true;
-  if (v === "signed_in") return !!viewer.id;
-  return false;
+  return (visibility ?? "public") !== "private";
 }
 
 export type PassportCheckRow = {

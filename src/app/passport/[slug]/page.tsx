@@ -231,8 +231,8 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
           )}
           {p.viewerIsOwner && !changedHands && (
             <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-xs text-ink-soft">
-              Who can see this: <b className="text-ink">{VISIBILITY_LABEL[p.visibility]}</b>. Change it on your listing&rsquo;s{" "}
-              <Link href={`/dashboard/seller/listings/${p.listing.id}/edit`} className="font-semibold text-brand-strong hover:underline">edit page</Link>.
+              Who can see this: <b className="text-ink">{VISIBILITY_LABEL[p.visibility]}</b>. Every Business Passport on Durqo is public; only Durqo
+              can hide one.
             </p>
           )}
         </div>

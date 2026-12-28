@@ -32,6 +32,7 @@ import { QUICK_STAT_COLUMNS } from "@/lib/data/map-listing";
 import { parseDurationToSeconds } from "@/lib/format";
 import BadgeRuleBox from "@/components/listings/form/BadgeRuleBox";
 import GaConnectInForm, { type GaFormTotals } from "@/components/listings/form/GaConnectInForm";
+import GscConnectInForm from "@/components/listings/form/GscConnectInForm";
 import RevenueVerifyOptions from "@/components/listings/form/RevenueVerifyOptions";
 import OwnershipOptions from "@/components/listings/form/OwnershipOptions";
 import YouTubeConnectInForm, { type YtFormState } from "@/components/listings/form/YouTubeConnectInForm";
@@ -395,6 +396,8 @@ export default function AddNewBusinessPage() {
   const [draftDocs, setDraftDocs] = useState<SellerOwnershipDoc[]>([]);
   const [draftIncomeConns, setDraftIncomeConns] = useState<SellerIncomeConn[]>([]);
   const [gaConnectedInForm, setGaConnectedInForm] = useState(false);
+  // 28 Dec 2026: Search Console connected inside the form (numbers read from Google).
+  const [gscConnectedInForm, setGscConnectedInForm] = useState(false);
   // Proof of Revenue Option 1: one slot per month (listing_images.month).
   const [incomeMonthFiles, setIncomeMonthFiles] = useState<Record<string, File[]>>({});
 
@@ -619,6 +622,11 @@ export default function AddNewBusinessPage() {
     if (t.pageViews) setGaPageViews(String(t.pageViews));
     if (t.avgEngagementSeconds) setGaEngagementTime(formatDuration(t.avgEngagementSeconds));
   }, []);
+  const onGscTotals = useCallback((t: { clicks: number; impressions: number; ctr: number | null }) => {
+    setGscClicks(String(t.clicks));
+    setGscImpressions(String(t.impressions));
+    if (t.ctr !== null) setGscCtr(String(t.ctr));
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   // Sep 27, 2026: fires once per mount of this page, marking the "Listing
@@ -712,7 +720,7 @@ export default function AddNewBusinessPage() {
     dataProofs: category.hasSeoData
       ? [
           { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: gaImages.length },
-          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: gscImages.length },
+          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: gscImages.length + (gscConnectedInForm ? 1 : 0) },
           { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: semrushImages.length },
           { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: ahrefsImages.length },
         ]
@@ -728,7 +736,7 @@ export default function AddNewBusinessPage() {
           {
             key: "gsc_access",
             label: "Search Console: tick that you added support@durqo.com",
-            needed: gscImages.length > 0 || [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr].some((v) => v.trim() !== "" && v.trim() !== "0"),
+            needed: !gscConnectedInForm && (gscImages.length > 0 || [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr].some((v) => v.trim() !== "" && v.trim() !== "0")),
             confirmed: gscAccessConfirmed,
           },
         ]
@@ -1110,6 +1118,7 @@ export default function AddNewBusinessPage() {
                 setDraftDocs([]);
                 setDraftIncomeConns([]);
                 setGaConnectedInForm(false);
+                setGscConnectedInForm(false);
                 setTitle("");
                 setBusinessUrl("");
                 setDraftSavedAt(null);
@@ -1727,6 +1736,7 @@ export default function AddNewBusinessPage() {
             </Section>
 
             <Section invalid={bad("gsc_images") || bad("gsc_access")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+              <GscConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGscTotals} onConnectedChange={setGscConnectedInForm} />
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} className={inputCls} /></Field>
                 <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} className={inputCls} /></Field>

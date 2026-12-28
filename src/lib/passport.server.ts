@@ -41,7 +41,7 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
     user ? admin.from("profiles").select("role").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
     admin.from("passport_owners").select("owner_no, user_id, since, until, via, order_id").eq("listing_id", l.id),
   ]);
-  const visibility = ((pass?.visibility as PassportVisibility) ?? "private") as PassportVisibility;
+  const visibility = ((pass?.visibility as PassportVisibility) ?? "public") as PassportVisibility;
   // Step 21: after a sale on Durqo the Passport belongs to the new owner.
   const owners = (ownerRows ?? []) as { owner_no: number; user_id: string; since: string; until: string | null; via: string; order_id: string | null }[];
   const ownerId = currentOwnerId(owners, l.seller_id as string);

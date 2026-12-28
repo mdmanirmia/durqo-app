@@ -113,7 +113,9 @@ describe("income connections follow the category (owner, 28 Dec 2026)", () => {
   });
   it("only real connections are offered", () => {
     for (const c of Object.values(["websites", "e-commerce", "saas", "newsletters", "domains"]).map(incomeSources))
-      for (const x of c.connect) expect(["stripe", "woocommerce", "youtube"]).toContain(x);
+      for (const x of c.connect) expect(["stripe", "woocommerce", "youtube", "adsense", "admob"]).toContain(x);
+    expect(incomeSources("websites").connect).toContain("adsense");
+    expect(incomeSources("apps-tools").connect).toContain("admob");
     expect(connectNames("e-commerce")).toBe("WooCommerce or Stripe");
     expect(connectNames("domains")).toBe("");
   });

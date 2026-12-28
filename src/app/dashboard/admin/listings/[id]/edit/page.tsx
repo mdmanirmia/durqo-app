@@ -1,4 +1,5 @@
 import type { SellerEvidence } from "@/components/admin/SellerEvidencePanel";
+import { gscSiteMatches } from "@/lib/google-extra-connect";
 import { channelMatchesUrl } from "@/lib/youtube-connect";
 import { withSignedProofUrls } from "@/lib/storage/proof-urls";
 import { notFound } from "next/navigation";
@@ -9,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import ListingEditForm from "@/components/listings/ListingEditForm";
 import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow, type AdminVideoRow, type AdminProofImage, type AdminProofRequest, type AdminOwnershipDoc } from "@/components/admin/AdminVerificationCard";
 import { loadListingVerification } from "@/lib/data/verification.server";
+import AdminPassportVisibility from "@/components/admin/AdminPassportVisibility";
 
 // Admin-side listing edit — shares the same full field set (and the same
 // save path, see src/lib/actions/listing-edit.ts) as the seller's own edit
@@ -106,6 +108,13 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     admin.from("listing_income_connections").select("provider, status").eq("listing_id", id),
     admin.from("listing_connected_income").select("provider").eq("listing_id", id),
   ]);
+  // 28 Dec 2026: Search Console connected by the seller.
+  const { data: gscConn } = await admin
+    .from("listing_gsc_connections")
+    .select("status, site_url, permission_level, site_matches, totals, error_message")
+    .eq("listing_id", id)
+    .maybeSingle();
+  const gscTotals = (gscConn?.totals ?? null) as { clicks?: number; impressions?: number } | null;
   const ytTotals = (ytConn?.totals ?? null) as { views?: number; revenueByMonth?: Record<string, number> | null } | null;
   const evidence: SellerEvidence = {
     docs: (ownershipDocs ?? []) as SellerEvidence["docs"],
@@ -124,6 +133,17 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
           views: typeof ytTotals?.views === "number" ? ytTotals.views : null,
           revenueMonths: Object.values(ytTotals?.revenueByMonth ?? {}).filter((v) => v > 0).length,
           monetary: !!ytConn.monetary_access,
+        }
+      : null,
+    gsc: gscConn
+      ? {
+          status: gscConn.status as string,
+          site: (gscConn.site_url as string | null) ?? null,
+          owner: gscConn.permission_level === "siteOwner",
+          matches: gscConn.site_url ? gscSiteMatches(gscConn.site_url as string, listing.business_url as string | null) : false,
+          clicks: typeof gscTotals?.clicks === "number" ? gscTotals.clicks : null,
+          impressions: typeof gscTotals?.impressions === "number" ? gscTotals.impressions : null,
+          error: (gscConn.error_message as string | null) ?? null,
         }
       : null,
     income: (incomeConns ?? []).map((c) => ({
@@ -161,8 +181,19 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
       }
     : null;
 
+  // 28 Dec 2026 (owner): Passports are public; only an admin can hide one.
+  const { data: passportRow } = await admin.from("listing_passports").select("visibility, hidden_reason").eq("listing_id", id).maybeSingle();
+
   return (
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
+      {["published", "sold"].includes(listing.status as string) && (
+        <AdminPassportVisibility
+          listingId={id}
+          slug={(listing.slug as string | null) ?? null}
+          hidden={passportRow?.visibility === "private"}
+          reason={(passportRow?.hidden_reason as string | null) ?? null}
+        />
+      )}
       {verification && (
         <div id="verification" className="mb-6">
           <AdminVerificationCard category={(listing.category_id as string | null) ?? null} listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} yt={ytForCard} evidence={evidence} videos={(videoRows ?? []) as AdminVideoRow[]} proofs={proofImages.map((p) => ({ id: String(p.id), url: String(p.url), kind: String(p.kind) })) as AdminProofImage[]} requests={(proofRequests ?? []) as AdminProofRequest[]} ownershipDocs={(ownershipDocs ?? []) as AdminOwnershipDoc[]} sellerId={{ idVerified: !!sellerProfile?.is_verified, legalName: (sellerProfile?.legal_name as string | null) ?? null }} />

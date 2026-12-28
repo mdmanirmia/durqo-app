@@ -194,6 +194,22 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     if (!input.gaPropertyMatches) throw new Error("Confirm that the connected channel is this listing's channel.");
     if (!input.rightToSell) throw new Error("Confirm that nothing suggests another owner, licence or platform rule blocks the sale.");
     ownershipSummary = "The seller connected this YouTube channel (signed in with Google), showing they control it.";
+  } else if (input.method === "gsc_connected") {
+    // 28 Dec 2026: the seller connected the website's Search Console (listing_gsc_connections).
+    // Traffic is verified automatically; ownership needs the admin to confirm the site.
+    if (input.type !== "ownership") throw new Error("Traffic from Search Console is verified automatically.");
+    const { data: gsc } = await admin
+      .from("listing_gsc_connections")
+      .select("status, site_url, permission_level")
+      .eq("listing_id", listing.id)
+      .maybeSingle();
+    if (!gsc || gsc.status !== "active" || !gsc.site_url) {
+      throw new Error("This needs an active Search Console connection on this listing. Ask the seller to connect or reconnect it.");
+    }
+    if (gsc.permission_level !== "siteOwner") throw new Error("The seller is not an owner of this site in Search Console, so it can't prove ownership.");
+    if (!input.gaPropertyMatches) throw new Error("Confirm that the connected Search Console site is this listing's website.");
+    if (!input.rightToSell) throw new Error("Confirm that nothing suggests another owner, licence or platform rule blocks the sale.");
+    ownershipSummary = "The seller connected this website's Google Search Console as its verified owner.";
   } else if (input.type === "ownership" || input.type === "traffic") {
     // The seller signed in with Google and connected the property (listing_ga_connections).
     const { data: conn } = await admin
@@ -254,8 +270,17 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     listing_id: listing.id,
     check_type: input.type,
     status: "verified",
-    source_kind: input.method === "ga4_connected" || input.method === "stripe_connected" || input.method === "youtube_connected" ? "connected_source" : "manual_review",
-    provider: input.method === "ga4_connected" ? "ga4" : input.method === "stripe_connected" ? "stripe" : input.method === "youtube_connected" ? "youtube" : null,
+    source_kind: ["ga4_connected", "stripe_connected", "youtube_connected", "gsc_connected"].includes(input.method) ? "connected_source" : "manual_review",
+    provider:
+      input.method === "ga4_connected"
+        ? "ga4"
+        : input.method === "stripe_connected"
+          ? "stripe"
+          : input.method === "youtube_connected"
+            ? "youtube"
+            : input.method === "gsc_connected"
+              ? "gsc"
+              : null,
     method: input.method,
     asset_control: input.type === "ownership" ? true : null,
     right_to_sell: input.type === "ownership" ? true : null,

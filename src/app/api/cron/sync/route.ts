@@ -6,6 +6,8 @@ import { syncYouTubeConnection } from "@/lib/data/youtube-sync.server";
 import { syncListingGaStats } from "@/lib/data/ga-sync.server";
 import { syncIncomeConnection, type IncomeProvider } from "@/lib/integrations/income-sync.server";
 import { fetchYoutubeChannelOverview } from "@/lib/youtube";
+import { syncGscConnection } from "@/lib/integrations/google-extra.server";
+import { notifyBrokenConnections } from "@/lib/connection-health.server";
 
 export const dynamic = "force-dynamic";
 // Hobby-plan-safe ceiling (Vercel caps Hobby functions at 60s; Pro allows up
@@ -165,6 +167,22 @@ export async function GET(request: Request) {
     }
   }
 
+  // 28 Dec 2026: connected Google Search Console (traffic). Same daily
+  // refresh; a new automatic check about every 20 days.
+  const gscResults: { listingId: string; ok: boolean }[] = [];
+  const { data: gscConns } = await admin.from("listing_gsc_connections").select("listing_id").not("refresh_token", "is", null).neq("status", "pending_site");
+  for (const c of gscConns ?? []) {
+    try {
+      await syncGscConnection(c.listing_id as string);
+      gscResults.push({ listingId: c.listing_id as string, ok: true });
+    } catch {
+      gscResults.push({ listingId: c.listing_id as string, ok: false });
+    }
+  }
+
+  // A connection that stopped working is told to its seller once, to reconnect.
+  const broken = await notifyBrokenConnections(admin).catch(() => ({ sent: 0 }));
+
   revalidatePath("/buy");
   revalidatePath("/");
 
@@ -174,5 +192,7 @@ export async function GET(request: Request) {
     ga: { total: gaResults.length, succeeded: gaResults.filter((r) => r.ok).length, results: gaResults },
     youtube: { total: ytResults.length, succeeded: ytResults.filter((r) => r.ok).length, results: ytResults },
     youtubeConnected: { total: ytConnResults.length, succeeded: ytConnResults.filter((r) => r.ok).length },
+    searchConsole: { total: gscResults.length, succeeded: gscResults.filter((r) => r.ok).length },
+    brokenConnectionEmails: broken.sent,
   });
 }

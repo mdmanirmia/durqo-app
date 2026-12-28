@@ -4,9 +4,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { decryptSecret } from "@/lib/integrations/crypto";
 import { lastCompleteMonths, monthlyTotals } from "@/lib/integrations/income-math";
 import { readStripeIncome, readWooIncome } from "@/lib/integrations/income-providers";
+import { freshAccessToken, readAdmobIncome, readAdsenseIncome } from "@/lib/integrations/google-extra.server";
 
-export type IncomeProvider = "stripe" | "woocommerce";
-export const PROVIDER_LABEL: Record<IncomeProvider, string> = { stripe: "Stripe", woocommerce: "WooCommerce" };
+// 28 Dec 2026: Google AdSense and AdMob joined (signed in with Google, read-only).
+export type IncomeProvider = "stripe" | "woocommerce" | "adsense" | "admob";
+export const PROVIDER_LABEL: Record<IncomeProvider, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+const METHOD: Record<IncomeProvider, string> = {
+  stripe: "stripe_connected",
+  woocommerce: "woocommerce_connected",
+  adsense: "adsense_connected",
+  admob: "admob_connected",
+};
 const RENEW_WHEN_DAYS_LEFT = 20;
 
 // Step 13 (26 Dec 2026): read 12 months of income from the seller's
@@ -25,10 +33,20 @@ export async function syncIncomeConnection(listingId: string, provider: IncomePr
   if (!conn) throw new Error("Not connected.");
 
   try {
-    const creds = JSON.parse(decryptSecret(conn.credentials_enc as string)) as { key?: string; ck?: string; cs?: string };
-    const { items, label } =
-      provider === "stripe" ? await readStripeIncome(creds.key ?? "") : await readWooIncome(String(conn.store_url ?? ""), creds.ck ?? "", creds.cs ?? "");
-    const { currency, months } = monthlyTotals(items);
+    const creds = JSON.parse(decryptSecret(conn.credentials_enc as string)) as { key?: string; ck?: string; cs?: string; refresh_token?: string };
+    let currency: string | null;
+    let months: { month: string; amount: number; orders: number }[];
+    let label: string | null;
+    if (provider === "adsense" || provider === "admob") {
+      const { accessToken } = await freshAccessToken(creds.refresh_token ?? "");
+      const r = provider === "adsense" ? await readAdsenseIncome(accessToken) : await readAdmobIncome(accessToken);
+      ({ currency, months, label } = r);
+    } else {
+      const read =
+        provider === "stripe" ? await readStripeIncome(creds.key ?? "") : await readWooIncome(String(conn.store_url ?? ""), creds.ck ?? "", creds.cs ?? "");
+      ({ currency, months } = monthlyTotals(read.items));
+      label = read.label;
+    }
     if (currency && months.length) {
       await admin.from("listing_connected_income").upsert(
         months.map((m) => ({ listing_id: listingId, provider, month: `${m.month}-01`, amount: m.amount, currency, orders: m.orders, synced_at: new Date().toISOString() })),
@@ -37,7 +55,7 @@ export async function syncIncomeConnection(listingId: string, provider: IncomePr
     }
     await admin
       .from("listing_income_connections")
-      .update({ status: "active", error_message: null, last_synced_at: new Date().toISOString(), currency, account_label: label })
+      .update({ status: "active", error_message: null, last_synced_at: new Date().toISOString(), currency, account_label: label, broken_notified_at: null })
       .eq("listing_id", listingId)
       .eq("provider", provider);
 
@@ -59,7 +77,7 @@ export async function syncIncomeConnection(listingId: string, provider: IncomePr
 async function autoVerifyRevenue(listingId: string, provider: IncomeProvider, currency: string, months: string[], amounts: number[]) {
   const admin = createAdminClient();
   if (!admin) return;
-  const method = provider === "stripe" ? "stripe_connected" : "woocommerce_connected";
+  const method = METHOD[provider];
   const { data: current } = await admin
     .from("listing_verifications")
     .select("verified_at")

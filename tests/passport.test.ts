@@ -8,15 +8,16 @@ const check = (o: Partial<PassportCheckRow>): PassportCheckRow => ({
 });
 
 describe("Step 8 Business Passport", () => {
-  it("is private by default: only the owner and admins", () => {
-    expect(canViewPassport(null, { id: "x", isAdmin: false }, "owner")).toBe(false);
-    expect(canViewPassport(null, { id: "owner", isAdmin: false }, "owner")).toBe(true);
-    expect(canViewPassport("private", { id: null, isAdmin: true }, "owner")).toBe(true);
-  });
-  it("signed-in visibility needs a login; public needs nothing", () => {
-    expect(canViewPassport("signed_in", { id: null, isAdmin: false }, "owner")).toBe(false);
-    expect(canViewPassport("signed_in", { id: "x", isAdmin: false }, "owner")).toBe(true);
+  it("is public by default, for everyone (owner, 28 Dec 2026)", () => {
+    expect(canViewPassport(null, { id: null, isAdmin: false }, "owner")).toBe(true);
     expect(canViewPassport("public", { id: null, isAdmin: false }, "owner")).toBe(true);
+    expect(canViewPassport("signed_in", { id: null, isAdmin: false }, "owner")).toBe(true);
+  });
+  it("hidden by Durqo: only the owner and admins can open it", () => {
+    expect(canViewPassport("private", { id: null, isAdmin: false }, "owner")).toBe(false);
+    expect(canViewPassport("private", { id: "x", isAdmin: false }, "owner")).toBe(false);
+    expect(canViewPassport("private", { id: "owner", isAdmin: false }, "owner")).toBe(true);
+    expect(canViewPassport("private", { id: null, isAdmin: true }, "owner")).toBe(true);
   });
   it("an expired check is not current and shows as expired in the timeline", () => {
     const old = check({ expires_at: "2026-12-20T00:00:00Z" });

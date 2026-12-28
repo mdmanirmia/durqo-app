@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { incomeSources } from "@/lib/income-sources";
 import { Plug } from "lucide-react";
+import { GX_POPUP_MESSAGE } from "@/lib/google-extra-connect";
 import { connectStripeIncome, connectWooIncome, disconnectIncome } from "@/app/dashboard/seller/listings/income-connect-actions";
 
 // Step 13 (26 Dec 2026): income is verified best by connecting where the
 // money arrives. Recommended first; recordings, screenshots and live calls
 // remain for income that can't be connected (bank, bKash, Facebook sales ...).
 
-export type SellerIncomeConn = { provider: "stripe" | "woocommerce"; status: string; error: string | null; lastSynced: string | null; months: number; currency: string | null; label: string | null };
+export type SellerIncomeConn = { provider: "stripe" | "woocommerce" | "adsense" | "admob"; status: string; error: string | null; lastSynced: string | null; months: number; currency: string | null; label: string | null };
 
 const field = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
@@ -53,6 +54,8 @@ export default function IncomeConnectSection({
   const src = incomeSources(category);
   const showStripe = src.connect.includes("stripe") || conns.some((c) => c.provider === "stripe");
   const showWoo = src.connect.includes("woocommerce") || conns.some((c) => c.provider === "woocommerce");
+  // 28 Dec 2026: Google AdSense / AdMob, signed in with Google in a small window.
+  const googleAds = (["adsense", "admob"] as const).filter((p) => src.connect.includes(p) || conns.some((c) => c.provider === p));
   const stripe = conns.find((c) => c.provider === "stripe");
   const woo = conns.find((c) => c.provider === "woocommerce");
   const [key, setKey] = useState("");
@@ -61,6 +64,20 @@ export default function IncomeConnectSection({
   const [cs, setCs] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+
+  useEffect(() => {
+    function onMessage(e: MessageEvent) {
+      if (e.origin !== window.location.origin || e.data?.type !== GX_POPUP_MESSAGE || (e.data?.kind !== "adsense" && e.data?.kind !== "admob")) return;
+      onChanged?.();
+      setMsg(
+        e.data.ok
+          ? { ok: true, text: "Connected. Monthly earnings for the last 12 months were read. Revenue is verified automatically when the last 3 months show income." }
+          : { ok: false, text: e.data.error || "Not connected. Please try again." }
+      );
+    }
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [onChanged]);
 
   const done = (r: { ok: boolean; error?: string; months?: number }) => {
     onChanged?.();
@@ -78,7 +95,32 @@ export default function IncomeConnectSection({
         Read-only: Durqo can only read your income, never move money or change anything.{bare ? "" : " Revenue is then verified automatically and kept up to date."}
       </p>
 
-      <div className={`mt-3 grid gap-4 ${showStripe && showWoo ? "md:grid-cols-2" : ""}`}>
+      <div className={`mt-3 grid gap-4 ${googleAds.length + (showStripe ? 1 : 0) + (showWoo ? 1 : 0) > 1 ? "md:grid-cols-2" : ""}`}>
+        {googleAds.map((p) => {
+          const c = conns.find((x) => x.provider === p);
+          const name = p === "adsense" ? "Google AdSense" : "AdMob";
+          return (
+            <div key={p} className="rounded-lg border border-rule bg-paper p-3">
+              <p className="text-sm font-semibold text-ink">{name}</p>
+              {c ? (
+                <Status c={c} listingId={listingId} onChanged={onChanged} />
+              ) : (
+                <>
+                  <p className="mt-1 text-[12.5px] leading-5 text-ink-soft">
+                    Sign in with the Google account that owns the {name} account. Durqo reads only the monthly earnings (in US dollars), nothing else.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => window.open(`/api/google-extra/connect?kind=${p}&listingId=${listingId}&popup=1`, `durqo-${p}`, "width=520,height=680")}
+                    className="mt-2 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover"
+                  >
+                    Connect {name}
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })}
         {showStripe && (
         <div className="rounded-lg border border-rule bg-paper p-3">
           <p className="text-sm font-semibold text-ink">Stripe</p>

@@ -82,6 +82,9 @@ export const METHOD_LABELS: Record<string, string> = {
   woocommerce_connected: "Income read automatically from WooCommerce (read-only)",
   ga4_connected: "Read from the website's Google Analytics (connected by the seller)",
   youtube_connected: "Read from the channel's YouTube Analytics (connected by the seller)",
+  gsc_connected: "Read from the website's Google Search Console (connected by the seller)",
+  adsense_connected: "Income read automatically from Google AdSense (read-only)",
+  admob_connected: "Income read automatically from AdMob (read-only)",
   analytics_access: "Analytics access reviewed by Durqo",
   video_walkthrough: "Screen recording reviewed by Durqo",
   proof_screenshots: "Seller's screenshots and records reviewed by Durqo",
@@ -98,10 +101,10 @@ export const METHOD_LABELS: Record<string, string> = {
 // first, then YouTube, AdSense, Shopify ...); documents and statements are
 // no longer accepted. Profit stays "reported by the seller" (expenses cannot
 // be connected). Traffic comes from the connected Google Analytics.
-export const OWNERSHIP_METHODS = ["ga4_connected", "stripe_connected", "youtube_connected"];
-export const REVENUE_METHODS = ["stripe_connected", "youtube_connected"];
+export const OWNERSHIP_METHODS = ["ga4_connected", "stripe_connected", "youtube_connected", "gsc_connected"];
+export const REVENUE_METHODS = ["stripe_connected", "youtube_connected", "adsense_connected", "admob_connected"];
 export const PROFIT_METHODS: string[] = [];
-export const TRAFFIC_METHODS = ["ga4_connected", "youtube_connected"];
+export const TRAFFIC_METHODS = ["ga4_connected", "youtube_connected", "gsc_connected"];
 /** @deprecated kept so old imports compile; income is connection-only now. */
 export const FINANCIAL_METHODS = REVENUE_METHODS;
 
@@ -127,7 +130,8 @@ export const FINANCIAL_METHODS = REVENUE_METHODS;
 export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
   // 26 Dec 2026 (owner): ownership_documents added (name must match the seller's verified ID).
   // 28 Dec 2026 (owner): youtube_connected, the seller connected the channel (signed in with Google).
-  ownership: ["ga4_connected", "youtube_connected", "durqo_access", "ownership_documents", "video_walkthrough", "live_call"],
+  // 28 Dec 2026 (owner): gsc_connected, the seller connected the website's Search Console as its owner.
+  ownership: ["ga4_connected", "youtube_connected", "gsc_connected", "durqo_access", "ownership_documents", "video_walkthrough", "live_call"],
   revenue: ["durqo_access", "video_walkthrough", "live_call", "proof_screenshots"], // Stripe connection arrives with Step 13
   profit: [], // removed as a check (owner, 26 Dec 2026)
   traffic: ["ga4_connected", "durqo_access", "video_walkthrough", "live_call", "proof_screenshots"],

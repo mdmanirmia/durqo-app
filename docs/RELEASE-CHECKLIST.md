@@ -38,6 +38,12 @@ code is live**, never before.
 11. `supabase/migrations/133_seller_deletes_only_unsubmitted_drafts.sql` (owner, 28 Dec 2026): sellers can
    delete only their own unsubmitted drafts; submitted listings only by admin. Run together with the
    code deploy (the new form no longer deletes from the browser), right after 132.
+12. `supabase/migrations/134_google_search_console_adsense_admob.sql` (owner, 28 Dec 2026): Search
+   Console connections table, AdMob as an income source, broken-connection notice columns. Additive.
+   Google Cloud: Search Console API, AdSense Management API and AdMob API enabled, and their read-only
+   scopes on the consent screen, before sellers use them.
+13. `supabase/migrations/135_passport_always_public.sql` (owner, 28 Dec 2026): every Business Passport
+   public; only an admin can hide one. Sets existing rows to public. Run right after 134.
 
 ## Settings to check at release
 - `ESCROW_CONFIRMED`: Escrow.com is ON by default (owner, 26 Dec 2026 23:37). Set it to `false` only to hide Escrow.com.

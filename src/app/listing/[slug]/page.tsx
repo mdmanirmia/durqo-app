@@ -309,7 +309,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
   const isListingSeller = !!viewer && viewer.id === listing.seller.id;
   // Step 8 (Dec 26, 2026): show the Business Passport link only to people
-  // the owner allows (private by default: owner and admins only).
+  // Durqo allows (28 Dec 2026: public unless an admin hid it).
   let showPassport = false;
   {
     const pa = createAdminClient();
@@ -318,7 +318,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
         pa.from("listing_passports").select("visibility").eq("listing_id", listing.id).maybeSingle(),
         viewer ? pa.from("profiles").select("role").eq("id", viewer.id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
-      showPassport = canViewPassport((pp?.visibility as PassportVisibility) ?? "private", { id: viewer?.id ?? null, isAdmin: vp?.role === "admin" }, listing.seller.id);
+      showPassport = canViewPassport((pp?.visibility as PassportVisibility) ?? "public", { id: viewer?.id ?? null, isAdmin: vp?.role === "admin" }, listing.seller.id);
     }
   }
 

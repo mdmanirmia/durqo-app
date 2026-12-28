@@ -178,7 +178,23 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
         </select>
       </label>
 
-      {method === "youtube_connected" ? (
+      {method === "gsc_connected" ? (
+        <div className="space-y-2 text-sm text-ink">
+          <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
+            The seller connected the website&rsquo;s Google Search Console (signed in with Google, read-only). It proves ownership only when the
+            seller is a verified owner of the site and the site is this listing&rsquo;s website: see &ldquo;What the seller sent&rdquo; above.
+            Traffic from Search Console is verified automatically.
+          </p>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={gaMatches} onChange={(e) => setGaMatches(e.target.checked)} />
+            The connected Search Console site is this listing&rsquo;s website.
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={right} onChange={(e) => setRight(e.target.checked)} />
+            Nothing in the listing suggests another owner, licence or platform rule that would block the sale.
+          </label>
+        </div>
+      ) : method === "youtube_connected" ? (
         <div className="space-y-2 text-sm text-ink">
           <p className="rounded-lg bg-brand-soft/50 px-3 py-2 text-xs leading-relaxed text-ink">
             The seller connected the YouTube channel (signed in with Google, read-only). Confirm it is this listing&rsquo;s channel. Views and,

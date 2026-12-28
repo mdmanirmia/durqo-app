@@ -4,10 +4,10 @@ import { OWNERSHIP_METHODS, OWNERSHIP_METHODS_AVAILABLE_NOW } from "@/lib/verifi
 // Owner decision 26 Dec 2026: ownership only through a connected source.
 describe("ownership verification", () => {
   it("accepts only connected sources", () => {
-    expect([...OWNERSHIP_METHODS].sort()).toEqual(["ga4_connected", "stripe_connected", "youtube_connected"]);
+    expect([...OWNERSHIP_METHODS].sort()).toEqual(["ga4_connected", "gsc_connected", "stripe_connected", "youtube_connected"]);
   });
   it("offers Google Analytics, Durqo access, documents in the seller's verified name, a recording or a live call", () => {
-    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "youtube_connected", "durqo_access", "ownership_documents", "video_walkthrough", "live_call"]);
+    expect(OWNERSHIP_METHODS_AVAILABLE_NOW).toEqual(["ga4_connected", "youtube_connected", "gsc_connected", "durqo_access", "ownership_documents", "video_walkthrough", "live_call"]);
   });
 });
 
@@ -18,7 +18,7 @@ describe("connection-only checks", () => {
   it("only known methods; screenshots never verify ownership; documents only verify ownership", () => {
     expect(METHODS_AVAILABLE_NOW.ownership).not.toContain("proof_screenshots");
     for (const t of ["ownership", "revenue", "traffic"] as const) {
-      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "youtube_connected", "video_walkthrough", "live_call", "proof_screenshots", "durqo_access", "ownership_documents"]).toContain(m);
+      for (const m of METHODS_AVAILABLE_NOW[t]) expect(["ga4_connected", "stripe_connected", "youtube_connected", "gsc_connected", "video_walkthrough", "live_call", "proof_screenshots", "durqo_access", "ownership_documents"]).toContain(m);
       if (t !== "ownership") expect(METHODS_AVAILABLE_NOW[t]).not.toContain("ownership_documents");
       expect(METHODS_AVAILABLE_NOW[t]).toContain("video_walkthrough");
       expect(METHODS_AVAILABLE_NOW[t]).toContain("live_call");
@@ -71,7 +71,7 @@ describe("screenshot checks", () => {
   });
   it("manual methods are stored as reviewed by Durqo, not as a connected source", () => {
     const src = rf("src/app/dashboard/admin/verification-actions.ts", "utf8");
-    expect(src).toContain('input.method === "ga4_connected" || input.method === "stripe_connected" || input.method === "youtube_connected" ? "connected_source" : "manual_review"');
+    expect(src).toContain('["ga4_connected", "stripe_connected", "youtube_connected", "gsc_connected"].includes(input.method) ? "connected_source" : "manual_review"');
     expect(src).toContain("This listing has no uploaded screenshots for this check.");
   });
 });

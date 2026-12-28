@@ -124,7 +124,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
   const ver = await loadListingVerification(id);
   const applies = ver ? checksThatApply(ver) : undefined;
 
-  // Step 8 (Dec 26, 2026): Business Passport visibility (private by default).
+  // Step 8 (Dec 26, 2026): Business Passport. 28 Dec 2026: always public unless Durqo hides it.
   const { data: passport } = await supabase.from("listing_passports").select("visibility").eq("listing_id", id).maybeSingle();
   // Step 21: once sold on Durqo, the new owner controls the Passport, not this seller.
   const { data: newOwner } = proofSigner
@@ -154,10 +154,10 @@ export default async function SellerEditListingPage({ params }: { params: Promis
       )}
       {(listing.status === "published" || listing.status === "sold") && (newOwner ? (
           <p className="rounded-2xl border border-rule bg-paper-raised px-4 py-3 text-sm text-ink-soft">
-            This business was sold on Durqo. Its Business Passport now belongs to the new owner, who decides who can see it.
+            This business was sold on Durqo. Its Business Passport now belongs to the new owner.
           </p>
         ) : (
-          <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "private")} />
+          <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "public")} />
         ))}
       <GetVerifiedCard category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} states={ver ? { ownership: ver.checks.ownership.state, revenue: ver.checks.revenue.state, traffic: ver.checks.traffic.state } : {}} />
       <ListingEditForm

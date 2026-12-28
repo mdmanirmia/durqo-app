@@ -9,6 +9,8 @@ import { ownershipGuide, OWNERSHIP_DOCS_RULE } from "@/lib/ownership-guide";
 import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
 import OwnershipDocsSection, { type SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
+import GscConnectInForm from "@/components/listings/form/GscConnectInForm";
+import { connectNames } from "@/lib/income-sources";
 
 // Seller's "Get your listing verified" card on the listing edit page.
 // 28 Dec 2026 (owner): one tab per check (Ownership, Revenue, Traffic). Each
@@ -175,7 +177,7 @@ export default function GetVerifiedCard({
     ],
     revenue: [
       <Method key="m4" n={0} icon={<Plug size={16} />} title="Connect where your money arrives" tag="Strongest">
-        <p>Stripe or WooCommerce: income is then read automatically and kept up to date.</p>
+        <p>{connectNames(category) || "Stripe"}: income is then read automatically and kept up to date.</p>
         <IncomeConnectSection listingId={listingId} conns={incomeConns} bare category={category} />
       </Method>,
       <Method key="m5" n={0} icon={<KeyRound size={16} />} title="Give Durqo view access">
@@ -197,6 +199,12 @@ export default function GetVerifiedCard({
         </p>
         {gaLink}
       </Method>,
+      // 28 Dec 2026 (owner): Search Console can be connected too (websites and other SEO categories).
+      category === "websites" || category === "e-commerce" ? (
+        <Method key="m7b" n={0} icon={<Plug size={16} />} title="Connect Google Search Console">
+          <GscConnectInForm draftId={listingId} ensureDraft={async () => listingId} compact />
+        </Method>
+      ) : null,
       <Method key="m8" n={0} icon={<KeyRound size={16} />} title="Give Durqo view access">
         <p>Add <b>support@durqo.com</b> as a viewer in Google Analytics or Google Search Console.</p>
         {emailDone("Access added for traffic check")}
