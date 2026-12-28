@@ -377,6 +377,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Yes. When income is read from a connected account (YouTube with revenue access, Stripe, WooCommerce, Google AdSense or AdMob), the 12 monthly Proof of Revenue boxes in Add New Business are filled from it, and on your live listing Proof of Revenue shows the connected numbers with a Connected badge, updated daily, instead of the numbers you typed. Only US-dollar amounts are used and nothing is converted. Income earned outside the connected accounts, such as sponsorships, isn't included; you can still show it with screenshots, a Loom video or a live call.",
   },
   {
+    id: "pre-revenue-starts-earning",
+    q: "My listing is pre-revenue. What happens when it starts earning?",
+    keys: ["pre-revenue", "pre revenue", "started earning", "income started", "first income", "no longer pre-revenue"],
+    a: "It updates by itself. If income is read from a connected account (YouTube with revenue access, Stripe, WooCommerce, Google AdSense or AdMob), the new income fills Proof of Revenue on the next daily read, the listing stops showing Pre-revenue and shows Earning, and Durqo is told. Revenue is then verified automatically once the last 3 complete months show income. If you type the income on your listing's edit page instead, the listing also stops showing Pre-revenue and Durqo checks the new income (connect, screenshots, a Loom video or a live call).",
+  },
+  {
     id: "connected-data-refresh",
     q: "Do connected accounts keep updating?",
     keys: ["refresh", "update connected", "connected data", "reconnect", "connection broken", "stopped working"],

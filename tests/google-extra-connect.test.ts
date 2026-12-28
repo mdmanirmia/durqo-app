@@ -49,3 +49,14 @@ describe("Search Console countries", () => {
     expect(iso2FromIso3("zzz")).toBeNull();
   });
 });
+
+import { readFileSync } from "node:fs";
+describe("pre-revenue ends when income starts (owner, 28 Dec 2026)", () => {
+  it("connected income and seller-typed income both end pre-revenue and tell Durqo", () => {
+    const lc = readFileSync("src/lib/data/listing-connections.server.ts", "utf8");
+    expect(lc).toContain('.eq("revenue_status", "pre_revenue")');
+    expect(lc).toContain('endPreRevenueIfEarning(listingId, "connected"');
+    const edit = readFileSync("src/lib/actions/listing-edit.ts", "utf8");
+    expect(edit).toContain('endPreRevenueIfEarning(listingId, "seller"');
+  });
+});

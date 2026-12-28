@@ -1,5 +1,7 @@
 "use server";
 
+import { endPreRevenueIfEarning } from "@/lib/data/listing-connections.server";
+
 import { cleanUrl } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -281,6 +283,12 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
   if (monthlyRows.length) {
     const { error } = await admin.from("listing_monthly_stats").insert(monthlyRows);
     if (error) throw new Error(`Saving monthly income failed: ${error.message}`);
+  }
+  // 28 Dec 2026 (owner): a pre-revenue listing whose seller now enters income
+  // leaves pre-revenue; Durqo is told so the revenue can be checked.
+  const earnedRow = monthlyRows.filter((r) => Number(r.income) > 0).pop();
+  if (earnedRow) {
+    await endPreRevenueIfEarning(listingId, "seller", `seller entered $${earnedRow.income} for ${String(earnedRow.month).slice(0, 7)}`).catch(() => false);
   }
 
   if (fields.seo) {

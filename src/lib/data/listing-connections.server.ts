@@ -86,5 +86,60 @@ export async function writeConnectedIncomeToListing(listingId: string, now: Date
     if (id) await admin.from("listing_monthly_stats").update({ income }).eq("id", id);
     else await admin.from("listing_monthly_stats").insert({ listing_id: listingId, month: m, income });
   }
+  // Income in any of these months, or so far this month, ends pre-revenue.
+  const earned = [...byMonth.entries()].filter(([, v]) => v > 0);
+  if (earned.length) {
+    const [m, v] = earned[earned.length - 1];
+    await endPreRevenueIfEarning(listingId, "connected", `connected account shows $${Math.round(v * 100) / 100} in ${m}`);
+  }
+  return true;
+}
+
+/** 28 Dec 2026 (owner: "pre revenue site jodi income shuru kore"): a listing
+ *  Durqo marked pre-revenue that starts earning leaves pre-revenue by itself:
+ *  its revenue status goes back to automatic (earning, from the numbers), the
+ *  "Pre-revenue" note disappears, and Durqo is told so the revenue can be
+ *  checked (connected income is verified automatically when the last 3
+ *  complete months show income). */
+export async function endPreRevenueIfEarning(listingId: string, source: "connected" | "seller", detail: string) {
+  const admin = createAdminClient();
+  if (!admin) return false;
+  const { data: l } = await admin.from("listings").select("id, title, seller_id, revenue_status").eq("id", listingId).maybeSingle();
+  if (!l || l.revenue_status !== "pre_revenue") return false;
+  await admin
+    .from("listings")
+    .update({ revenue_status: null, revenue_status_set_at: new Date().toISOString(), revenue_status_set_by: null })
+    .eq("id", listingId)
+    .eq("revenue_status", "pre_revenue");
+  const { logActivity } = await import("@/lib/admin-activity");
+  await logActivity(admin, {
+    kind: "listing_revenue_status_set",
+    actorRole: source === "connected" ? "system" : "seller",
+    actorId: source === "seller" ? (l.seller_id as string) : null,
+    subjectType: "listing",
+    subjectId: listingId,
+    subjectLabel: (l.title as string) ?? null,
+    title: "Pre-revenue ended: the business started earning",
+    details: detail,
+    link: `/dashboard/admin/listings/${listingId}/edit#verification`,
+  });
+  await admin.from("durqo_events").insert({ event: "listing_income_started", actor_id: l.seller_id, listing_id: listingId, data: { source, detail } });
+  try {
+    const { sendEmail, ADMIN_EMAIL } = await import("@/lib/email");
+    const { esc } = await import("@/lib/listing-action-email");
+    await sendEmail(
+      ADMIN_EMAIL,
+      `Income started: ${l.title || "a listing"} is no longer pre-revenue`,
+      `<p><b>${esc((l.title as string) || "A listing")}</b> was marked pre-revenue and now shows income (${esc(detail)}).</p>
+       <p>Its revenue status went back to automatic. ${
+         source === "connected"
+           ? "The income is read from a connected account; revenue is verified automatically once the last 3 complete months show income."
+           : "The seller typed the income: check it (connect, screenshots, Loom or a live call) before verifying revenue."
+       }</p>
+       <p><a href="https://www.durqo.com/dashboard/admin/listings/${listingId}/edit#verification">Open the listing</a></p>`
+    );
+  } catch {
+    // the status change and activity record stand even if the email fails
+  }
   return true;
 }
