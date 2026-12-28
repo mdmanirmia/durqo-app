@@ -208,7 +208,10 @@ export default function ListingEditForm({
   channelOverview,
   listingAssets,
   faqs,
+  connections = { income: null, ga: false, gsc: false },
 }: {
+  /** 28 Dec 2026: numbers read from a working connection need no screenshots or Loom. */
+  connections?: { income: string | null; ga: boolean; gsc: boolean };
   mode: "admin" | "seller";
   listing: Row;
   seo: Row | null;
@@ -535,11 +538,12 @@ export default function ListingEditForm({
     niches,
     monthlyIncome,
     incomeImageCount: existingImages.proof_of_income.length + incomeImages.length,
+    incomeConnected: !!connections.income,
     monetization,
     dataProofs: category.hasSeoData
       ? [
-          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: existingImages.google_analytics.length + gaImages.length },
-          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: existingImages.search_console.length + gscImages.length },
+          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: existingImages.google_analytics.length + gaImages.length + (connections.ga ? 1 : 0) },
+          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: existingImages.search_console.length + gscImages.length + (connections.gsc ? 1 : 0) },
           { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: existingImages.semrush.length + semrushImages.length },
           { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: existingImages.ahrefs.length + ahrefsImages.length },
         ]
@@ -1129,7 +1133,15 @@ export default function ListingEditForm({
         <OverviewEditor value={overview} onChange={setOverview} className={`${inputCls} w-full`} />
       </Section>
 
-      <Section invalid={bad("income_images")} title="Proof of Revenue" hint="Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image.">
+      <Section
+        invalid={bad("income_images")}
+        title="Proof of Revenue"
+        hint={
+          connections.income
+            ? `Read from ${connections.income} and updated daily: buyers see the connected numbers. No proof images or Loom video needed.`
+            : "Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image."
+        }
+      >
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {MONTHS.map((m, i) => (
             <Field key={m} label={m}>
@@ -1143,26 +1155,35 @@ export default function ListingEditForm({
             </Field>
           ))}
         </div>
-        <EditableImageGallery
-          label="Proof of Revenue Images"
-          hint="Bank statements, payment processor dashboards, etc. - shown publicly on the listing so buyers can verify revenue."
-          existing={existingImages.proof_of_income}
-          onDeleteExisting={(id) => handleDeleteExistingImage("proof_of_income", id)}
-          deletingId={deletingImageId}
-          newFiles={incomeImages}
-          setNewFiles={setIncomeImages}
-        />
-        <div className="mt-5">
-          <Field label="Loom video walkthrough (optional)">
-            <input
-              type="url"
-              placeholder="https://www.loom.com/share/..."
-              value={loomVideoUrl}
-              onChange={(e) => setLoomVideoUrl(e.target.value)}
-              className={inputCls}
+        {connections.income ? (
+          <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
+            Connected: income is read from {connections.income} every day, so proof images and a Loom video aren&rsquo;t needed. The numbers above are
+            only used if the connection stops.
+          </p>
+        ) : (
+          <>
+            <EditableImageGallery
+              label="Proof of Revenue Images"
+              hint="Bank statements, payment processor dashboards, etc. - shown publicly on the listing so buyers can verify revenue."
+              existing={existingImages.proof_of_income}
+              onDeleteExisting={(id) => handleDeleteExistingImage("proof_of_income", id)}
+              deletingId={deletingImageId}
+              newFiles={incomeImages}
+              setNewFiles={setIncomeImages}
             />
-          </Field>
-        </div>
+            <div className="mt-5">
+              <Field label="Loom video walkthrough (optional)">
+                <input
+                  type="url"
+                  placeholder="https://www.loom.com/share/..."
+                  value={loomVideoUrl}
+                  onChange={(e) => setLoomVideoUrl(e.target.value)}
+                  className={inputCls}
+                />
+              </Field>
+            </div>
+          </>
+        )}
       </Section>
 
       <Section title="Monthly Expenses">
@@ -1223,29 +1244,37 @@ export default function ListingEditForm({
               <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} className={inputCls} /></Field>
               <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} className={inputCls} /></Field>
             </div>
-            <EditableImageGallery
-              label="Google Analytics Images"
-              hint="support@durqo.com should have Viewer access on the GA account."
-              existing={existingImages.google_analytics}
-              onDeleteExisting={(id) => handleDeleteExistingImage("google_analytics", id)}
-              deletingId={deletingImageId}
-              newFiles={gaImages}
-              setNewFiles={setGaImages}
-            />
-            <p className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-              Add <span className="mono">support@durqo.com</span> as a Viewer on this site&rsquo;s Google Analytics 4 property so we can verify your data before publishing your business.
-            </p>
-            <label className="mt-2 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
-              <input
-                type="checkbox"
-                checked={gaAccessConfirmed}
-                onChange={(e) => setGaAccessConfirmed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-              />
-              <span>
-                <span className="mono text-ink">support@durqo.com</span> has been added as a Viewer on this site&rsquo;s Google Analytics 4 property.
-              </span>
-            </label>
+            {connections.ga ? (
+              <p className="mt-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
+                Connected: Google Analytics is read every day, so screenshots and Viewer access aren&rsquo;t needed.
+              </p>
+            ) : (
+              <>
+                <EditableImageGallery
+                  label="Google Analytics Images"
+                  hint="support@durqo.com should have Viewer access on the GA account."
+                  existing={existingImages.google_analytics}
+                  onDeleteExisting={(id) => handleDeleteExistingImage("google_analytics", id)}
+                  deletingId={deletingImageId}
+                  newFiles={gaImages}
+                  setNewFiles={setGaImages}
+                />
+                <p className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+                  Add <span className="mono">support@durqo.com</span> as a Viewer on this site&rsquo;s Google Analytics 4 property so we can verify your data before publishing your business.
+                </p>
+                <label className="mt-2 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
+                  <input
+                    type="checkbox"
+                    checked={gaAccessConfirmed}
+                    onChange={(e) => setGaAccessConfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                  />
+                  <span>
+                    <span className="mono text-ink">support@durqo.com</span> has been added as a Viewer on this site&rsquo;s Google Analytics 4 property.
+                  </span>
+                </label>
+              </>
+            )}
           </Section>
 
           <Section invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
@@ -1256,29 +1285,37 @@ export default function ListingEditForm({
               <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} className={inputCls} /></Field>
               <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} className={inputCls} /></Field>
             </div>
-            <EditableImageGallery
-              label="Google Search Console Images"
-              hint="support@durqo.com should have Restricted access on the Search Console account."
-              existing={existingImages.search_console}
-              onDeleteExisting={(id) => handleDeleteExistingImage("search_console", id)}
-              deletingId={deletingImageId}
-              newFiles={gscImages}
-              setNewFiles={setGscImages}
-            />
-            <p className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-              Add <span className="mono">support@durqo.com</span> with Restricted Access on this site&rsquo;s Google Search Console property so we can verify your data before publishing your business.
-            </p>
-            <label className="mt-2 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
-              <input
-                type="checkbox"
-                checked={gscAccessConfirmed}
-                onChange={(e) => setGscAccessConfirmed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-              />
-              <span>
-                <span className="mono text-ink">support@durqo.com</span> has been added with Restricted access on this site&rsquo;s Google Search Console property.
-              </span>
-            </label>
+            {connections.gsc ? (
+              <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
+                Connected: Search Console is read every day, so screenshots and Restricted access aren&rsquo;t needed.
+              </p>
+            ) : (
+              <>
+                <EditableImageGallery
+                  label="Google Search Console Images"
+                  hint="support@durqo.com should have Restricted access on the Search Console account."
+                  existing={existingImages.search_console}
+                  onDeleteExisting={(id) => handleDeleteExistingImage("search_console", id)}
+                  deletingId={deletingImageId}
+                  newFiles={gscImages}
+                  setNewFiles={setGscImages}
+                />
+                <p className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+                  Add <span className="mono">support@durqo.com</span> with Restricted Access on this site&rsquo;s Google Search Console property so we can verify your data before publishing your business.
+                </p>
+                <label className="mt-2 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
+                  <input
+                    type="checkbox"
+                    checked={gscAccessConfirmed}
+                    onChange={(e) => setGscAccessConfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                  />
+                  <span>
+                    <span className="mono text-ink">support@durqo.com</span> has been added with Restricted access on this site&rsquo;s Google Search Console property.
+                  </span>
+                </label>
+              </>
+            )}
           </Section>
 
           <Section invalid={bad("semrush_images")} title="SEMrush Data" hint="If you enter any data here, upload at least one screenshot.">

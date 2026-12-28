@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
+import { loadListingConnections } from "@/lib/data/listing-connections.server";
 import ListingEditForm from "@/components/listings/ListingEditForm";
 import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
 import GetVerifiedCard, { type SellerVideoRow, type SellerProofRequest } from "@/components/dashboard/GetVerifiedCard";
@@ -120,6 +121,9 @@ export default async function SellerEditListingPage({ params }: { params: Promis
     ? await proofSigner.from("listing_ownership_docs").select("id, name, doc_type, status, review_note, created_at").eq("listing_id", id).neq("status", "removed").order("created_at", { ascending: false })
     : { data: [] };
 
+  // 28 Dec 2026: what's read from working connections (no screenshots/Loom needed for it).
+  const conns = await loadListingConnections(id);
+
   // 26 Dec 2026 (owner): ask only for checks that exist for this business.
   const ver = await loadListingVerification(id);
   const applies = ver ? checksThatApply(ver) : undefined;
@@ -159,8 +163,14 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         ) : (
           <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "public")} />
         ))}
-      <GetVerifiedCard category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} states={ver ? { ownership: ver.checks.ownership.state, revenue: ver.checks.revenue.state, traffic: ver.checks.traffic.state } : {}} />
+      <GetVerifiedCard
+        connected={{
+          revenue: conns.income,
+          traffic: [conns.ga ? "Google Analytics" : null, conns.gsc ? "Google Search Console" : null, conns.youtube ? "YouTube Analytics" : null].filter(Boolean).join(" + ") || null,
+        }}
+        category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} states={ver ? { ownership: ver.checks.ownership.state, revenue: ver.checks.revenue.state, traffic: ver.checks.traffic.state } : {}} />
       <ListingEditForm
+        connections={conns}
         mode="seller"
         listing={listing}
         seo={seo ?? null}

@@ -7,6 +7,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { ADMIN_NAV } from "@/lib/dashboard-nav";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { loadListingConnections } from "@/lib/data/listing-connections.server";
 import ListingEditForm from "@/components/listings/ListingEditForm";
 import AdminVerificationCard, { type AdminCheckRow, type AdminEventRow, type AdminVideoRow, type AdminProofImage, type AdminProofRequest, type AdminOwnershipDoc } from "@/components/admin/AdminVerificationCard";
 import { loadListingVerification } from "@/lib/data/verification.server";
@@ -200,6 +201,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
         </div>
       )}
       <ListingEditForm
+        connections={await loadListingConnections(id)}
         mode="admin"
         listing={listing}
         seo={seo ?? null}

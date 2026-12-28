@@ -421,6 +421,7 @@ export default function AddNewBusinessPage() {
   // Proof of Revenue Option 1: one slot per month (listing_images.month).
   const [incomeMonthFiles, setIncomeMonthFiles] = useState<Record<string, File[]>>({});
 
+  const [pendingIncome, setPendingIncome] = useState<Record<string, string> | null>(null);
   // 28 Dec 2026 (owner): screenshots saved with the draft (shown in the preview).
   const [savedImgs, setSavedImgs] = useState<DraftImage[]>([]);
   const reloadDraft = useCallback(() => {
@@ -455,7 +456,6 @@ export default function AddNewBusinessPage() {
   const [draftMsg, setDraftMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // Monthly revenue is saved by month (2026-11 etc.), so it lands in the right
   // row even if the 12-month window has moved on since.
-  const [pendingIncome, setPendingIncome] = useState<Record<string, string> | null>(null);
 
   function snapshotForm(): Record<string, unknown> {
     const income: Record<string, string> = {};
@@ -813,7 +813,7 @@ export default function AddNewBusinessPage() {
     monetization,
     dataProofs: category.hasSeoData
       ? [
-          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: gaImages.length + savedOf("google_analytics").length },
+          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: gaImages.length + savedOf("google_analytics").length + (gaConnectedInForm ? 1 : 0) },
           { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: gscImages.length + savedOf("search_console").length + (gscConnectedInForm ? 1 : 0) },
           { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: semrushImages.length + savedOf("semrush").length },
           { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: ahrefsImages.length + savedOf("ahrefs").length },
@@ -1834,12 +1834,17 @@ export default function AddNewBusinessPage() {
               </div>
               <ImageGallery
                 label="Google Analytics Images"
-                hint="Add support@durqo.com as a Viewer on your GA account, and attach screenshots here so we can verify the data."
+                hint={
+                  gaConnectedInForm
+                    ? "Not needed: Google Analytics is connected, so the numbers are read from Google and updated daily."
+                    : "Add support@durqo.com as a Viewer on your GA account, and attach screenshots here so we can verify the data."
+                }
                 files={gaImages}
                 setFiles={setGaImages}
                 saved={savedOf("google_analytics")}
                 onRemoveSaved={removeSaved}
               />
+              {!gaConnectedInForm && (
               <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
                 <input
                   type="checkbox"
@@ -1852,6 +1857,7 @@ export default function AddNewBusinessPage() {
                   <span className="mt-1 block font-semibold text-ink">Required when you upload screenshots (not needed if Google Analytics is connected above).</span>
                 </span>
               </label>
+              )}
             </Section>
 
             <Section invalid={bad("gsc_images") || bad("gsc_access")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">

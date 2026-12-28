@@ -86,7 +86,13 @@ export default function RevenueVerifyOptions({
   return (
     <div className="mt-6 border-t border-dashed border-rule-strong pt-5">
       <p className="text-xs font-bold uppercase tracking-[0.06em] text-brand-strong">2 · Verify the Revenue</p>
-      <p className="mt-1 text-xs text-ink-faint">Use one option or more. Each option has its own upload or button right under it.</p>
+      {revenueConnected ? (
+        <p className="mt-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-brand-strong">
+          Connected: your income is read from your connected account every day and verified automatically. No images, Loom video or live call needed.
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-ink-faint">Use one option or more. Each option has its own upload or button right under it.</p>
+      )}
 
       <OptionBox n={1} title="Upload each month’s income image or document" active={option1Used}>
         {revenueConnected && (

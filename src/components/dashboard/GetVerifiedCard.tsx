@@ -122,7 +122,10 @@ export default function GetVerifiedCard({
   category = null,
   categoryName = null,
   states = {},
+  connected = {},
 }: {
+  /** 28 Dec 2026 (owner): checks read from a working connection need no screenshots, Loom or call. */
+  connected?: { revenue?: string | null; traffic?: string | null };
   category?: string | null;
   categoryName?: string | null;
   listingId: string;
@@ -286,8 +289,18 @@ export default function GetVerifiedCard({
             <p className="mt-1 text-xs text-ink-soft">Your listing stays live in the meantime.</p>
           </div>
         )}
-        <ol className="space-y-3">{numbered(panels[tab] ?? [])}</ol>
-        {tab !== "ownership" && (
+        {tab !== "ownership" && connected[tab as "revenue" | "traffic"] ? (
+          <p className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-ink">
+            <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-brand-strong" />
+            <span>
+              <b>Connected:</b> {tab === "revenue" ? "income" : "traffic"} is read from {connected[tab as "revenue" | "traffic"]} every day and verified
+              automatically. No screenshots, Loom video or live call needed.
+            </span>
+          </p>
+        ) : (
+          <ol className="space-y-3">{numbered(panels[tab] ?? [])}</ol>
+        )}
+        {tab !== "ownership" && !connected[tab as "revenue" | "traffic"] && (
           <p className="mt-3 text-xs leading-5 text-ink-faint">
             The {tab === "revenue" ? "income" : "traffic"} screenshots you uploaded with your listing are checked by Durqo too. If they can&rsquo;t be confirmed, Durqo will ask for one of these options.
           </p>
