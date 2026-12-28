@@ -516,7 +516,8 @@ export default function AddNewBusinessPage() {
   const [resumedDraftTitle, setResumedDraftTitle] = useState<string | null>(null);
   useEffect(() => {
     let off = false;
-    void findMyFormDraft().then((d) => {
+    const wanted = new URLSearchParams(window.location.search).get("draft") ?? undefined;
+    void findMyFormDraft(wanted).then((d) => {
       if (off || !d) return;
       setDraftId(d.id);
       setResumedDraftTitle(d.title || "your business");

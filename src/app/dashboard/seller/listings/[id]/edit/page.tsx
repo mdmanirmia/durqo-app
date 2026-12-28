@@ -44,7 +44,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
   if (!listing) notFound();
   if (listing.seller_id !== user.id) notFound();
   // 28 Dec 2026: a private draft of the Add New Business form is continued there.
-  if (listing.is_form_draft) redirect("/dashboard/seller/listings/new");
+  if (listing.is_form_draft) redirect(`/dashboard/seller/listings/new?draft=${listing.id}`);
 
   const { data: cat } = listing.category_id ? await supabase.from("categories").select("name").eq("id", listing.category_id).maybeSingle() : { data: null };
   const categoryName = (cat?.name as string | undefined) ?? null;

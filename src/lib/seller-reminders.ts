@@ -87,7 +87,7 @@ export async function sendSellerReminders(admin: AdminClient) {
       `Finish your listing: ${l.title || "your business"}`,
       shell(
         `<p>Hi,</p><p>You started listing <b>${esc((l.title as string) || "your business")}</b> on Durqo but haven't submitted it yet. Submit it and Durqo will review it, usually within a day.</p>
-         <p><a href="${SITE}/dashboard/seller/listings/${l.is_form_draft ? "new" : `${l.id}/edit`}" style="display:inline-block;background:#10B981;color:#fff;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:10px">Finish my listing</a></p>
+         <p><a href="${SITE}/dashboard/seller/listings/${l.is_form_draft ? `new?draft=${l.id}` : `${l.id}/edit`}" style="display:inline-block;background:#10B981;color:#fff;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:10px">Finish my listing</a></p>
          <p>- Durqo</p>`,
         unsubscribeUrl(sellerId)
       )

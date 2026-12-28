@@ -88,7 +88,7 @@ export async function createFormDraft(input: { categoryId: string; title: string
 }
 
 /** The seller's newest form draft, so reopening Add New Business continues it. */
-export async function findMyFormDraft(): Promise<{
+export async function findMyFormDraft(draftId?: string): Promise<{
   id: string;
   title: string;
   categoryId: string;
@@ -98,15 +98,15 @@ export async function findMyFormDraft(): Promise<{
 } | null> {
   const c = await me();
   if (!c) return null;
-  const { data } = await c.admin
+  let q = c.admin
     .from("listings")
     .select("id, title, category_id, business_url, form_state, form_saved_at")
     .eq("seller_id", c.user.id)
     .eq("is_form_draft", true)
-    .eq("status", "draft")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .eq("status", "draft");
+  // 28 Dec 2026: My Listings opens a chosen draft (?draft=id); otherwise the newest.
+  if (draftId && /^[0-9a-f-]{36}$/i.test(draftId)) q = q.eq("id", draftId);
+  const { data } = await q.order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!data) return null;
   return {
     id: data.id,
