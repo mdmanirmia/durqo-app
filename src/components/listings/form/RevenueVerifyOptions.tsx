@@ -5,6 +5,7 @@ import { Check, Trash2, Upload } from "lucide-react";
 import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
 import DraftGate from "@/components/listings/form/DraftGate";
+import { incomeSources } from "@/lib/income-sources";
 
 export function OptionBox({ n, title, tag, active, children }: { n: number; title: string; tag?: string; active?: boolean; children: ReactNode }) {
   return (
@@ -38,6 +39,7 @@ export default function RevenueVerifyOptions({
   incomeConns,
   reloadDraft,
   youtubeConnected = false,
+  categoryId,
 }: {
   months: { key: string; label: string }[];
   monthFiles: Record<string, File[]>;
@@ -51,7 +53,11 @@ export default function RevenueVerifyOptions({
   incomeConns: SellerIncomeConn[];
   reloadDraft: () => void;
   youtubeConnected?: boolean;
+  categoryId: string;
 }) {
+  const src = incomeSources(categoryId);
+  const webConnect = src.connect.filter((c) => c !== "youtube");
+  const webNames = webConnect.map((c) => (c === "stripe" ? "Stripe" : "WooCommerce")).join(" or ");
   const filled = months.filter((m) => (monthFiles[m.key]?.length ?? 0) > 0).length;
   const option1Used = filled > 0 || otherFiles.length > 0;
   return (
@@ -133,15 +139,32 @@ export default function RevenueVerifyOptions({
         </div>
       </OptionBox>
 
-      <OptionBox n={2} title="Connect your income source" tag="Strongest" active={youtubeConnected || incomeConns.some((c) => c.status === "active")}>
-        {youtubeConnected && (
-          <p className="mt-1 flex items-center gap-2 text-[13px] font-semibold text-brand-strong">
-            <Check size={14} aria-hidden /> YouTube is connected above: revenue is read from YouTube when the channel is monetized and you allowed it.
+      <OptionBox n={2} title="Connect your income source" tag={src.connect.length ? "Strongest" : undefined} active={youtubeConnected || incomeConns.some((c) => c.status === "active")}>
+        {src.connect.includes("youtube") && (
+          <p className="mt-1 flex items-center gap-2 text-[13px] leading-5 text-ink-soft">
+            {youtubeConnected ? <Check size={14} aria-hidden className="shrink-0 text-brand-strong" /> : null}
+            {youtubeConnected
+              ? "YouTube is connected above: revenue is read from YouTube when the channel is monetized and you allowed it."
+              : "Use Connect YouTube above: it reads your channel's estimated revenue (monetized channels)."}
           </p>
         )}
-        <DraftGate draftId={draftId} ensureDraft={ensureDraft} label="Connect Stripe or WooCommerce">
-          {(id) => <IncomeConnectSection listingId={id} conns={incomeConns} bare onChanged={reloadDraft} />}
-        </DraftGate>
+        {webConnect.length > 0 && (
+          <>
+            <p className="mt-1 text-[13px] leading-5 text-ink-soft">
+              For this kind of business you can connect {webNames} (read-only).
+              {src.later.length ? ` ${src.later.join(", ")} can't be connected yet.` : ""}
+            </p>
+            <DraftGate draftId={draftId} ensureDraft={ensureDraft} label={`Connect ${webNames}`}>
+              {(id) => <IncomeConnectSection listingId={id} conns={incomeConns} bare onChanged={reloadDraft} category={categoryId} />}
+            </DraftGate>
+          </>
+        )}
+        {src.connect.length === 0 && (
+          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
+            {src.later.length ? `${src.later.join(", ")} can't be connected yet. ` : "This kind of income can't be connected yet. "}
+            Use Option 1, 3 or 4 instead.
+          </p>
+        )}
       </OptionBox>
 
       <OptionBox n={3} title="Add a revenue Loom video" active={!!loomUrl.trim()}>

@@ -5,6 +5,7 @@
 import { ownershipGuide } from "@/lib/ownership-guide";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { trafficRequiredForBadge } from "@/lib/verification";
+import { connectNames } from "@/lib/income-sources";
 
 const REVENUE_SOURCES: Record<string, string> = {
   websites: "AdSense or affiliate payouts",
@@ -56,9 +57,10 @@ export function badgeSteps(categoryId: string): BadgeStep[] {
   const ownershipHow = guide.access
     ? `${guide.access} Or upload documents or screenshots in your name, a Loom recording or a live call.`
     : "Upload documents or screenshots in your name, a Loom recording or a live call.";
+  const connect = connectNames(categoryId);
   const revenueHow = `Enter the last 12 months, then verify: an income image or document for each month (${
     REVENUE_SOURCES[categoryId] ?? "payout or bank statements"
-  }), connect Stripe or WooCommerce, a Loom video or a live call. No revenue yet? This step is skipped.`;
+  })${connect ? `, connect ${connect}` : ""}, a Loom video or a live call. No revenue yet? This step is skipped.`;
   const steps: BadgeStep[] = [
     { label: "Business ownership", needed: "always", how: ownershipHow },
     { label: "Proof of Revenue", needed: "if_earns", how: revenueHow },

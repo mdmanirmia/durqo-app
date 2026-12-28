@@ -100,3 +100,22 @@ describe("form drafts", () => {
     expect(formatDuration(40)).toBe("40s");
   });
 });
+
+import { incomeSources, connectNames } from "@/lib/income-sources";
+describe("income connections follow the category (owner, 28 Dec 2026)", () => {
+  it("YouTube connects YouTube, social media has nothing connectable yet", () => {
+    expect(incomeSources("youtube-channels").connect).toEqual(["youtube"]);
+    expect(incomeSources("social-media-accounts").connect).toEqual([]);
+    expect(incomeSources("amazon-stores-kdp").later).toContain("Amazon KDP");
+  });
+  it("only real connections are offered", () => {
+    for (const c of Object.values(["websites", "e-commerce", "saas", "newsletters", "domains"]).map(incomeSources))
+      for (const x of c.connect) expect(["stripe", "woocommerce", "youtube"]).toContain(x);
+    expect(connectNames("e-commerce")).toBe("WooCommerce or Stripe");
+    expect(connectNames("domains")).toBe("");
+  });
+  it("the badge box names the category's connection", () => {
+    expect(badgeSteps("youtube-channels")[1].how).toContain("connect YouTube");
+    expect(badgeSteps("social-media-accounts")[1].how).not.toContain("Stripe");
+  });
+});

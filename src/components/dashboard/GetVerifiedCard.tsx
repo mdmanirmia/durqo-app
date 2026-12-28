@@ -176,7 +176,7 @@ export default function GetVerifiedCard({
     revenue: [
       <Method key="m4" n={0} icon={<Plug size={16} />} title="Connect where your money arrives" tag="Strongest">
         <p>Stripe or WooCommerce: income is then read automatically and kept up to date.</p>
-        <IncomeConnectSection listingId={listingId} conns={incomeConns} bare />
+        <IncomeConnectSection listingId={listingId} conns={incomeConns} bare category={category} />
       </Method>,
       <Method key="m5" n={0} icon={<KeyRound size={16} />} title="Give Durqo view access">
         <p>Add <b>support@durqo.com</b> as a viewer in AdSense, your store or payment dashboard. Durqo checks the income there.</p>

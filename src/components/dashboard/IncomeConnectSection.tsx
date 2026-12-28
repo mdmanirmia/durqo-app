@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { incomeSources } from "@/lib/income-sources";
 import { Plug } from "lucide-react";
 import { connectStripeIncome, connectWooIncome, disconnectIncome } from "@/app/dashboard/seller/listings/income-connect-actions";
 
@@ -35,7 +36,23 @@ function Status({ c, listingId, onChanged }: { c: SellerIncomeConn; listingId: s
   );
 }
 
-export default function IncomeConnectSection({ listingId, conns, bare = false, onChanged }: { listingId: string; conns: SellerIncomeConn[]; bare?: boolean; onChanged?: () => void }) {
+export default function IncomeConnectSection({
+  listingId,
+  conns,
+  bare = false,
+  onChanged,
+  category = null,
+}: {
+  listingId: string;
+  conns: SellerIncomeConn[];
+  bare?: boolean;
+  onChanged?: () => void;
+  /** 28 Dec 2026: only the connections that fit this category are shown (income-sources.ts). */
+  category?: string | null;
+}) {
+  const src = incomeSources(category);
+  const showStripe = src.connect.includes("stripe") || conns.some((c) => c.provider === "stripe");
+  const showWoo = src.connect.includes("woocommerce") || conns.some((c) => c.provider === "woocommerce");
   const stripe = conns.find((c) => c.provider === "stripe");
   const woo = conns.find((c) => c.provider === "woocommerce");
   const [key, setKey] = useState("");
@@ -61,7 +78,8 @@ export default function IncomeConnectSection({ listingId, conns, bare = false, o
         Read-only: Durqo can only read your income, never move money or change anything.{bare ? "" : " Revenue is then verified automatically and kept up to date."}
       </p>
 
-      <div className="mt-3 grid gap-4 md:grid-cols-2">
+      <div className={`mt-3 grid gap-4 ${showStripe && showWoo ? "md:grid-cols-2" : ""}`}>
+        {showStripe && (
         <div className="rounded-lg border border-rule bg-paper p-3">
           <p className="text-sm font-semibold text-ink">Stripe</p>
           {stripe ? (
@@ -84,7 +102,9 @@ export default function IncomeConnectSection({ listingId, conns, bare = false, o
             </>
           )}
         </div>
+        )}
 
+        {showWoo && (
         <div className="rounded-lg border border-rule bg-paper p-3">
           <p className="text-sm font-semibold text-ink">WooCommerce</p>
           {woo ? (
@@ -108,11 +128,12 @@ export default function IncomeConnectSection({ listingId, conns, bare = false, o
             </>
           )}
         </div>
+        )}
       </div>
       {msg && <p className={`mt-2 text-sm ${msg.ok ? "text-brand-strong" : "text-danger"}`}>{msg.text}</p>}
       <p className="mt-3 text-xs text-ink-faint">
-        Coming next: Google AdSense, Shopify and PayPal. Income that can&rsquo;t be connected (bank, bKash, Facebook sales): give Durqo access,
-        send a recording or ask for a live call below, and the screenshots you uploaded are checked too.
+        {src.later.length ? `Coming later for this kind of business: ${src.later.join(", ")}. ` : ""}Income that can&rsquo;t be connected: give Durqo access,
+        send a recording or ask for a live call, and the screenshots you uploaded are checked too.
       </p>
     </div>
   );

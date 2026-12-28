@@ -1486,6 +1486,7 @@ export default function AddNewBusinessPage() {
             incomeConns={draftIncomeConns}
             reloadDraft={reloadDraft}
             youtubeConnected={ytConnected}
+            categoryId={categoryId}
           />
         </Section>
 
