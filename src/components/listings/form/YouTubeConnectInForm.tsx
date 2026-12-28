@@ -159,7 +159,7 @@ export default function YouTubeConnectInForm({
               Refresh
             </button>
             <button type="button" disabled={busy} onClick={connect} className="rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft hover:border-brand-strong">
-              Connect another channel
+              {shown.status === "error" ? "Connect again" : "Connect another channel"}
             </button>
             <button type="button" disabled={busy} onClick={disconnect} className="rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft hover:border-danger hover:text-danger">
               Disconnect

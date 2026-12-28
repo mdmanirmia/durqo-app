@@ -110,7 +110,12 @@ export async function refreshAccessToken(refreshToken: string): Promise<TokenRes
       grant_type: "refresh_token",
     }),
   });
-  if (!res.ok) throw new Error(`Google token refresh failed: ${await res.text()}`);
+  if (!res.ok) {
+    const text = await res.text();
+    // 28 Dec 2026: plain words when Google access was removed or has ended.
+    if (/invalid_grant/.test(text)) throw new Error("Google access to this account has ended. Connect again to keep the numbers updating.");
+    throw new Error(`Google token refresh failed: ${text}`);
+  }
   return res.json();
 }
 
