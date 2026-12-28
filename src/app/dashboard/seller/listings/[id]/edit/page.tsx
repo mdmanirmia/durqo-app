@@ -157,7 +157,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         ) : (
           <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "private")} />
         ))}
-      <GetVerifiedCard category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} />
+      <GetVerifiedCard category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} states={ver ? { ownership: ver.checks.ownership.state, revenue: ver.checks.revenue.state, traffic: ver.checks.traffic.state } : {}} />
       <ListingEditForm
         mode="seller"
         listing={listing}

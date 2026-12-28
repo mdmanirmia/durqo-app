@@ -9,20 +9,25 @@ const CHECKS: CheckType[] = ["ownership", "revenue", "traffic"];
 
 // 26 Dec 2026: "4. Ask for a live video call", for sellers who can't connect
 // an account or record a video.
-export default function LiveCallRequest({ listingId, applies = CHECKS }: { listingId: string; applies?: CheckType[] }) {
-  const [checks, setChecks] = useState<CheckType[]>([]);
+export default function LiveCallRequest({ listingId, applies = CHECKS, fixed, bare = false }: { listingId: string; applies?: CheckType[]; fixed?: CheckType; bare?: boolean }) {
+  const [picked, setChecks] = useState<CheckType[]>([]);
+  const checks = fixed ? [fixed] : picked;
   const [when, setWhen] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Phone size={15} /> 4. Ask for a live video call
-      </p>
-      <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-        If you can&rsquo;t connect an account or record a video, show it to Durqo on a short call (about 15 minutes). Durqo will email you to choose a time.
-      </p>
-      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+    <div className={bare ? "" : "mt-4 rounded-xl border border-rule bg-paper p-4"}>
+      {!bare && (
+        <>
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Phone size={15} /> Ask for a live video call
+          </p>
+          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
+            If you can&rsquo;t connect an account or record a video, show it to Durqo on a short call (about 15 minutes). Durqo will email you to choose a time.
+          </p>
+        </>
+      )}
+      {!fixed && <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
         {applies.map((c) => (
           <label key={c} className="flex items-center gap-2 text-sm text-ink">
             <input
@@ -33,7 +38,7 @@ export default function LiveCallRequest({ listingId, applies = CHECKS }: { listi
             {CHECK_LABELS[c]}
           </label>
         ))}
-      </div>
+      </div>}
       <input
         value={when}
         onChange={(e) => setWhen(e.target.value)}

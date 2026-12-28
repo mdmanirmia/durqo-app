@@ -35,7 +35,7 @@ function Status({ c, listingId }: { c: SellerIncomeConn; listingId: string }) {
   );
 }
 
-export default function IncomeConnectSection({ listingId, conns }: { listingId: string; conns: SellerIncomeConn[] }) {
+export default function IncomeConnectSection({ listingId, conns, bare = false }: { listingId: string; conns: SellerIncomeConn[]; bare?: boolean }) {
   const stripe = conns.find((c) => c.provider === "stripe");
   const woo = conns.find((c) => c.provider === "woocommerce");
   const [key, setKey] = useState("");
@@ -49,12 +49,14 @@ export default function IncomeConnectSection({ listingId, conns }: { listingId: 
     setMsg(r.ok ? { ok: true, text: `Connected. ${r.months ?? 0} months of income read. Revenue is verified automatically when the last 3 months show income.` } : { ok: false, text: r.error ?? "Couldn't connect." });
 
   return (
-    <div className="mt-4 rounded-xl border-2 border-brand/40 bg-brand-soft/20 p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Plug size={15} /> Income: connect where your money arrives <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">Recommended</span>
-      </p>
+    <div className={bare ? "" : "mt-4 rounded-xl border-2 border-brand/40 bg-brand-soft/20 p-4"}>
+      {!bare && (
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Plug size={15} /> Income: connect where your money arrives <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">Recommended</span>
+        </p>
+      )}
       <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-        Read-only: Durqo can only read your income, never move money or change anything. Revenue is then verified automatically and kept up to date.
+        Read-only: Durqo can only read your income, never move money or change anything.{bare ? "" : " Revenue is then verified automatically and kept up to date."}
       </p>
 
       <div className="mt-3 grid gap-4 md:grid-cols-2">

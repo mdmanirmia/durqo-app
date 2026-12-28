@@ -12,7 +12,7 @@ export type SellerOwnershipDoc = { id: string; name: string; doc_type: string; s
 const STATUS: Record<string, string> = { pending: "Waiting for review", accepted: "Accepted", rejected: "Not accepted" };
 
 // 26 Dec 2026 (owner): ownership from documents in the seller's verified name.
-export default function OwnershipDocsSection({ listingId, docs }: { listingId: string; docs: SellerOwnershipDoc[] }) {
+export default function OwnershipDocsSection({ listingId, docs, bare = false }: { listingId: string; docs: SellerOwnershipDoc[]; bare?: boolean }) {
   const router = useRouter();
   const [type, setType] = useState<OwnershipDocType>("domain_registration");
   const [note, setNote] = useState("");
@@ -44,15 +44,19 @@ export default function OwnershipDocsSection({ listingId, docs }: { listingId: s
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <FileCheck2 size={15} /> Ownership documents
-      </p>
-      <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-        Upload a document in your own name that shows you own this business: domain registration or registrar invoice, hosting
-        invoice, trade licence or company registration, or your app-store developer account. The name must match your verified ID.
-        Files are private: only Durqo&rsquo;s team can open them, never buyers.
-      </p>
+    <div className={bare ? "" : "mt-4 rounded-xl border border-rule bg-paper p-4"}>
+      {!bare && (
+        <>
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <FileCheck2 size={15} /> Ownership documents
+          </p>
+          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
+            Upload a document in your own name that shows you own this business: domain registration or registrar invoice, hosting
+            invoice, trade licence or company registration, or your app-store developer account. The name must match your verified ID.
+            Files are private: only Durqo&rsquo;s team can open them, never buyers.
+          </p>
+        </>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select value={type} onChange={(e) => setType(e.target.value as OwnershipDocType)} className="rounded-lg border border-rule bg-paper-raised px-3 py-2 text-sm text-ink">
           {(Object.keys(DOC_TYPE_LABEL) as OwnershipDocType[]).map((k) => (
@@ -68,7 +72,7 @@ export default function OwnershipDocsSection({ listingId, docs }: { listingId: s
         />
         <input ref={ref} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
         <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="rounded-lg border border-rule bg-paper-raised px-4 py-2 text-sm font-semibold text-ink hover:border-brand disabled:opacity-60">
-          {busy ? "Uploading…" : "Upload a document"}
+          {busy ? "Uploading…" : "Upload a document or screenshot"}
         </button>
       </div>
       <p className="mt-1 text-xs text-ink-soft">PDF or image, up to 15 MB.</p>

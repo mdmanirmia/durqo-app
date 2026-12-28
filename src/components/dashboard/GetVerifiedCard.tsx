@@ -1,186 +1,276 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { cloneElement, isValidElement, useState, useTransition, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
-import { BadgeCheck, Plug, Video } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock3, FileText, KeyRound, LineChart, Mail, Plug, ShieldCheck, Video, Wallet } from "lucide-react";
 import { submitVerificationVideo } from "@/app/dashboard/seller/listings/verification-video-actions";
 import { CHECK_LABELS, VIDEO_INSTRUCTIONS, type CheckType } from "@/lib/verification";
+import { ownershipGuide, OWNERSHIP_DOCS_RULE } from "@/lib/ownership-guide";
 import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
 import OwnershipDocsSection, { type SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
-import OwnershipGuideBox from "@/components/dashboard/OwnershipGuideBox";
 
-// 26 Dec 2026: seller's "Get verified" card on the listing edit page.
-// 1) Connect Google Analytics (read automatically), or
-// 2) a Loom screen recording for what cannot be connected (admin reviews it).
+// Seller's "Get your listing verified" card on the listing edit page.
+// 28 Dec 2026 (owner): one tab per check (Ownership, Revenue, Traffic). Each
+// tab holds everything for that check in order, strongest first: connect or
+// give access, documents/screenshots, a screen recording, a live call.
 
 export type SellerProofRequest = { id: string; checks: string[]; options: string[]; note: string | null; created_at: string };
 export type SellerVideoRow = { id: string; video_url: string; checks: string[]; status: string; review_note: string | null; created_at: string };
+export type SellerCheckState = "verified" | "not_verified" | "expired" | "invalidated" | "not_applicable";
 
 const TYPES: CheckType[] = ["ownership", "revenue", "traffic"];
 const STATUS: Record<string, string> = { pending: "Waiting for review", accepted: "Accepted", rejected: "Not accepted" };
+const ASK: Record<string, string> = { access: "give Durqo access to the account", connect: "connect the business's account", video: "send a Loom screen recording", live_call: "join a short live video call with Durqo" };
+const TAB_ICON: Record<string, ReactNode> = { ownership: <ShieldCheck size={16} />, revenue: <Wallet size={16} />, traffic: <LineChart size={16} /> };
+const field = "w-full rounded-lg border border-rule bg-paper-raised px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
+const MAILTO = (title: string) => `mailto:support@durqo.com?subject=${encodeURIComponent(title)}`;
 
-const ASK: Record<string, string> = { access: "give Durqo access to the account (steps below)", connect: "connect the business's account", video: "send a Loom screen recording", live_call: "join a short live video call with Durqo" };
+function Method({ n, icon, title, tag, children }: { n: number; icon: ReactNode; title: string; tag?: string; children: ReactNode }) {
+  return (
+    <li className="relative rounded-xl border border-rule bg-paper p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong">{icon}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-ink-faint">Option {n}</span>
+            {tag && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-strong">{tag}</span>}
+          </div>
+          <p className="mt-0.5 text-[15px] font-semibold text-ink">{title}</p>
+          <div className="mt-1.5 text-[13px] leading-5 text-ink-soft">{children}</div>
+        </div>
+      </div>
+    </li>
+  );
+}
 
-// 26 Dec 2026 (owner): only what exists is asked for. `applies` comes from
-// checksThatApply(): ownership always; revenue only when the business earns;
-// traffic only when it has traffic data.
-export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [], incomeConns = [], applies = TYPES, ownershipDocs = [], category = null, categoryName = null }: { category?: string | null; categoryName?: string | null; listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[]; incomeConns?: SellerIncomeConn[]; applies?: CheckType[]; ownershipDocs?: SellerOwnershipDoc[] }) {
-  const needsRevenue = applies.includes("revenue");
-  const needsTraffic = applies.includes("traffic");
+function StateChip({ state, waiting }: { state: SellerCheckState; waiting: boolean }) {
+  if (state === "verified") return <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-strong"><CheckCircle2 size={12} /> Verified</span>;
+  if (waiting) return <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B45309]"><Clock3 size={12} /> In review</span>;
+  return <span className="text-[11px] font-semibold text-ink-faint">Not verified</span>;
+}
+
+function RecordingForm({ listingId, check }: { listingId: string; check: CheckType }) {
   const [url, setUrl] = useState("");
-  const [checks, setChecks] = useState<CheckType[]>([]);
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const field = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
+  return (
+    <div className="mt-3 space-y-2">
+      <p>
+        {VIDEO_INSTRUCTIONS[check]} Record with{" "}
+        <a href="https://www.loom.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-hover underline">Loom</a> (free); start
+        by saying &ldquo;Durqo&rdquo; and today&rsquo;s date.
+      </p>
+      <input className={field} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Loom share link: https://www.loom.com/share/..." />
+      <input className={field} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note for Durqo (optional, e.g. which months you showed)" />
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const r = await submitVerificationVideo({ listingId, url, checks: [check], note });
+            if (r.ok) {
+              setMsg({ ok: true, text: "Sent. Durqo will review it and let you know." });
+              setUrl("");
+              setNote("");
+            } else setMsg({ ok: false, text: r.error ?? "Couldn't send." });
+          })
+        }
+        className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+      >
+        Send recording
+      </button>
+      {msg && <p className={`text-sm ${msg.ok ? "text-brand-strong" : "text-danger"}`}>{msg.text}</p>}
+    </div>
+  );
+}
+
+function Recordings({ videos, check }: { videos: SellerVideoRow[]; check: CheckType }) {
+  const mine = videos.filter((v) => v.checks.includes(check));
+  if (!mine.length) return null;
+  return (
+    <ul className="mt-3 divide-y divide-rule rounded-lg border border-rule bg-paper-raised text-sm">
+      {mine.map((v) => (
+        <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+          <a href={v.video_url} target="_blank" rel="noopener noreferrer" className="text-brand-hover underline">Your recording</a>
+          <span className={`text-xs font-semibold ${v.status === "accepted" ? "text-brand-strong" : v.status === "rejected" ? "text-danger" : "text-ink-soft"}`}>
+            {STATUS[v.status] ?? v.status}
+            {v.status === "rejected" && v.review_note ? `: ${v.review_note}` : ""}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function GetVerifiedCard({
+  listingId,
+  gaStatus,
+  videos,
+  requests = [],
+  incomeConns = [],
+  applies = TYPES,
+  ownershipDocs = [],
+  category = null,
+  categoryName = null,
+  states = {},
+}: {
+  category?: string | null;
+  categoryName?: string | null;
+  listingId: string;
+  gaStatus: string | null;
+  videos: SellerVideoRow[];
+  requests?: SellerProofRequest[];
+  incomeConns?: SellerIncomeConn[];
+  applies?: CheckType[];
+  ownershipDocs?: SellerOwnershipDoc[];
+  states?: Partial<Record<CheckType, SellerCheckState>>;
+}) {
+  const tabs = TYPES.filter((t) => applies.includes(t));
+  const [tab, setTab] = useState<CheckType>(tabs[0] ?? "ownership");
+  const g = ownershipGuide(category);
+  const gaConnected = gaStatus === "active";
+  const waiting = (t: CheckType) =>
+    videos.some((v) => v.status === "pending" && v.checks.includes(t)) || (t === "ownership" && ownershipDocs.some((d) => d.status === "pending"));
+
+  const gaLink = (
+    <Link href={`/dashboard/seller/listings/ga-connect?listingId=${listingId}`} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
+      <Plug size={14} /> {gaConnected ? "Manage Google Analytics" : "Connect Google Analytics"}
+    </Link>
+  );
+  const emailDone = (what: string) => (
+    <a href={MAILTO(what)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-rule-strong px-3.5 py-2 text-sm font-semibold text-ink hover:bg-paper-sunk">
+      <Mail size={14} /> I&rsquo;ve added Durqo: email support@durqo.com
+    </a>
+  );
+  const call = (t: CheckType) => (
+    <Method key={`call-${t}`} n={0} icon={<Video size={16} />} title="Live video call with Durqo">
+      <p>{t === "ownership" ? g.liveCall : t === "revenue" ? "Open where the money arrives (bank, bKash, AdSense, store) and show the months you list." : "Open your analytics or platform statistics and show visitors for the months you list."} About 15 minutes; Durqo emails you to choose a time.</p>
+      <div className="mt-3"><LiveCallRequest listingId={listingId} fixed={t} bare /></div>
+    </Method>
+  );
+
+  // Numbered in order, so a tab can drop options it doesn't need.
+  const numbered = (items: ReactNode[]) =>
+    items.filter(isValidElement).map((el, i) => cloneElement(el as ReactElement<{ n: number }>, { n: i + 1, key: i }));
+
+  const panels: Record<string, ReactNode[]> = {
+    ownership: [
+      g.access ? (
+        <Method key="m1" n={0} icon={<KeyRound size={16} />} title="Give Durqo access" tag="Strongest">
+          <p>{g.access}</p>
+          {category === "websites" ? gaLink : emailDone("Access added for ownership check")}
+        </Method>
+      ) : null,
+      <Method key="m2" n={0} icon={<FileText size={16} />} title="Documents or screenshots">
+        <p>{g.documents} {OWNERSHIP_DOCS_RULE} Files are private: only Durqo&rsquo;s team sees them.</p>
+        <div className="mt-3"><OwnershipDocsSection listingId={listingId} docs={ownershipDocs} bare /></div>
+      </Method>,
+      <Method key="m3" n={0} icon={<Video size={16} />} title="Screen recording (Loom)">
+        <RecordingForm listingId={listingId} check="ownership" />
+        <Recordings videos={videos} check="ownership" />
+      </Method>,
+      call("ownership"),
+    ],
+    revenue: [
+      <Method key="m4" n={0} icon={<Plug size={16} />} title="Connect where your money arrives" tag="Strongest">
+        <p>Stripe or WooCommerce: income is then read automatically and kept up to date.</p>
+        <IncomeConnectSection listingId={listingId} conns={incomeConns} bare />
+      </Method>,
+      <Method key="m5" n={0} icon={<KeyRound size={16} />} title="Give Durqo view access">
+        <p>Add <b>support@durqo.com</b> as a viewer in AdSense, your store or payment dashboard. Durqo checks the income there.</p>
+        {emailDone("Access added for revenue check")}
+      </Method>,
+      <Method key="m6" n={0} icon={<Video size={16} />} title="Screen recording (Loom)">
+        <p className="mb-1">Best for income paid to a bank, bKash or Nagad.</p>
+        <RecordingForm listingId={listingId} check="revenue" />
+        <Recordings videos={videos} check="revenue" />
+      </Method>,
+      call("revenue"),
+    ],
+    traffic: [
+      <Method key="m7" n={0} icon={<Plug size={16} />} title="Connect Google Analytics" tag="Strongest">
+        <p>
+          Visitors are then read automatically. Status:{" "}
+          <b className={gaConnected ? "text-brand-strong" : "text-ink"}>{gaConnected ? "connected" : gaStatus ? "needs reconnecting" : "not connected"}</b>
+        </p>
+        {gaLink}
+      </Method>,
+      <Method key="m8" n={0} icon={<KeyRound size={16} />} title="Give Durqo view access">
+        <p>Add <b>support@durqo.com</b> as a viewer in Google Analytics or Google Search Console.</p>
+        {emailDone("Access added for traffic check")}
+      </Method>,
+      <Method key="m9" n={0} icon={<Video size={16} />} title="Screen recording (Loom)">
+        <RecordingForm listingId={listingId} check="traffic" />
+        <Recordings videos={videos} check="traffic" />
+      </Method>,
+      call("traffic"),
+    ],
+  };
+
+  const requestsFor = requests.filter((r) => r.checks.includes(tab));
+  const state = (t: CheckType) => (states[t] ?? "not_verified") as SellerCheckState;
 
   return (
-    <section id="get-verified" className="mb-6 rounded-2xl border border-rule bg-paper-raised p-5 shadow-[var(--shadow-card)]">
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
-          <BadgeCheck size={18} />
+    <section id="get-verified" className="mb-6 overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[var(--shadow-card)]">
+      <div className="flex items-start gap-3 border-b border-rule p-5">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
+          <BadgeCheck size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold text-ink">Get your listing verified</h2>
+          <h2 className="text-lg font-semibold text-ink">Get your listing verified</h2>
           <p className="mt-0.5 text-sm text-ink-soft">
-            Verified listings show buyers what Durqo checked: {needsRevenue || needsTraffic ? `ownership${needsRevenue ? ", revenue" : ""}${needsTraffic ? " and traffic" : ""}` : "ownership"}. Connect an account where you can, and send a short screen recording for the rest.
-            {!needsRevenue && " Your listing reports no revenue, so there is no revenue to check."}
-            {!needsTraffic && " It shows no traffic, so there is no traffic to check."}
+            Verified listings get more trust and more offers. Pick a check below and choose one option{categoryName ? ` for your ${categoryName} listing` : ""}.
           </p>
         </div>
       </div>
 
-      {requests.length > 0 && (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-ink">
-          <p className="font-semibold">Durqo asked for stronger proof</p>
-          {requests.map((r) => (
-            <p key={r.id} className="mt-1 text-[13px] leading-5">
-              For {r.checks.map((c) => CHECK_LABELS[c as CheckType] ?? c).join(", ")}: please {r.options.map((o) => ASK[o] ?? o).join(", or ")}.
-              {r.note ? <span className="block italic text-ink-soft">&ldquo;{r.note}&rdquo;</span> : null}
-            </p>
-          ))}
-          <p className="mt-1 text-xs text-ink-soft">Your listing stays live in the meantime. For a live call, reply to Durqo&rsquo;s email to choose a time.</p>
-        </div>
-      )}
-
-      <OwnershipGuideBox category={category} categoryName={categoryName} />
-
-      {(needsRevenue || incomeConns.length > 0) && <IncomeConnectSection listingId={listingId} conns={incomeConns} />}
-
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-rule bg-paper p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Plug size={15} /> 1. Connect Google Analytics
-          </p>
-          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-            {needsTraffic ? "Fastest: traffic is verified automatically, and Durqo confirms ownership." : "Optional: helps Durqo confirm ownership of a website."} Status:{" "}
-            <b className={gaStatus === "active" ? "text-brand-strong" : "text-ink"}>{gaStatus === "active" ? "connected" : gaStatus ? "needs reconnecting" : "not connected"}</b>
-          </p>
-          <Link href={`/dashboard/seller/listings/ga-connect?listingId=${listingId}`} className="mt-3 inline-block rounded-lg border border-rule-strong px-3 py-1.5 text-sm font-semibold text-ink hover:bg-paper-sunk">
-            {gaStatus === "active" ? "Manage connection" : "Connect Google Analytics"}
-          </Link>
-        </div>
-
-        <div className="rounded-xl border border-rule bg-paper p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <BadgeCheck size={15} /> 2. Give Durqo view access
-          </p>
-          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-            Add <b>support@durqo.com</b> as a viewer in Google Analytics, Google Search Console, AdSense or your store, then email
-            support@durqo.com. Durqo checks it there and marks it verified.
-          </p>
-        </div>
-
-        <div className="md:col-span-2 -mt-4">
-          <OwnershipDocsSection listingId={listingId} docs={ownershipDocs} />
-        </div>
-
-        <div className="rounded-xl border border-rule bg-paper p-4 md:col-span-2">
-          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Video size={15} /> 3. Send a screen recording (Loom)
-          </p>
-          <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-            For what can&rsquo;t be connected, like income paid to a bank or bKash. Record your screen with{" "}
-            <a href="https://www.loom.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-hover underline">Loom</a> (free),
-            start by saying &ldquo;Durqo&rdquo; and today&rsquo;s date, and keep the address bar visible.
-          </p>
-        </div>
+      <div role="tablist" aria-label="Checks" className="flex gap-1 overflow-x-auto border-b border-rule bg-paper-sunk/60 px-3 pt-3">
+        {tabs.map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={`-mb-px flex min-w-[9.5rem] flex-1 items-center gap-2.5 rounded-t-xl border px-4 py-3 text-left transition ${
+              tab === t ? "border-rule border-b-paper-raised bg-paper-raised" : "border-transparent hover:bg-paper"
+            }`}
+          >
+            <span className={`grid h-8 w-8 place-items-center rounded-lg ${tab === t ? "bg-brand text-white" : "bg-paper text-ink-soft"}`}>{TAB_ICON[t]}</span>
+            <span className="min-w-0">
+              <span className={`block text-sm font-semibold ${tab === t ? "text-ink" : "text-ink-soft"}`}>{CHECK_LABELS[t]}</span>
+              <StateChip state={state(t)} waiting={waiting(t)} />
+            </span>
+          </button>
+        ))}
       </div>
 
-      <p className="mt-3 text-[13px] leading-5 text-ink-soft">
-        The income and traffic screenshots you uploaded with your listing are checked by Durqo too. If they can&rsquo;t be
-        confirmed, Durqo will ask for one of the options above.
-      </p>
-
-      <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
-        <p className="text-sm font-semibold text-ink">What does your video show?</p>
-        <div className="mt-2 space-y-2">
-          {applies.map((t) => (
-            <label key={t} className="flex items-start gap-2.5 text-sm">
-              <input
-                type="checkbox"
-                className="mt-1 h-4 w-4 accent-brand-strong"
-                checked={checks.includes(t)}
-                onChange={(e) => setChecks((c) => (e.target.checked ? [...c, t] : c.filter((x) => x !== t)))}
-              />
-              <span>
-                <b className="text-ink">{CHECK_LABELS[t]}</b>
-                <span className="block text-[13px] leading-5 text-ink-soft">{VIDEO_INSTRUCTIONS[t]}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <label className="mt-3 block text-xs font-semibold text-ink-soft">
-          Loom share link
-          <input className={`${field} mt-1`} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.loom.com/share/..." />
-        </label>
-        <label className="mt-3 block text-xs font-semibold text-ink-soft">
-          Note for Durqo (optional, e.g. which months you showed)
-          <textarea className={`${field} mt-1`} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
-        {msg && <p className={`mt-2 text-sm ${msg.ok ? "text-brand-strong" : "text-danger"}`}>{msg.text}</p>}
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() =>
-            start(async () => {
-              const r = await submitVerificationVideo({ listingId, url, checks, note });
-              if (r.ok) {
-                setMsg({ ok: true, text: "Sent. Durqo will review it and let you know." });
-                setUrl("");
-                setChecks([]);
-                setNote("");
-              } else setMsg({ ok: false, text: r.error ?? "Couldn't send." });
-            })
-          }
-          className="mt-3 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-        >
-          Send for review
-        </button>
-      </div>
-
-      <LiveCallRequest listingId={listingId} applies={applies} />
-
-      {videos.length > 0 && (
-        <div className="mt-4">
-          <p className="text-sm font-semibold text-ink">Your recordings</p>
-          <ul className="mt-2 divide-y divide-rule rounded-xl border border-rule bg-paper text-sm">
-            {videos.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="text-ink">
-                  {v.checks.map((c) => CHECK_LABELS[c as CheckType] ?? c).join(", ")}{" "}
-                  <a href={v.video_url} target="_blank" rel="noopener noreferrer" className="text-brand-hover underline">video</a>
-                </span>
-                <span className={`text-xs font-semibold ${v.status === "accepted" ? "text-brand-strong" : v.status === "rejected" ? "text-danger" : "text-ink-soft"}`}>
-                  {STATUS[v.status] ?? v.status}
-                  {v.status === "rejected" && v.review_note ? `: ${v.review_note}` : ""}
-                </span>
-              </li>
+      <div role="tabpanel" className="p-5">
+        {state(tab) === "verified" && (
+          <p className="mb-4 flex items-center gap-2 rounded-xl border border-brand/30 bg-brand-soft/50 px-4 py-3 text-sm text-ink">
+            <CheckCircle2 size={16} className="text-brand-strong" /> {CHECK_LABELS[tab]} is verified. You can send newer proof any time.
+          </p>
+        )}
+        {requestsFor.length > 0 && (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-ink">
+            <p className="font-semibold">Durqo asked for stronger proof</p>
+            {requestsFor.map((r) => (
+              <p key={r.id} className="mt-1 text-[13px] leading-5">
+                Please {r.options.map((o) => ASK[o] ?? o).join(", or ")}.
+                {r.note ? <span className="block italic text-ink-soft">&ldquo;{r.note}&rdquo;</span> : null}
+              </p>
             ))}
-          </ul>
-        </div>
-      )}
+            <p className="mt-1 text-xs text-ink-soft">Your listing stays live in the meantime.</p>
+          </div>
+        )}
+        <ol className="space-y-3">{numbered(panels[tab] ?? [])}</ol>
+        {tab !== "ownership" && (
+          <p className="mt-3 text-xs leading-5 text-ink-faint">
+            The {tab === "revenue" ? "income" : "traffic"} screenshots you uploaded with your listing are checked by Durqo too. If they can&rsquo;t be confirmed, Durqo will ask for one of these options.
+          </p>
+        )}
+      </div>
     </section>
   );
 }
