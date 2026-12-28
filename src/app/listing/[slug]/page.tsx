@@ -398,7 +398,26 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // data still shows Proof of Income, as the last 12 completed months at $0.
   // Dec 15, 2026: always the last 12 completed months, $0 where the seller
   // reported nothing, matching the 3/6/12-month averages below the chart.
-  const incomeSeries = last12MonthSeries(listing.monthlyStats);
+  // 28 Dec 2026 (owner): a YouTube channel connected with revenue access shows
+  // Proof of Revenue read from YouTube (estimated revenue), updated daily,
+  // instead of the numbers typed by the seller.
+  const ytAdmin = listing.categoryId === "youtube-channels" ? createAdminClient() : null;
+  const { data: ytConn } = ytAdmin
+    ? await ytAdmin.from("listing_youtube_connections").select("status, monetary_access, last_synced_at, totals").eq("listing_id", listing.id).maybeSingle()
+    : { data: null };
+  const ytRev = (ytConn?.status === "active" && ytConn.monetary_access
+    ? ((ytConn.totals as { revenueByMonth?: Record<string, number> | null } | null)?.revenueByMonth ?? null)
+    : null);
+  const incomeSeries = ytRev
+    ? last12MonthSeries(Object.entries(ytRev).map(([m, v]) => ({ month: `${m}-01`, income: v })))
+    : last12MonthSeries(listing.monthlyStats);
+  const incomeConnected = ytRev
+    ? {
+        source: "YouTube Analytics",
+        syncedAt: (ytConn?.last_synced_at as string | null) ?? null,
+        note: "YouTube's estimated revenue for this channel (ads and other YouTube earnings). Income earned outside YouTube, such as sponsorships, isn't included.",
+      }
+    : null;
 
   // Websites/E-commerce Quick Stat label overrides (Business Page Layout
   // .docx, Sep 1, 2026 revision): "Monthly Income"/"Monthly Views" are
@@ -959,7 +978,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
             )}
 
             {/* Proof of Income */}
-            <IncomeHistoryPanel data={incomeSeries} images={incomeImageUrls} />
+            <IncomeHistoryPanel data={incomeSeries} images={incomeImageUrls} connected={incomeConnected} />
 
             {/* Monthly Expenses. Nov 4, 2026 ("Monthly Expense data seller
                 dibena oita live howar por No Expense dekhabe and amount 0
