@@ -24,6 +24,8 @@ code is live**, never before.
    OAuth consent screen. Until Google approves the app, only test users can connect.
 6. `supabase/migrations/128_badge_needs_traffic_when_it_has_traffic.sql`: any business with traffic
    needs verified traffic for the badge (Websites always). Run after 127, right after the deploy.
+7. `supabase/migrations/129_traffic_includes_search_console.sql`: Search Console clicks/impressions
+   and GA connection numbers count as traffic too. Run right after 128.
 
 ## Settings to check at release
 - `ESCROW_CONFIRMED`: Escrow.com is ON by default (owner, 26 Dec 2026 23:37). Set it to `false` only to hide Escrow.com.
@@ -44,7 +46,7 @@ develop is 97 commits ahead of main (250 files). Tests: 145 passing; build passe
 
 ### Before merging
 - Database: migrations 099 to 123 are already applied to the shared database (all additive).
-  098, 124, 125, 126, 127 and 128 wait for release day (see above).
+  098, 124, 125, 126, 127, 128 and 129 wait for release day (see above).
 - Vercel Production settings:
   - `INTEGRATIONS_ENCRYPTION_KEY`: recommended to set now (a long random value), before any
     seller connects Stripe or WooCommerce. Without it the service-role key is used. Never change
@@ -71,7 +73,7 @@ develop is 97 commits ahead of main (250 files). Tests: 145 passing; build passe
 
 ### Merge
 1. `git checkout main && git merge --no-ff develop` then push; wait for the Vercel production deploy.
-2. Run 098, 124, 125, 126, 127 and 128 (above).
+2. Run 098, 124, 125, 126, 127, 128 and 129 (above).
 3. Check: homepage, /buy, a listing signed out and signed in, seller dashboard, an offer screen,
    /valuation, admin dashboard, admin Health. Watch Vercel logs for the 10-minute job for 30 minutes.
 
