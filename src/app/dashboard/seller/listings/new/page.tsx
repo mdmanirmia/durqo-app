@@ -1128,7 +1128,7 @@ export default function AddNewBusinessPage() {
         <BadgeRuleBox categoryId={categoryId} categoryName={category.name} />
 
         <Section title="Business Basics">
-        <div className="grid gap-4 sm:grid-cols-2" data-title-field>
+        <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2" data-title-field>
           <Field invalid={bad("title")} label={categoryId === "youtube-channels" ? "Channel Name" : categoryId === "websites" ? "Website title" : categoryId === "social-media-accounts" ? "Account Name" : categoryId === "apps-tools" ? "App Name" : categoryId === "domains" ? "Domain Name" : categoryId === PRODUCT_CATEGORY ? "Product title" : "Business title"}>
             <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Southbound Coffee Co." className={inputCls} />
           </Field>
@@ -1146,7 +1146,7 @@ export default function AddNewBusinessPage() {
             switch to "Channel Name/URL/Location" for YouTube Channels
             (Design & Development New.pdf, Sep 4 2026) — same underlying
             fields/columns, just different copy for that category. */}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
           <Field label={categoryId === "youtube-channels" ? "Channel URL" : categoryId === "websites" ? "Website URL" : categoryId === "social-media-accounts" ? "Account URL" : categoryId === "apps-tools" ? "App URL" : categoryId === "domains" ? "Domain URL" : categoryId === PRODUCT_CATEGORY ? "Product URL" : "Business URL"} className={categoryId === "websites" ? "sm:col-span-2" : undefined}>
             <input
               type="url"
@@ -1207,7 +1207,7 @@ export default function AddNewBusinessPage() {
         )}
 
         <Section title="Price">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
           <Field invalid={bad("price")} label="Asking price (USD)">
             <input required type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="75000" className={inputCls} />
           </Field>
@@ -1225,7 +1225,7 @@ export default function AddNewBusinessPage() {
             heading); Articles Posted is the same for Websites specifically. */}
         {categoryId === NO_AUTO_QUICK_STAT_CATEGORY ? (
           <Section title="Quick Statistics" hint={`Fields shown are specific to ${category.name}.`}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               {category.quickStats.map((key: QuickStatKey) => (
                 <Field key={key} invalid={key === "domain_age" && bad("age")} label={QUICK_STAT_LABELS[key]}>
                   <input
@@ -1254,7 +1254,7 @@ export default function AddNewBusinessPage() {
         ) : (
           category.quickStats.includes("age") && (
             <Section title="Business Details">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
                 <Field invalid={bad("age")} label={ageLabel}>
                   <input
                     type="number"
@@ -1341,7 +1341,7 @@ export default function AddNewBusinessPage() {
             that risk. */}
         {categoryId === "apps-tools" && (
           <Section title="App Statistics" hint="Shown on your published listing instead of Quick Statistics.">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Field label="Rating">
                 <input
                   type="number"
@@ -1432,7 +1432,7 @@ export default function AddNewBusinessPage() {
             Store Price/Rating/etc). */}
         {categoryId === "startup-business" && (
           <Section title="Startup Details" hint="Shown as Quick Stats on your published listing.">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Field label="Funding Stage">
                 <select
                   value={quickStats.funding_stage ?? ""}
