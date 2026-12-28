@@ -21,7 +21,10 @@ code is live**, never before.
 5. `supabase/migrations/127_listing_youtube_connections.sql`: new server-only table for Connect YouTube
    (additive). Run before the deploy. In Google Cloud (same OAuth client as Google Analytics): enable
    "YouTube Data API v3" and "YouTube Analytics API", and add the three read-only YouTube scopes to the
-   OAuth consent screen. Until Google approves the app, only test users can connect.
+   OAuth consent screen. Done 28 Dec 2026 in project "Durqo GA Integration" (support@durqo.com):
+   both YouTube APIs enabled, the three read-only YouTube scopes saved. The app is "In production"
+   but not verified by Google yet: sellers see Google's "unverified app" screen and at most 100
+   people in total can connect until Google approves it (Verification Center, needs a demo video).
 6. `supabase/migrations/128_badge_needs_traffic_when_it_has_traffic.sql`: any business with traffic
    needs verified traffic for the badge (Websites always). Run after 127, right after the deploy.
 7. `supabase/migrations/129_traffic_includes_search_console.sql`: Search Console clicks/impressions
