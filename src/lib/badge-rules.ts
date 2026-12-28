@@ -56,7 +56,7 @@ export type BadgeStep = {
 
 /** Short ownership wording for the badge box (28 Dec 2026, owner: short, same style as the other two cards). */
 const OWNERSHIP_SHORT: Record<string, string> = {
-  websites: "connect Google Analytics or add support@durqo.com to Search Console",
+  websites: "connect Google Analytics in this form, give Durqo access to Search Console",
   "e-commerce": "give Durqo staff access to the store admin",
   "youtube-channels": "connect YouTube in this form",
   "social-media-accounts": "give Durqo access to the account",
@@ -84,31 +84,28 @@ export function badgeSteps(categoryId: string): BadgeStep[] {
     OWNERSHIP_DOCS[categoryId] ?? "documents or screenshots"
   } in your name, send a Loom video, or ask for a live call.`;
   const connect = connectNames(categoryId);
-  const revenueHow = `Enter your revenue for the last 12 months, then prove it in any one way: upload an income document or screenshot for each month (for example ${
+  // 28 Dec 2026 (owner): the three cards use the same pattern and length so they line up.
+  const revenueHow = `Enter the last 12 months of revenue, then prove it in any one way: upload an income document for each month (${
     REVENUE_SOURCES[categoryId] ?? "payout or bank statements"
-  })${connect ? `, connect ${connect}` : ""}, send a Loom video, or ask for a live call. If the business has no revenue yet, this step is skipped.`;
+  })${connect ? `, connect ${connect}` : ""}, send a Loom video, or ask for a live call.`;
   const steps: BadgeStep[] = [
     { label: "Business ownership", needed: "always", how: ownershipHow },
     { label: "Proof of Revenue", needed: "if_earns", how: revenueHow },
   ];
-  const trafficLabel = `Traffic: ${trafficWhat(categoryId)}`;
-  if (trafficRequiredForBadge(categoryId)) {
-    steps.push({
-      label: trafficLabel,
-      needed: "always",
-      how: "Connect Google Analytics in this form, or upload Analytics screenshots and add support@durqo.com as a Viewer. For Search Console, enter the numbers, upload screenshots and add support@durqo.com as a user.",
-    });
-  } else if (categoryId !== "domains") {
-    // 28 Dec 2026 (owner): needed whenever the business has traffic.
-    const how =
+  if (categoryId !== "domains") {
+    const access =
       categoryId === "youtube-channels"
-        ? "Connect YouTube in this form and it is verified automatically. You can also give Durqo access in YouTube Studio, send a Loom video, or ask for a live call."
+        ? "connect YouTube in this form (verified automatically), give Durqo access in YouTube Studio"
         : categoryId === "newsletters"
-          ? "Show your subscriber list and open rates: give Durqo access to your newsletter tool, upload screenshots, send a Loom video, or ask for a live call."
-          : category?.hasSeoData
-            ? "Connect Google Analytics in this form, or give Durqo access to Analytics or Search Console, upload screenshots, send a Loom video, or ask for a live call."
-            : "Give Durqo access to the account, upload screenshots, send a Loom video, or ask for a live call.";
-    steps.push({ label: trafficLabel, needed: "if_traffic", how: `${how} If the business has no traffic yet, this step is skipped.` });
+          ? "give Durqo access to your newsletter tool"
+          : categoryId === "websites" || category?.hasSeoData
+            ? "connect Google Analytics in this form, give Durqo access to Search Console"
+            : "give Durqo access to the account";
+    steps.push({
+      label: "Traffic",
+      needed: trafficRequiredForBadge(categoryId) ? "always" : "if_traffic",
+      how: `Prove your ${trafficWhat(categoryId)} in any one way: ${access}, upload screenshots, send a Loom video, or ask for a live call.`,
+    });
   }
   return steps;
 }

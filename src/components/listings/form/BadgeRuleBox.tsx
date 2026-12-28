@@ -33,7 +33,7 @@ export default function BadgeRuleBox({ categoryId, categoryName }: { categoryId:
               {s.needed === "optional" ? tag.optional : `${i + 1} · ${tag[s.needed]}`}
             </p>
             <p className="mt-1.5 text-[15px] font-bold text-white">{s.label}</p>
-            <p className="mt-1.5 text-justify">{s.how}</p>
+            <p lang="en" className="mt-1.5 text-justify hyphens-auto">{s.how}</p>
           </div>
         ))}
       </div>
