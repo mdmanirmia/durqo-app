@@ -374,7 +374,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "connected-data-refresh",
     q: "Do connected accounts keep updating?",
     keys: ["refresh", "update connected", "connected data", "reconnect", "connection broken", "stopped working"],
-    a: "Yes. Everything you connect (Google Analytics, Search Console, YouTube, Stripe, WooCommerce, AdSense, AdMob) is read again automatically every day, always up to the latest date (Google Analytics, Search Console and YouTube up to today; income including the current month so far), and the Verification panel's "data up to" date follows the latest daily read. The automatic checks themselves are renewed about every 20 days while the connection works. If a connection stops working, for example because access was removed, Durqo emails you once with a link to reconnect. Your existing checks stay on the listing meanwhile.",
+    a: "Yes. Everything you connect (Google Analytics, Search Console, YouTube, Stripe, WooCommerce, AdSense, AdMob) is read again automatically every day, always up to the latest date (Google Analytics, Search Console and YouTube up to today; income including the current month so far), and the Verification panel's \"data up to\" date follows the latest daily read. The automatic checks themselves are renewed about every 20 days while the connection works. If a connection stops working, for example because access was removed, Durqo emails you once with a link to reconnect. Your existing checks stay on the listing meanwhile.",
   },
   {
     id: "connect-youtube",
