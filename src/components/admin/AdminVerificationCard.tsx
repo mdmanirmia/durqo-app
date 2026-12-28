@@ -19,6 +19,7 @@ import {
   type RevenueStatus,
 } from "@/lib/verification";
 import { unwrapAction } from "@/lib/action-result";
+import { ownershipGuide, orderOwnershipMethods } from "@/lib/ownership-guide";
 import { endListingCheck, openOwnershipDoc, recordListingCheck, rejectOwnershipDoc, rejectVerificationVideo, requestStrongerProof, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
 import { DOC_TYPE_LABEL, type OwnershipDocType } from "@/lib/ownership-docs";
 
@@ -53,7 +54,7 @@ export type AdminEventRow = { id: number; check_type: string | null; event: stri
 const TYPES: CheckType[] = ACTIVE_CHECKS;
 const input = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
-function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], sellerId = { idVerified: false, legalName: null } }: { listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
+function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], sellerId = { idVerified: false, legalName: null }, category = null }: { category?: string | null; listingId: string; type: CheckType; onDone: () => void; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
   const usableDocs = docs.filter((d) => d.status === "pending" || d.status === "accepted");
   const [docIds, setDocIds] = useState<string[]>(usableDocs.filter((d) => d.status === "pending").map((d) => d.id));
   const [nameMatches, setNameMatches] = useState(false);
@@ -67,8 +68,12 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
   const [callDate, setCallDate] = useState("");
   const [sawLive, setSawLive] = useState(false);
   const [gaMatches, setGaMatches] = useState(false);
-  const methods = METHODS_AVAILABLE_NOW[type];
-  const [method, setMethod] = useState(methods[0] ?? "");
+  // 28 Dec 2026 (owner): ownership methods in the category's order; all stay available.
+  const methods = type === "ownership" ? orderOwnershipMethods(METHODS_AVAILABLE_NOW.ownership, category) : METHODS_AVAILABLE_NOW[type];
+  const suggested = type === "ownership" ? ownershipGuide(category).methods : [];
+  const firstUsable = methods.find((m) => m !== "ga4_connected" || ga?.status === "active") ?? methods[0] ?? "";
+  const [method, setMethod] = useState(firstUsable);
+  const [askAfterReject, setAskAfterReject] = useState(true);
   const [right, setRight] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -92,12 +97,28 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
 
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-rule bg-paper p-4">
+      {type === "ownership" && (() => {
+        const g = ownershipGuide(category);
+        return (
+          <div className="rounded-lg border border-brand/30 bg-brand-soft/40 p-3 text-xs leading-relaxed text-ink">
+            <p className="font-semibold">For this category</p>
+            {g.access && <p className="mt-1"><b>Access:</b> {g.access}</p>}
+            <p className="mt-1"><b>Live call:</b> {g.liveCall}</p>
+            <p className="mt-1"><b>Documents or screenshots:</b> {g.documents} If they don&rsquo;t hold up, reject them and ask for access or a live call.</p>
+            <p className="mt-2 font-semibold">Before you verify, check</p>
+            <ul className="ml-4 list-disc">
+              {g.adminChecks.map((c) => <li key={c}>{c}</li>)}
+              {method === "ownership_documents" && <li>A screenshot shows the account name, the page address or app name and nothing looks edited</li>}
+            </ul>
+          </div>
+        );
+      })()}
       <label className="block text-xs font-semibold text-ink-soft">
         How was it checked?
         <select className={`${input} mt-1`} value={method} onChange={(e) => setMethod(e.target.value)}>
           {methods.map((m) => (
             <option key={m} value={m}>
-              {methodLabel(m)}
+              {methodLabel(m)}{suggested.includes(m) ? " (suggested for this category)" : ""}
             </option>
           ))}
         </select>
@@ -279,6 +300,10 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
                           onClick={async () => {
                             try {
                               unwrapAction(await rejectOwnershipDoc(listingId, d.id, rejectFor[d.id] ?? ""));
+                              // 28 Dec 2026 (owner): a rejected document or screenshot leads to access or a live call.
+                              if (askAfterReject) {
+                                unwrapAction(await requestStrongerProof(listingId, { checks: ["ownership"], options: ["access", "live_call"], note: rejectFor[d.id] || undefined }));
+                              }
                               onDone();
                             } catch (e) {
                               setErr(e instanceof Error ? e.message : "Couldn't reject it.");
@@ -293,9 +318,15 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
                   </div>
                 </li>
               ))}
+              <li className="px-3 py-2">
+                <label className="flex items-start gap-2 text-xs text-ink-soft">
+                  <input type="checkbox" className="mt-0.5 accent-brand-strong" checked={askAfterReject} onChange={(e) => setAskAfterReject(e.target.checked)} />
+                  When I reject one, also ask the seller for access or a live call
+                </label>
+              </li>
             </ul>
           ) : (
-            <p className="text-xs font-semibold text-danger">No ownership documents yet. The seller uploads them from their listing&rsquo;s &ldquo;Get verified&rdquo; card.</p>
+            <p className="text-xs font-semibold text-danger">No ownership documents or screenshots yet. The seller uploads them from their listing&rsquo;s &ldquo;Get verified&rdquo; card.</p>
           )}
           <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-1" checked={nameMatches} onChange={(e) => setNameMatches(e.target.checked)} />
@@ -450,7 +481,7 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
   );
 }
 
-function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, docs, sellerId }: { listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
+function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, docs, sellerId, category = null }: { category?: string | null; listingId: string; type: CheckType; rows: AdminCheckRow[]; publicState: string; ga: AdminGaConnection; videos: AdminVideoRow[]; proofs: AdminProofImage[]; docs?: AdminOwnershipDoc[]; sellerId?: AdminSellerId }) {
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [reason, setReason] = useState("");
@@ -523,13 +554,14 @@ function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, do
         </div>
       )}
       {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-      {open && <RecordForm listingId={listingId} type={type} ga={ga} videos={videos} proofs={proofs} docs={docs} sellerId={sellerId} onDone={() => setOpen(false)} />}
+      {open && <RecordForm listingId={listingId} type={type} ga={ga} videos={videos} proofs={proofs} docs={docs} sellerId={sellerId} category={category} onDone={() => setOpen(false)} />}
     </div>
   );
 }
 
 const ASK_OPTIONS: { v: string; label: string }[] = [
   { v: "connect", label: "Connect an account (e.g. Google Analytics)" },
+  { v: "access", label: "Give Durqo access to the account" },
   { v: "video", label: "Send a Loom screen recording" },
   { v: "live_call", label: "Join a live video call" },
 ];
@@ -690,7 +722,9 @@ export default function AdminVerificationCard({
   requests = [],
   ownershipDocs = [],
   sellerId = { idVerified: false, legalName: null },
+  category = null,
 }: {
+  category?: string | null;
   listingId: string;
   verification: ListingVerification;
   rows: AdminCheckRow[];
@@ -784,7 +818,7 @@ export default function AdminVerificationCard({
             .join(", ")}). You can still record one if the seller shows it.`}
       </p>
       {TYPES.map((t) => (
-        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} proofs={proofs} docs={ownershipDocs} sellerId={sellerId} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
+        <CheckBlock key={t} listingId={listingId} type={t} ga={ga} videos={videos} proofs={proofs} docs={ownershipDocs} sellerId={sellerId} category={category} rows={rows.filter((r) => r.check_type === t)} publicState={verification.checks[t].state} />
       ))}
 
       <div className="border-t border-rule px-5 py-3">

@@ -8,6 +8,7 @@ import { CHECK_LABELS, VIDEO_INSTRUCTIONS, type CheckType } from "@/lib/verifica
 import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
 import OwnershipDocsSection, { type SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
+import OwnershipGuideBox from "@/components/dashboard/OwnershipGuideBox";
 
 // 26 Dec 2026: seller's "Get verified" card on the listing edit page.
 // 1) Connect Google Analytics (read automatically), or
@@ -19,12 +20,12 @@ export type SellerVideoRow = { id: string; video_url: string; checks: string[]; 
 const TYPES: CheckType[] = ["ownership", "revenue", "traffic"];
 const STATUS: Record<string, string> = { pending: "Waiting for review", accepted: "Accepted", rejected: "Not accepted" };
 
-const ASK: Record<string, string> = { connect: "connect the business's account", video: "send a Loom screen recording", live_call: "join a short live video call with Durqo" };
+const ASK: Record<string, string> = { access: "give Durqo access to the account (steps below)", connect: "connect the business's account", video: "send a Loom screen recording", live_call: "join a short live video call with Durqo" };
 
 // 26 Dec 2026 (owner): only what exists is asked for. `applies` comes from
 // checksThatApply(): ownership always; revenue only when the business earns;
 // traffic only when it has traffic data.
-export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [], incomeConns = [], applies = TYPES, ownershipDocs = [] }: { listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[]; incomeConns?: SellerIncomeConn[]; applies?: CheckType[]; ownershipDocs?: SellerOwnershipDoc[] }) {
+export default function GetVerifiedCard({ listingId, gaStatus, videos, requests = [], incomeConns = [], applies = TYPES, ownershipDocs = [], category = null, categoryName = null }: { category?: string | null; categoryName?: string | null; listingId: string; gaStatus: string | null; videos: SellerVideoRow[]; requests?: SellerProofRequest[]; incomeConns?: SellerIncomeConn[]; applies?: CheckType[]; ownershipDocs?: SellerOwnershipDoc[] }) {
   const needsRevenue = applies.includes("revenue");
   const needsTraffic = applies.includes("traffic");
   const [url, setUrl] = useState("");
@@ -62,6 +63,8 @@ export default function GetVerifiedCard({ listingId, gaStatus, videos, requests 
           <p className="mt-1 text-xs text-ink-soft">Your listing stays live in the meantime. For a live call, reply to Durqo&rsquo;s email to choose a time.</p>
         </div>
       )}
+
+      <OwnershipGuideBox category={category} categoryName={categoryName} />
 
       {(needsRevenue || incomeConns.length > 0) && <IncomeConnectSection listingId={listingId} conns={incomeConns} />}
 

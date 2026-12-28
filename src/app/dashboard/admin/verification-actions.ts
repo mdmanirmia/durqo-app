@@ -337,6 +337,7 @@ async function rejectVerificationVideoImpl(listingId: string, videoId: string, r
 // unpublishes the listing.
 const ASK_LABEL: Record<string, string> = {
   connect: "connect the business's account (for example Google Analytics)",
+  access: "give Durqo access to the account that controls the business (the steps for your category are on your listing's Get verified card)",
   video: "send a short Loom screen recording",
   live_call: "join a short live video call with Durqo",
 };

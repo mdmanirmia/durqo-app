@@ -55,7 +55,7 @@ export const METHOD_LABELS: Record<string, string> = {
   registrar_record: "Domain registrar account",
   account_access: "Admin access shown on a live call",
   platform_account: "App store / platform account with a Durqo code",
-  ownership_documents: "Ownership documents in the seller's verified name, checked by Durqo",
+  ownership_documents: "Ownership documents or screenshots in the seller's verified name, checked by Durqo",
   documents_reviewed: "Financial records reviewed by Durqo",
   gateway_reports: "Payment gateway reports reviewed by Durqo",
   bank_statements: "Bank statements reviewed by Durqo",

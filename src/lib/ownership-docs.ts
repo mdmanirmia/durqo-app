@@ -1,7 +1,7 @@
 // 26 Dec 2026 (owner): ownership can be verified from the seller's documents
 // when the name on them matches the seller's verified ID.
 
-export type OwnershipDocType = "domain_registration" | "hosting_invoice" | "business_registration" | "platform_account" | "trademark" | "other";
+export type OwnershipDocType = "domain_registration" | "hosting_invoice" | "business_registration" | "platform_account" | "trademark" | "account_screenshot" | "other";
 
 export const DOC_TYPE_LABEL: Record<OwnershipDocType, string> = {
   domain_registration: "Domain registration or registrar invoice",
@@ -9,6 +9,7 @@ export const DOC_TYPE_LABEL: Record<OwnershipDocType, string> = {
   business_registration: "Trade licence or company registration",
   platform_account: "App store / platform developer account",
   trademark: "Trademark or copyright registration",
+  account_screenshot: "Screenshot of the account page showing you as owner or admin",
   other: "Other ownership document",
 };
 

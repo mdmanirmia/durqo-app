@@ -44,6 +44,9 @@ export default async function SellerEditListingPage({ params }: { params: Promis
   if (!listing) notFound();
   if (listing.seller_id !== user.id) notFound();
 
+  const { data: cat } = listing.category_id ? await supabase.from("categories").select("name").eq("id", listing.category_id).maybeSingle() : { data: null };
+  const categoryName = (cat?.name as string | undefined) ?? null;
+
   const [{ data: seo }, { data: monthlyStats }, { data: images }, { data: socialStats }, { data: copyrightNotes }, { data: topVideos }, { data: channelOverview }, { data: listingAssets }, { data: faqs }] = await Promise.all([
     supabase.from("listing_seo_data").select("*").eq("listing_id", id).maybeSingle(),
     supabase.from("listing_monthly_stats").select("*").eq("listing_id", id),
@@ -154,7 +157,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         ) : (
           <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "private")} />
         ))}
-      <GetVerifiedCard listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} />
+      <GetVerifiedCard category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} />
       <ListingEditForm
         mode="seller"
         listing={listing}
