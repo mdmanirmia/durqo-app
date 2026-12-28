@@ -186,3 +186,24 @@ export function renderSellerReportEmail(a: SellerReportEmail) {
     unsubscribeUrl: a.unsubscribeUrl,
   });
 }
+
+// ---------- Verification refresh reminder (28 Dec 2026, owner) ----------
+// Checks no longer expire. Six months after a check, the seller is reminded
+// once that a fresh check reads better to buyers. Optional; nothing ends.
+export type VerificationRefreshEmail = { name: string; title: string; checks: string[]; editUrl: string };
+
+export const verificationRefreshSubject = (a: { title: string }) => `Refresh the checks on ${a.title}? Buyers like recent ones`;
+export function renderVerificationRefreshEmail(a: VerificationRefreshEmail) {
+  const list = a.checks.map((c) => `<li style="margin:0 0 4px">${esc(c)}</li>`).join("");
+  return shell({
+    tag: "Your listing",
+    preheader: `Some checks on ${a.title} are more than 6 months old. Your Verified badge stays.`,
+    hero: `${pill("Verified badge stays")}<div class="ht" style="margin-top:14px;font-size:24px;line-height:31px;font-weight:800;color:#ffffff">Your checks are over 6 months old</div>`,
+    body:
+      row(hi(a.name) + p(`These checks on <strong>${esc(a.title)}</strong> were done more than 6 months ago:`) + `<ul style="margin:10px 0 0 18px;padding:0;font-size:15px;line-height:23px;color:${BODY}">${list}</ul>`) +
+      row(p("Nothing ends and your Verified badge stays. Buyers can see when each check was done, and recent numbers usually get more offers. If you like, send fresh proof from your listing and Durqo will check it again."), "16px 32px 0") +
+      cta(a.editUrl, "Refresh my checks", "This is optional. We send this reminder only once for each check."),
+    reason: "You're getting this because you have a live listing on Durqo.",
+    unsubscribeUrl: `${SITE}/dashboard/account`,
+  });
+}

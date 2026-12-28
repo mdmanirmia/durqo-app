@@ -330,9 +330,9 @@ export default function VerifyBeforeBuyingPage() {
                     {[
                       ["Listing review", "The listing's details were checked by the Durqo team before it went live.", "While live", true],
                       ["Seller identity", "The seller's government ID is reviewed by Durqo before they are paid, and before any NDA or agreement is signed. Shown on the listing once approved.", "Until revoked", false],
-                      ["Business ownership", "Checked the way that fits the business: Durqo was given access to the account that controls it (for example YouTube Studio, a Facebook Page, Play Console or Search Console), the seller showed it on a live video call, or Durqo checked documents or screenshots in the seller's verified name. The listing shows which method was used. Without any of these, ownership is confirmed at handover in the Transfer Room.", "12 months", true],
-                      ["Revenue", "Monthly income read automatically from the seller's connected Stripe or WooCommerce (read-only). Otherwise checked by Durqo: with access the seller gave, in a screen recording, on a live video call, or against the seller's income screenshots.", "90 days after the last month checked", true],
-                      ["Traffic", "Read automatically from the seller's connected Google Analytics. Otherwise checked by Durqo in Google Analytics or Search Console with access the seller gave, or from a screen recording, a live video call or analytics screenshots.", "While connected / 90 days", false],
+                      ["Business ownership", "Checked the way that fits the business: Durqo was given access to the account that controls it (for example YouTube Studio, a Facebook Page, Play Console or Search Console), the seller showed it on a live video call, or Durqo checked documents or screenshots in the seller's verified name. The listing shows which method was used. Without any of these, ownership is confirmed at handover in the Transfer Room.", "No expiry. Shows the date it was checked", true],
+                      ["Revenue", "Monthly income read automatically from the seller's connected Stripe or WooCommerce (read-only). Otherwise checked by Durqo: with access the seller gave, in a screen recording, on a live video call, or against the seller's income screenshots.", "No expiry. Shows the date checked and the months covered", true],
+                      ["Traffic", "Read automatically from the seller's connected Google Analytics. Otherwise checked by Durqo in Google Analytics or Search Console with access the seller gave, or from a screen recording, a live video call or analytics screenshots.", "No expiry. Shows the date checked and the months covered", false],
                     ].map(([check, what, valid, required]) => (
                       <tr key={check as string}>
                         <td className="px-4 py-3 align-top font-semibold text-ink">
@@ -371,11 +371,11 @@ export default function VerifyBeforeBuyingPage() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-rule bg-paper-sunk p-5">
-                  <h4 className="text-base font-semibold text-ink">Checks stay current</h4>
+                  <h4 className="text-base font-semibold text-ink">Every check shows its date</h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                    A check ends automatically when its evidence expires, or when the seller changes something it
-                    depends on, such as the business URL or monthly income. The badge disappears until Durqo checks
-                    again.
+                    Checks don&rsquo;t expire. Each one shows the day it was done and the months its numbers cover, and a
+                    check over 6 months old says so. A check ends if the seller changes something it depends on, such as
+                    the business URL or monthly income, and Durqo checks again.
                   </p>
                 </div>
                 <div className="rounded-xl border border-rule bg-paper-sunk p-5">

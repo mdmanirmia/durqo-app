@@ -10,7 +10,6 @@ import { sendEmail } from "@/lib/email";
 import { esc } from "@/lib/listing-action-email";
 import {
   CHECK_LABELS,
-  DEFAULT_VALIDITY_DAYS,
   METHODS_AVAILABLE_NOW,
   PROOF_KINDS,
   REVENUE_STATUS_LABELS,
@@ -202,10 +201,9 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     if (periodEnd < periodStart) throw new Error("The last month is before the first month.");
   }
 
-  const days = Math.min(Math.max(Math.round(input.validDays ?? DEFAULT_VALIDITY_DAYS[input.type]), 1), 730);
-  // Financial checks run from the end of the period checked, not today.
-  const base = periodEnd && input.type !== "traffic" ? new Date(`${periodEnd}T23:59:59Z`) : new Date();
-  const expiresAt = new Date(base.getTime() + days * 86400000).toISOString();
+  // 28 Dec 2026 (owner): checks no longer expire. Buyers see the date checked
+  // (and "data up to"), and a quiet note once it is over 6 months old.
+  const expiresAt = null;
 
   const { error } = await admin.from("listing_verifications").insert({
     listing_id: listing.id,
@@ -246,7 +244,7 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     subjectId: listing.id,
     subjectLabel: listing.title,
     title: `${CHECK_LABELS[input.type]} verified`,
-    details: [methodLabel(input.method), periodStart && periodEnd ? `${periodStart} to ${periodEnd}` : "", `valid ${days} days`]
+    details: [methodLabel(input.method), periodStart && periodEnd ? `${periodStart} to ${periodEnd}` : ""]
       .filter(Boolean)
       .join(" · "),
     link: `/dashboard/admin/listings/${listing.id}/edit`,

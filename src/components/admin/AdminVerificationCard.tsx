@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { BadgeCheck, ChevronDown, FileSearch, History, ShieldCheck } from "lucide-react";
 import {
   CHECK_LABELS,
-  DEFAULT_VALIDITY_DAYS,
+  isStaleCheck,
   ACTIVE_CHECKS,
   METHODS_AVAILABLE_NOW,
   PROOF_KINDS,
@@ -79,7 +79,6 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
   const [to, setTo] = useState("");
   const [summary, setSummary] = useState("");
   const [notes, setNotes] = useState("");
-  const [days, setDays] = useState(DEFAULT_VALIDITY_DAYS[type]);
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
 
@@ -428,10 +427,6 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
         Internal notes (admins only{method === "live_call" ? "; required: what you saw on the call" : method === "ownership_documents" ? "; required: what the documents show" : ""})
         <textarea className={`${input} mt-1`} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
-      <label className="block text-xs font-semibold text-ink-soft">
-        Valid for (days{type === "revenue" || type === "profit" ? ", counted from the last month checked" : ""})
-        <input type="number" min={1} max={730} className={`${input} mt-1 w-32`} value={days} onChange={(e) => setDays(Number(e.target.value))} />
-      </label>
 
       {err && <p className="text-sm text-danger">{err}</p>}
       <div className="flex gap-2">
@@ -453,7 +448,6 @@ function RecordForm({ listingId, type, onDone, ga, videos, proofs, docs = [], se
                   periodEnd: to,
                   publicSummary: summary,
                   internalNotes: notes,
-                  validDays: days,
                   videoId: method === "video_walkthrough" ? videoId : undefined,
                   callDate: method === "live_call" ? callDate : undefined,
                   sawLive: method === "live_call" || method === "durqo_access" ? sawLive : undefined,
@@ -525,7 +519,8 @@ function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, do
         <p className="mt-2 text-xs leading-5 text-ink-soft">
           {methodLabel(active.method)}
           {active.period_start ? ` · ${periodLabel(active.period_start, active.period_end)}` : ""} · checked {dateLabel(active.verified_at)}
-          {active.verifier_name ? ` by ${active.verifier_name}` : ""} · valid until {dateLabel(active.expires_at)}
+          {active.verifier_name ? ` by ${active.verifier_name}` : ""}
+          {isStaleCheck(active.verified_at) ? " · checked 6+ months ago (seller was reminded)" : ""}
           {active.internal_notes ? <span className="block text-ink-faint">Note: {active.internal_notes}</span> : null}
         </p>
       )}

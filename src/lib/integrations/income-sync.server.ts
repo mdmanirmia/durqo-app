@@ -7,7 +7,6 @@ import { readStripeIncome, readWooIncome } from "@/lib/integrations/income-provi
 
 export type IncomeProvider = "stripe" | "woocommerce";
 export const PROVIDER_LABEL: Record<IncomeProvider, string> = { stripe: "Stripe", woocommerce: "WooCommerce" };
-const VALID_DAYS = 40;
 const RENEW_WHEN_DAYS_LEFT = 20;
 
 // Step 13 (26 Dec 2026): read 12 months of income from the seller's
@@ -63,7 +62,7 @@ async function autoVerifyRevenue(listingId: string, provider: IncomeProvider, cu
   const method = provider === "stripe" ? "stripe_connected" : "woocommerce_connected";
   const { data: current } = await admin
     .from("listing_verifications")
-    .select("expires_at")
+    .select("verified_at")
     .eq("listing_id", listingId)
     .eq("check_type", "revenue")
     .eq("status", "verified")
@@ -71,8 +70,9 @@ async function autoVerifyRevenue(listingId: string, provider: IncomeProvider, cu
     .order("verified_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const left = current?.expires_at ? (new Date(current.expires_at as string).getTime() - Date.now()) / 86400000 : -1;
-  if (left > RENEW_WHEN_DAYS_LEFT) return;
+  // 28 Dec 2026: checks no longer expire; a fresh row about every 20 days keeps "data up to" current.
+  const age = current?.verified_at ? (Date.now() - new Date(current.verified_at as string).getTime()) / 86400000 : Infinity;
+  if (age < RENEW_WHEN_DAYS_LEFT) return;
   const avg = amounts.reduce((a, b) => a + b, 0) / amounts.length;
   const [y, m] = months[2].split("-").map(Number);
   const periodEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
@@ -87,6 +87,6 @@ async function autoVerifyRevenue(listingId: string, provider: IncomeProvider, cu
     period_start: `${months[0]}-01`,
     period_end: periodEnd,
     public_summary: `Income read automatically from ${PROVIDER_LABEL[provider]}: about ${fmt.format(avg)} a month on average.`,
-    expires_at: new Date(Date.now() + VALID_DAYS * 86400000).toISOString(),
+    expires_at: null,
   });
 }

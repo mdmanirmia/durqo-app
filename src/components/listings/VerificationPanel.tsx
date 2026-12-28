@@ -8,6 +8,8 @@ import {
   reportedBySeller,
   type ListingVerification,
   type PublicCheck,
+  dataUpTo,
+  isStaleCheck,
 } from "@/lib/verification";
 
 // Verification Panel (listing page). Dec 26, 2026; Edition 2 the same day:
@@ -90,10 +92,15 @@ function Row({ label, state, detail, chip, note }: { label: string; state: RowSt
 function checkDetail(c: PublicCheck) {
   const parts: string[] = [];
   if (c.methodLabel) parts.push(c.methodLabel);
-  const period = periodLabel(c.periodStart, c.periodEnd);
-  if (period) parts.push(period);
-  if (c.verifiedAt) parts.push(`checked ${dateLabel(c.verifiedAt)}`);
-  if (c.state === "verified" && c.expiresAt) parts.push(`valid until ${dateLabel(c.expiresAt)}`);
+  // 28 Dec 2026 (owner): no expiry. Show when it was checked and how recent the data is.
+  if (c.verifiedAt) parts.push(`Verified on ${dateLabel(c.verifiedAt)}`);
+  const upTo = c.type !== "ownership" ? dataUpTo(c.periodEnd) : null;
+  if (upTo) parts.push(`data up to ${upTo}`);
+  else {
+    const period = periodLabel(c.periodStart, c.periodEnd);
+    if (period) parts.push(period);
+  }
+  if (c.state === "verified" && isStaleCheck(c.verifiedAt)) parts.push("Checked 6+ months ago");
   if (c.summary) parts.push(c.summary);
   return parts.join(" · ");
 }

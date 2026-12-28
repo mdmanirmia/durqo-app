@@ -136,13 +136,25 @@ export const OWNERSHIP_METHODS_AVAILABLE_NOW = METHODS_AVAILABLE_NOW.ownership;
 /** What the seller can connect today to verify each check. */
 export const CONNECT_HINT = "Google Analytics";
 
-/** How long a check stays valid unless the admin sets a date. */
-export const DEFAULT_VALIDITY_DAYS: Record<CheckType, number> = {
-  ownership: 365,
-  revenue: 90,
-  profit: 90,
-  traffic: 90,
-};
+/**
+ * 28 Dec 2026 (owner): checks no longer expire and the Verified badge never
+ * lapses with time. Buyers see when each check was done; after this many days
+ * a quiet "Checked 6+ months ago" note appears and the seller is reminded once.
+ */
+export const STALE_AFTER_DAYS = 182;
+
+export function isStaleCheck(verifiedAt: string | null | undefined, now: number = Date.now()): boolean {
+  if (!verifiedAt) return false;
+  return now - new Date(verifiedAt).getTime() > STALE_AFTER_DAYS * 86400000;
+}
+
+/** "Nov 2026" from a period end date, for "data up to". */
+export function dataUpTo(periodEnd: string | null | undefined): string | null {
+  if (!periodEnd) return null;
+  const d = new Date(`${periodEnd.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+}
 
 export const REVENUE_STATUS_LABELS: Record<RevenueStatus, string> = {
   revenue: "Revenue-generating",

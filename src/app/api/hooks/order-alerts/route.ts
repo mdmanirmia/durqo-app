@@ -11,6 +11,7 @@ import { enforceDisputeDeadlines } from "@/lib/dispute-deadlines";
 import { sendWeeklySummary } from "@/lib/weekly-summary";
 import { expireOffers } from "@/lib/offer-expiry";
 import { sendSellerReports, sendWatchAlerts } from "@/lib/come-back.server";
+import { sendVerificationRefreshReminders } from "@/lib/verification-reminders.server";
 import { fillSaleFacts } from "@/lib/sales-valuation.server";
 
 export const dynamic = "force-dynamic";
@@ -109,6 +110,12 @@ export async function POST() {
     await sendSellerReports(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] seller reports failed:", err);
+  }
+  // 28 Dec 2026: one optional reminder when a listing's check is over 6 months old.
+  try {
+    await sendVerificationRefreshReminders(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] verification reminders failed:", err);
   }
   return NextResponse.json({ ok: true });
 }
