@@ -40,7 +40,7 @@ import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import { publicChannelUrl } from "@/lib/youtube-connect";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
-import { createFormDraft, findMyFormDraft, getFormDraftState, fillFormDraftForPreview, revertFormDraft, rollbackNewListing, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
+import { createFormDraft, deleteDraftImage, findMyFormDraft, type DraftImage, getFormDraftState, fillFormDraftForPreview, revertFormDraft, rollbackNewListing, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
 import { formatDuration } from "@/lib/form-draft";
 import { trackListingSubmitted, trackListingStarted } from "@/lib/analytics";
 import { sanitizeFileName } from "@/lib/sanitize-filename";
@@ -169,16 +169,36 @@ function ImageGallery({
   hint,
   files,
   setFiles,
+  saved = [],
+  onRemoveSaved,
 }: {
   label: string;
   hint?: string;
   files: File[];
   setFiles: (files: File[]) => void;
+  /** 28 Dec 2026: screenshots already saved with the draft (in the preview). */
+  saved?: DraftImage[];
+  onRemoveSaved?: (id: string) => void;
 }) {
   return (
     <div className="mt-5 rounded-xl border border-rule bg-paper-raised p-4">
       <h5 className="text-sm font-semibold text-ink">{label}</h5>
       {hint && <p className="mt-1 text-xs text-ink-faint">{hint}</p>}
+
+      {saved.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {saved.map((img) => (
+            <span key={img.id} className="flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-brand-strong">
+              <CheckCircle2 size={11} aria-hidden /> {img.name} <span className="text-ink-faint">(saved)</span>
+              {onRemoveSaved && (
+                <button type="button" aria-label={`Remove ${img.name}`} onClick={() => onRemoveSaved(img.id)} className="text-ink-faint hover:text-danger">
+                  <Trash2 size={11} />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
 
       {files.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -401,14 +421,23 @@ export default function AddNewBusinessPage() {
   // Proof of Revenue Option 1: one slot per month (listing_images.month).
   const [incomeMonthFiles, setIncomeMonthFiles] = useState<Record<string, File[]>>({});
 
+  // 28 Dec 2026 (owner): screenshots saved with the draft (shown in the preview).
+  const [savedImgs, setSavedImgs] = useState<DraftImage[]>([]);
   const reloadDraft = useCallback(() => {
     if (!draftId) return;
     void getFormDraftState(draftId).then((r) => {
       if (!r.ok) return;
       setDraftDocs(r.docs);
       setDraftIncomeConns(r.incomeConns);
+      setSavedImgs(r.images);
     });
   }, [draftId]);
+  const savedOf = (kind: string) => savedImgs.filter((i) => i.kind === kind);
+  const removeSaved = (id: string) => {
+    if (!draftId) return;
+    setSavedImgs((prev) => prev.filter((i) => i.id !== id));
+    void deleteDraftImage(draftId, id);
+  };
 
   useEffect(() => {
     reloadDraft();
@@ -508,6 +537,30 @@ export default function AddNewBusinessPage() {
       if (f.ok && supabase) {
         await writeChildRows(supabase, id, false);
         slug = f.slug;
+        // 28 Dec 2026 (owner): picked screenshots are saved with the draft now,
+        // so they show in the preview and stay when the seller comes back.
+        const { data: u } = await supabase.auth.getUser();
+        if (u.user) {
+          const uid = u.user.id;
+          await uploadGallery(supabase, uid, id, incomeImages, "proof_of_income");
+          for (const [month, files] of Object.entries(incomeMonthFiles)) {
+            if (files.length) await uploadGallery(supabase, uid, id, files, "proof_of_income", month);
+          }
+          await uploadGallery(supabase, uid, id, gaImages, "google_analytics");
+          await uploadGallery(supabase, uid, id, gscImages, "search_console");
+          await uploadGallery(supabase, uid, id, semrushImages, "semrush");
+          await uploadGallery(supabase, uid, id, ahrefsImages, "ahrefs");
+          await uploadGallery(supabase, uid, id, copyrightImages, "copyright_notes");
+          setIncomeImages([]);
+          setIncomeMonthFiles({});
+          setGaImages([]);
+          setGscImages([]);
+          setSemrushImages([]);
+          setAhrefsImages([]);
+          setCopyrightImages([]);
+          const st = await getFormDraftState(id);
+          if (st.ok) setSavedImgs(st.images);
+        }
       }
     } catch {
       slug = null; // the typed values are saved anyway; only the preview couldn't be built
@@ -748,16 +801,16 @@ export default function AddNewBusinessPage() {
     assetCount: assetRows.filter((r) => r.name.trim()).length,
     niches,
     monthlyIncome,
-    incomeImageCount: incomeImages.length + Object.values(incomeMonthFiles).reduce((n, f) => n + f.length, 0),
+    incomeImageCount: incomeImages.length + Object.values(incomeMonthFiles).reduce((n, f) => n + f.length, 0) + savedOf("proof_of_income").length,
     // 28 Dec 2026: revenue read from a connection needs no screenshot.
     incomeConnected: ytRevenueRead || draftIncomeConns.some((c) => c.status === "active"),
     monetization,
     dataProofs: category.hasSeoData
       ? [
-          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: gaImages.length },
-          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: gscImages.length + (gscConnectedInForm ? 1 : 0) },
-          { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: semrushImages.length },
-          { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: ahrefsImages.length },
+          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: gaImages.length + savedOf("google_analytics").length },
+          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: gscImages.length + savedOf("search_console").length + (gscConnectedInForm ? 1 : 0) },
+          { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: semrushImages.length + savedOf("semrush").length },
+          { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: ahrefsImages.length + savedOf("ahrefs").length },
         ]
       : [],
     accessConfirms: category.hasSeoData
@@ -1173,6 +1226,7 @@ export default function AddNewBusinessPage() {
                 setBusinessUrl("");
                 setDraftSavedAt(null);
                 setDraftMsg(null);
+                setSavedImgs([]);
                 if (blankForm.current) restoreFormState(blankForm.current);
                 setMonthlyIncome(Array(12).fill(""));
                 setPendingIncome(null);
@@ -1696,6 +1750,8 @@ export default function AddNewBusinessPage() {
             reloadDraft={reloadDraft}
             youtubeConnected={ytConnected}
             categoryId={categoryId}
+            savedImages={savedOf("proof_of_income")}
+            onRemoveSaved={removeSaved}
           />
         </Section>
 
@@ -1770,6 +1826,8 @@ export default function AddNewBusinessPage() {
                 hint="Add support@durqo.com as a Viewer on your GA account, and attach screenshots here so we can verify the data."
                 files={gaImages}
                 setFiles={setGaImages}
+                saved={savedOf("google_analytics")}
+                onRemoveSaved={removeSaved}
               />
               <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
                 <input
@@ -1796,10 +1854,17 @@ export default function AddNewBusinessPage() {
               </div>
               <ImageGallery
                 label="Google Search Console Images"
-                hint="Add support@durqo.com with Restricted access to your Search Console account, and attach screenshots here."
+                hint={
+                  gscConnectedInForm
+                    ? "Not needed: Search Console is connected, so the numbers are read from Google and updated daily."
+                    : "Add support@durqo.com with Restricted access to your Search Console account, and attach screenshots here."
+                }
                 files={gscImages}
                 setFiles={setGscImages}
+                saved={savedOf("search_console")}
+                onRemoveSaved={removeSaved}
               />
+              {!gscConnectedInForm && (
               <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
                 <input
                   type="checkbox"
@@ -1812,6 +1877,7 @@ export default function AddNewBusinessPage() {
                   <span className="mt-1 block font-semibold text-ink">Required when you enter Search Console data or screenshots.</span>
                 </span>
               </label>
+              )}
             </Section>
 
             <Section invalid={bad("semrush_images")} title="SEMrush Data" hint="If you enter any data here, upload at least one screenshot.">
@@ -1822,7 +1888,7 @@ export default function AddNewBusinessPage() {
                 <Field label="Top 10 Organic Keywords"><input value={semrush.top10} onChange={(e) => setSemrush({ ...semrush, top10: e.target.value })} className={inputCls} /></Field>
                 <Field label="Total Backlinks"><input value={semrush.backlinks} onChange={(e) => setSemrush({ ...semrush, backlinks: e.target.value })} className={inputCls} /></Field>
               </div>
-              <ImageGallery label="SEMrush Data Images" files={semrushImages} setFiles={setSemrushImages} />
+              <ImageGallery label="SEMrush Data Images" files={semrushImages} setFiles={setSemrushImages} saved={savedOf("semrush")} onRemoveSaved={removeSaved} />
             </Section>
 
             <Section invalid={bad("ahrefs_images")} title="Ahrefs Data" hint="If you enter any data here, upload at least one screenshot.">
@@ -1833,7 +1899,7 @@ export default function AddNewBusinessPage() {
                 <Field label="Total Keywords"><input value={ahrefs.keywords} onChange={(e) => setAhrefs({ ...ahrefs, keywords: e.target.value })} className={inputCls} /></Field>
                 <Field label="Total Backlinks"><input value={ahrefs.backlinks} onChange={(e) => setAhrefs({ ...ahrefs, backlinks: e.target.value })} className={inputCls} /></Field>
               </div>
-              <ImageGallery label="Ahrefs Data Images" files={ahrefsImages} setFiles={setAhrefsImages} />
+              <ImageGallery label="Ahrefs Data Images" files={ahrefsImages} setFiles={setAhrefsImages} saved={savedOf("ahrefs")} onRemoveSaved={removeSaved} />
             </Section>
           </>
         )}
@@ -1853,6 +1919,8 @@ export default function AddNewBusinessPage() {
               hint="Screenshot(s) of the Copyright Notices page in YouTube Studio."
               files={copyrightImages}
               setFiles={setCopyrightImages}
+              saved={savedOf("copyright_notes")}
+              onRemoveSaved={removeSaved}
             />
           </Section>
         )}
@@ -2002,8 +2070,8 @@ export default function AddNewBusinessPage() {
           </div>
           {draftMsg && <p className={`mt-3 text-sm ${draftMsg.ok ? "text-brand-hover" : "text-danger"}`}>{draftMsg.text}</p>}
           <p className="mt-2 text-xs text-ink-faint">
-            Save Draft keeps everything you have typed; Preview also shows the listing as buyers will see it (only you can open it). Screenshots you picked
-            are uploaded when you press Create Business, so they aren&rsquo;t in the preview, and add them again if you come back later.
+            Save Draft keeps everything you have typed and every screenshot you picked; Preview also shows the listing as buyers will see it (only you can
+            open it).
             Documents and connections made inside the cards are already saved.
           </p>
           {submitted && <p className="mt-3 text-sm text-brand-strong">Submitted for review - a Durqo team member verifies every listing before it goes live. Redirecting…</p>}

@@ -40,7 +40,12 @@ export default function RevenueVerifyOptions({
   reloadDraft,
   youtubeConnected = false,
   categoryId,
+  savedImages = [],
+  onRemoveSaved,
 }: {
+  /** 28 Dec 2026: income screenshots already saved with the draft. */
+  savedImages?: { id: string; month: string | null; name: string }[];
+  onRemoveSaved?: (id: string) => void;
   months: { key: string; label: string }[];
   monthFiles: Record<string, File[]>;
   setMonthFiles: (v: Record<string, File[]>) => void;
@@ -57,9 +62,24 @@ export default function RevenueVerifyOptions({
 }) {
   const src = incomeSources(categoryId);
   const webConnect = src.connect.filter((c) => c !== "youtube");
-  const webNames = webConnect.map((c) => (c === "stripe" ? "Stripe" : "WooCommerce")).join(" or ");
-  const filled = months.filter((m) => (monthFiles[m.key]?.length ?? 0) > 0).length;
-  const option1Used = filled > 0 || otherFiles.length > 0;
+  const NAME: Record<string, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+  const webNames = webConnect.map((c) => NAME[c] ?? c).join(" or ");
+  const savedFor = (key: string | null) => savedImages.filter((i) => i.month === key);
+  const filled = months.filter((m) => (monthFiles[m.key]?.length ?? 0) + savedFor(m.key).length > 0).length;
+  const option1Used = filled > 0 || otherFiles.length > 0 || savedImages.length > 0;
+  const SavedRow = ({ img }: { img: { id: string; name: string } }) => (
+    <span className="mt-1 flex items-center gap-1 text-brand-strong">
+      <Check size={11} aria-hidden className="shrink-0" />
+      <span className="truncate" title={`${img.name} (saved)`}>
+        {img.name}
+      </span>
+      {onRemoveSaved && (
+        <button type="button" aria-label={`Remove ${img.name}`} onClick={() => onRemoveSaved(img.id)} className="ml-auto shrink-0 text-ink-faint hover:text-danger">
+          <Trash2 size={11} />
+        </button>
+      )}
+    </span>
+  );
   return (
     <div className="mt-6 border-t border-dashed border-rule-strong pt-5">
       <p className="text-xs font-bold uppercase tracking-[0.06em] text-brand-strong">2 · Verify the Revenue</p>
@@ -73,9 +93,13 @@ export default function RevenueVerifyOptions({
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           {months.map((m) => {
             const files = monthFiles[m.key] ?? [];
+            const saved = savedFor(m.key);
             return (
-              <div key={m.key} className={`rounded-lg border p-2 text-[11px] ${files.length ? "border-emerald-200 bg-emerald-50" : "border-dashed border-rule-strong bg-paper"}`}>
+              <div key={m.key} className={`rounded-lg border p-2 text-[11px] ${files.length || saved.length ? "border-emerald-200 bg-emerald-50" : "border-dashed border-rule-strong bg-paper"}`}>
                 <p className="text-xs font-semibold text-ink">{m.label}</p>
+                {saved.map((img) => (
+                  <SavedRow key={img.id} img={img} />
+                ))}
                 {files.map((f, i) => (
                   <span key={i} className="mt-1 flex items-center gap-1 text-brand-strong">
                     <Check size={11} aria-hidden className="shrink-0" />
@@ -93,7 +117,7 @@ export default function RevenueVerifyOptions({
                   </span>
                 ))}
                 <label className="mt-1 flex cursor-pointer items-center gap-1 text-ink-soft hover:text-brand-strong">
-                  <Upload size={11} aria-hidden /> {files.length ? "Add more" : "Upload"}
+                  <Upload size={11} aria-hidden /> {files.length || saved.length ? "Add more" : "Upload"}
                   <input
                     type="file"
                     multiple
@@ -111,6 +135,20 @@ export default function RevenueVerifyOptions({
         </div>
         <div className="mt-3 rounded-lg border border-rule bg-paper p-3">
           <p className="text-xs font-semibold text-ink">One file for several months (for example a yearly statement)</p>
+          {savedFor(null).length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {savedFor(null).map((img) => (
+                <span key={img.id} className="flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-brand-strong">
+                  {img.name} <span className="text-ink-faint">(saved)</span>
+                  {onRemoveSaved && (
+                    <button type="button" aria-label={`Remove ${img.name}`} onClick={() => onRemoveSaved(img.id)} className="text-ink-faint hover:text-danger">
+                      <Trash2 size={11} />
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
           {otherFiles.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
               {otherFiles.map((f, i) => (

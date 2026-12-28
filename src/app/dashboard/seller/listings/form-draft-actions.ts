@@ -174,7 +174,8 @@ export async function submitFormDraft(listingId: string, fields: Record<string, 
   if (typeof row.category_id !== "string" || !CATEGORY_MAP[row.category_id]) return { ok: false, error: "Choose a category." };
 
   for (const t of CHILD_TABLES) await c.admin.from(t).delete().eq("listing_id", listingId);
-  await c.admin.from("listing_images").delete().eq("listing_id", listingId).in("kind", FORM_IMAGE_KINDS);
+  // 28 Dec 2026 (owner): screenshots saved with the draft stay (they show in the
+  // preview and on the listing); Create Business only adds newly picked ones.
 
   let lastError = "Could not create the listing.";
   for (const slug of slugs.slice(0, 20)) {
@@ -208,7 +209,7 @@ export async function revertFormDraft(listingId: string): Promise<R> {
 /** What the form shows inside its cards for a draft: ownership documents,
  *  income connections and the Google Analytics connection. */
 export async function getFormDraftState(listingId: string): Promise<
-  R<{ docs: SellerOwnershipDoc[]; incomeConns: SellerIncomeConn[]; ga: { status: string; property: string | null } | null }>
+  R<{ docs: SellerOwnershipDoc[]; incomeConns: SellerIncomeConn[]; ga: { status: string; property: string | null } | null; images: DraftImage[] }>
 > {
   const c = await myDraft(listingId);
   if (!c) return { ok: false, error: "Draft not found." };
@@ -226,11 +227,17 @@ export async function getFormDraftState(listingId: string): Promise<
     c.admin.from("listing_connected_income").select("provider").eq("listing_id", listingId),
     c.admin.from("listing_ga_connections").select("status, ga_property_display_name").eq("listing_id", listingId).maybeSingle(),
   ]);
+  const { data: imgs } = await c.admin
+    .from("listing_images")
+    .select("id, url, kind, month")
+    .eq("listing_id", listingId)
+    .in("kind", FORM_IMAGE_KINDS)
+    .order("id", { ascending: true });
   return {
     ok: true,
     docs: (docs ?? []) as SellerOwnershipDoc[],
     incomeConns: (conns ?? []).map((r) => ({
-      provider: r.provider as "stripe" | "woocommerce",
+      provider: r.provider as SellerIncomeConn["provider"],
       status: r.status as string,
       error: (r.error_message as string | null) ?? null,
       lastSynced: (r.last_synced_at as string | null) ?? null,
@@ -239,7 +246,28 @@ export async function getFormDraftState(listingId: string): Promise<
       label: (r.account_label as string | null) ?? null,
     })),
     ga: ga ? { status: ga.status as string, property: (ga.ga_property_display_name as string | null) ?? null } : null,
+    images: (imgs ?? []).map((i) => ({
+      id: String(i.id),
+      kind: i.kind as string,
+      month: i.month ? String(i.month).slice(0, 7) : null,
+      name: decodeURIComponent(String(i.url).split("/").pop() ?? "file").replace(/^\d+-/, ""),
+    })),
   };
+}
+
+/** 28 Dec 2026: a screenshot saved with a draft (shown in the preview). */
+export type DraftImage = { id: string; kind: string; month: string | null; name: string };
+
+/** The seller removes a screenshot saved with their draft. */
+export async function deleteDraftImage(listingId: string, imageId: string): Promise<R> {
+  const c = await myDraft(listingId);
+  if (!c) return { ok: false, error: "Draft not found." };
+  const { data: img } = await c.admin.from("listing_images").select("id, url, kind").eq("id", imageId).eq("listing_id", listingId).maybeSingle();
+  if (!img || !FORM_IMAGE_KINDS.includes(img.kind as string)) return { ok: false, error: "Not found." };
+  await c.admin.from("listing_images").delete().eq("id", imageId).eq("listing_id", listingId);
+  const m = String(img.url).match(/\/storage\/v1\/object\/(?:public|sign)\/([^/]+)\/(.+?)(\?|$)/);
+  if (m) await c.admin.storage.from(m[1]).remove([decodeURIComponent(m[2])]);
+  return { ok: true };
 }
 
 /** 28 Dec 2026 (owner): a seller may delete their own saved draft (never

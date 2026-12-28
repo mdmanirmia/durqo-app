@@ -512,6 +512,14 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
     listing.seo?.gaNewUsers !== undefined ||
     listing.seo?.gaTotalPageViews !== undefined ||
     listing.seo?.gaAvgEngagementSeconds !== undefined;
+  // 28 Dec 2026 (owner): Search Console connected by the seller: shown as
+  // Connected like Google Analytics, numbers read daily, no screenshots needed.
+  const gscConnAdmin = category?.hasSeoData ? createAdminClient() : null;
+  const { data: gscConn } = gscConnAdmin
+    ? await gscConnAdmin.from("listing_gsc_connections").select("status, site_matches, last_synced_at").eq("listing_id", listing.id).maybeSingle()
+    : { data: null };
+  const gscConnected = gscConn?.status === "active" && !!gscConn.site_matches;
+  const gscSyncedAt = (gscConn?.last_synced_at as string | null) ?? null;
   const hasGscData =
     gscImageUrls.length > 0 ||
     listing.seo?.gscTotalClicks !== undefined ||
@@ -1040,7 +1048,17 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 Ahrefs-only upload doesn't also require Search Console data
                 to exist before its screenshots become visible. */}
             {category?.hasSeoData && hasGscData && (
-              <SectionCard title="Google Search Console Data" icon={Search} subtitle="Engagement statistics, last 12 months" bodyClassName="p-0">
+              <SectionCard
+                title="Google Search Console Data"
+                icon={Search}
+                subtitle={
+                  gscConnected
+                    ? `Read from Google Search Console, last 12 months · updated daily${gscSyncedAt ? ` · last ${new Date(gscSyncedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}`
+                    : "Engagement statistics, last 12 months"
+                }
+                action={gscConnected ? <ConnectedIndicator /> : undefined}
+                bodyClassName="p-0"
+              >
                 <div className="p-5 sm:p-6">
                   <StatGrid
                     colsDesktop={3}
@@ -1053,9 +1071,11 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                     ]}
                   />
                 </div>
-                <div className="border-t border-rule px-5 py-4 sm:px-6">
-                  <ProofGalleryButton label="Google Search Console Data" images={gscImageUrls} count={2} />
-                </div>
+                {(!gscConnected || gscImageUrls.length > 0) && (
+                  <div className="border-t border-rule px-5 py-4 sm:px-6">
+                    <ProofGalleryButton label="Google Search Console Data" images={gscImageUrls} count={2} />
+                  </div>
+                )}
               </SectionCard>
             )}
 
