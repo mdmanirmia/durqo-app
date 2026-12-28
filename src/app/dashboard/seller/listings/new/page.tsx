@@ -100,7 +100,7 @@ function Section({ title, hint, children, invalid }: { title: React.ReactNode; h
           {hint && <p className="mt-0.5 text-sm leading-6 text-ink-soft">{hint}</p>}
         </div>
       </div>
-      <div className="form-sec-body px-5 py-5 sm:px-6">{children}</div>
+      <div className="form-sec-body space-y-6 px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }
