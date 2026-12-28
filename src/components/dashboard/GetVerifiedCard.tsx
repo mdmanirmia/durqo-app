@@ -10,6 +10,11 @@ import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
 import OwnershipDocsSection, { type SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import GscConnectInForm from "@/components/listings/form/GscConnectInForm";
+import YouTubeConnectInForm from "@/components/listings/form/YouTubeConnectInForm";
+
+// Stable values so the YouTube card doesn't reload on every render.
+const NO_MONTHS: string[] = [];
+const NOOP = () => {};
 import { connectNames } from "@/lib/income-sources";
 
 // Seller's "Get your listing verified" card on the listing edit page.
@@ -233,6 +238,15 @@ export default function GetVerifiedCard({
           </p>
         </div>
       </div>
+
+      {/* 28 Dec 2026 (owner): a live YouTube listing can connect (or reconnect)
+          its channel here too: ownership for an admin to confirm, views and,
+          for monetized channels, revenue verified automatically, updated daily. */}
+      {category === "youtube-channels" && (
+        <div className="border-b border-rule p-5">
+          <YouTubeConnectInForm draftId={listingId} ensureDraft={async () => listingId} monthKeys={NO_MONTHS} onState={NOOP} />
+        </div>
+      )}
 
       <div role="tablist" aria-label="Checks" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-rule bg-paper-sunk/60 px-3 pt-3">
         {tabs.map((t) => (
