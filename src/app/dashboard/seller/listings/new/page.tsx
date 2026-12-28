@@ -5,7 +5,7 @@ import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY,
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIncomeMonths } from "@/lib/income-months";
-import { BarChart3, CheckCircle2, Plus, Sparkles, Trash2, Upload } from "lucide-react";
+import { BarChart3, CheckCircle2, Eye, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 import FeaturedTour from "@/components/listings/FeaturedTour";
 import DashboardShell from "@/components/dashboard/DashboardShell";
@@ -40,7 +40,7 @@ import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import { publicChannelUrl } from "@/lib/youtube-connect";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
-import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, rollbackNewListing, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
+import { createFormDraft, findMyFormDraft, getFormDraftState, fillFormDraftForPreview, revertFormDraft, rollbackNewListing, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
 import { formatDuration } from "@/lib/form-draft";
 import { trackListingSubmitted, trackListingStarted } from "@/lib/analytics";
 import { sanitizeFileName } from "@/lib/sanitize-filename";
@@ -493,22 +493,57 @@ export default function AddNewBusinessPage() {
     return () => clearTimeout(t);
   }, [pendingIncome, monthKeysJoined]);
 
+  // Saves everything typed (form_state) and fills the draft's own rows, so the
+  // draft can be previewed exactly as buyers would see it.
+  async function saveDraftAll(): Promise<{ ok: true; id: string; slug: string | null } | { ok: false; error: string }> {
+    const id = await ensureDraft();
+    if (!id) return { ok: false, error: "Type the business title at the top first." };
+    const r = await saveFormDraftState(id, snapshotForm());
+    if (!r.ok) return { ok: false, error: r.error };
+    setDraftSavedAt(r.savedAt);
+    let slug: string | null = null;
+    const supabase = createClient();
+    try {
+      const f = await fillFormDraftForPreview(id, buildListingFields());
+      if (f.ok && supabase) {
+        await writeChildRows(supabase, id, false);
+        slug = f.slug;
+      }
+    } catch {
+      slug = null; // the typed values are saved anyway; only the preview couldn't be built
+    }
+    return { ok: true, id, slug };
+  }
+
   async function handleSaveDraft() {
     setDraftMsg(null);
     setSavingDraft(true);
     try {
-      const id = await ensureDraft();
-      if (!id) {
-        setDraftMsg({ ok: false, text: "Type the business title at the top first, then press Save Draft." });
+      const r = await saveDraftAll();
+      setDraftMsg(r.ok ? { ok: true, text: "Draft saved. Come back to Add New Business or My Listings any time to continue." } : { ok: false, text: r.error });
+    } finally {
+      setSavingDraft(false);
+    }
+  }
+
+  // 28 Dec 2026 (owner): Preview while listing. Saves the draft, then opens the
+  // listing page as buyers will see it (only the seller can open it).
+  async function handlePreview() {
+    setDraftMsg(null);
+    // Open the tab inside the click so the browser doesn't block it.
+    const w = window.open("about:blank", "_blank");
+    setSavingDraft(true);
+    try {
+      const r = await saveDraftAll();
+      if (!r.ok || !r.slug) {
+        w?.close();
+        setDraftMsg({ ok: false, text: r.ok ? "Your draft is saved, but the preview couldn't be built. Check the numbers you typed and try again." : r.error });
         return;
       }
-      const r = await saveFormDraftState(id, snapshotForm());
-      if (!r.ok) {
-        setDraftMsg({ ok: false, text: r.error });
-        return;
-      }
-      setDraftSavedAt(r.savedAt);
-      setDraftMsg({ ok: true, text: "Draft saved. Come back to Add New Business any time to continue." });
+      const url = `/listing/${r.slug}`;
+      if (w) w.location.href = url;
+      else window.open(url, "_blank");
+      setDraftMsg({ ok: true, text: "Draft saved. The preview opened in a new tab." });
     } finally {
       setSavingDraft(false);
     }
@@ -745,6 +780,193 @@ export default function AddNewBusinessPage() {
   const bad = (k: ListingFieldKey) => showErrors && validation.keys.has(k);
 
 
+  // 28 Dec 2026 (owner: preview while listing): the listing's own columns,
+  // shared by Create Business, submitFormDraft and the draft preview.
+  function buildListingFields(): Record<string, unknown> {
+    // Build the category-specific flat quick-stat columns.
+    const quickStatColumns: Record<string, unknown> = {};
+    for (const key of category.quickStats) {
+      const raw = quickStats[key];
+      if (raw === undefined || raw === "") continue;
+      const column = QUICK_STAT_COLUMNS[key];
+      if (DATE_QUICK_STAT_KEYS.has(key)) {
+        if (ISO_DATE_RE.test(raw)) quickStatColumns[column] = raw;
+      } else if (TEXT_QUICK_STAT_KEYS.has(key)) {
+        quickStatColumns[column] = raw;
+      } else {
+        const n = Number(raw);
+        if (!Number.isNaN(n)) quickStatColumns[column] = n;
+      }
+    }
+
+    // The public listing page's "Assets included" text is derived from
+    // the named structured asset rows below — one list, typed once, not
+    // a separate paragraph duplicating the same information.
+    const assetsSummaryText = assetRows.filter((r) => r.name.trim()).map((r) => r.name.trim()).join(", ");
+
+    // 28 Dec 2026: the form's own values, shared by the normal insert and
+    // by submitFormDraft (which only accepts these columns).
+    const listingFields: Record<string, unknown> = {
+      category_id: categoryId,
+      title,
+      business_url: businessUrl ? cleanUrl(businessUrl) : null,
+      // Websites and Domains don't collect location (field is hidden
+      // above for both — see the visibility condition below), so never
+      // submit a stale value left over from switching categories. Was
+      // only excluding "websites" until a 2026-09-12 audit caught that
+      // "domains" hides the same field but wasn't in this list, letting
+      // a leftover location value from an earlier category silently save.
+      location: NO_LOCATION_CATEGORIES.has(categoryId) ? null : location || null,
+      price: Number(price),
+      discounted_price: discountedPrice ? Number(discountedPrice) : null,
+      overview,
+      monthly_expenses: expenses.filter((r) => r.label && r.amount).map((r) => ({ label: r.label, amount: Number(r.amount) })),
+      monetization_type_ids: monetization,
+      sale_includes_assets: assetsSummaryText,
+      sale_includes_support: saleIncludesSupport,
+      featured_requested: featuredRequested,
+      ga_access_confirmed: category.hasSeoData ? gaAccessConfirmed : false,
+      gsc_access_confirmed: category.hasSeoData ? gscAccessConfirmed : false,
+      business_platform: categoryId === "websites" || categoryId === "e-commerce" ? businessPlatform || null : null,
+      loom_video_url: loomVideoUrl || null,
+      // AI Apps & Tools dropped Industry entirely (Sep 5, 2026 follow-up
+      // to Design & Development New.pdf) — the Niche/Industry section is
+      // hidden above for this category, so never submit a stale
+      // selection left over from switching categories.
+      niches: categoryId === "ai-apps-tools" ? [] : niches,
+      ...quickStatColumns,
+    };
+    return listingFields;
+  }
+
+  // Everything stored next to the listing row (assets, Q&A, monthly income,
+  // SEO numbers, social stats, YouTube tables). Used on submit and for the
+  // draft preview (which doesn't confirm assets).
+  async function writeChildRows(supabase: NonNullable<ReturnType<typeof createClient>>, listingId: string, confirmAssets: boolean) {
+    const assetInsertRows = assetRows
+      .filter((r) => r.name.trim())
+      .map((r, i) => ({
+        listing_id: listingId,
+        position: i,
+        name: r.name.trim(),
+        buyer_receives: r.buyerReceives.trim() || null,
+        transfer_method: r.transferMethod.trim() || null,
+        note: r.note.trim() || null,
+      }));
+    if (assetInsertRows.length) {
+      const { error } = await supabase.from("listing_assets").insert(assetInsertRows);
+      if (error) throw new Error(`Saving the asset list failed: ${error.message}`);
+      // Instant confirm (2026-09-12): a brand-new listing with at least
+      // one named asset is confirmed the moment it's created — no
+      // separate step. assets_confirmed_at isn't seller-writable under
+      // RLS, so this goes through the same admin-backed Server Action
+      // the edit form's save now calls inline.
+      if (confirmAssets) await confirmListingAssets(listingId);
+    }
+
+    // Questions & Answers (listing_faqs) — every category, not just
+    // YouTube Channels (see the Copyright Notes / Top Performing Videos
+    // block below, which IS category-gated).
+    const faqInsertRows = faqRows
+      .filter((r) => r.question.trim() && r.answer.trim())
+      .map((r, i) => ({ listing_id: listingId, question: r.question.trim(), answer: r.answer.trim(), sort_order: i }));
+    if (faqInsertRows.length) {
+      const { error } = await supabase.from("listing_faqs").insert(faqInsertRows);
+      if (error) throw new Error(`Saving Questions & Answers failed: ${error.message}`);
+    }
+
+    const monthlyRows = monthlyIncome
+      .map((val, i) => ({ month: MONTH_KEYS[i], val }))
+      .filter((r) => r.val !== "")
+      .map((r) => ({ listing_id: listingId, month: r.month, income: Number(r.val) }));
+    if (monthlyRows.length) {
+      const { error } = await supabase.from("listing_monthly_stats").insert(monthlyRows);
+      if (error) throw new Error(`Saving monthly income failed: ${error.message}`);
+    }
+
+    if (category.hasSeoData) {
+      const seo: Record<string, unknown> = { listing_id: listingId };
+      if (gaTotalUsers) seo.ga_total_users = Number(gaTotalUsers);
+      if (gaNewUsers) seo.ga_new_users = Number(gaNewUsers);
+      if (gaPageViews) seo.ga_total_page_views = Number(gaPageViews);
+      if (gaEngagementTime) {
+        const secs = parseDurationToSeconds(gaEngagementTime);
+        if (secs !== null) seo.ga_avg_engagement_seconds = secs;
+      }
+      if (gscClicks) seo.gsc_total_clicks = Number(gscClicks);
+      if (gscImpressions) seo.gsc_total_impressions = Number(gscImpressions);
+      if (gscIndexed) seo.gsc_indexed_pages = Number(gscIndexed);
+      if (gscNonIndexed) seo.gsc_non_indexed_pages = Number(gscNonIndexed);
+      if (gscCtr) seo.gsc_avg_ctr = Number(gscCtr);
+      if (semrush.authority) seo.semrush_authority_score = Number(semrush.authority);
+      if (semrush.traffic) seo.semrush_total_traffic = Number(semrush.traffic);
+      if (semrush.keywords) seo.semrush_total_keywords = Number(semrush.keywords);
+      if (semrush.top10) seo.semrush_top10_keywords = Number(semrush.top10);
+      if (semrush.backlinks) seo.semrush_total_backlinks = Number(semrush.backlinks);
+      if (ahrefs.dr) seo.ahrefs_dr = Number(ahrefs.dr);
+      if (ahrefs.ur) seo.ahrefs_ur = Number(ahrefs.ur);
+      if (ahrefs.refDomains) seo.ahrefs_referring_domains = Number(ahrefs.refDomains);
+      if (ahrefs.keywords) seo.ahrefs_total_keywords = Number(ahrefs.keywords);
+      if (ahrefs.backlinks) seo.ahrefs_total_backlinks = Number(ahrefs.backlinks);
+
+      if (Object.keys(seo).length > 1) {
+        const { error } = await supabase.from("listing_seo_data").insert(seo);
+        if (error) throw new Error(`Saving SEO data failed: ${error.message}`);
+      }
+    }
+
+    if (category.hasSocialStats) {
+      const rows = socialStats
+        .filter((r) => r.name && r.value)
+        .map((r) => ({ listing_id: listingId, platform: r.name, followers: Number(r.value), url: r.url || null }));
+      if (rows.length) {
+        const { error } = await supabase.from("listing_social_stats").insert(rows);
+        if (error) throw new Error(`Saving social stats failed: ${error.message}`);
+      }
+    }
+
+    // Copyright Notes + Top Performing Videos — YouTube Channels only.
+    if (categoryId === "youtube-channels") {
+      if (copyrightNotes.trim()) {
+        const { error } = await supabase
+          .from("listing_copyright_notes")
+          .insert({ listing_id: listingId, notes: copyrightNotes, updated_on: new Date().toISOString().slice(0, 10) });
+        if (error) throw new Error(`Saving Copyright Notes failed: ${error.message}`);
+      }
+      const videoRows = topVideos
+        .filter((v) => v.title)
+        .map((v, i) => ({
+          listing_id: listingId,
+          rank: i + 1,
+          title: v.title,
+          video_url: v.videoUrl || null,
+          views: v.views ? Number(v.views) : null,
+          likes: v.likes ? Number(v.likes) : null,
+          duration: v.duration || null,
+          published_on: v.publishedOn || null,
+        }));
+      if (videoRows.length) {
+        const { error } = await supabase.from("listing_top_videos").insert(videoRows);
+        if (error) throw new Error(`Saving Top Performing Videos failed: ${error.message}`);
+      }
+      if (channelOverview) {
+        const { error } = await supabase.from("listing_youtube_channel_overview").insert({
+          listing_id: listingId,
+          channel_title: channelOverview.channelTitle,
+          channel_handle: channelOverview.channelHandle,
+          channel_avatar_url: channelOverview.channelAvatarUrl,
+          channel_created_on: channelOverview.channelCreatedOn,
+          avg_views_per_video: channelOverview.avgViewsPerVideo,
+          recent_avg_views: channelOverview.recentAvgViews,
+          recent_avg_likes: channelOverview.recentAvgLikes,
+          engagement_rate_percent: channelOverview.engagementRatePercent,
+        });
+        if (error) throw new Error(`Saving Channel Overview failed: ${error.message}`);
+      }
+    }
+
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -787,27 +1009,6 @@ export default function AddNewBusinessPage() {
       }
       const sellerId = userData.user.id;
 
-      // Build the category-specific flat quick-stat columns.
-      const quickStatColumns: Record<string, unknown> = {};
-      for (const key of category.quickStats) {
-        const raw = quickStats[key];
-        if (raw === undefined || raw === "") continue;
-        const column = QUICK_STAT_COLUMNS[key];
-        if (DATE_QUICK_STAT_KEYS.has(key)) {
-          if (ISO_DATE_RE.test(raw)) quickStatColumns[column] = raw;
-        } else if (TEXT_QUICK_STAT_KEYS.has(key)) {
-          quickStatColumns[column] = raw;
-        } else {
-          const n = Number(raw);
-          if (!Number.isNaN(n)) quickStatColumns[column] = n;
-        }
-      }
-
-      // The public listing page's "Assets included" text is derived from
-      // the named structured asset rows below — one list, typed once, not
-      // a separate paragraph duplicating the same information.
-      const assetsSummaryText = assetRows.filter((r) => r.name.trim()).map((r) => r.name.trim()).join(", ");
-
       // Sep 16, 2026 ("listing er url business name e hobe"): the public URL
       // is the business name, generated once here from the title (see
       // src/lib/slug.ts). Two sellers can title their listing the same
@@ -815,38 +1016,7 @@ export default function AddNewBusinessPage() {
       // retry with the next numbered suffix (title-2, title-3, ...) rather
       // than fail the whole submission over a cosmetic URL collision.
       const baseSlug = slugify(title);
-      // 28 Dec 2026: the form's own values, shared by the normal insert and
-      // by submitFormDraft (which only accepts these columns).
-      const listingFields: Record<string, unknown> = {
-        category_id: categoryId,
-        title,
-        business_url: businessUrl ? cleanUrl(businessUrl) : null,
-        // Websites and Domains don't collect location (field is hidden
-        // above for both — see the visibility condition below), so never
-        // submit a stale value left over from switching categories. Was
-        // only excluding "websites" until a 2026-09-12 audit caught that
-        // "domains" hides the same field but wasn't in this list, letting
-        // a leftover location value from an earlier category silently save.
-        location: NO_LOCATION_CATEGORIES.has(categoryId) ? null : location || null,
-        price: Number(price),
-        discounted_price: discountedPrice ? Number(discountedPrice) : null,
-        overview,
-        monthly_expenses: expenses.filter((r) => r.label && r.amount).map((r) => ({ label: r.label, amount: Number(r.amount) })),
-        monetization_type_ids: monetization,
-        sale_includes_assets: assetsSummaryText,
-        sale_includes_support: saleIncludesSupport,
-        featured_requested: featuredRequested,
-        ga_access_confirmed: category.hasSeoData ? gaAccessConfirmed : false,
-        gsc_access_confirmed: category.hasSeoData ? gscAccessConfirmed : false,
-        business_platform: categoryId === "websites" || categoryId === "e-commerce" ? businessPlatform || null : null,
-        loom_video_url: loomVideoUrl || null,
-        // AI Apps & Tools dropped Industry entirely (Sep 5, 2026 follow-up
-        // to Design & Development New.pdf) — the Niche/Industry section is
-        // hidden above for this category, so never submit a stale
-        // selection left over from switching categories.
-        niches: categoryId === "ai-apps-tools" ? [] : niches,
-        ...quickStatColumns,
-      };
+      const listingFields = buildListingFields();
       let listingRow: Record<string, unknown> | null = null;
       let insertError: { message: string; code?: string } | null = null;
       if (draftId) {
@@ -883,127 +1053,7 @@ export default function AddNewBusinessPage() {
       const listingId = listingRow.id as string;
       listingIdToRollback = listingId;
 
-      const assetInsertRows = assetRows
-        .filter((r) => r.name.trim())
-        .map((r, i) => ({
-          listing_id: listingId,
-          position: i,
-          name: r.name.trim(),
-          buyer_receives: r.buyerReceives.trim() || null,
-          transfer_method: r.transferMethod.trim() || null,
-          note: r.note.trim() || null,
-        }));
-      if (assetInsertRows.length) {
-        const { error } = await supabase.from("listing_assets").insert(assetInsertRows);
-        if (error) throw new Error(`Saving the asset list failed: ${error.message}`);
-        // Instant confirm (2026-09-12): a brand-new listing with at least
-        // one named asset is confirmed the moment it's created — no
-        // separate step. assets_confirmed_at isn't seller-writable under
-        // RLS, so this goes through the same admin-backed Server Action
-        // the edit form's save now calls inline.
-        await confirmListingAssets(listingId);
-      }
-
-      // Questions & Answers (listing_faqs) — every category, not just
-      // YouTube Channels (see the Copyright Notes / Top Performing Videos
-      // block below, which IS category-gated).
-      const faqInsertRows = faqRows
-        .filter((r) => r.question.trim() && r.answer.trim())
-        .map((r, i) => ({ listing_id: listingId, question: r.question.trim(), answer: r.answer.trim(), sort_order: i }));
-      if (faqInsertRows.length) {
-        const { error } = await supabase.from("listing_faqs").insert(faqInsertRows);
-        if (error) throw new Error(`Saving Questions & Answers failed: ${error.message}`);
-      }
-
-      const monthlyRows = monthlyIncome
-        .map((val, i) => ({ month: MONTH_KEYS[i], val }))
-        .filter((r) => r.val !== "")
-        .map((r) => ({ listing_id: listingId, month: r.month, income: Number(r.val) }));
-      if (monthlyRows.length) {
-        const { error } = await supabase.from("listing_monthly_stats").insert(monthlyRows);
-        if (error) throw new Error(`Saving monthly income failed: ${error.message}`);
-      }
-
-      if (category.hasSeoData) {
-        const seo: Record<string, unknown> = { listing_id: listingId };
-        if (gaTotalUsers) seo.ga_total_users = Number(gaTotalUsers);
-        if (gaNewUsers) seo.ga_new_users = Number(gaNewUsers);
-        if (gaPageViews) seo.ga_total_page_views = Number(gaPageViews);
-        if (gaEngagementTime) {
-          const secs = parseDurationToSeconds(gaEngagementTime);
-          if (secs !== null) seo.ga_avg_engagement_seconds = secs;
-        }
-        if (gscClicks) seo.gsc_total_clicks = Number(gscClicks);
-        if (gscImpressions) seo.gsc_total_impressions = Number(gscImpressions);
-        if (gscIndexed) seo.gsc_indexed_pages = Number(gscIndexed);
-        if (gscNonIndexed) seo.gsc_non_indexed_pages = Number(gscNonIndexed);
-        if (gscCtr) seo.gsc_avg_ctr = Number(gscCtr);
-        if (semrush.authority) seo.semrush_authority_score = Number(semrush.authority);
-        if (semrush.traffic) seo.semrush_total_traffic = Number(semrush.traffic);
-        if (semrush.keywords) seo.semrush_total_keywords = Number(semrush.keywords);
-        if (semrush.top10) seo.semrush_top10_keywords = Number(semrush.top10);
-        if (semrush.backlinks) seo.semrush_total_backlinks = Number(semrush.backlinks);
-        if (ahrefs.dr) seo.ahrefs_dr = Number(ahrefs.dr);
-        if (ahrefs.ur) seo.ahrefs_ur = Number(ahrefs.ur);
-        if (ahrefs.refDomains) seo.ahrefs_referring_domains = Number(ahrefs.refDomains);
-        if (ahrefs.keywords) seo.ahrefs_total_keywords = Number(ahrefs.keywords);
-        if (ahrefs.backlinks) seo.ahrefs_total_backlinks = Number(ahrefs.backlinks);
-
-        if (Object.keys(seo).length > 1) {
-          const { error } = await supabase.from("listing_seo_data").insert(seo);
-          if (error) throw new Error(`Saving SEO data failed: ${error.message}`);
-        }
-      }
-
-      if (category.hasSocialStats) {
-        const rows = socialStats
-          .filter((r) => r.name && r.value)
-          .map((r) => ({ listing_id: listingId, platform: r.name, followers: Number(r.value), url: r.url || null }));
-        if (rows.length) {
-          const { error } = await supabase.from("listing_social_stats").insert(rows);
-          if (error) throw new Error(`Saving social stats failed: ${error.message}`);
-        }
-      }
-
-      // Copyright Notes + Top Performing Videos — YouTube Channels only.
-      if (categoryId === "youtube-channels") {
-        if (copyrightNotes.trim()) {
-          const { error } = await supabase
-            .from("listing_copyright_notes")
-            .insert({ listing_id: listingId, notes: copyrightNotes, updated_on: new Date().toISOString().slice(0, 10) });
-          if (error) throw new Error(`Saving Copyright Notes failed: ${error.message}`);
-        }
-        const videoRows = topVideos
-          .filter((v) => v.title)
-          .map((v, i) => ({
-            listing_id: listingId,
-            rank: i + 1,
-            title: v.title,
-            video_url: v.videoUrl || null,
-            views: v.views ? Number(v.views) : null,
-            likes: v.likes ? Number(v.likes) : null,
-            duration: v.duration || null,
-            published_on: v.publishedOn || null,
-          }));
-        if (videoRows.length) {
-          const { error } = await supabase.from("listing_top_videos").insert(videoRows);
-          if (error) throw new Error(`Saving Top Performing Videos failed: ${error.message}`);
-        }
-        if (channelOverview) {
-          const { error } = await supabase.from("listing_youtube_channel_overview").insert({
-            listing_id: listingId,
-            channel_title: channelOverview.channelTitle,
-            channel_handle: channelOverview.channelHandle,
-            channel_avatar_url: channelOverview.channelAvatarUrl,
-            channel_created_on: channelOverview.channelCreatedOn,
-            avg_views_per_video: channelOverview.avgViewsPerVideo,
-            recent_avg_views: channelOverview.recentAvgViews,
-            recent_avg_likes: channelOverview.recentAvgLikes,
-            engagement_rate_percent: channelOverview.engagementRatePercent,
-          });
-          if (error) throw new Error(`Saving Channel Overview failed: ${error.message}`);
-        }
-      }
+      await writeChildRows(supabase, listingId, true);
 
       await uploadGallery(supabase, sellerId, listingId, incomeImages, "proof_of_income");
       for (const [month, files] of Object.entries(incomeMonthFiles)) {
@@ -1936,6 +1986,14 @@ export default function AddNewBusinessPage() {
             >
               {savingDraft ? "Saving…" : "Save Draft"}
             </button>
+            <button
+              type="button"
+              onClick={handlePreview}
+              disabled={saving || savingDraft}
+              className="inline-flex items-center gap-1.5 rounded-md border border-rule-strong bg-paper-raised px-6 py-3 text-sm font-semibold text-ink hover:border-brand-strong disabled:opacity-60"
+            >
+              <Eye size={15} aria-hidden /> Preview
+            </button>
             {draftSavedAt && !draftMsg && (
               <span className="text-xs text-ink-faint">
                 Last saved {new Date(draftSavedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
@@ -1944,7 +2002,8 @@ export default function AddNewBusinessPage() {
           </div>
           {draftMsg && <p className={`mt-3 text-sm ${draftMsg.ok ? "text-brand-hover" : "text-danger"}`}>{draftMsg.text}</p>}
           <p className="mt-2 text-xs text-ink-faint">
-            Save Draft keeps everything you have typed. Screenshots you picked are uploaded when you press Create Business, so add them again if you come back later.
+            Save Draft keeps everything you have typed; Preview also shows the listing as buyers will see it (only you can open it). Screenshots you picked
+            are uploaded when you press Create Business, so they aren&rsquo;t in the preview, and add them again if you come back later.
             Documents and connections made inside the cards are already saved.
           </p>
           {submitted && <p className="mt-3 text-sm text-brand-strong">Submitted for review - a Durqo team member verifies every listing before it goes live. Redirecting…</p>}

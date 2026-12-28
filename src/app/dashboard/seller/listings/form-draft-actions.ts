@@ -279,3 +279,23 @@ export async function rollbackNewListing(listingId: string): Promise<R> {
     .gte("created_at", since);
   return { ok: true };
 }
+
+/** 28 Dec 2026 (owner: preview while listing and for saved drafts): writes the
+ *  form's own columns into the private draft row (still a draft, nothing
+ *  submitted), and clears the tables next to it so the form can write them
+ *  fresh. The draft's preview page then shows the listing as buyers would. */
+export async function fillFormDraftForPreview(listingId: string, fields: Record<string, unknown>): Promise<R<{ slug: string }>> {
+  const c = await myDraft(listingId);
+  if (!c) return { ok: false, error: "Draft not found. Please reload the page." };
+  const row: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(fields)) {
+    if (!FORM_DRAFT_COLUMNS.has(k)) continue;
+    if (typeof v === "number" && !Number.isFinite(v)) continue; // a half-typed number is left out of the preview
+    row[k] = v;
+  }
+  if (typeof row.category_id !== "string" || !CATEGORY_MAP[row.category_id]) delete row.category_id;
+  const { data, error } = await c.admin.from("listings").update(row).eq("id", listingId).eq("is_form_draft", true).select("slug").single();
+  if (error || !data) return { ok: false, error: "Couldn't prepare the preview. Check the numbers you typed and try again." };
+  for (const t of CHILD_TABLES) await c.admin.from(t).delete().eq("listing_id", listingId);
+  return { ok: true, slug: data.slug as string };
+}

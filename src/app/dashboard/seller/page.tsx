@@ -309,7 +309,7 @@ export default function SellerOverview() {
                               that "works at every stage" behavior explicit,
                               and opened in a new tab so it reads as a
                               preview rather than a navigate-away. */}
-                          {!l.isFormDraft && (
+                          {(
                             <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm font-semibold text-brand-strong">
                               <Eye size={13} /> Preview
                             </Link>
@@ -378,7 +378,7 @@ export default function SellerOverview() {
                         <Sparkles size={13} /> Feature
                       </Link>
                     )}
-                    {!l.isFormDraft && (
+                    {(
                       <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm font-semibold text-brand-strong">
                         <Eye size={13} /> Preview
                       </Link>
