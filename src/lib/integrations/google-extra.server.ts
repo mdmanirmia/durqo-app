@@ -322,7 +322,6 @@ async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {
     .maybeSingle();
   const age = current?.verified_at ? (Date.now() - new Date(current.verified_at as string).getTime()) / 86400000 : Infinity;
   if (age < RENEW_DAYS) return;
-  const [y, m] = totals.to.split("-").map(Number);
   await admin.from("listing_verifications").insert({
     listing_id: listingId,
     check_type: "traffic",
@@ -330,9 +329,10 @@ async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {
     source_kind: "connected_source",
     provider: "gsc",
     method: "gsc_connected",
-    period_start: `${totals.from}-01`,
-    period_end: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10),
-    public_summary: "Google search clicks and impressions for the last 12 months.",
+    // 28 Dec 2026: the last 12 months up to the latest day.
+    period_start: totals.start,
+    period_end: totals.end,
+    public_summary: "Google search clicks and impressions for the last 12 months, up to the latest day (updated daily).",
     expires_at: null,
   });
 }
@@ -341,11 +341,17 @@ async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {
 
 export type AdsIncome = { currency: string; months: MonthIncome[]; label: string };
 
+/** The 12 complete months before this one plus the current month so far (up to today). */
+function adsRange(now: Date) {
+  const r = lastTwelveFullMonths(now);
+  return { startD: r.startD, endD: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) };
+}
+
 async function readAdsenseIncomeRaw(accessToken: string, now: Date): Promise<AdsIncome> {
   const accounts = (await getJson("https://adsense.googleapis.com/v2/accounts", accessToken)) as { accounts?: { name: string; displayName?: string }[] };
   const acc = accounts.accounts?.[0];
   if (!acc) throw new Error("This Google account has no AdSense account.");
-  const r = lastTwelveFullMonths(now);
+  const r = adsRange(now);
   const q = new URLSearchParams({
     dateRange: "CUSTOM",
     "startDate.year": String(r.startD.getUTCFullYear()),
@@ -412,7 +418,7 @@ async function readAdmobIncomeRaw(accessToken: string, now: Date): Promise<AdsIn
   const accounts = (await getJson("https://admob.googleapis.com/v1/accounts", accessToken)) as { account?: { name: string; publisherId?: string }[] };
   const acc = accounts.account?.[0];
   if (!acc) throw new Error("This Google account has no AdMob account.");
-  const r = lastTwelveFullMonths(now);
+  const r = adsRange(now);
   const d = (x: Date) => ({ year: x.getUTCFullYear(), month: x.getUTCMonth() + 1, day: x.getUTCDate() });
   const rep = (await getJson(`https://admob.googleapis.com/v1/${acc.name}/networkReport:generate`, accessToken, {
     method: "POST",

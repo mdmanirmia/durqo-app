@@ -93,6 +93,8 @@ export function channelMatchesUrl(url: string | null | undefined, ch: YtChannel)
 }
 
 export type YtTotals = {
+  /** 28 Dec 2026: the latest date the numbers cover (today). */
+  upTo?: string;
   views: number;
   minutesWatched: number;
   subscribersGained: number;
@@ -173,30 +175,39 @@ async function ytReport(accessToken: string, params: Record<string, string>) {
 }
 
 export async function fetchYtTotals(accessToken: string, monetary: boolean, now: Date = new Date()): Promise<YtTotals> {
+  // 28 Dec 2026 (owner: connected data up to the latest date): views and
+  // subscribers for the last 365 days up to today; revenue by month including
+  // the current month so far. `to` stays the last complete month (the check).
   const r = lastTwelveMonthsRange(now);
+  const today = now.toISOString().slice(0, 10);
+  const yearAgo = new Date(now.getTime() - 365 * 86400000).toISOString().slice(0, 10);
   const base = await ytReport(accessToken, {
-    startDate: r.start,
-    endDate: r.end,
+    startDate: yearAgo,
+    endDate: today,
     metrics: "views,estimatedMinutesWatched,subscribersGained,subscribersLost",
   });
   const [views = 0, minutes = 0, gained = 0, lost = 0] = (base.rows?.[0] ?? []).map(Number);
   let revenueByMonth: Record<string, number> | null = null;
   if (monetary) {
     try {
-      const rev = await ytReport(accessToken, { startDate: r.start, endDate: r.end, metrics: "estimatedRevenue", dimensions: "month", sort: "month" });
+      const rev = await ytReport(accessToken, { startDate: r.start, endDate: today, metrics: "estimatedRevenue", dimensions: "day", sort: "day" });
       revenueByMonth = {};
-      for (const row of rev.rows ?? []) revenueByMonth[String(row[0])] = Math.round(Number(row[1] ?? 0) * 100) / 100;
+      for (const row of rev.rows ?? []) {
+        const m = String(row[0]).slice(0, 7);
+        revenueByMonth[m] = (revenueByMonth[m] ?? 0) + Number(row[1] ?? 0);
+      }
+      for (const k of Object.keys(revenueByMonth)) revenueByMonth[k] = Math.round(revenueByMonth[k] * 100) / 100;
     } catch {
       revenueByMonth = null; // not monetized, or YouTube won't report revenue for this channel
     }
   }
   let topVideos: YtTopVideo[] = [];
   try {
-    topVideos = await fetchTopVideos(accessToken, r.end);
+    topVideos = await fetchTopVideos(accessToken, today);
   } catch {
     topVideos = [];
   }
-  return { views, minutesWatched: minutes, subscribersGained: gained, subscribersLost: lost, revenueByMonth, from: r.from, to: r.to, topVideos };
+  return { views, minutesWatched: minutes, subscribersGained: gained, subscribersLost: lost, revenueByMonth, from: r.from, to: r.to, upTo: today, topVideos };
 }
 
 /** Revenue counts as shown when each of the last 3 full months has income. */

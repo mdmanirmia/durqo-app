@@ -314,7 +314,8 @@ export async function runGa4FormTotals(propertyId: string, accessToken: string):
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      dateRanges: [{ startDate: "365daysAgo", endDate: "yesterday" }],
+      // 28 Dec 2026 (owner): up to the latest date.
+      dateRanges: [{ startDate: "365daysAgo", endDate: "today" }],
       metrics: [{ name: "totalUsers" }, { name: "newUsers" }, { name: "screenPageViews" }, { name: "userEngagementDuration" }, { name: "activeUsers" }],
     }),
   });

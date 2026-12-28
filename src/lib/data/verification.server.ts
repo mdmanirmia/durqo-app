@@ -90,6 +90,26 @@ export async function loadListingVerification(listingId: string): Promise<Listin
     (stats ?? []).some((s) => Number(s.ga_total_users ?? 0) > 0 || Number(s.ga_page_views ?? 0) > 0) ||
     (trafficProofs ?? 0) > 0;
 
+  // Latest successful read per connected method (YYYY-MM-DD), for "data up to".
+  const lastRead: Record<string, string> = {};
+  {
+    const day = (v: unknown) => (typeof v === "string" ? v.slice(0, 10) : null);
+    const [ga, yt, gsc, inc] = await Promise.all([
+      admin.from("listing_ga_connections").select("status, last_synced_at").eq("listing_id", listingId).maybeSingle(),
+      admin.from("listing_youtube_connections").select("status, last_synced_at").eq("listing_id", listingId).maybeSingle(),
+      admin.from("listing_gsc_connections").select("status, last_synced_at").eq("listing_id", listingId).maybeSingle(),
+      admin.from("listing_income_connections").select("provider, status, last_synced_at").eq("listing_id", listingId),
+    ]);
+    const put = (method: string, row: { status?: unknown; last_synced_at?: unknown } | null) => {
+      const d = row && row.status === "active" ? day(row.last_synced_at) : null;
+      if (d) lastRead[method] = d;
+    };
+    put("ga4_connected", ga.data);
+    put("youtube_connected", yt.data);
+    put("gsc_connected", gsc.data);
+    for (const r of inc.data ?? []) put(`${r.provider}_connected`, r);
+  }
+
   const checks = {} as Record<CheckType, PublicCheck>;
   for (const type of TYPES) {
     const all = ((rows ?? []) as Row[]).filter((r) => r.check_type === type);
@@ -115,6 +135,11 @@ export async function loadListingVerification(listingId: string): Promise<Listin
 
     if (current) {
       checks[type] = { type, state: "verified", ...base(current) };
+      // 28 Dec 2026 (owner: connected data up to the latest date): while the
+      // connection works, traffic and revenue read from it are as recent as
+      // its last daily read, not the date the check row was written.
+      const synced = type !== "ownership" ? lastRead[current.method ?? ""] : null;
+      if (synced && (!current.period_end || synced > current.period_end)) checks[type].periodEnd = synced;
     } else if (type === "traffic" && listing.ga_verified) {
       // Google Analytics connected and confirmed by an admin: a connected
       // source, kept live by the GA sync rather than a dated manual check.
@@ -125,6 +150,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
         method: "ga4_connected",
         methodLabel: methodLabel("ga4_connected"),
         provider: "ga4",
+        periodEnd: lastRead["ga4_connected"] ?? null,
       };
     } else if ((type === "revenue" || type === "profit") && revenueStatus === "pre_revenue") {
       checks[type] = { type, state: "not_applicable" };

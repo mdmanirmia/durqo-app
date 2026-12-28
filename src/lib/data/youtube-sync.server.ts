@@ -33,8 +33,10 @@ async function autoVerify(listingId: string, type: "traffic" | "revenue", t: YtT
     source_kind: "connected_source",
     provider: "youtube",
     method: "youtube_connected",
-    period_start: `${t.from}-01`,
-    period_end: new Date(Date.UTC(ty, tm, 0)).toISOString().slice(0, 10),
+    // 28 Dec 2026: traffic covers the last 365 days up to the latest day;
+    // revenue covers complete months only.
+    period_start: type === "traffic" && t.upTo ? new Date(new Date(t.upTo).getTime() - 365 * 86400000).toISOString().slice(0, 10) : `${t.from}-01`,
+    period_end: type === "traffic" && t.upTo ? t.upTo : new Date(Date.UTC(ty, tm, 0)).toISOString().slice(0, 10),
     public_summary: summary,
     expires_at: null,
   });
@@ -89,10 +91,13 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
     }
     try {
       if (totals.views > 0) {
-        await autoVerify(listingId, "traffic", totals, "Views, watch time and subscribers for the last 12 months.");
+        await autoVerify(listingId, "traffic", totals, "Views, watch time and subscribers for the last 12 months, up to the latest day (updated daily).");
       }
       if (ytRevenueVerifiable(totals)) {
-        const months = Object.values(totals.revenueByMonth ?? {});
+        // Average over complete months only (the current month is still running).
+        const months = Object.entries(totals.revenueByMonth ?? {})
+          .filter(([m]) => m <= totals.to)
+          .map(([, v]) => v);
         const avg = months.reduce((a, b) => a + b, 0) / Math.max(1, months.length);
         await autoVerify(
           listingId,

@@ -38,7 +38,7 @@ export async function autoVerifyTrafficFromGa(listingId: string, now: Date = new
     method: "ga4_connected",
     period_start: start,
     period_end: end,
-    public_summary: "Visitors and page views for the last 90 days.",
+    public_summary: "Visitors and page views for the last 90 days, up to the latest day (updated daily).",
     expires_at: null,
   });
 }
