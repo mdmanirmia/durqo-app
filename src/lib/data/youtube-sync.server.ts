@@ -72,7 +72,7 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
       .eq("listing_id", listingId);
     try {
       if (totals.views > 0) {
-        await autoVerify(listingId, "traffic", totals, "Views read automatically from the channel's YouTube Analytics, connected by the seller.");
+        await autoVerify(listingId, "traffic", totals, "Views, watch time and subscribers read automatically from the channel's YouTube Analytics, connected by the seller.");
       }
       if (ytRevenueVerifiable(totals)) {
         const months = Object.values(totals.revenueByMonth ?? {});

@@ -44,12 +44,14 @@ describe("badge box follows the category", () => {
     expect(s.map((x) => [x.label, x.needed])).toEqual([
       ["Business ownership", "always"],
       ["Proof of Revenue", "if_earns"],
-      ["Traffic", "always"],
+      ["Traffic: visitors, users and page views", "always"],
     ]);
   });
   it("SaaS: traffic optional; Domains: no traffic step", () => {
-    expect(badgeSteps("saas").find((x) => x.label === "Traffic")?.needed).toBe("optional");
-    expect(badgeSteps("domains").some((x) => x.label === "Traffic")).toBe(false);
+    expect(badgeSteps("saas").find((x) => x.label.startsWith("Traffic"))?.needed).toBe("optional");
+    expect(badgeSteps("saas").find((x) => x.label.startsWith("Traffic"))?.label).toContain("users");
+    expect(badgeSteps("newsletters").find((x) => x.label.startsWith("Traffic"))?.label).toContain("subscribers");
+    expect(badgeSteps("domains").some((x) => x.label.startsWith("Traffic"))).toBe(false);
     expect(badgeSteps("youtube-channels")[0].how).toContain("YouTube Studio");
   });
 });

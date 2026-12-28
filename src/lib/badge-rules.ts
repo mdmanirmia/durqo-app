@@ -24,6 +24,30 @@ const REVENUE_SOURCES: Record<string, string> = {
   "crypto-blockchain": "payout or wallet statements",
 };
 
+// 28 Dec 2026 (owner): "Subscriber/User/customers ei gulo o Traffic er majhe
+// pore": the Traffic check covers the audience a business has, in the words
+// that fit each category.
+export const TRAFFIC_WHAT: Record<string, string> = {
+  websites: "visitors, users and page views",
+  "e-commerce": "store visitors and customers",
+  "youtube-channels": "views, watch time and subscribers",
+  "social-media-accounts": "followers and reach",
+  saas: "active users and subscribers",
+  "ai-apps-tools": "active users and subscribers",
+  "apps-tools": "downloads and active users",
+  "startup-business": "users and customers",
+  "plugins-themes-extensions": "downloads and active installs",
+  "amazon-stores-kdp": "customers and orders",
+  "service-business": "website visitors and clients",
+  "digital-agencies": "website visitors and clients",
+  games: "players and downloads",
+  newsletters: "subscribers, opens and clicks",
+  "crypto-blockchain": "visitors, users and community members",
+};
+export function trafficWhat(categoryId: string): string {
+  return TRAFFIC_WHAT[categoryId] ?? "visitors, users or customers";
+}
+
 export type BadgeStep = { label: string; needed: "always" | "if_earns" | "optional"; how: string };
 
 export function badgeSteps(categoryId: string): BadgeStep[] {
@@ -39,18 +63,26 @@ export function badgeSteps(categoryId: string): BadgeStep[] {
     { label: "Business ownership", needed: "always", how: ownershipHow },
     { label: "Proof of Revenue", needed: "if_earns", how: revenueHow },
   ];
+  const trafficLabel = `Traffic: ${trafficWhat(categoryId)}`;
   if (trafficRequiredForBadge(categoryId)) {
     steps.push({
-      label: "Traffic",
+      label: trafficLabel,
       needed: "always",
       how: "Google Analytics (connect it here in the form, or screenshots and support@durqo.com as Viewer) and Search Console (data, screenshots and support@durqo.com added).",
     });
   } else if (category?.hasSeoData) {
-    steps.push({ label: "Traffic", needed: "optional", how: "Google Analytics and Search Console. Not needed for the badge; when verified, buyers see “Traffic verified”." });
+    steps.push({
+      label: trafficLabel,
+      needed: "optional",
+      how:
+        categoryId === "newsletters"
+          ? "Your subscriber list and open rates: give Durqo access to your newsletter tool, screenshots, a Loom or a live call. Not needed for the badge."
+          : "Google Analytics and Search Console, or access, screenshots, a Loom or a live call. Not needed for the badge; when verified, buyers see “Traffic verified”.",
+    });
   } else if (categoryId === "youtube-channels") {
-    steps.push({ label: "Traffic", needed: "optional", how: "Channel views, by YouTube Studio access or a Loom video. Not needed for the badge." });
+    steps.push({ label: trafficLabel, needed: "optional", how: "Connect YouTube and it's verified automatically, or give YouTube Studio access, a Loom or a live call. Not needed for the badge." });
   } else if (categoryId !== "domains") {
-    steps.push({ label: "Traffic", needed: "optional", how: "Shown by a Loom video or a live call. Not needed for the badge." });
+    steps.push({ label: trafficLabel, needed: "optional", how: "Shown with access, screenshots, a Loom video or a live call. Not needed for the badge." });
   }
   return steps;
 }
