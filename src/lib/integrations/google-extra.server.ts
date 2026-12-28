@@ -31,7 +31,15 @@ async function getJson(url: string, accessToken: string, init?: RequestInit) {
 }
 
 export async function freshAccessToken(refreshToken: string) {
-  const t = await refreshAccessToken(refreshToken);
+  let t;
+  try {
+    t = await refreshAccessToken(refreshToken);
+  } catch (e) {
+    if (e instanceof Error && /invalid_grant/.test(e.message)) {
+      throw new Error("Google access to this account has ended. Connect again to keep the numbers updating.");
+    }
+    throw e;
+  }
   return { accessToken: t.access_token, expiresAt: new Date(Date.now() + t.expires_in * 1000).toISOString() };
 }
 

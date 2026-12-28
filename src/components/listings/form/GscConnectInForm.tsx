@@ -141,7 +141,7 @@ export default function GscConnectInForm({
               Refresh numbers
             </button>
             <button type="button" disabled={busy} onClick={connect} className="rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft hover:border-brand-strong">
-              Use another Google account
+              {st?.status === "error" ? "Connect again" : "Use another Google account"}
             </button>
             <button
               type="button"
