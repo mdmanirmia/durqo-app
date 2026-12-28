@@ -35,7 +35,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
   const admin = createAdminClient();
   if (!admin) return null;
 
-  const [{ data: listing }, { data: rows }, { data: stats }, { data: seo }, { data: gaConn }, { count: trafficProofs }, { data: ytConn }] = await Promise.all([
+  const [{ data: listing }, { data: rows }, { data: stats }, { data: seo }, { data: gaConn }, { count: trafficProofs }, { data: ytConn }, { data: socialRows }] = await Promise.all([
     admin
       .from("listings")
       .select("id, status, seller_id, category_id, is_verified, revenue_status, ga_verified, monthly_views, monthly_visitors, subscribers, total_views, followers, active_subscribers, total_downloads, active_clients")
@@ -55,6 +55,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
       .eq("listing_id", listingId)
       .in("kind", PROOF_KINDS.traffic ?? []),
     admin.from("listing_youtube_connections").select("status").eq("listing_id", listingId).maybeSingle(),
+    admin.from("listing_social_stats").select("followers").eq("listing_id", listingId),
   ]);
   if (!listing) return null;
 
@@ -77,6 +78,8 @@ export async function loadListingVerification(listingId: string): Promise<Listin
   const reportsTraffic =
     !!gaConn ||
     !!ytConn ||
+    // 28 Dec 2026 (owner): a newsletter's subscribers (its Social Media Accounts rows) are its traffic.
+    (listing.category_id === "newsletters" && (socialRows ?? []).some((r) => Number(r.followers ?? 0) > 0)) ||
     audience.some((k) => Number((listing as Record<string, unknown>)[k] ?? 0) > 0) ||
     Number(seo?.ga_total_users ?? 0) > 0 ||
     Number(seo?.ga_total_page_views ?? 0) > 0 ||
