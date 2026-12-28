@@ -353,6 +353,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Each category has its own steps, shown on your listing's edit page under \"Get your listing verified\". There are three ways, strongest first: 1) give Durqo access to the account that controls the business (for example YouTube Studio Permissions as Viewer, Facebook Page access with partial access, Google Play Console or App Store Connect as a read-only user, Shopify staff, Amazon Seller Central user permissions, or support@durqo.com in Search Console); 2) a live video call where you show the account logged in as you; 3) documents or screenshots in your verified name, such as a domain or hosting invoice, trade licence, developer account or a screenshot of the page that shows you as owner. If documents or screenshots can't be confirmed, Durqo rejects them and asks for access or a live call. Platforms that can't add another user (TikTok, X, KDP, most domain registrars) use a live call or screenshots.",
   },
   {
+    id: "newsletter-statistics",
+    q: "Where do I enter my newsletter subscribers?",
+    keys: ["newsletter subscribers", "subscriber count", "open rate", "click-through rate", "unsubscribe rate", "newsletter stats"],
+    a: "When you list a Newsletter, the Add New Business form has a Newsletter statistics card: Subscribers, Open rate, Click-through rate and Unsubscribe rate. They show as Quick Stats on your listing. Your subscribers are your traffic, so they need verifying for the Verified badge: give Durqo access to your newsletter tool (for example add support@durqo.com as a team member in Substack, Beehiiv or Kit), upload screenshots, send a Loom or ask for a live call.",
+  },
+  {
     id: "connect-youtube",
     q: "Can I connect my YouTube channel?",
     keys: ["connect youtube", "youtube connect", "youtube analytics", "youtube channel verify", "youtube revenue", "youtube studio"],

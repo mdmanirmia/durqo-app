@@ -469,7 +469,11 @@ function computeAutoQuickStats(
     else delete quickStats.followers;
   }
   if (has("subscribers") && row.category_id !== "youtube-channels") {
-    if (totalFollowers > 0) quickStats.subscribers = totalFollowers;
+    // 28 Dec 2026: newsletters can now type their own Subscribers number on
+    // the form; that wins. The Social Media Accounts total is the fallback.
+    const own = Number(row.subscribers ?? 0);
+    if (own > 0) quickStats.subscribers = own;
+    else if (totalFollowers > 0) quickStats.subscribers = totalFollowers;
     else delete quickStats.subscribers;
   }
 

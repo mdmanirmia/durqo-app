@@ -35,6 +35,7 @@ import GaConnectInForm, { type GaFormTotals } from "@/components/listings/form/G
 import RevenueVerifyOptions from "@/components/listings/form/RevenueVerifyOptions";
 import OwnershipOptions from "@/components/listings/form/OwnershipOptions";
 import YouTubeConnectInForm, { type YtFormState } from "@/components/listings/form/YouTubeConnectInForm";
+import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
@@ -1182,6 +1183,20 @@ export default function AddNewBusinessPage() {
               </div>
             </Section>
           )
+        )}
+
+        {categoryId === "newsletters" && (
+          <Section
+            badge={Number(quickStats.subscribers ?? 0) > 0}
+            title="Newsletter statistics"
+            hint="Your subscribers are your traffic. Shown as Quick Stats on your published listing; verify them under Business ownership or with screenshots of your newsletter tool."
+          >
+            <NewsletterStats
+              values={quickStats}
+              onChange={(key, value) => setQuickStats((prev) => ({ ...prev, [key]: value }))}
+              inputClassName={inputCls}
+            />
+          </Section>
         )}
 
         {/* App Statistics — Android & iOS Apps only (Design & Development

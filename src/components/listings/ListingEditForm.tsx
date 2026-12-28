@@ -1,5 +1,6 @@
 "use client";
 
+import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY, type ListingFieldKey } from "@/lib/listing-requirements";
 import { useState, useTransition } from "react";
 import { lastTwelveIncomeMonths } from "@/lib/income-months";
@@ -896,6 +897,12 @@ export default function ListingEditForm({
           step="any" deliberately (see the matching comment in the seller
           form) — a mismatched decimal under a fixed step silently blocks
           native HTML5 submission with no console error or network request. */}
+      {categoryId === "newsletters" && (
+        <Section title="Newsletter statistics" hint="Your subscribers are your traffic. Shown as Quick Stats on the published listing.">
+          <NewsletterStats values={quickStats} onChange={(key, value) => setQuickStats((prev) => ({ ...prev, [key]: value }))} inputClassName={inputCls} />
+        </Section>
+      )}
+
       {categoryId === "apps-tools" && (
         <Section title="App Statistics" hint="Shown on the published listing instead of Quick Statistics.">
           <div className="grid gap-4 sm:grid-cols-2">
