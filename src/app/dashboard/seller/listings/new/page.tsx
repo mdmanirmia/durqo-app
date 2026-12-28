@@ -84,15 +84,15 @@ function Section({ title, hint, children, invalid }: { title: React.ReactNode; h
   return (
     <section
       data-invalid={invalid || undefined}
-      className={`overflow-hidden rounded-2xl border bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)] [counter-increment:formsec] ${
-        invalid ? "border-danger ring-1 ring-danger" : "border-rule"
+      className={`form-sec overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)] [counter-increment:formsec] ${
+        invalid ? "!border-danger ring-1 ring-danger" : ""
       }`}
     >
-      <div className={`flex items-start gap-4 border-b px-5 py-4 sm:px-6 ${invalid ? "border-danger/30 bg-danger/5" : "border-rule"}`}>
+      <div className={`form-sec-head flex items-start gap-4 border-b px-5 py-4 sm:px-6 ${invalid ? "!border-danger/30 !bg-danger/10" : ""}`}>
         <span
           aria-hidden
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[13px] font-bold tabular-nums before:content-[counter(formsec,decimal-leading-zero)] ${
-            invalid ? "border-danger text-danger" : "border-brand text-brand-strong"
+          className={`form-sec-num grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[13px] font-bold tabular-nums before:content-[counter(formsec,decimal-leading-zero)] ${
+            invalid ? "!border-danger !text-danger" : ""
           }`}
         />
         <div className="min-w-0 pt-0.5">
@@ -100,7 +100,7 @@ function Section({ title, hint, children, invalid }: { title: React.ReactNode; h
           {hint && <p className="mt-0.5 text-sm leading-6 text-ink-soft">{hint}</p>}
         </div>
       </div>
-      <div className="px-5 py-5 sm:px-6">{children}</div>
+      <div className="form-sec-body px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }

@@ -768,3 +768,32 @@ html:has(.dash-bg) {
     display: none !important;
   }
 }
+
+/* 28 Dec 2026 (owner): Add New Business sections each get their own soft
+   background colour (five colours in turn) so they are easy to tell apart. */
+.form-sec { --sec-bg: #F0FDF4; --sec-head: #DCFCE7; --sec-line: #BBF7D0; --sec-ink: #15803D; }
+.form-sec:nth-of-type(5n + 2) { --sec-bg: #EFF6FF; --sec-head: #DBEAFE; --sec-line: #BFDBFE; --sec-ink: #1D4ED8; }
+.form-sec:nth-of-type(5n + 3) { --sec-bg: #F5F3FF; --sec-head: #EDE9FE; --sec-line: #DDD6FE; --sec-ink: #6D28D9; }
+.form-sec:nth-of-type(5n + 4) { --sec-bg: #FFFBEB; --sec-head: #FEF3C7; --sec-line: #FDE68A; --sec-ink: #B45309; }
+.form-sec:nth-of-type(5n + 5) { --sec-bg: #F0FDFA; --sec-head: #CCFBF1; --sec-line: #99F6E4; --sec-ink: #0F766E; }
+.form-sec { background: var(--sec-bg); border-color: var(--sec-line); }
+.form-sec > .form-sec-head { background: var(--sec-head); border-color: var(--sec-line); }
+.form-sec .form-sec-num { border-color: var(--sec-ink); color: var(--sec-ink); background: #fff; }
+.form-sec > .form-sec-body :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { background-color: #fff; }
+:root[data-theme="dark"] .form-sec,
+:root:not([data-theme="light"]) .form-sec {
+  @media (prefers-color-scheme: dark) {
+    background: color-mix(in srgb, var(--sec-ink) 10%, var(--paper-raised));
+    border-color: color-mix(in srgb, var(--sec-ink) 35%, var(--paper-raised));
+  }
+}
+:root[data-theme="dark"] .form-sec > .form-sec-head,
+:root:not([data-theme="light"]) .form-sec > .form-sec-head {
+  @media (prefers-color-scheme: dark) { background: color-mix(in srgb, var(--sec-ink) 20%, var(--paper-raised)); }
+}
+:root[data-theme="dark"] .form-sec .form-sec-num,
+:root[data-theme="dark"] .form-sec > .form-sec-body :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select),
+:root:not([data-theme="light"]) .form-sec .form-sec-num,
+:root:not([data-theme="light"]) .form-sec > .form-sec-body :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  @media (prefers-color-scheme: dark) { background-color: var(--paper-raised); }
+}
