@@ -46,77 +46,108 @@ export async function freshAccessToken(refreshToken: string) {
 // ---------------- Search Console ----------------
 
 export type GscSite = { siteUrl: string; permissionLevel: string };
-export type GscTotals = {
-  from: string;
-  to: string;
+export type GscTopRow = { key: string; clicks: number; impressions: number; ctr: number | null; position: number | null };
+/** 28 Dec 2026 (owner: "GA er moto"): one Search Console report for any range. */
+export type GscReport = {
+  start: string; // YYYY-MM-DD
+  end: string;
+  label: string;
   clicks: number;
   impressions: number;
   ctr: number | null; // percent
   position: number | null;
-  byMonth: Record<string, { clicks: number; impressions: number }>;
-  /** 28 Dec 2026 (owner): top 10 queries, pages and countries, last 12 months. */
-  topQueries?: GscTopRow[];
-  topPages?: GscTopRow[];
-  topCountries?: GscTopRow[];
+  daily: { date: string; clicks: number; impressions: number }[];
+  topQueries: GscTopRow[];
+  topPages: GscTopRow[];
+  topCountries: GscTopRow[];
+  topDevices: GscTopRow[];
+  syncedAt: string;
 };
-export type GscTopRow = { key: string; clicks: number; impressions: number; ctr: number | null; position: number | null };
+/** Stored on the connection: the last 12 months up to today (refreshed daily). */
+export type GscTotals = GscReport & {
+  /** kept for the automatic check: "YYYY-MM" of the first and last month covered */
+  from: string;
+  to: string;
+  byMonth: Record<string, { clicks: number; impressions: number }>;
+};
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 export async function listGscSites(accessToken: string): Promise<GscSite[]> {
   const j = (await getJson("https://www.googleapis.com/webmasters/v3/sites", accessToken)) as { siteEntry?: GscSite[] };
   return (j.siteEntry ?? []).map((s) => ({ siteUrl: s.siteUrl, permissionLevel: s.permissionLevel }));
 }
 
-export async function readGscTotals(accessToken: string, siteUrl: string, now: Date = new Date()): Promise<GscTotals> {
-  const r = lastTwelveFullMonths(now);
-  const j = (await getJson(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, accessToken, {
-    method: "POST",
-    body: JSON.stringify({ startDate: r.start, endDate: r.end, dimensions: ["date"], rowLimit: 25000, dataState: "final" }),
-  })) as { rows?: { keys: string[]; clicks: number; impressions: number; position: number }[] };
-  const byMonth: GscTotals["byMonth"] = {};
+export async function readGscReport(accessToken: string, siteUrl: string, start: string, end: string, label: string): Promise<GscReport> {
+  const url = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`;
+  const q = (dimensions: string[], rowLimit: number) =>
+    getJson(url, accessToken, { method: "POST", body: JSON.stringify({ startDate: start, endDate: end, dimensions, rowLimit, dataState: "all" }) }) as Promise<{
+      rows?: { keys: string[]; clicks: number; impressions: number; ctr: number; position: number }[];
+    }>;
+  const toTop = (rows: { keys: string[]; clicks: number; impressions: number; ctr: number; position: number }[] = []): GscTopRow[] =>
+    rows.map((x) => ({
+      key: x.keys[0],
+      clicks: Math.round(x.clicks),
+      impressions: Math.round(x.impressions),
+      ctr: x.impressions ? Math.round(x.ctr * 10000) / 100 : null,
+      position: Number.isFinite(x.position) ? Math.round(x.position * 10) / 10 : null,
+    }));
+  const safe = async (dims: string[], n: number) => {
+    try {
+      return toTop((await q(dims, n)).rows);
+    } catch {
+      return []; // a missing table is shown as nothing; the totals still count
+    }
+  };
+  const [dailyRes, topQueries, topPages, topCountries, topDevices] = await Promise.all([
+    q(["date"], 25000),
+    safe(["query"], 10),
+    safe(["page"], 10),
+    safe(["country"], 10),
+    safe(["device"], 5),
+  ]);
   let clicks = 0;
   let impressions = 0;
   let posWeighted = 0;
-  for (const row of j.rows ?? []) {
-    const m = row.keys[0].slice(0, 7);
-    const cur = byMonth[m] ?? { clicks: 0, impressions: 0 };
-    cur.clicks += row.clicks;
-    cur.impressions += row.impressions;
-    byMonth[m] = cur;
-    clicks += row.clicks;
-    impressions += row.impressions;
-    posWeighted += row.position * row.impressions;
-  }
-  // Top 10 by clicks for queries, pages and countries (Google sorts by clicks).
-  const top = async (dimension: "query" | "page" | "country"): Promise<GscTopRow[]> => {
-    try {
-      const t = (await getJson(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, accessToken, {
-        method: "POST",
-        body: JSON.stringify({ startDate: r.start, endDate: r.end, dimensions: [dimension], rowLimit: 10, dataState: "final" }),
-      })) as { rows?: { keys: string[]; clicks: number; impressions: number; ctr: number; position: number }[] };
-      return (t.rows ?? []).map((x) => ({
-        key: x.keys[0],
-        clicks: Math.round(x.clicks),
-        impressions: Math.round(x.impressions),
-        ctr: x.impressions ? Math.round(x.ctr * 10000) / 100 : null,
-        position: Number.isFinite(x.position) ? Math.round(x.position * 10) / 10 : null,
-      }));
-    } catch {
-      return []; // the totals still count; a missing table is shown as nothing
-    }
-  };
-  const [topQueries, topPages, topCountries] = await Promise.all([top("query"), top("page"), top("country")]);
+  const daily = (dailyRes.rows ?? [])
+    .map((row) => {
+      clicks += row.clicks;
+      impressions += row.impressions;
+      posWeighted += row.position * row.impressions;
+      return { date: row.keys[0], clicks: Math.round(row.clicks), impressions: Math.round(row.impressions) };
+    })
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
   return {
-    topQueries,
-    topPages,
-    topCountries,
-    from: r.from,
-    to: r.to,
+    start,
+    end,
+    label,
     clicks: Math.round(clicks),
     impressions: Math.round(impressions),
     ctr: impressions ? Math.round((clicks / impressions) * 10000) / 100 : null,
     position: impressions ? Math.round((posWeighted / impressions) * 10) / 10 : null,
-    byMonth,
+    daily,
+    topQueries,
+    topPages,
+    topCountries,
+    topDevices,
+    syncedAt: new Date().toISOString(),
   };
+}
+
+/** The last 12 months up to today: what a connected listing shows first. */
+export async function readGscTotals(accessToken: string, siteUrl: string, now: Date = new Date()): Promise<GscTotals> {
+  const startD = new Date(now.getTime() - 365 * 86400000);
+  const rep = await readGscReport(accessToken, siteUrl, iso(startD), iso(now), "Last 12 months");
+  const byMonth: GscTotals["byMonth"] = {};
+  for (const d of rep.daily) {
+    const m = d.date.slice(0, 7);
+    const cur = byMonth[m] ?? { clicks: 0, impressions: 0 };
+    cur.clicks += d.clicks;
+    cur.impressions += d.impressions;
+    byMonth[m] = cur;
+  }
+  const full = lastTwelveFullMonths(now);
+  return { ...rep, from: full.from, to: full.to, byMonth };
 }
 
 const RENEW_DAYS = 20;

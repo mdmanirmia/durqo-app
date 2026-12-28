@@ -78,7 +78,7 @@ import { sellerProfilePath } from "@/lib/seller-url";
 import GatedContent from "@/components/GatedContent";
 import ConnectedBadge from "@/components/ConnectedBadge";
 import { gscSiteMatches } from "@/lib/google-extra-connect";
-import GscTopTables, { type GscTopRow } from "@/components/listings/GscTopTables";
+import GscLivePanel, { type GscPanelReport } from "@/components/listings/GscLivePanel";
 import Container from "@/components/ui/Container";
 import { Badge, statusLabel } from "@/components/ui/Badge";
 import { OverviewText } from "@/components/listings/OverviewText";
@@ -523,7 +523,8 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // Matched live: the seller may have typed the website after connecting.
   const gscConnected = gscConn?.status === "active" && !!gscConn.site_url && gscSiteMatches(gscConn.site_url as string, listing.businessUrl);
   const gscSyncedAt = (gscConn?.last_synced_at as string | null) ?? null;
-  const gscTop = (gscConn?.totals ?? null) as { topQueries?: GscTopRow[]; topPages?: GscTopRow[]; topCountries?: GscTopRow[] } | null;
+  const gscReport = (gscConn?.totals ?? null) as GscPanelReport | null;
+  const gscLive = gscConnected && !!gscReport && Array.isArray(gscReport.daily);
   const hasGscData =
     gscImageUrls.length > 0 ||
     listing.seo?.gscTotalClicks !== undefined ||
@@ -1051,7 +1052,15 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 screenshots), not on `listing.seo` as a whole, so e.g. an
                 Ahrefs-only upload doesn't also require Search Console data
                 to exist before its screenshots become visible. */}
-            {category?.hasSeoData && hasGscData && (
+            {category?.hasSeoData && gscLive && gscReport && (
+              <GscLivePanel
+                listingId={listing.id}
+                initial={gscReport}
+                indexedPages={listing.seo?.gscIndexedPages}
+                nonIndexedPages={listing.seo?.gscNonIndexedPages}
+              />
+            )}
+            {category?.hasSeoData && hasGscData && !gscLive && (
               <SectionCard
                 title="Google Search Console Data"
                 icon={Search}
@@ -1075,9 +1084,6 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                     ]}
                   />
                 </div>
-                {gscConnected && gscTop && (
-                  <GscTopTables queries={gscTop.topQueries ?? []} pages={gscTop.topPages ?? []} countries={gscTop.topCountries ?? []} />
-                )}
                 {(!gscConnected || gscImageUrls.length > 0) && (
                   <div className="border-t border-rule px-5 py-4 sm:px-6">
                     <ProofGalleryButton label="Google Search Console Data" images={gscImageUrls} count={2} />
