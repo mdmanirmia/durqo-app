@@ -25,6 +25,7 @@ export type GscPanelReport = {
   topCountries: GscRow[];
   topDevices?: GscRow[];
   syncedAt: string;
+  indexing?: { checked: number; indexed: number; notIndexed: number; inSitemaps: number; checkedAt: string } | null;
 };
 
 type Preset = "7d" | "30d" | "90d" | "12m" | "16m" | "custom";
@@ -120,14 +121,23 @@ export default function GscLivePanel({
     [listingId]
   );
 
+  const idx = initial.indexing ?? null;
   const chart = rep.daily.map((d) => ({ month: d.date, clicks: d.clicks, impressions: d.impressions }));
   const tiles = [
     { label: "Total Clicks", value: fmtNumber(rep.clicks) },
     { label: "Total Impressions", value: fmtNumber(rep.impressions) },
     { label: "Average CTR", value: rep.ctr !== null ? `${rep.ctr}%` : "-" },
     { label: "Avg. Position", value: rep.position !== null ? String(rep.position) : "-" },
-    ...(indexedPages !== undefined ? [{ label: "Indexed Pages", value: fmtNumber(indexedPages) }] : []),
-    ...(nonIndexedPages !== undefined ? [{ label: "Non-Indexed Pages", value: fmtNumber(nonIndexedPages) }] : []),
+    // 28 Dec 2026: from Google when it could be read (pages in the sitemaps), else what the seller typed.
+    ...(idx
+      ? [
+          { label: "Indexed Pages", value: fmtNumber(idx.indexed) },
+          { label: "Non-Indexed Pages", value: fmtNumber(idx.notIndexed) },
+        ]
+      : [
+          ...(indexedPages !== undefined ? [{ label: "Indexed Pages", value: fmtNumber(indexedPages) }] : []),
+          ...(nonIndexedPages !== undefined ? [{ label: "Non-Indexed Pages", value: fmtNumber(nonIndexedPages) }] : []),
+        ]),
   ];
 
   return (
@@ -222,6 +232,15 @@ export default function GscLivePanel({
             </div>
           ))}
         </div>
+        {idx ? (
+          <p className="mt-3 text-xs text-ink-faint">
+            Indexed pages: Google checked {fmtNumber(idx.checked)} page{idx.checked === 1 ? "" : "s"} from this site&rsquo;s sitemaps
+            {idx.inSitemaps > idx.checked ? ` (of ${fmtNumber(idx.inSitemaps)} listed)` : ""} on{" "}
+            {new Date(idx.checkedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}; checked again about weekly.
+          </p>
+        ) : indexedPages !== undefined || nonIndexedPages !== undefined ? (
+          <p className="mt-3 text-xs text-ink-faint">Indexed and non-indexed pages are as reported by the seller.</p>
+        ) : null}
       </div>
 
       <BarList title="Top Search Queries" label="Query" rows={rep.topQueries.map((r) => ({ ...r, name: r.key }))} />

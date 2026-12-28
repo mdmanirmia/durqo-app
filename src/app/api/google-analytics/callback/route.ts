@@ -12,6 +12,9 @@ import { handleGoogleExtraCallback } from "@/lib/data/google-extra-callback.serv
 // the consent screen. `state` is the listingId we sent in
 // buildGoogleAuthUrl() — we don't trust it blindly, we re-verify the
 // currently-logged-in seller actually owns it before storing anything.
+// 28 Dec 2026: connecting Search Console also checks indexed pages (up to 50 Google lookups).
+export const maxDuration = 60;
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");

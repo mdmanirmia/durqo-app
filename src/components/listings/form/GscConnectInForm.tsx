@@ -18,7 +18,7 @@ export default function GscConnectInForm({
 }: {
   draftId: string | null;
   ensureDraft: () => Promise<string | null>;
-  onTotals?: (t: { clicks: number; impressions: number; ctr: number | null }) => void;
+  onTotals?: (t: { clicks: number; impressions: number; ctr: number | null; indexed?: number; notIndexed?: number }) => void;
   onConnectedChange?: (connected: boolean) => void;
   compact?: boolean;
 }) {
@@ -32,7 +32,12 @@ export default function GscConnectInForm({
       const s = await getGscState(id);
       setSt(s);
       onConnectedChange?.(s.connected && s.status === "active");
-      if (s.connected && s.status === "active" && s.totals) onTotals?.({ clicks: s.totals.clicks, impressions: s.totals.impressions, ctr: s.totals.ctr });
+      if (s.connected && s.status === "active" && s.totals) onTotals?.({
+          clicks: s.totals.clicks,
+          impressions: s.totals.impressions,
+          ctr: s.totals.ctr,
+          ...(s.totals.indexing ? { indexed: s.totals.indexing.indexed, notIndexed: s.totals.indexing.notIndexed } : {}),
+        });
       return s;
     },
     [onTotals, onConnectedChange]
@@ -129,6 +134,7 @@ export default function GscConnectInForm({
               {t && (
                 <span className="font-normal text-ink-soft">
                   · {t.clicks.toLocaleString("en-US")} clicks · {t.impressions.toLocaleString("en-US")} impressions (last 12 months)
+                  {t.indexing ? ` · ${t.indexing.indexed} of ${t.indexing.checked} sitemap pages indexed` : ""}
                 </span>
               )}
             </p>

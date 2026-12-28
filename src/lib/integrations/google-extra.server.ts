@@ -63,8 +63,13 @@ export type GscReport = {
   topDevices: GscTopRow[];
   syncedAt: string;
 };
+/** 28 Dec 2026 (owner): indexed / not indexed pages. Google has no API for the
+ *  site-wide Page indexing report, so Durqo asks Google about each page in the
+ *  site's sitemaps (URL Inspection, read-only), up to a limit, about weekly. */
+export type GscIndexing = { checked: number; indexed: number; notIndexed: number; inSitemaps: number; checkedAt: string };
 /** Stored on the connection: the last 12 months up to today (refreshed daily). */
 export type GscTotals = GscReport & {
+  indexing?: GscIndexing | null;
   /** kept for the automatic check: "YYYY-MM" of the first and last month covered */
   from: string;
   to: string;
@@ -150,6 +155,75 @@ export async function readGscTotals(accessToken: string, siteUrl: string, now: D
   return { ...rep, from: full.from, to: full.to, byMonth };
 }
 
+const INDEX_CHECK_LIMIT = 50;
+const INDEX_CHECK_EVERY_DAYS = 7;
+
+/** Page URLs from the site's sitemaps in Search Console (same host only). */
+async function sitemapUrls(accessToken: string, siteUrl: string, host: string): Promise<string[]> {
+  const j = (await getJson(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/sitemaps`, accessToken)) as {
+    sitemap?: { path: string; isSitemapsIndex?: boolean }[];
+  };
+  const sameHost = (u: string) => {
+    try {
+      const x = new URL(u);
+      return x.protocol === "https:" || x.protocol === "http:" ? x.hostname.replace(/^www\./, "").endsWith(host) : false;
+    } catch {
+      return false;
+    }
+  };
+  const queue = (j.sitemap ?? []).map((m) => m.path).filter(sameHost).slice(0, 10);
+  const pages = new Set<string>();
+  let fetched = 0;
+  while (queue.length && fetched < 15 && pages.size < 5000) {
+    const sm = queue.shift()!;
+    fetched++;
+    try {
+      const r = await fetch(sm, { headers: { "User-Agent": "DurqoBot/1.0 (+https://www.durqo.com)" }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) continue;
+      const xml = (await r.text()).slice(0, 5_000_000);
+      const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
+      if (/<sitemapindex/i.test(xml)) queue.push(...locs.filter(sameHost));
+      else for (const l of locs) if (sameHost(l)) pages.add(l);
+    } catch {
+      // a sitemap that can't be read is skipped
+    }
+  }
+  return [...pages];
+}
+
+export async function readGscIndexing(accessToken: string, siteUrl: string): Promise<GscIndexing | null> {
+  const host = (siteUrl.startsWith("sc-domain:") ? siteUrl.slice(10) : new URL(siteUrl).hostname).replace(/^www\./, "");
+  const all = await sitemapUrls(accessToken, siteUrl, host);
+  if (!all.length) return null;
+  const sample = all.slice(0, INDEX_CHECK_LIMIT);
+  let indexed = 0;
+  let checked = 0;
+  for (let i = 0; i < sample.length; i += 10) {
+    const batch = sample.slice(i, i + 10);
+    const res = await Promise.all(
+      batch.map(async (u) => {
+        try {
+          const r = (await getJson("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", accessToken, {
+            method: "POST",
+            body: JSON.stringify({ inspectionUrl: u, siteUrl }),
+          })) as { inspectionResult?: { indexStatusResult?: { verdict?: string } } };
+          const v = r.inspectionResult?.indexStatusResult?.verdict;
+          return v ? (v === "PASS" ? 1 : 0) : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+    for (const x of res) {
+      if (x === null) continue;
+      checked++;
+      indexed += x;
+    }
+  }
+  if (!checked) return null;
+  return { checked, indexed, notIndexed: checked - indexed, inSitemaps: all.length, checkedAt: new Date().toISOString() };
+}
+
 const RENEW_DAYS = 20;
 
 /** Refreshes one Search Console connection; fills the listing's Search Console numbers and verifies traffic. */
@@ -179,6 +253,11 @@ export async function syncGscConnection(listingId: string) {
     }
     const site = sites.find((s) => s.siteUrl === siteUrl)!;
     const totals = await readGscTotals(accessToken, siteUrl);
+    // Indexed pages: about once a week (it asks Google about each page).
+    const { data: prev } = await admin.from("listing_gsc_connections").select("totals, site_url").eq("listing_id", listingId).maybeSingle();
+    const prevIdx = (prev?.totals as GscTotals | null)?.indexing ?? null;
+    const fresh = prevIdx && prev?.site_url === siteUrl && Date.now() - new Date(prevIdx.checkedAt).getTime() < INDEX_CHECK_EVERY_DAYS * 86400000;
+    totals.indexing = fresh ? prevIdx : await readGscIndexing(accessToken, siteUrl).catch(() => prevIdx);
     const matches = gscSiteMatches(siteUrl, listing?.business_url as string | null);
     await admin
       .from("listing_gsc_connections")
@@ -198,7 +277,13 @@ export async function syncGscConnection(listingId: string) {
       .eq("listing_id", listingId);
     // The listing's Search Console numbers come from the connection while it works.
     await admin.from("listing_seo_data").upsert(
-      { listing_id: listingId, gsc_total_clicks: totals.clicks, gsc_total_impressions: totals.impressions, gsc_avg_ctr: totals.ctr },
+      {
+        listing_id: listingId,
+        gsc_total_clicks: totals.clicks,
+        gsc_total_impressions: totals.impressions,
+        gsc_avg_ctr: totals.ctr,
+        ...(totals.indexing ? { gsc_indexed_pages: totals.indexing.indexed, gsc_non_indexed_pages: totals.indexing.notIndexed } : {}),
+      },
       { onConflict: "listing_id" }
     );
     if (matches && totals.clicks + totals.impressions > 0) await autoVerifyTrafficFromGsc(listingId, totals);

@@ -710,10 +710,13 @@ export default function AddNewBusinessPage() {
     if (t.pageViews) setGaPageViews(String(t.pageViews));
     if (t.avgEngagementSeconds) setGaEngagementTime(formatDuration(t.avgEngagementSeconds));
   }, []);
-  const onGscTotals = useCallback((t: { clicks: number; impressions: number; ctr: number | null }) => {
+  const onGscTotals = useCallback((t: { clicks: number; impressions: number; ctr: number | null; indexed?: number; notIndexed?: number }) => {
     setGscClicks(String(t.clicks));
     setGscImpressions(String(t.impressions));
     if (t.ctr !== null) setGscCtr(String(t.ctr));
+    // 28 Dec 2026: read from Google (pages in the site's sitemaps, checked about weekly).
+    if (t.indexed !== undefined) setGscIndexed(String(t.indexed));
+    if (t.notIndexed !== undefined) setGscNonIndexed(String(t.notIndexed));
   }, []);
   const [error, setError] = useState<string | null>(null);
 
