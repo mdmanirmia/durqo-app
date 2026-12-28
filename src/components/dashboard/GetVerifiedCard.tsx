@@ -226,7 +226,7 @@ export default function GetVerifiedCard({
         </div>
       </div>
 
-      <div role="tablist" aria-label="Checks" className="flex gap-1 overflow-x-auto border-b border-rule bg-paper-sunk/60 px-3 pt-3">
+      <div role="tablist" aria-label="Checks" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-rule bg-paper-sunk/60 px-3 pt-3">
         {tabs.map((t) => (
           <button
             key={t}
