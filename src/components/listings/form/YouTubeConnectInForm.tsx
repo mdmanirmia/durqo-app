@@ -18,6 +18,7 @@ export type YtFormState = {
     subscribersGained: number;
     subscribersLost: number;
     revenueByMonth: Record<string, number> | null;
+    revenueError?: string | null;
     from: string;
     to: string;
     topVideos?: { videoUrl: string; title: string; views: number | null; likes: number | null; duration: string; publishedOn: string }[];
@@ -66,7 +67,9 @@ export default function YouTubeConnectInForm({
       const body = (await res.json().catch(() => ({ connected: false }))) as YtFormState;
       setState(body);
       const rev = body.totals?.revenueByMonth ?? null;
-      onState(body, keys.map((k) => (rev && rev[k.slice(0, 7)] !== undefined ? String(Math.round(rev[k.slice(0, 7)])) : null)));
+      // 28 Dec 2026: when YouTube reports revenue, every one of the 12 months is
+      // filled (a month with nothing reported is $0), to the cent.
+      onState(body, keys.map((k) => (rev ? String(Math.round((rev[k.slice(0, 7)] ?? 0) * 100) / 100) : null)));
       if (body.connected && body.status === "error") setMsg({ ok: false, text: body.error ?? "YouTube couldn't be read. Try Refresh or reconnect." });
       else if (body.connected) setMsg(null);
     },
@@ -146,7 +149,7 @@ export default function YouTubeConnectInForm({
               {t.revenueByMonth
                 ? "Monthly revenue was filled in under Proof of Revenue."
                 : shown.monetary
-                  ? "YouTube didn't report revenue for this channel (not monetized, or no earnings yet)."
+                  ? `YouTube didn't report revenue for this channel${t.revenueError ? ` (YouTube said: ${t.revenueError})` : ""}. This usually means the channel isn't in the YouTube Partner Program yet. Use the other options under Proof of Revenue, or leave revenue empty if the channel earns nothing.`
                   : "Revenue wasn't shared; you can verify it with the other options under Proof of Revenue."}
               {t.topVideos?.length ? " Your 5 most-viewed videos were filled in under Top Performing Videos." : ""}
             </p>

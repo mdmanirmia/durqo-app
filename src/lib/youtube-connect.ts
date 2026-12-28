@@ -95,6 +95,8 @@ export function channelMatchesUrl(url: string | null | undefined, ch: YtChannel)
 export type YtTotals = {
   /** 28 Dec 2026: the latest date the numbers cover (today). */
   upTo?: string;
+  /** Why revenue couldn't be read (YouTube's own words), when it couldn't. */
+  revenueError?: string | null;
   views: number;
   minutesWatched: number;
   subscribersGained: number;
@@ -188,17 +190,31 @@ export async function fetchYtTotals(accessToken: string, monetary: boolean, now:
   });
   const [views = 0, minutes = 0, gained = 0, lost = 0] = (base.rows?.[0] ?? []).map(Number);
   let revenueByMonth: Record<string, number> | null = null;
+  let revenueError: string | null = null;
   if (monetary) {
     try {
       const rev = await ytReport(accessToken, { startDate: r.start, endDate: today, metrics: "estimatedRevenue", dimensions: "day", sort: "day" });
       revenueByMonth = {};
+      // Every month in the range gets a value: a month YouTube reports nothing for earned $0.
+      for (let d = new Date(`${r.start}T00:00:00Z`); d.toISOString().slice(0, 10) <= today; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+        revenueByMonth[d.toISOString().slice(0, 7)] = 0;
+      }
       for (const row of rev.rows ?? []) {
         const m = String(row[0]).slice(0, 7);
         revenueByMonth[m] = (revenueByMonth[m] ?? 0) + Number(row[1] ?? 0);
       }
       for (const k of Object.keys(revenueByMonth)) revenueByMonth[k] = Math.round(revenueByMonth[k] * 100) / 100;
-    } catch {
+    } catch (e) {
       revenueByMonth = null; // not monetized, or YouTube won't report revenue for this channel
+      const raw = e instanceof Error ? e.message : "";
+      let msg = raw;
+      try {
+        msg = (JSON.parse(raw.replace(/^YouTube Analytics failed: /, "")) as { error?: { message?: string } }).error?.message ?? raw;
+      } catch {
+        // keep the raw text
+      }
+      console.error("[youtube] revenue not readable:", raw.slice(0, 400));
+      revenueError = msg.slice(0, 200) || "YouTube didn't report revenue.";
     }
   }
   let topVideos: YtTopVideo[] = [];
@@ -207,7 +223,7 @@ export async function fetchYtTotals(accessToken: string, monetary: boolean, now:
   } catch {
     topVideos = [];
   }
-  return { views, minutesWatched: minutes, subscribersGained: gained, subscribersLost: lost, revenueByMonth, from: r.from, to: r.to, upTo: today, topVideos };
+  return { views, minutesWatched: minutes, subscribersGained: gained, subscribersLost: lost, revenueByMonth, revenueError, from: r.from, to: r.to, upTo: today, topVideos };
 }
 
 /** Revenue counts as shown when each of the last 3 full months has income. */
