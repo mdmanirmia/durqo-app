@@ -770,10 +770,9 @@ html:has(.dash-bg) {
 }
 
 /* 28 Dec 2026 (owner): Add New Business sections each get their own soft
-   background colour (Durqo green and navy in turn) so they are easy to tell apart. */
-/* Website colours only: Durqo green and Durqo navy, in turn. */
-.form-sec { --sec-bg: #F4FBF8; --sec-head: var(--brand-soft); --sec-line: #BFE9D6; --sec-ink: var(--brand-hover); }
-.form-sec:nth-of-type(even) { --sec-bg: #F6F8FB; --sec-head: #E9EDF4; --sec-line: var(--rule-strong); --sec-ink: var(--navy-secondary); }
+   background colour (soft blue, the owner's pick) so they are easy to tell apart. */
+/* Owner's pick: the soft blue for every section. */
+.form-sec { --sec-bg: #EFF6FF; --sec-head: #DBEAFE; --sec-line: #BFDBFE; --sec-ink: #1D4ED8; }
 .form-sec { background: var(--sec-bg); border-color: var(--sec-line); }
 .form-sec > .form-sec-head { background: var(--sec-head); border-color: var(--sec-line); }
 .form-sec .form-sec-num { border-color: var(--sec-ink); color: var(--sec-ink); background: #fff; }
