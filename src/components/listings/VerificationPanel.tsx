@@ -137,7 +137,7 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
         state={c.state}
         chip={c.state === "verified" ? <SourceChip kind={c.sourceKind} method={c.method} /> : undefined}
         detail={checkDetail(c)}
-        stale={c.state === "verified" && isStaleCheck(c.verifiedAt)}
+        stale={c.state === "verified" && type !== "ownership" && isStaleCheck(c.verifiedAt)}
         note={c.state === "invalidated" && c.endedReason ? `${c.endedReason} Durqo will check it again.` : undefined}
       />
     );

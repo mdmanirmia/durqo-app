@@ -17,6 +17,7 @@ export async function sendVerificationRefreshReminders(admin: AdminClient, now =
     .from("listing_verifications")
     .select("id, listing_id, check_type, listings!inner(id, title, seller_id, status)")
     .eq("status", "verified")
+    .neq("check_type", "ownership") // ownership rarely changes; only numbers get the reminder (owner, 28 Dec)
     .is("refresh_reminder_sent_at", null)
     .lt("verified_at", cutoff)
     .eq("listings.status", "published")

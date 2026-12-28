@@ -520,7 +520,7 @@ function CheckBlock({ listingId, type, rows, publicState, ga, videos, proofs, do
           {methodLabel(active.method)}
           {active.period_start ? ` · ${periodLabel(active.period_start, active.period_end)}` : ""} · checked {dateLabel(active.verified_at)}
           {active.verifier_name ? ` by ${active.verifier_name}` : ""}
-          {isStaleCheck(active.verified_at) ? " · checked 6+ months ago (seller was reminded)" : ""}
+          {type !== "ownership" && isStaleCheck(active.verified_at) ? " · checked 6+ months ago (seller was reminded)" : ""}
           {active.internal_notes ? <span className="block text-ink-faint">Note: {active.internal_notes}</span> : null}
         </p>
       )}

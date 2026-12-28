@@ -373,8 +373,8 @@ export default function VerifyBeforeBuyingPage() {
                 <div className="rounded-xl border border-rule bg-paper-sunk p-5">
                   <h4 className="text-base font-semibold text-ink">Every check shows its date</h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                    Checks don&rsquo;t expire. Each one shows the day it was done and the months its numbers cover, and a
-                    check over 6 months old says so. A check ends if the seller changes something it depends on, such as
+                    Checks don&rsquo;t expire. Each one shows the day it was done and the months its numbers cover, and a revenue
+                    or traffic check over 6 months old says so. A check ends if the seller changes something it depends on, such as
                     the business URL or monthly income, and Durqo checks again.
                   </p>
                 </div>
