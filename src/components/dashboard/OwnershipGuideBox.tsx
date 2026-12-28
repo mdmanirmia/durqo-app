@@ -12,7 +12,7 @@ export default function OwnershipGuideBox({ category, categoryName }: { category
   ];
   return (
     <div className="mt-4 rounded-xl border border-brand/30 bg-brand-soft/40 p-4">
-      <p className="text-sm font-semibold text-ink">How to prove ownership{categoryName ? ` of a ${categoryName.replace(/s$/, "")} listing` : ""}</p>
+      <p className="text-sm font-semibold text-ink">How to prove you own it{categoryName ? ` (${categoryName})` : ""}</p>
       <p className="mt-0.5 text-[13px] leading-5 text-ink-soft">Pick one. They are listed strongest first.</p>
       <ol className="mt-3 space-y-2.5">
         {rows.map((r, i) => (
