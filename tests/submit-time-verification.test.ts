@@ -54,8 +54,8 @@ describe("badge box follows the category", () => {
     expect(badgeSteps("saas").find((x) => x.label.startsWith("Traffic"))?.label).toContain("users");
     expect(badgeSteps("newsletters").find((x) => x.label.startsWith("Traffic"))?.label).toContain("subscribers");
     expect(badgeSteps("domains").some((x) => x.label.startsWith("Traffic"))).toBe(false);
-    expect(badgeSteps("youtube-channels")[0].ways?.map((w) => w.text).join(" ")).toContain("YouTube Studio");
-    expect(badgeSteps("websites")[0].ways?.[1].text).toContain("Domain registration");
+    expect(badgeSteps("youtube-channels")[0].how).toContain("YouTube Studio");
+    expect(badgeSteps("websites")[0].how).toContain("domain or hosting invoice");
   });
 });
 

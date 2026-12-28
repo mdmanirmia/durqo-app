@@ -2,7 +2,6 @@
 // category only, what earns the Verified badge and how each part is proved.
 // The rule itself lives in compute_listing_verified (migration 126) and
 // missingForBadge in verification.ts; this file only words it per category.
-import { ownershipGuide } from "@/lib/ownership-guide";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { trafficRequiredForBadge } from "@/lib/verification";
 import { connectNames } from "@/lib/income-sources";
@@ -53,25 +52,43 @@ export type BadgeStep = {
   label: string;
   needed: "always" | "if_earns" | "if_traffic" | "optional";
   how: string;
-  /** Optional labelled ways, shown as a short list under "how" (28 Dec 2026, owner: say which documents). */
-  ways?: { label: string; text: string }[];
+};
+
+/** Short ownership wording for the badge box (28 Dec 2026, owner: short, same style as the other two cards). */
+const OWNERSHIP_SHORT: Record<string, string> = {
+  websites: "connect Google Analytics or add support@durqo.com to Search Console",
+  "e-commerce": "give Durqo staff access to the store admin",
+  "youtube-channels": "connect YouTube in this form",
+  "social-media-accounts": "give Durqo access to the account",
+  saas: "give Durqo read-only access to the app dashboard",
+  "ai-apps-tools": "give Durqo read-only access to the app dashboard",
+  "apps-tools": "give Durqo access to the developer console",
+  newsletters: "give Durqo access to your newsletter tool",
+  domains: "give Durqo access to your registrar account",
+};
+const OWNERSHIP_DOCS: Record<string, string> = {
+  websites: "a domain or hosting invoice",
+  "e-commerce": "a store plan invoice or domain invoice",
+  "youtube-channels": "a YouTube Studio Permissions screenshot",
+  "social-media-accounts": "an account settings screenshot",
+  saas: "a domain, hosting or company record",
+  "ai-apps-tools": "a domain, hosting or company record",
+  "apps-tools": "a developer console screenshot",
+  newsletters: "a newsletter tool account screenshot",
+  domains: "a registrar screenshot or invoice",
 };
 
 export function badgeSteps(categoryId: string): BadgeStep[] {
-  const guide = ownershipGuide(categoryId);
   const category = CATEGORY_MAP[categoryId];
-  const ownershipHow = "Prove the business is yours in any one of these ways:";
-  const ownershipWays = [
-    ...(guide.access ? [{ label: "Give Durqo access", text: guide.access }] : []),
-    { label: "Documents or screenshots", text: `${guide.documents} The name on it must match your verified ID.` },
-    { label: "Loom recording or live video call", text: guide.liveCall },
-  ];
+  const ownershipHow = `Prove it is yours in any one way: ${OWNERSHIP_SHORT[categoryId] ?? "give Durqo access to the account"}, upload ${
+    OWNERSHIP_DOCS[categoryId] ?? "documents or screenshots"
+  } in your name, send a Loom video, or ask for a live call.`;
   const connect = connectNames(categoryId);
   const revenueHow = `Enter your revenue for the last 12 months, then prove it in any one way: upload an income document or screenshot for each month (for example ${
     REVENUE_SOURCES[categoryId] ?? "payout or bank statements"
   })${connect ? `, connect ${connect}` : ""}, send a Loom video, or ask for a live call. If the business has no revenue yet, this step is skipped.`;
   const steps: BadgeStep[] = [
-    { label: "Business ownership", needed: "always", how: ownershipHow, ways: ownershipWays },
+    { label: "Business ownership", needed: "always", how: ownershipHow },
     { label: "Proof of Revenue", needed: "if_earns", how: revenueHow },
   ];
   const trafficLabel = `Traffic: ${trafficWhat(categoryId)}`;

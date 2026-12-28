@@ -33,7 +33,7 @@ describe("Connect YouTube (owner, 28 Dec 2026)", () => {
   it("YouTube sellers are told about Connect YouTube", () => {
     expect(ownershipGuide("youtube-channels").access).toContain("Connect YouTube");
     expect(ownershipGuide("youtube-channels").methods[0]).toBe("youtube_connected");
-    expect(badgeSteps("youtube-channels")[0].ways?.[0].text).toContain("Connect YouTube");
+    expect(badgeSteps("youtube-channels")[0].how).toContain("connect YouTube");
   });
   it("formats video length like the form", () => {
     expect(isoDurationToClock("PT18M42S")).toBe("18:42");
