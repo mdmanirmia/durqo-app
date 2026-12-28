@@ -191,14 +191,15 @@ async function sitemapUrls(accessToken: string, siteUrl: string, host: string): 
   return [...pages];
 }
 
-export async function readGscIndexing(accessToken: string, siteUrl: string): Promise<GscIndexing | null> {
+export async function readGscIndexing(accessToken: string, siteUrl: string, budgetMs = 20000): Promise<GscIndexing | null> {
+  const stopAt = Date.now() + budgetMs; // never hold up the rest of the sync
   const host = (siteUrl.startsWith("sc-domain:") ? siteUrl.slice(10) : new URL(siteUrl).hostname).replace(/^www\./, "");
   const all = await sitemapUrls(accessToken, siteUrl, host);
   if (!all.length) return null;
   const sample = all.slice(0, INDEX_CHECK_LIMIT);
   let indexed = 0;
   let checked = 0;
-  for (let i = 0; i < sample.length; i += 10) {
+  for (let i = 0; i < sample.length && Date.now() < stopAt; i += 10) {
     const batch = sample.slice(i, i + 10);
     const res = await Promise.all(
       batch.map(async (u) => {
@@ -257,7 +258,7 @@ export async function syncGscConnection(listingId: string) {
     const { data: prev } = await admin.from("listing_gsc_connections").select("totals, site_url").eq("listing_id", listingId).maybeSingle();
     const prevIdx = (prev?.totals as GscTotals | null)?.indexing ?? null;
     const fresh = prevIdx && prev?.site_url === siteUrl && Date.now() - new Date(prevIdx.checkedAt).getTime() < INDEX_CHECK_EVERY_DAYS * 86400000;
-    totals.indexing = fresh ? prevIdx : await readGscIndexing(accessToken, siteUrl).catch(() => prevIdx);
+    totals.indexing = prevIdx; // refreshed below, after the numbers are saved
     const matches = gscSiteMatches(siteUrl, listing?.business_url as string | null);
     await admin
       .from("listing_gsc_connections")
@@ -287,6 +288,16 @@ export async function syncGscConnection(listingId: string) {
       { onConflict: "listing_id" }
     );
     if (matches && totals.clicks + totals.impressions > 0) await autoVerifyTrafficFromGsc(listingId, totals);
+    if (!fresh) {
+      const idx = await readGscIndexing(accessToken, siteUrl).catch(() => null);
+      if (idx) {
+        totals.indexing = idx;
+        await admin.from("listing_gsc_connections").update({ totals }).eq("listing_id", listingId);
+        await admin
+          .from("listing_seo_data")
+          .upsert({ listing_id: listingId, gsc_indexed_pages: idx.indexed, gsc_non_indexed_pages: idx.notIndexed }, { onConflict: "listing_id" });
+      }
+    }
     revalidatePath("/listing/[slug]", "page");
     return totals;
   } catch (err) {
