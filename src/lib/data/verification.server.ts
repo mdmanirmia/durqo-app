@@ -38,7 +38,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
   const [{ data: listing }, { data: rows }, { data: stats }, { data: seo }, { data: gaConn }, { count: trafficProofs }, { data: ytConn }, { data: socialRows }] = await Promise.all([
     admin
       .from("listings")
-      .select("id, status, seller_id, category_id, is_verified, revenue_status, ga_verified, monthly_views, monthly_visitors, subscribers, total_views, followers, active_subscribers, total_downloads, active_clients")
+      .select("id, status, seller_id, category_id, is_verified, revenue_status, revenue_status_set_at, ga_verified, monthly_views, monthly_visitors, subscribers, total_views, followers, active_subscribers, total_downloads, active_clients")
       .eq("id", listingId)
       .maybeSingle(),
     admin
@@ -145,6 +145,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
     reportsIncome,
     reportsTraffic,
     categoryId: listing.category_id ?? undefined,
+    revenueStatusSetAt: (listing.revenue_status_set_at as string | null) ?? null,
     checks,
   };
 }

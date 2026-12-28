@@ -39,6 +39,8 @@ export type ListingVerification = {
   /** True when the business has any traffic data: Google Analytics connected,
    *  traffic numbers on the listing, or Analytics / Search Console screenshots. */
   reportsTraffic: boolean;
+  /** When an admin last set the revenue status (pre-revenue confirmation date). */
+  revenueStatusSetAt?: string | null;
   /** The listing's category (optional so older callers and tests still work). */
   categoryId?: string;
   checks: Record<CheckType, PublicCheck>;

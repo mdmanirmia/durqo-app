@@ -2,7 +2,6 @@ import Link from "next/link";
 import { BadgeCheck, CircleDashed, Clock3, MinusCircle, ShieldCheck, AlertCircle, Plug, FileSearch } from "lucide-react";
 import {
   CHECK_LABELS,
-  REVENUE_STATUS_LABELS,
   dateLabel,
   periodLabel,
   reportedBySeller,
@@ -121,10 +120,10 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
     (t) => (t !== "revenue" || v.reportsIncome || v.revenueStatus === "revenue") && (t !== "traffic" || v.reportsTraffic)
   );
   const ownershipOpen = v.checks.ownership.state !== "verified";
+  // 28 Dec 2026 (owner): a pre-revenue business confirmed by Durqo gets its
+  // own green row (below), not a grey line.
   const revenueLine =
-    v.revenueStatus === "pre_revenue"
-      ? REVENUE_STATUS_LABELS.pre_revenue
-      : v.revenueStatus === "not_disclosed"
+    v.revenueStatus === "not_disclosed"
         ? "The seller has not disclosed revenue."
         : null;
 
@@ -187,6 +186,18 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
           <Row label="Seller identity" state="verified" chip={<SourceChip kind="manual_review" />} detail="Government ID reviewed by Durqo." />
         )}
         {shown.map((t) => rowFor(t))}
+        {v.revenueStatus === "pre_revenue" && v.checks.revenue.state !== "verified" && (
+          <Row
+            label="Revenue"
+            state="verified"
+            chip={<SourceChip kind="manual_review" />}
+            detail={`Pre-revenue: Durqo confirmed the business has no income yet${
+              v.revenueStatusSetAt
+                ? ` (checked on ${new Date(v.revenueStatusSetAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })})`
+                : ""
+            }. Nothing to verify until it starts earning.`}
+          />
+        )}
       </ul>
 
       {(reported.length > 0 || ownershipOpen || revenueLine || !v.identityVerified) && (
