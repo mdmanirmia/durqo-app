@@ -47,7 +47,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
       .eq("listing_id", listingId)
       .order("verified_at", { ascending: false }),
     admin.from("listing_monthly_stats").select("month, income, ga_total_users, ga_page_views").eq("listing_id", listingId),
-    admin.from("listing_seo_data").select("ga_total_users, ga_new_users, ga_total_page_views, gsc_total_clicks, gsc_total_impressions, semrush_total_traffic").eq("listing_id", listingId).maybeSingle(),
+    admin.from("listing_seo_data").select("ga_total_users, ga_new_users, ga_total_page_views, gsc_total_clicks, gsc_total_impressions").eq("listing_id", listingId).maybeSingle(),
     admin.from("listing_ga_connections").select("status").eq("listing_id", listingId).maybeSingle(),
     admin
       .from("listing_images")
@@ -84,7 +84,6 @@ export async function loadListingVerification(listingId: string): Promise<Listin
     // 28 Dec 2026 (owner): Search Console clicks and impressions are traffic too.
     Number(seo?.gsc_total_clicks ?? 0) > 0 ||
     Number(seo?.gsc_total_impressions ?? 0) > 0 ||
-    Number(seo?.semrush_total_traffic ?? 0) > 0 ||
     (stats ?? []).some((s) => Number(s.ga_total_users ?? 0) > 0 || Number(s.ga_page_views ?? 0) > 0) ||
     (trafficProofs ?? 0) > 0;
 
