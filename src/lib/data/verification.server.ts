@@ -35,8 +35,12 @@ export async function loadListingVerification(listingId: string): Promise<Listin
   const admin = createAdminClient();
   if (!admin) return null;
 
-  const [{ data: listing }, { data: rows }, { data: stats }, { data: seo }, { data: gaConn }, { count: trafficProofs }] = await Promise.all([
-    admin.from("listings").select("id, status, seller_id, category_id, is_verified, revenue_status, ga_verified").eq("id", listingId).maybeSingle(),
+  const [{ data: listing }, { data: rows }, { data: stats }, { data: seo }, { data: gaConn }, { count: trafficProofs }, { data: ytConn }] = await Promise.all([
+    admin
+      .from("listings")
+      .select("id, status, seller_id, category_id, is_verified, revenue_status, ga_verified, monthly_views, monthly_visitors, subscribers, total_views, followers, active_subscribers, total_downloads, active_clients")
+      .eq("id", listingId)
+      .maybeSingle(),
     admin
       .from("listing_verifications")
       .select("id, check_type, status, source_kind, method, provider, asset_control, right_to_sell, period_start, period_end, public_summary, verified_at, expires_at, ended_reason")
@@ -50,6 +54,7 @@ export async function loadListingVerification(listingId: string): Promise<Listin
       .select("id", { count: "exact", head: true })
       .eq("listing_id", listingId)
       .in("kind", PROOF_KINDS.traffic ?? []),
+    admin.from("listing_youtube_connections").select("status").eq("listing_id", listingId).maybeSingle(),
   ]);
   if (!listing) return null;
 
@@ -65,8 +70,14 @@ export async function loadListingVerification(listingId: string): Promise<Listin
   const revenueStatus = (listing.revenue_status ?? null) as RevenueStatus | null;
   // 26 Dec 2026 (owner): many businesses have no traffic (or no revenue).
   // Then there is nothing to check, so it isn't shown as "not checked".
+  // 28 Dec 2026 (owner): an audience counts as traffic too (users,
+  // subscribers, followers, customers, downloads), matching
+  // listing_reports_traffic in migration 128.
+  const audience = ["monthly_views", "monthly_visitors", "subscribers", "total_views", "followers", "active_subscribers", "total_downloads", "active_clients"] as const;
   const reportsTraffic =
     !!gaConn ||
+    !!ytConn ||
+    audience.some((k) => Number((listing as Record<string, unknown>)[k] ?? 0) > 0) ||
     Number(seo?.ga_total_users ?? 0) > 0 ||
     Number(seo?.ga_total_page_views ?? 0) > 0 ||
     Number(seo?.semrush_total_traffic ?? 0) > 0 ||

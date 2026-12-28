@@ -604,6 +604,14 @@ export default function AddNewBusinessPage() {
       : [],
   });
   const bad = (k: ListingFieldKey) => showErrors && validation.keys.has(k);
+  // 28 Dec 2026 (owner): traffic is needed for the badge on Websites and on
+  // any business that has traffic data.
+  const trafficNeededInForm =
+    trafficRequiredForBadge(categoryId) ||
+    gaConnectedInForm ||
+    gaImages.length > 0 ||
+    gscImages.length > 0 ||
+    [gaTotalUsers, gaNewUsers, gaPageViews, gscClicks, gscImpressions].some((v) => v.trim() !== "" && v.trim() !== "0");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1548,7 +1556,7 @@ export default function AddNewBusinessPage() {
 
         {category.hasSeoData && (
           <>
-            <Section invalid={bad("ga_images") || bad("ga_access")} badge={trafficRequiredForBadge(categoryId)} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            <Section invalid={bad("ga_images") || bad("ga_access")} badge={trafficNeededInForm} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
               <GaConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGaTotals} onConnectedChange={setGaConnectedInForm} />
               <div className="mb-5 grid gap-4 sm:grid-cols-3">
                 <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} className={inputCls} /></Field>
@@ -1576,7 +1584,7 @@ export default function AddNewBusinessPage() {
               </label>
             </Section>
 
-            <Section invalid={bad("gsc_images") || bad("gsc_access")} badge={trafficRequiredForBadge(categoryId)} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            <Section invalid={bad("gsc_images") || bad("gsc_access")} badge={trafficNeededInForm} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} className={inputCls} /></Field>
                 <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} className={inputCls} /></Field>

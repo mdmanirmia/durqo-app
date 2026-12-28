@@ -49,7 +49,7 @@ export function trafficWhat(categoryId: string): string {
   return TRAFFIC_WHAT[categoryId] ?? "visitors, users or customers";
 }
 
-export type BadgeStep = { label: string; needed: "always" | "if_earns" | "optional"; how: string };
+export type BadgeStep = { label: string; needed: "always" | "if_earns" | "if_traffic" | "optional"; how: string };
 
 export function badgeSteps(categoryId: string): BadgeStep[] {
   const guide = ownershipGuide(categoryId);
@@ -72,19 +72,17 @@ export function badgeSteps(categoryId: string): BadgeStep[] {
       needed: "always",
       how: "Google Analytics (connect it here in the form, or screenshots and support@durqo.com as Viewer) and Search Console (data, screenshots and support@durqo.com added).",
     });
-  } else if (category?.hasSeoData) {
-    steps.push({
-      label: trafficLabel,
-      needed: "optional",
-      how:
-        categoryId === "newsletters"
-          ? "Your subscriber list and open rates: give Durqo access to your newsletter tool, screenshots, a Loom or a live call. Not needed for the badge."
-          : "Google Analytics and Search Console, or access, screenshots, a Loom or a live call. Not needed for the badge; when verified, buyers see “Traffic verified”.",
-    });
-  } else if (categoryId === "youtube-channels") {
-    steps.push({ label: trafficLabel, needed: "optional", how: "Connect YouTube and it's verified automatically, or give YouTube Studio access, a Loom or a live call. Not needed for the badge." });
   } else if (categoryId !== "domains") {
-    steps.push({ label: trafficLabel, needed: "optional", how: "Shown with access, screenshots, a Loom video or a live call. Not needed for the badge." });
+    // 28 Dec 2026 (owner): needed whenever the business has traffic.
+    const how =
+      categoryId === "youtube-channels"
+        ? "Connect YouTube and it's verified automatically, or give YouTube Studio access, a Loom or a live call."
+        : categoryId === "newsletters"
+          ? "Your subscriber list and open rates: give Durqo access to your newsletter tool, screenshots, a Loom or a live call."
+          : category?.hasSeoData
+            ? "Google Analytics (connect it here) and Search Console, or access, screenshots, a Loom or a live call."
+            : "Give Durqo access, screenshots, a Loom video or a live call.";
+    steps.push({ label: trafficLabel, needed: "if_traffic", how: `${how} No traffic data? This step is skipped.` });
   }
   return steps;
 }

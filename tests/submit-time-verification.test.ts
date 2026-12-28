@@ -29,6 +29,8 @@ describe("Websites need verified traffic for the badge (owner, 28 Dec 2026)", ()
   it("a Website without verified traffic is missing Traffic", () => {
     expect(missingForBadge(v({ categoryId: "websites" }))).toEqual(["Traffic"]);
     expect(missingForBadge(v({ categoryId: "saas" }))).toEqual([]);
+    // any business with traffic needs it verified too (owner, 28 Dec 2026)
+    expect(missingForBadge(v({ categoryId: "youtube-channels", reportsTraffic: true }))).toEqual(["Traffic"]);
     expect(checksThatApply(v({ categoryId: "websites" }))).toContain("traffic");
   });
   it("a Website with verified traffic and ownership is complete", () => {
@@ -48,7 +50,7 @@ describe("badge box follows the category", () => {
     ]);
   });
   it("SaaS: traffic optional; Domains: no traffic step", () => {
-    expect(badgeSteps("saas").find((x) => x.label.startsWith("Traffic"))?.needed).toBe("optional");
+    expect(badgeSteps("saas").find((x) => x.label.startsWith("Traffic"))?.needed).toBe("if_traffic");
     expect(badgeSteps("saas").find((x) => x.label.startsWith("Traffic"))?.label).toContain("users");
     expect(badgeSteps("newsletters").find((x) => x.label.startsWith("Traffic"))?.label).toContain("subscribers");
     expect(badgeSteps("domains").some((x) => x.label.startsWith("Traffic"))).toBe(false);

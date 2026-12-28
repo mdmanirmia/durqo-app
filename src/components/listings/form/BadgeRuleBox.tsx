@@ -5,7 +5,7 @@ import { badgeSteps } from "@/lib/badge-rules";
 // only the chosen category's steps to the Verified badge.
 export default function BadgeRuleBox({ categoryId, categoryName }: { categoryId: string; categoryName: string }) {
   const steps = badgeSteps(categoryId);
-  const tag = { always: "Needed", if_earns: "Needed if it earns", optional: "Extra · optional" } as const;
+  const tag = { always: "Needed", if_earns: "Needed if it earns", if_traffic: "Needed if it has traffic", optional: "Extra · optional" } as const;
   return (
     <section className="rounded-2xl bg-[#0B1324] p-5 text-white sm:p-6">
       <div className="flex flex-wrap items-center gap-3">

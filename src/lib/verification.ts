@@ -44,11 +44,19 @@ export type ListingVerification = {
   checks: Record<CheckType, PublicCheck>;
 };
 
-/** 28 Dec 2026 (owner): a Website needs verified traffic for the badge
- *  (matches compute_listing_verified, migration 126). */
+/** 28 Dec 2026 (owner): a Website always needs verified traffic for the
+ *  badge, and so does any business that has traffic (trafficNeededForBadge;
+ *  matches compute_listing_verified, migration 128). */
 export const TRAFFIC_REQUIRED_CATEGORIES = new Set(["websites"]);
 export function trafficRequiredForBadge(categoryId: string | null | undefined): boolean {
   return !!categoryId && TRAFFIC_REQUIRED_CATEGORIES.has(categoryId);
+}
+
+/** Owner, 28 Dec 2026: "jei sob business er traffic thakbe ... Needed": a
+ *  business with traffic data (visitors, users, subscribers, followers ...)
+ *  needs verified traffic for the badge; Websites always do. */
+export function trafficNeededForBadge(v: { categoryId?: string; reportsTraffic: boolean }): boolean {
+  return trafficRequiredForBadge(v.categoryId) || v.reportsTraffic;
 }
 
 export const CHECK_LABELS: Record<CheckType, string> = {
@@ -212,14 +220,14 @@ export function checksThatApply(v: Pick<ListingVerification, "revenueStatus" | "
   return out;
 }
 
-/** Plain-English list of what is still missing for the Verified badge (matches compute_listing_verified, migration 126). */
+/** Plain-English list of what is still missing for the Verified badge (matches compute_listing_verified, migration 128). */
 export function missingForBadge(v: ListingVerification): string[] {
   const out: string[] = [];
   if (!v.reviewed) out.push("Listing review");
   if (v.checks.ownership.state !== "verified") out.push("Business ownership");
   if (v.revenueStatus === "not_disclosed") out.push("Revenue disclosure");
   else if (earnsRevenue(v) && v.checks.revenue.state !== "verified") out.push("Revenue");
-  if (trafficRequiredForBadge(v.categoryId) && v.checks.traffic.state !== "verified") out.push("Traffic");
+  if (trafficNeededForBadge(v) && v.checks.traffic.state !== "verified") out.push("Traffic");
   return out;
 }
 
