@@ -430,6 +430,9 @@ export default function AddNewBusinessPage() {
       setDraftDocs(r.docs);
       setDraftIncomeConns(r.incomeConns);
       setSavedImgs(r.images);
+      // 28 Dec 2026 (owner): income read from a connected account fills
+      // Proof of Revenue (US dollars; months the account reports nothing for are $0).
+      if (Object.keys(r.connectedIncome).length) setPendingIncome(Object.fromEntries(Object.keys(r.connectedIncome).map((m) => [`${m}-01`, String(r.connectedIncome[m])])));
     });
   }, [draftId]);
   const savedOf = (kind: string) => savedImgs.filter((i) => i.kind === kind);

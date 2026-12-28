@@ -371,6 +371,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Yes. Websites can connect Google AdSense, and apps and games can connect AdMob, under Proof of Revenue (Option 2) in the Add New Business form or on your listing's Get verified card. Sign in with the Google account that owns the AdSense or AdMob account. It is read-only: Durqo reads only the estimated monthly earnings for the last 12 complete months, in US dollars as Google reports them. Revenue is verified automatically when the last 3 complete months show income. You can disconnect at any time.",
   },
   {
+    id: "connected-proof-of-revenue",
+    q: "Does a connected account fill in Proof of Revenue?",
+    keys: ["proof of revenue connected", "revenue auto", "auto fill revenue", "connected revenue", "youtube revenue", "stripe revenue"],
+    a: "Yes. When income is read from a connected account (YouTube with revenue access, Stripe, WooCommerce, Google AdSense or AdMob), the 12 monthly Proof of Revenue boxes in Add New Business are filled from it, and on your live listing Proof of Revenue shows the connected numbers with a Connected badge, updated daily, instead of the numbers you typed. Only US-dollar amounts are used and nothing is converted. Income earned outside the connected accounts, such as sponsorships, isn't included; you can still show it with screenshots, a Loom video or a live call.",
+  },
+  {
     id: "connected-data-refresh",
     q: "Do connected accounts keep updating?",
     keys: ["refresh", "update connected", "connected data", "reconnect", "connection broken", "stopped working"],

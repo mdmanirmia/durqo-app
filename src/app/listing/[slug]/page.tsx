@@ -398,24 +398,56 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // data still shows Proof of Income, as the last 12 completed months at $0.
   // Dec 15, 2026: always the last 12 completed months, $0 where the seller
   // reported nothing, matching the 3/6/12-month averages below the chart.
-  // 28 Dec 2026 (owner): a YouTube channel connected with revenue access shows
-  // Proof of Revenue read from YouTube (estimated revenue), updated daily,
-  // instead of the numbers typed by the seller.
-  const ytAdmin = listing.categoryId === "youtube-channels" ? createAdminClient() : null;
-  const { data: ytConn } = ytAdmin
-    ? await ytAdmin.from("listing_youtube_connections").select("status, monetary_access, last_synced_at, totals").eq("listing_id", listing.id).maybeSingle()
-    : { data: null };
-  const ytRev = (ytConn?.status === "active" && ytConn.monetary_access
-    ? ((ytConn.totals as { revenueByMonth?: Record<string, number> | null } | null)?.revenueByMonth ?? null)
-    : null);
-  const incomeSeries = ytRev
-    ? last12MonthSeries(Object.entries(ytRev).map(([m, v]) => ({ month: `${m}-01`, income: v })))
+  // 28 Dec 2026 (owner: "Connected hole proof of revenue data o auto fill"):
+  // when income is read from a connected source (YouTube with revenue access,
+  // Stripe, WooCommerce, Google AdSense, AdMob), Proof of Revenue shows those
+  // numbers, updated daily, with a Connected badge, instead of typed numbers.
+  // Amounts in US dollars only; nothing is converted.
+  const incAdmin = createAdminClient();
+  const [{ data: ytConn }, { data: incConns }, { data: incRows }] = incAdmin
+    ? await Promise.all([
+        listing.categoryId === "youtube-channels"
+          ? incAdmin.from("listing_youtube_connections").select("status, monetary_access, last_synced_at, totals").eq("listing_id", listing.id).maybeSingle()
+          : Promise.resolve({ data: null }),
+        incAdmin.from("listing_income_connections").select("provider, status, last_synced_at, currency").eq("listing_id", listing.id).eq("status", "active"),
+        incAdmin.from("listing_connected_income").select("provider, month, amount, currency").eq("listing_id", listing.id),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
+  const PROVIDER_NAME: Record<string, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+  const connectedByMonth = new Map<string, number>();
+  const connectedSources: string[] = [];
+  let connectedSyncedAt: string | null = null;
+  const ytRev =
+    ytConn?.status === "active" && ytConn.monetary_access
+      ? ((ytConn.totals as { revenueByMonth?: Record<string, number> | null } | null)?.revenueByMonth ?? null)
+      : null;
+  if (ytRev) {
+    connectedSources.push("YouTube Analytics");
+    connectedSyncedAt = (ytConn?.last_synced_at as string | null) ?? null;
+    for (const [m, v] of Object.entries(ytRev)) connectedByMonth.set(m, (connectedByMonth.get(m) ?? 0) + Number(v));
+  }
+  for (const c of (incConns ?? []) as { provider: string; last_synced_at: string | null; currency: string | null }[]) {
+    const rows = ((incRows ?? []) as { provider: string; month: string; amount: number; currency: string }[]).filter(
+      (r) => r.provider === c.provider && String(r.currency).toUpperCase() === "USD"
+    );
+    if (!rows.length) continue;
+    connectedSources.push(PROVIDER_NAME[c.provider] ?? c.provider);
+    if (c.last_synced_at && (!connectedSyncedAt || c.last_synced_at > connectedSyncedAt)) connectedSyncedAt = c.last_synced_at;
+    for (const r of rows) {
+      const m = String(r.month).slice(0, 7);
+      connectedByMonth.set(m, (connectedByMonth.get(m) ?? 0) + Number(r.amount));
+    }
+  }
+  const incomeSeries = connectedSources.length
+    ? last12MonthSeries([...connectedByMonth.entries()].map(([m, v]) => ({ month: `${m}-01`, income: Math.round(v * 100) / 100 })))
     : last12MonthSeries(listing.monthlyStats);
-  const incomeConnected = ytRev
+  const incomeConnected = connectedSources.length
     ? {
-        source: "YouTube Analytics",
-        syncedAt: (ytConn?.last_synced_at as string | null) ?? null,
-        note: "YouTube's estimated revenue for this channel (ads and other YouTube earnings). Income earned outside YouTube, such as sponsorships, isn't included.",
+        source: connectedSources.join(" + "),
+        syncedAt: connectedSyncedAt,
+        note: ytRev
+          ? "Includes YouTube's estimated revenue (ads and other YouTube earnings). Income earned outside the connected accounts, such as sponsorships, isn't included."
+          : "Read directly from the connected accounts. Income earned elsewhere isn't included.",
       }
     : null;
 

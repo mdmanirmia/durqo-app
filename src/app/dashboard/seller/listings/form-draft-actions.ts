@@ -1,6 +1,7 @@
 "use server";
 
 import { gscSiteMatches } from "@/lib/google-extra-connect";
+import { lastCompleteMonths } from "@/lib/integrations/income-math";
 
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
@@ -219,7 +220,14 @@ export async function revertFormDraft(listingId: string): Promise<R> {
 /** What the form shows inside its cards for a draft: ownership documents,
  *  income connections and the Google Analytics connection. */
 export async function getFormDraftState(listingId: string): Promise<
-  R<{ docs: SellerOwnershipDoc[]; incomeConns: SellerIncomeConn[]; ga: { status: string; property: string | null } | null; images: DraftImage[] }>
+  R<{
+    docs: SellerOwnershipDoc[];
+    incomeConns: SellerIncomeConn[];
+    ga: { status: string; property: string | null } | null;
+    images: DraftImage[];
+    /** 28 Dec 2026: income read from active connections, US dollars by "YYYY-MM". */
+    connectedIncome: Record<string, number>;
+  }>
 > {
   const c = await myDraft(listingId);
   if (!c) return { ok: false, error: "Draft not found." };
@@ -237,6 +245,20 @@ export async function getFormDraftState(listingId: string): Promise<
     c.admin.from("listing_connected_income").select("provider").eq("listing_id", listingId),
     c.admin.from("listing_ga_connections").select("status, ga_property_display_name").eq("listing_id", listingId).maybeSingle(),
   ]);
+  const active = new Set((conns ?? []).filter((r) => r.status === "active").map((r) => r.provider as string));
+  const { data: incRows } = active.size
+    ? await c.admin.from("listing_connected_income").select("provider, month, amount, currency").eq("listing_id", listingId)
+    : { data: [] };
+  const connectedIncome: Record<string, number> = {};
+  // With a working connection, a month it reports nothing for earned $0.
+  if ((incRows ?? []).some((r) => active.has(r.provider as string) && String(r.currency).toUpperCase() === "USD")) {
+    for (const m of lastCompleteMonths(12)) connectedIncome[m] = 0;
+  }
+  for (const r of incRows ?? []) {
+    if (!active.has(r.provider as string) || String(r.currency).toUpperCase() !== "USD") continue;
+    const m = String(r.month).slice(0, 7);
+    connectedIncome[m] = Math.round(((connectedIncome[m] ?? 0) + Number(r.amount)) * 100) / 100;
+  }
   const { data: imgs } = await c.admin
     .from("listing_images")
     .select("id, url, kind, month")
@@ -256,6 +278,7 @@ export async function getFormDraftState(listingId: string): Promise<
       label: (r.account_label as string | null) ?? null,
     })),
     ga: ga ? { status: ga.status as string, property: (ga.ga_property_display_name as string | null) ?? null } : null,
+    connectedIncome,
     images: (imgs ?? []).map((i) => ({
       id: String(i.id),
       kind: i.kind as string,
