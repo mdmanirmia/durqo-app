@@ -47,17 +47,40 @@ export function parseYouTubeState(state: string | null): { listingId: string; po
   return { listingId: popup ? rest.slice(0, -2) : rest, popup };
 }
 
-export type YtChannel = { id: string; title: string; handle: string | null };
+export type YtChannel = {
+  id: string;
+  title: string;
+  handle: string | null;
+  // 28 Dec 2026: the channel's public numbers, read through the connection
+  // (no API key needed), so the form's channel stats fill in even when the
+  // Channel URL lookup can't run.
+  subscribers?: number | null;
+  totalViews?: number | null;
+  totalVideos?: number | null;
+  publishedOn?: string | null;
+  avatarUrl?: string | null;
+};
 
 export async function fetchMyChannel(accessToken: string): Promise<YtChannel | null> {
-  const res = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
+  const res = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true", {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) throw new Error(`YouTube didn't return the channel: ${await res.text()}`);
   const body = await res.json();
   const c = body.items?.[0];
   if (!c) return null;
-  return { id: String(c.id), title: String(c.snippet?.title ?? ""), handle: (c.snippet?.customUrl as string | undefined) ?? null };
+  const st = c.statistics ?? {};
+  const num = (v: unknown) => (v === undefined || v === null ? null : Number(v));
+  return {
+    id: String(c.id),
+    title: String(c.snippet?.title ?? ""),
+    handle: (c.snippet?.customUrl as string | undefined) ?? null,
+    subscribers: st.hiddenSubscriberCount ? null : num(st.subscriberCount),
+    totalViews: num(st.viewCount),
+    totalVideos: num(st.videoCount),
+    publishedOn: typeof c.snippet?.publishedAt === "string" ? c.snippet.publishedAt.slice(0, 10) : null,
+    avatarUrl: (c.snippet?.thumbnails?.high?.url ?? c.snippet?.thumbnails?.default?.url ?? null) as string | null,
+  };
 }
 
 /** Whether the listing's channel URL points at this channel (by id or @handle). */
@@ -81,7 +104,14 @@ export type YtTotals = {
   to: string;
   /** The channel's 5 most-viewed videos (all time), for Top Performing Videos. */
   topVideos?: YtTopVideo[];
+  /** The connected channel and its public numbers (set by the sync). */
+  channel?: YtChannel;
 };
+
+/** studio.youtube.com and other links -> the public channel link buyers can open. */
+export function publicChannelUrl(ch: Pick<YtChannel, "id" | "handle">): string {
+  return ch.handle ? `https://www.youtube.com/${ch.handle.startsWith("@") ? ch.handle : `@${ch.handle}`}` : `https://www.youtube.com/channel/${ch.id}`;
+}
 
 export type YtTopVideo = { videoUrl: string; title: string; views: number | null; likes: number | null; duration: string; publishedOn: string };
 

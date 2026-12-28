@@ -54,7 +54,7 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
     const fresh = await refreshAccessToken(conn.refresh_token as string);
     const channel = await fetchMyChannel(fresh.access_token);
     if (!channel) throw new Error("No YouTube channel on that Google account.");
-    const totals = await fetchYtTotals(fresh.access_token, !!conn.monetary_access);
+    const totals = { ...(await fetchYtTotals(fresh.access_token, !!conn.monetary_access)), channel };
     await admin
       .from("listing_youtube_connections")
       .update({

@@ -20,7 +20,10 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: "Please log in again." }, { status: 401 });
   const { data: listing } = await admin.from("listings").select("seller_id").eq("id", listingId).maybeSingle();
   if (!listing || listing.seller_id !== user.id) return NextResponse.json({ error: "Listing not found." }, { status: 404 });
-  if (u.searchParams.get("refresh") === "1") {
+  // A connection made before the channel's public numbers were stored is read again once.
+  const { data: had } = await admin.from("listing_youtube_connections").select("totals").eq("listing_id", listingId).maybeSingle();
+  const needsChannel = !!had && !(had.totals as { channel?: unknown } | null)?.channel;
+  if (u.searchParams.get("refresh") === "1" || needsChannel) {
     try {
       await syncYouTubeConnection(listingId);
     } catch {

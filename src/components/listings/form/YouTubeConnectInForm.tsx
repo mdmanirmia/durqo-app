@@ -21,6 +21,16 @@ export type YtFormState = {
     from: string;
     to: string;
     topVideos?: { videoUrl: string; title: string; views: number | null; likes: number | null; duration: string; publishedOn: string }[];
+    channel?: {
+      id: string;
+      title: string;
+      handle: string | null;
+      subscribers?: number | null;
+      totalViews?: number | null;
+      totalVideos?: number | null;
+      publishedOn?: string | null;
+      avatarUrl?: string | null;
+    };
   } | null;
 };
 

@@ -36,6 +36,7 @@ import RevenueVerifyOptions from "@/components/listings/form/RevenueVerifyOption
 import OwnershipOptions from "@/components/listings/form/OwnershipOptions";
 import YouTubeConnectInForm, { type YtFormState } from "@/components/listings/form/YouTubeConnectInForm";
 import NewsletterStats from "@/components/listings/form/NewsletterStats";
+import { publicChannelUrl } from "@/lib/youtube-connect";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import { createFormDraft, findMyFormDraft, getFormDraftState, revertFormDraft, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
@@ -463,6 +464,33 @@ export default function AddNewBusinessPage() {
     setYtConnected(!!st.connected && st.status !== "error");
     setYtRevenueRead(!!st.connected && !!st.totals?.revenueByMonth);
     if (monthValues.some((v) => v !== null)) setMonthlyIncome((prev) => prev.map((v, i) => monthValues[i] ?? v));
+    // Channel statistics from the connection itself (works even when the
+    // Channel URL lookup can't), and a Studio link becomes the public link.
+    const ch = st.totals?.channel;
+    if (st.connected && ch) {
+      const age = ch.publishedOn ? Math.max(0, Math.floor((Date.now() - new Date(ch.publishedOn).getTime()) / (365.25 * 86400000))) : null;
+      setQuickStats((prev) => ({
+        ...prev,
+        ...(ch.subscribers != null ? { subscribers: String(ch.subscribers) } : {}),
+        ...(ch.totalViews != null ? { total_views: String(ch.totalViews) } : {}),
+        ...(ch.totalVideos != null ? { total_videos: String(ch.totalVideos) } : {}),
+        ...(age !== null ? { channel_age: String(age) } : {}),
+      }));
+      setChannelOverview((prev) =>
+        prev ?? {
+          channelTitle: ch.title,
+          channelHandle: ch.handle,
+          channelAvatarUrl: ch.avatarUrl ?? null,
+          channelCreatedOn: ch.publishedOn ?? null,
+          avgViewsPerVideo: ch.totalViews != null && ch.totalVideos ? Math.round(ch.totalViews / ch.totalVideos) : null,
+          recentAvgViews: null,
+          recentAvgLikes: null,
+          engagementRatePercent: null,
+        }
+      );
+      setChannelLookup("done");
+      setBusinessUrl((u) => (!u.trim() || /studio\.youtube\.com/i.test(u) ? publicChannelUrl(ch) : u));
+    }
     // Top Performing Videos: filled from the channel only where the seller hasn't typed a video yet.
     const top = st.totals?.topVideos ?? [];
     if (top.length) {
