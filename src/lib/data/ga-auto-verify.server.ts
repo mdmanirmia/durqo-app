@@ -38,7 +38,7 @@ export async function autoVerifyTrafficFromGa(listingId: string, now: Date = new
     method: "ga4_connected",
     period_start: start,
     period_end: end,
-    public_summary: "Visitors read automatically from the website's Google Analytics, connected by the seller.",
+    public_summary: "Visitors and page views for the last 90 days.",
     expires_at: null,
   });
 }

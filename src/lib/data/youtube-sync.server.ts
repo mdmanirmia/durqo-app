@@ -72,7 +72,7 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
       .eq("listing_id", listingId);
     try {
       if (totals.views > 0) {
-        await autoVerify(listingId, "traffic", totals, "Views, watch time and subscribers read automatically from the channel's YouTube Analytics, connected by the seller.");
+        await autoVerify(listingId, "traffic", totals, "Views, watch time and subscribers for the last 12 months.");
       }
       if (ytRevenueVerifiable(totals)) {
         const months = Object.values(totals.revenueByMonth ?? {});
@@ -81,7 +81,7 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
           listingId,
           "revenue",
           totals,
-          `Income read automatically from YouTube Analytics (estimated revenue): about $${Math.round(avg).toLocaleString("en-US")} a month on average.`
+          `Estimated revenue: about $${Math.round(avg).toLocaleString("en-US")} a month on average over the last 12 months.`
         );
       }
     } catch (e) {
