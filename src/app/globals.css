@@ -770,12 +770,10 @@ html:has(.dash-bg) {
 }
 
 /* 28 Dec 2026 (owner): Add New Business sections each get their own soft
-   background colour (five colours in turn) so they are easy to tell apart. */
-.form-sec { --sec-bg: #F0FDF4; --sec-head: #DCFCE7; --sec-line: #BBF7D0; --sec-ink: #15803D; }
-.form-sec:nth-of-type(5n + 2) { --sec-bg: #EFF6FF; --sec-head: #DBEAFE; --sec-line: #BFDBFE; --sec-ink: #1D4ED8; }
-.form-sec:nth-of-type(5n + 3) { --sec-bg: #F5F3FF; --sec-head: #EDE9FE; --sec-line: #DDD6FE; --sec-ink: #6D28D9; }
-.form-sec:nth-of-type(5n + 4) { --sec-bg: #FFFBEB; --sec-head: #FEF3C7; --sec-line: #FDE68A; --sec-ink: #B45309; }
-.form-sec:nth-of-type(5n + 5) { --sec-bg: #F0FDFA; --sec-head: #CCFBF1; --sec-line: #99F6E4; --sec-ink: #0F766E; }
+   background colour (Durqo green and navy in turn) so they are easy to tell apart. */
+/* Website colours only: Durqo green and Durqo navy, in turn. */
+.form-sec { --sec-bg: #F4FBF8; --sec-head: var(--brand-soft); --sec-line: #BFE9D6; --sec-ink: var(--brand-hover); }
+.form-sec:nth-of-type(even) { --sec-bg: #F6F8FB; --sec-head: #E9EDF4; --sec-line: var(--rule-strong); --sec-ink: var(--navy-secondary); }
 .form-sec { background: var(--sec-bg); border-color: var(--sec-line); }
 .form-sec > .form-sec-head { background: var(--sec-head); border-color: var(--sec-line); }
 .form-sec .form-sec-num { border-color: var(--sec-ink); color: var(--sec-ink); background: #fff; }
