@@ -64,7 +64,7 @@ function SourceChip({ kind, method }: { kind?: string; method?: string }) {
   );
 }
 
-function Row({ label, state, detail, chip, note }: { label: string; state: RowState; detail?: string; chip?: React.ReactNode; note?: string }) {
+function Row({ label, state, detail, chip, note, stale }: { label: string; state: RowState; detail?: string; chip?: React.ReactNode; note?: string; stale?: boolean }) {
   return (
     <li className="flex gap-3 px-5 py-3.5 sm:px-6">
       <span className="mt-0.5 shrink-0">
@@ -76,6 +76,13 @@ function Row({ label, state, detail, chip, note }: { label: string; state: RowSt
           {chip}
         </div>
         {detail && <p className="mt-0.5 text-[13px] leading-5 text-ink-soft">{detail}</p>}
+        {/* 28 Dec 2026 (owner): light red so buyers notice an old check; the badge stays. */}
+        {stale && (
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-danger-soft px-2.5 py-0.5 text-[11px] font-semibold text-danger">
+            <Clock3 size={11} aria-hidden />
+            Checked 6+ months ago
+          </span>
+        )}
         {note && <p className="mt-0.5 text-[13px] leading-5 text-[#92400E]">{note}</p>}
       </div>
       <span
@@ -100,7 +107,6 @@ function checkDetail(c: PublicCheck) {
     const period = periodLabel(c.periodStart, c.periodEnd);
     if (period) parts.push(period);
   }
-  if (c.state === "verified" && isStaleCheck(c.verifiedAt)) parts.push("Checked 6+ months ago");
   if (c.summary) parts.push(c.summary);
   return parts.join(" · ");
 }
@@ -131,6 +137,7 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
         state={c.state}
         chip={c.state === "verified" ? <SourceChip kind={c.sourceKind} method={c.method} /> : undefined}
         detail={checkDetail(c)}
+        stale={c.state === "verified" && isStaleCheck(c.verifiedAt)}
         note={c.state === "invalidated" && c.endedReason ? `${c.endedReason} Durqo will check it again.` : undefined}
       />
     );
