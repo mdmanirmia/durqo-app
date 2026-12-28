@@ -77,6 +77,7 @@ import ChatWithSellerButton from "@/components/ChatWithSellerButton";
 import { sellerProfilePath } from "@/lib/seller-url";
 import GatedContent from "@/components/GatedContent";
 import ConnectedBadge from "@/components/ConnectedBadge";
+import { gscSiteMatches } from "@/lib/google-extra-connect";
 import Container from "@/components/ui/Container";
 import { Badge, statusLabel } from "@/components/ui/Badge";
 import { OverviewText } from "@/components/listings/OverviewText";
@@ -516,9 +517,10 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // Connected like Google Analytics, numbers read daily, no screenshots needed.
   const gscConnAdmin = category?.hasSeoData ? createAdminClient() : null;
   const { data: gscConn } = gscConnAdmin
-    ? await gscConnAdmin.from("listing_gsc_connections").select("status, site_matches, last_synced_at").eq("listing_id", listing.id).maybeSingle()
+    ? await gscConnAdmin.from("listing_gsc_connections").select("status, site_url, last_synced_at").eq("listing_id", listing.id).maybeSingle()
     : { data: null };
-  const gscConnected = gscConn?.status === "active" && !!gscConn.site_matches;
+  // Matched live: the seller may have typed the website after connecting.
+  const gscConnected = gscConn?.status === "active" && !!gscConn.site_url && gscSiteMatches(gscConn.site_url as string, listing.businessUrl);
   const gscSyncedAt = (gscConn?.last_synced_at as string | null) ?? null;
   const hasGscData =
     gscImageUrls.length > 0 ||

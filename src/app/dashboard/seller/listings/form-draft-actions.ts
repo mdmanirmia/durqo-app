@@ -1,5 +1,7 @@
 "use server";
 
+import { gscSiteMatches } from "@/lib/google-extra-connect";
+
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -145,6 +147,14 @@ export async function updateFormDraftBasics(listingId: string, input: { category
   const title = input.title.trim().slice(0, 200);
   if (!title) return { ok: true };
   await c.admin.from("listings").update({ title, category_id: input.categoryId, business_url: input.businessUrl?.trim() || null }).eq("id", listingId);
+  // 28 Dec 2026: a Search Console site connected before the website was typed now matches.
+  const { data: gsc } = await c.admin.from("listing_gsc_connections").select("site_url").eq("listing_id", listingId).maybeSingle();
+  if (gsc?.site_url) {
+    await c.admin
+      .from("listing_gsc_connections")
+      .update({ site_matches: gscSiteMatches(gsc.site_url as string, input.businessUrl ?? null) })
+      .eq("listing_id", listingId);
+  }
   return { ok: true };
 }
 
