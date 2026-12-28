@@ -1019,7 +1019,7 @@ export default function AddNewBusinessPage() {
 
         <BadgeRuleBox categoryId={categoryId} categoryName={category.name} />
 
-        <Section title="Business basics">
+        <Section title="Business Basics">
         <div className="grid gap-4 sm:grid-cols-2" data-title-field>
           <Field invalid={bad("title")} label={categoryId === "youtube-channels" ? "Channel Name" : categoryId === "websites" ? "Website title" : categoryId === "social-media-accounts" ? "Account Name" : categoryId === "apps-tools" ? "App Name" : categoryId === "domains" ? "Domain Name" : categoryId === PRODUCT_CATEGORY ? "Product title" : "Business title"}>
             <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Southbound Coffee Co." className={inputCls} />
@@ -1061,7 +1061,7 @@ export default function AddNewBusinessPage() {
         </Section>
 
         {categoryId === "youtube-channels" && (
-          <Section title="Connect your YouTube channel" hint="The quickest way to verify: one connection covers ownership, views and (for monetized channels) revenue.">
+          <Section title="Connect Your YouTube Channel" hint="The quickest way to verify: one connection covers ownership, views and (for monetized channels) revenue.">
             <YouTubeConnectInForm draftId={draftId} ensureDraft={ensureDraft} monthKeys={MONTH_KEYS} onState={onYtState} />
           </Section>
         )}
@@ -1145,7 +1145,7 @@ export default function AddNewBusinessPage() {
           null
         ) : (
           category.quickStats.includes("age") && (
-            <Section title="Business details">
+            <Section title="Business Details">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field invalid={bad("age")} label={ageLabel}>
                   <input
@@ -1207,7 +1207,7 @@ export default function AddNewBusinessPage() {
 
         {categoryId === "newsletters" && (
           <Section
-            title="Newsletter statistics"
+            title="Newsletter Statistics"
             hint="Your subscribers are your traffic. Shown as Quick Stats on your published listing; verify them under Business ownership or with screenshots of your newsletter tool."
           >
             <NewsletterStats
@@ -1737,7 +1737,7 @@ export default function AddNewBusinessPage() {
           </Section>
         )}
 
-        <Section title="Business ownership" hint="Prove the business is yours. The steps follow the category you picked.">
+        <Section title="Business Ownership" hint="Prove the business is yours. The steps follow the category you picked.">
           <OwnershipOptions
             categoryId={categoryId}
             hasSeoData={category.hasSeoData}
