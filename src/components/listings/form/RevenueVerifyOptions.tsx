@@ -42,7 +42,10 @@ export default function RevenueVerifyOptions({
   categoryId,
   savedImages = [],
   onRemoveSaved,
+  revenueConnected = false,
 }: {
+  /** 28 Dec 2026 (owner): income is read from a connected account, so no uploads are needed. */
+  revenueConnected?: boolean;
   /** 28 Dec 2026: income screenshots already saved with the draft. */
   savedImages?: { id: string; month: string | null; name: string }[];
   onRemoveSaved?: (id: string) => void;
@@ -86,6 +89,11 @@ export default function RevenueVerifyOptions({
       <p className="mt-1 text-xs text-ink-faint">Use one option or more. Each option has its own upload or button right under it.</p>
 
       <OptionBox n={1} title="Upload each month’s income image or document" active={option1Used}>
+        {revenueConnected && (
+          <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-brand-strong">
+            Not needed: your income is read from your connected account and updated daily, so no images are required. You can still add some if you want.
+          </p>
+        )}
         <p className="mt-1 text-xs leading-5 text-ink-faint">
           Upload bank statements, payment processor dashboards, etc. (PDF, PNG, JPG). These images will be shown publicly on your listing so buyers can
           verify your revenue. {months.length ? `${filled} of ${months.length} months uploaded.` : ""}

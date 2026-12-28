@@ -1727,7 +1727,11 @@ export default function AddNewBusinessPage() {
           />
         </Section>
 
-        <Section invalid={bad("income_images")} title="Proof of Revenue" hint="Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image.">
+        <Section invalid={bad("income_images")} title="Proof of Revenue" hint={
+            ytRevenueRead || draftIncomeConns.some((c) => c.status === "active")
+              ? "Monthly revenue for the last 12 months, read from your connected account and updated daily. No proof images needed."
+              : "Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image, or connect your income source."
+          }>
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">1 · Enter the data</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {MONTHS.map((m, i) => (
@@ -1756,6 +1760,7 @@ export default function AddNewBusinessPage() {
             reloadDraft={reloadDraft}
             youtubeConnected={ytConnected}
             categoryId={categoryId}
+            revenueConnected={ytRevenueRead || draftIncomeConns.some((c) => c.status === "active")}
             savedImages={savedOf("proof_of_income")}
             onRemoveSaved={removeSaved}
           />

@@ -141,9 +141,12 @@ export default function IncomeHistoryPanel({
       {/* The "View Proof of Income Images" trigger lives inside this same
           card, in its own footer strip, rather than as a separate floating
           button below it. */}
-      <div className="border-t border-rule px-5 py-4 sm:px-6">
-        <ProofGalleryButton label="Proof of Revenue" images={images} count={4} />
-      </div>
+      {/* 28 Dec 2026 (owner): read from a connected account, so no screenshots are needed. */}
+      {!connected && (
+        <div className="border-t border-rule px-5 py-4 sm:px-6">
+          <ProofGalleryButton label="Proof of Revenue" images={images} count={4} />
+        </div>
+      )}
     </div>
   );
 }
