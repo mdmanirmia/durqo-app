@@ -70,19 +70,19 @@ export default function WishlistButton({
     // as a lighter, secondary action next to it now instead of a third
     // equally-weighted button.
     return (
-      <div className="flex flex-col items-center gap-1">
+      <div className="flex flex-col items-stretch gap-1">
         <button
           type="button"
           onClick={handleClick}
           disabled={busy || isDemo}
           title={title}
-          // 28 Dec 2026 (owner): its own colour, a soft rose heart, so it stands apart from the buttons above.
-          className="group flex items-center justify-center gap-1.5 py-1 text-sm font-semibold text-[#BE123C] transition-colors hover:text-[#9F1239] disabled:opacity-60 dark:text-[#FB7185]"
+          // 28 Dec 2026 (owner): its own colour, a soft rose button, so it stands apart from the buttons above.
+          className="group flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] py-2.5 text-sm font-semibold text-[#BE123C] transition-colors hover:border-[#FDA4AF] hover:text-[#9F1239] disabled:opacity-60 dark:border-[#9F1239]/50 dark:bg-[#4C0519]/40 dark:text-[#FB7185]"
         >
           <Heart size={15} className={saved ? "fill-[#E11D48] text-[#E11D48]" : "text-[#E11D48] group-hover:fill-[#FFE4E6]"} />
           {isDemo ? "Sample listing" : saved ? "Saved to Wishlist" : "Add to Wishlist"}
         </button>
-        {error && <span className="text-xs text-red-600">Couldn&apos;t save - please try again.</span>}
+        {error && <span className="text-center text-xs text-red-600">Couldn&apos;t save - please try again.</span>}
       </div>
     );
   }
