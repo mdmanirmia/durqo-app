@@ -9,6 +9,10 @@ code is live**, never before.
 1. `supabase/migrations/098_listing_proofs_private.sql`: makes the listing-proofs bucket private.
    Run right after the release deploy succeeds. Check after: a listing's proof images open for a
    signed-in visitor, and an old `/object/public/listing-proofs/...` link returns an error.
+2. `supabase/migrations/124_verification_no_expiry.sql` (owner, 28 Dec 2026): checks stop expiring,
+   time-expired checks come back, reminder column added. Run right after the release deploy (the
+   old live code still shows expiry dates). Check after: a listing's Verification panel shows
+   "Verified on ..." and no "valid until".
 
 ## Settings to check at release
 - `ESCROW_CONFIRMED`: Escrow.com is ON by default (owner, 26 Dec 2026 23:37). Set it to `false` only to hide Escrow.com.
@@ -28,8 +32,8 @@ Run them by hand with `npm test`. Tests live in `tests/`. Every new feature adds
 develop is 97 commits ahead of main (250 files). Tests: 145 passing; build passes.
 
 ### Before merging
-- Database: migrations 099 to 122 are already applied to the shared database (all additive).
-  Only 098 waits for release day (see above).
+- Database: migrations 099 to 123 are already applied to the shared database (all additive).
+  098 and 124 wait for release day (see above).
 - Vercel Production settings:
   - `INTEGRATIONS_ENCRYPTION_KEY`: recommended to set now (a long random value), before any
     seller connects Stripe or WooCommerce. Without it the service-role key is used. Never change
@@ -56,7 +60,7 @@ develop is 97 commits ahead of main (250 files). Tests: 145 passing; build passe
 
 ### Merge
 1. `git checkout main && git merge --no-ff develop` then push; wait for the Vercel production deploy.
-2. Run 098 (above).
+2. Run 098 and 124 (above).
 3. Check: homepage, /buy, a listing signed out and signed in, seller dashboard, an offer screen,
    /valuation, admin dashboard, admin Health. Watch Vercel logs for the 10-minute job for 30 minutes.
 
