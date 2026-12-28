@@ -50,15 +50,16 @@ export default function MakeOfferButton({
       <button
         type="button"
         onClick={() => (signedIn ? setOpen(true) : router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`))}
-        className="flex items-center justify-center gap-2 rounded-xl border border-rule bg-paper py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand-strong"
+        // 28 Dec 2026 (owner): the soft green that "Pay in BDT" had now marks Make an Offer.
+        className="flex items-center justify-center gap-2 rounded-xl border border-brand/30 bg-brand-soft/70 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-brand"
       >
-        <HandCoins size={16} /> Make an offer
+        <HandCoins size={16} className="text-brand-hover" /> Make an Offer
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Make an offer">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Make an Offer">
           <div className="w-full max-w-md rounded-t-2xl bg-paper-raised p-5 shadow-xl sm:rounded-2xl">
             <div className="flex items-start justify-between">
-              <h2 className="text-lg font-semibold text-ink">Make an offer</h2>
+              <h2 className="text-lg font-semibold text-ink">Make an Offer</h2>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 text-ink-soft hover:bg-paper-sunk">
                 <X size={18} />
               </button>

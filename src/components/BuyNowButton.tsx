@@ -384,7 +384,6 @@ export default function BuyNowButton({
               icon={Landmark}
               label="Pay in BDT"
               description="bKash, Nagad, Rocket, Card or Bank via SSLCommerz"
-              highlighted
               badge={preferBdt ? "Recommended" : undefined}
               onClick={openSslModal}
               disabled={busy}

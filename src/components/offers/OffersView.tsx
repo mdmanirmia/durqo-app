@@ -175,7 +175,7 @@ export default function OffersView({ offers, side }: { offers: OfferView[]; side
       </p>
       {!offers.length && (
         <p className="mt-6 rounded-xl border border-dashed border-rule p-6 text-sm text-ink-soft">
-          {side === "buyer" ? "You haven't made any offers yet. Use \"Make an offer\" on a listing." : "No offers on your listings yet."}
+          {side === "buyer" ? "You haven't made any offers yet. Use \"Make an Offer\" on a listing." : "No offers on your listings yet."}
         </p>
       )}
       {active.length > 0 && <ul className="mt-5 space-y-4">{active.map((o) => <OfferCard key={o.id} o={o} side={side} now={now} />)}</ul>}
