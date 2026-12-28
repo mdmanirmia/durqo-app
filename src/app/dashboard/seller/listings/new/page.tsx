@@ -5,7 +5,7 @@ import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY,
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIncomeMonths } from "@/lib/income-months";
-import { BarChart3, CheckCircle2, CircleDollarSign, FileText, LineChart, Plus, ShieldCheck, Sparkles, Store, Trash2, Upload, type LucideIcon } from "lucide-react";
+import { BarChart3, CheckCircle2, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 import FeaturedTour from "@/components/listings/FeaturedTour";
 import DashboardShell from "@/components/dashboard/DashboardShell";
@@ -75,60 +75,32 @@ const NO_AUTO_QUICK_STAT_CATEGORY = "domains";
 // so this must be a public bucket, not a private/signed-URL one.
 const STORAGE_BUCKET = "listing-proofs";
 
-// 28 Dec 2026 (owner): sections were hard to tell apart. Each card now has a
-// coloured top line and a tinted header with an icon; the colour follows the
-// kind of section (basics, money, traffic, ownership, listing content).
-type SectionTone = "basics" | "money" | "traffic" | "trust" | "content";
-const TONES: Record<SectionTone, { bar: string; head: string; chip: string; Icon: LucideIcon }> = {
-  basics: { bar: "border-t-[#334155]", head: "bg-[#F1F5F9]", chip: "bg-[#334155] text-white", Icon: Store },
-  money: { bar: "border-t-[#059669]", head: "bg-[#ECFDF5]", chip: "bg-[#059669] text-white", Icon: CircleDollarSign },
-  traffic: { bar: "border-t-[#2563EB]", head: "bg-[#EFF6FF]", chip: "bg-[#2563EB] text-white", Icon: LineChart },
-  trust: { bar: "border-t-[#7C3AED]", head: "bg-[#F5F3FF]", chip: "bg-[#7C3AED] text-white", Icon: ShieldCheck },
-  content: { bar: "border-t-[#D97706]", head: "bg-[#FFFBEB]", chip: "bg-[#D97706] text-white", Icon: FileText },
-};
-function toneFor(title: React.ReactNode): SectionTone {
-  const t = typeof title === "string" ? title.toLowerCase() : "";
-  if (/price|revenue|expenses|monetization|income/.test(t)) return "money";
-  if (/analytics|search console|semrush|ahrefs|statistics|traffic|top performing/.test(t)) return "traffic";
-  if (/ownership|connect your youtube|copyright/.test(t)) return "trust";
-  if (/overview|sale includes|questions|social media accounts/.test(t)) return "content";
-  return "basics";
-}
-
-function Section({
-  title,
-  hint,
-  children,
-  invalid,
-  tone,
-}: {
-  title: React.ReactNode;
-  hint?: string;
-  children: React.ReactNode;
-  invalid?: boolean;
-  tone?: SectionTone;
-}) {
+// 28 Dec 2026 (owner): sections were hard to tell apart (the cards had the
+// same colour as the page). Each section is now a white card on the grey page,
+// with a numbered header (01, 02, ...) and a divider above its fields.
+function Section({ title, hint, children, invalid }: { title: React.ReactNode; hint?: string; children: React.ReactNode; invalid?: boolean }) {
   // Nov 4, 2026: `invalid` outlines a required section the seller left
   // empty (see validateListing in src/lib/listing-requirements.ts).
-  const tn = TONES[tone ?? toneFor(title)];
-  const Icon = tn.Icon;
   return (
     <section
       data-invalid={invalid || undefined}
-      className={`overflow-hidden rounded-2xl border border-t-4 bg-paper shadow-[0_14px_36px_-26px_rgba(15,23,42,0.45)] ${
-        invalid ? "border-danger border-t-danger ring-1 ring-danger" : `border-rule ${tn.bar}`
+      className={`overflow-hidden rounded-2xl border bg-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)] [counter-increment:formsec] ${
+        invalid ? "border-danger ring-1 ring-danger" : "border-rule"
       }`}
     >
-      <div className={`flex items-start gap-3 border-b border-rule px-5 py-4 sm:px-6 ${invalid ? "bg-danger/5" : tn.head}`}>
-        <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${invalid ? "bg-danger text-white" : tn.chip}`}>
-          <Icon size={16} aria-hidden />
-        </span>
-        <div className="min-w-0">
+      <div className={`flex items-start gap-4 border-b px-5 py-4 sm:px-6 ${invalid ? "border-danger/30 bg-danger/5" : "border-rule"}`}>
+        <span
+          aria-hidden
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[13px] font-bold tabular-nums before:content-[counter(formsec,decimal-leading-zero)] ${
+            invalid ? "border-danger text-danger" : "border-brand text-brand-strong"
+          }`}
+        />
+        <div className="min-w-0 pt-0.5">
           <h2 className={`flex flex-wrap items-center gap-2 text-lg font-bold leading-7 ${invalid ? "text-danger" : "text-ink"}`}>{title}</h2>
-          {hint && <p className="mt-0.5 text-sm text-ink-soft">{hint}</p>}
+          {hint && <p className="mt-0.5 text-sm leading-6 text-ink-soft">{hint}</p>}
         </div>
       </div>
-      <div className="p-5 sm:p-6">{children}</div>
+      <div className="px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }
@@ -1016,7 +988,7 @@ export default function AddNewBusinessPage() {
 
   return (
     <DashboardShell title="Seller Dashboard" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
-      <form noValidate onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-6">
+      <form noValidate onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-7 [counter-reset:formsec]">
         <div>
           <h2 className="mb-1 text-xl">Add New Business</h2>
           <p className="text-sm text-ink-faint">Every listing is reviewed by Durqo before it is published. Verification is not mandatory to publish; buyers see whatever has been verified.</p>
