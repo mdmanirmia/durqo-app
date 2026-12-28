@@ -21,6 +21,7 @@ import {
 import { unwrapAction } from "@/lib/action-result";
 import { ownershipGuide, orderOwnershipMethods } from "@/lib/ownership-guide";
 import { endListingCheck, openOwnershipDoc, recordListingCheck, rejectOwnershipDoc, rejectVerificationVideo, requestStrongerProof, setRevenueStatus } from "@/app/dashboard/admin/verification-actions";
+import SellerEvidencePanel, { type SellerEvidence } from "@/components/admin/SellerEvidencePanel";
 import { DOC_TYPE_LABEL, type OwnershipDocType } from "@/lib/ownership-docs";
 
 // Admin "Verification" card on the listing edit page (Dec 26, 2026).
@@ -751,6 +752,7 @@ export default function AdminVerificationCard({
   events,
   ga = null,
   yt = null,
+  evidence = null,
   videos = [],
   proofs = [],
   requests = [],
@@ -765,6 +767,7 @@ export default function AdminVerificationCard({
   events: AdminEventRow[];
   ga?: AdminGaConnection;
   yt?: AdminYtConnection;
+  evidence?: SellerEvidence | null;
   videos?: AdminVideoRow[];
   proofs?: AdminProofImage[];
   requests?: AdminProofRequest[];
@@ -842,6 +845,7 @@ export default function AdminVerificationCard({
         {err && <p className="text-sm text-danger sm:col-span-3">{err}</p>}
       </div>
 
+      {evidence && <SellerEvidencePanel listingId={listingId} e={evidence} />}
       {videos.length > 0 && <VideoList listingId={listingId} videos={videos} />}
       <AskForProof listingId={listingId} requests={requests} />
 

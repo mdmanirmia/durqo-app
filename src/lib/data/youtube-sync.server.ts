@@ -2,7 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAccessToken } from "@/lib/google-analytics";
-import { channelMatchesUrl, fetchMyChannel, fetchYtTotals, ytRevenueVerifiable, type YtTotals } from "@/lib/youtube-connect";
+import { channelMatchesUrl, fetchMyChannel, fetchYtTotals, publicChannelUrl, ytRevenueVerifiable, type YtTotals } from "@/lib/youtube-connect";
 
 // 28 Dec 2026 (owner): a connected YouTube channel verifies traffic (views)
 // and, for monetized channels where the seller allowed it, revenue,
@@ -49,7 +49,7 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
     .eq("listing_id", listingId)
     .maybeSingle();
   if (!conn?.refresh_token) throw new Error("YouTube isn't connected.");
-  const { data: listing } = await admin.from("listings").select("business_url").eq("id", listingId).maybeSingle();
+  const { data: listing } = await admin.from("listings").select("business_url, category_id").eq("id", listingId).maybeSingle();
   try {
     const fresh = await refreshAccessToken(conn.refresh_token as string);
     const channel = await fetchMyChannel(fresh.access_token);
@@ -70,6 +70,23 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
         totals,
       })
       .eq("listing_id", listingId);
+    // 28 Dec 2026: keep the YouTube listing's channel stats current from the
+    // connection (no API key needed), and turn a YouTube Studio link (which
+    // buyers can't open) into the public channel link.
+    if (listing?.category_id === "youtube-channels") {
+      const age = channel.publishedOn ? Math.max(0, Math.floor((Date.now() - new Date(channel.publishedOn).getTime()) / (365.25 * 86400000))) : null;
+      const url = (listing.business_url as string | null) ?? "";
+      await admin
+        .from("listings")
+        .update({
+          ...(channel.subscribers != null ? { subscribers: channel.subscribers } : {}),
+          ...(channel.totalViews != null ? { total_views: channel.totalViews } : {}),
+          ...(channel.totalVideos != null ? { total_videos: channel.totalVideos } : {}),
+          ...(age !== null ? { channel_age_years: age } : {}),
+          ...(!url || /studio\.youtube\.com/i.test(url) ? { business_url: publicChannelUrl(channel) } : {}),
+        })
+        .eq("id", listingId);
+    }
     try {
       if (totals.views > 0) {
         await autoVerify(listingId, "traffic", totals, "Views, watch time and subscribers for the last 12 months.");

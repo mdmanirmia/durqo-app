@@ -1,3 +1,5 @@
+import type { SellerEvidence } from "@/components/admin/SellerEvidencePanel";
+import { channelMatchesUrl } from "@/lib/youtube-connect";
 import { withSignedProofUrls } from "@/lib/storage/proof-urls";
 import { notFound } from "next/navigation";
 import DashboardShell from "@/components/dashboard/DashboardShell";
@@ -90,15 +92,61 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
   ]);
   const { data: ytConn } = await admin
     .from("listing_youtube_connections")
-    .select("status, channel_title, channel_handle, channel_url_matches, monetary_access, totals")
+    .select("status, channel_id, channel_title, channel_handle, channel_url_matches, monetary_access, totals")
     .eq("listing_id", id)
     .maybeSingle();
+  // 28 Dec 2026: does the connected channel match the listing's channel URL
+  // now (the seller may have typed the URL after connecting)?
+  const ytMatches = ytConn?.channel_id
+    ? channelMatchesUrl(listing.business_url as string | null, { id: ytConn.channel_id as string, title: "", handle: (ytConn.channel_handle as string | null) ?? null })
+    : false;
+  // 28 Dec 2026 (owner): everything the seller sent, for the admin's "What the seller sent" panel.
+  const [{ data: callEvents }, { data: incomeConns }, { data: incomeMonths }] = await Promise.all([
+    admin.from("durqo_events").select("data, occurred_at").eq("listing_id", id).eq("event", "live_call_requested").order("occurred_at", { ascending: false }).limit(10),
+    admin.from("listing_income_connections").select("provider, status").eq("listing_id", id),
+    admin.from("listing_connected_income").select("provider").eq("listing_id", id),
+  ]);
+  const ytTotals = (ytConn?.totals ?? null) as { views?: number; revenueByMonth?: Record<string, number> | null } | null;
+  const evidence: SellerEvidence = {
+    docs: (ownershipDocs ?? []) as SellerEvidence["docs"],
+    videos: ((videoRows ?? []) as SellerEvidence["videos"]),
+    liveCalls: (callEvents ?? []).map((ev) => {
+      const d = (ev.data ?? {}) as { checks?: string[]; when?: string };
+      return { checks: d.checks ?? [], when: d.when ?? "", at: ev.occurred_at as string };
+    }),
+    ga: gaConn ? { status: gaConn.status as string, property: (gaConn.ga_property_display_name as string | null) ?? null } : null,
+    yt: ytConn
+      ? {
+          status: ytConn.status as string,
+          channel: (ytConn.channel_title as string | null) ?? null,
+          handle: (ytConn.channel_handle as string | null) ?? null,
+          matches: ytMatches,
+          views: typeof ytTotals?.views === "number" ? ytTotals.views : null,
+          revenueMonths: Object.values(ytTotals?.revenueByMonth ?? {}).filter((v) => v > 0).length,
+          monetary: !!ytConn.monetary_access,
+        }
+      : null,
+    income: (incomeConns ?? []).map((c) => ({
+      provider: c.provider as string,
+      status: c.status as string,
+      months: (incomeMonths ?? []).filter((m) => m.provider === c.provider).length,
+    })),
+    gaAccessTicked: !!listing.ga_access_confirmed,
+    gscAccessTicked: !!listing.gsc_access_confirmed,
+    proofCounts: {
+      revenue: proofImages.filter((p) => p.kind === "proof_of_income").length,
+      revenueWithMonth: proofImages.filter((p) => p.kind === "proof_of_income" && (p as { month?: string | null }).month).length,
+      ga: proofImages.filter((p) => p.kind === "google_analytics").length,
+      gsc: proofImages.filter((p) => p.kind === "search_console").length,
+    },
+    loomWalkthrough: (listing.loom_video_url as string | null) ?? null,
+  };
   const ytForCard = ytConn
     ? {
         status: ytConn.status as string,
         channel: (ytConn.channel_title as string | null) ?? null,
         handle: (ytConn.channel_handle as string | null) ?? null,
-        matches: (ytConn.channel_url_matches as boolean | null) ?? null,
+        matches: ytMatches,
         website: (listing.business_url as string | null) ?? null,
         views: typeof (ytConn.totals as { views?: number } | null)?.views === "number" ? (ytConn.totals as { views: number }).views : null,
         revenue: !!ytConn.monetary_access,
@@ -117,7 +165,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     <DashboardShell title="Admin Dashboard" nav={ADMIN_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
       {verification && (
         <div id="verification" className="mb-6">
-          <AdminVerificationCard category={(listing.category_id as string | null) ?? null} listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} yt={ytForCard} videos={(videoRows ?? []) as AdminVideoRow[]} proofs={proofImages.map((p) => ({ id: String(p.id), url: String(p.url), kind: String(p.kind) })) as AdminProofImage[]} requests={(proofRequests ?? []) as AdminProofRequest[]} ownershipDocs={(ownershipDocs ?? []) as AdminOwnershipDoc[]} sellerId={{ idVerified: !!sellerProfile?.is_verified, legalName: (sellerProfile?.legal_name as string | null) ?? null }} />
+          <AdminVerificationCard category={(listing.category_id as string | null) ?? null} listingId={id} verification={verification} rows={rows} events={(eventRows ?? []) as AdminEventRow[]} ga={gaForCard} yt={ytForCard} evidence={evidence} videos={(videoRows ?? []) as AdminVideoRow[]} proofs={proofImages.map((p) => ({ id: String(p.id), url: String(p.url), kind: String(p.kind) })) as AdminProofImage[]} requests={(proofRequests ?? []) as AdminProofRequest[]} ownershipDocs={(ownershipDocs ?? []) as AdminOwnershipDoc[]} sellerId={{ idVerified: !!sellerProfile?.is_verified, legalName: (sellerProfile?.legal_name as string | null) ?? null }} />
         </div>
       )}
       <ListingEditForm

@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { logActivity } from "@/lib/admin-activity";
 import { sendEmail } from "@/lib/email";
 import { esc } from "@/lib/listing-action-email";
+import { syncYouTubeConnection } from "@/lib/data/youtube-sync.server";
 import {
   CHECK_LABELS,
   METHODS_AVAILABLE_NOW,
@@ -536,4 +537,17 @@ export async function openOwnershipDoc(listingId: string, docId: string) {
 
 export async function rejectOwnershipDoc(listingId: string, docId: string, reason: string) {
   return safeAction(() => rejectOwnershipDocImpl(listingId, docId, reason));
+}
+
+// 28 Dec 2026: admin reads the seller's connected YouTube channel again
+// (channel, stats, views, revenue) from the "What the seller sent" panel.
+async function refreshYouTubeImpl(listingId: string) {
+  const { listing } = await context(listingId);
+  await syncYouTubeConnection(listing.id as string);
+  refresh(listing.slug as string | null, listing.id as string);
+  return { ok: true as const };
+}
+
+export async function refreshYouTube(listingId: string) {
+  return safeAction(() => refreshYouTubeImpl(listingId));
 }
