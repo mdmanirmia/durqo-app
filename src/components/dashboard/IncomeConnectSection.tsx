@@ -80,7 +80,7 @@ export default function IncomeConnectSection({
       onChanged?.();
       setMsg(
         e.data.ok
-          ? { ok: true, text: "Connected. Monthly earnings for the last 12 months were read. Revenue is verified automatically when the last 3 months show income." }
+          ? { ok: true, text: "Connected. Monthly earnings for the last 12 months were read. Revenue is verified automatically as soon as it shows income." }
           : { ok: false, text: e.data.error || "Not connected. Please try again." }
       );
     }
@@ -90,7 +90,7 @@ export default function IncomeConnectSection({
 
   const done = (r: { ok: boolean; error?: string; months?: number }) => {
     onChanged?.();
-    setMsg(r.ok ? { ok: true, text: `Connected. ${r.months ?? 0} months of income read. Revenue is verified automatically when the last 3 months show income.` } : { ok: false, text: r.error ?? "Couldn't connect." });
+    setMsg(r.ok ? { ok: true, text: `Connected. ${r.months ?? 0} months of income read. Revenue is verified automatically as soon as it shows income.` } : { ok: false, text: r.error ?? "Couldn't connect." });
   };
 
   return (

@@ -37,7 +37,7 @@ async function autoVerify(listingId: string, type: "traffic" | "revenue", t: YtT
     // 28 Dec 2026: traffic covers the last 365 days up to the latest day;
     // revenue covers complete months only.
     period_start: type === "traffic" && t.upTo ? new Date(new Date(t.upTo).getTime() - 365 * 86400000).toISOString().slice(0, 10) : `${t.from}-01`,
-    period_end: type === "traffic" && t.upTo ? t.upTo : new Date(Date.UTC(ty, tm, 0)).toISOString().slice(0, 10),
+    period_end: t.upTo ?? new Date(Date.UTC(ty, tm, 0)).toISOString().slice(0, 10),
     public_summary: summary,
     expires_at: null,
   });

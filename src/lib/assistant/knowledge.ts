@@ -368,7 +368,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "connect-adsense-admob",
     q: "Can I connect Google AdSense or AdMob?",
     keys: ["adsense", "admob", "connect adsense", "connect admob", "ad income", "ad revenue"],
-    a: "Yes. Websites can connect Google AdSense, and apps and games can connect AdMob, under Proof of Revenue (Option 2) in the Add New Business form or on your listing's Get verified card. Sign in with the Google account that owns the AdSense or AdMob account. It is read-only: Durqo reads only the estimated monthly earnings for the last 12 complete months, in US dollars as Google reports them. Revenue is verified automatically when the last 3 complete months show income. You can disconnect at any time.",
+    a: "Yes. Websites can connect Google AdSense, and apps and games can connect AdMob, under Proof of Revenue (Option 2) in the Add New Business form or on your listing's Get verified card. Sign in with the Google account that owns the AdSense or AdMob account. It is read-only: Durqo reads only the estimated monthly earnings for the last 12 complete months, in US dollars as Google reports them. Revenue is verified automatically as soon as the account shows income. You can disconnect at any time.",
   },
   {
     id: "connected-proof-of-revenue",
@@ -380,7 +380,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "pre-revenue-starts-earning",
     q: "My listing is pre-revenue. What happens when it starts earning?",
     keys: ["pre-revenue", "pre revenue", "started earning", "income started", "first income", "no longer pre-revenue"],
-    a: "It updates by itself. If income is read from a connected account (YouTube with revenue access, Stripe, WooCommerce, Google AdSense or AdMob), the new income fills Proof of Revenue on the next daily read, the listing stops showing Pre-revenue and shows Earning, and Durqo is told. Revenue is then verified automatically once the last 3 complete months show income. If you type the income on your listing's edit page instead, the listing also stops showing Pre-revenue and Durqo checks the new income (connect, screenshots, a Loom video or a live call).",
+    a: "It updates by itself. If income is read from a connected account (YouTube with revenue access, Stripe, WooCommerce, Google AdSense or AdMob), the new income fills Proof of Revenue on the next daily read, the listing stops showing Pre-revenue and shows Earning, and Durqo is told. Revenue is verified automatically at the same time. If you type the income on your listing's edit page instead, the listing also stops showing Pre-revenue and Durqo checks the new income (connect, screenshots, a Loom video or a live call).",
   },
   {
     id: "connected-data-refresh",
@@ -392,7 +392,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "connect-youtube",
     q: "Can I connect my YouTube channel?",
     keys: ["connect youtube", "youtube connect", "youtube analytics", "youtube channel verify", "youtube revenue", "youtube studio"],
-    a: "Yes. When you list a YouTube channel, press Connect YouTube in the Add New Business form and sign in with the Google account that owns the channel. It is read-only: Durqo can only read the channel and its analytics, never change or post anything. Durqo then confirms the channel is yours, views for the last 12 months are verified automatically, and if the channel is monetized and you allow it, YouTube's estimated monthly revenue fills your Proof of Revenue and verifies it when the last 3 months show income (no revenue screenshots needed then). Your 5 most-viewed videos are also filled in under Top Performing Videos; you can edit them. Copyright Notes are still written by you. You can disconnect at any time. If you can't connect, you can still give Durqo Viewer access in YouTube Studio, upload screenshots, send a Loom or ask for a live call.",
+    a: "Yes. When you list a YouTube channel, press Connect YouTube in the Add New Business form and sign in with the Google account that owns the channel. It is read-only: Durqo can only read the channel and its analytics, never change or post anything. Durqo then confirms the channel is yours, views for the last 12 months are verified automatically, and if the channel is monetized and you allow it, YouTube's estimated monthly revenue fills your Proof of Revenue and verifies it as soon as it shows income (no revenue screenshots needed then). Your 5 most-viewed videos are also filled in under Top Performing Videos; you can edit them. Copyright Notes are still written by you. You can disconnect at any time. If you can't connect, you can still give Durqo Viewer access in YouTube Studio, upload screenshots, send a Loom or ask for a live call.",
   },
   {
     id: "verify-while-listing",

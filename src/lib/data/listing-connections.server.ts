@@ -133,7 +133,7 @@ export async function endPreRevenueIfEarning(listingId: string, source: "connect
       `<p><b>${esc((l.title as string) || "A listing")}</b> was marked pre-revenue and now shows income (${esc(detail)}).</p>
        <p>Its revenue status went back to automatic. ${
          source === "connected"
-           ? "The income is read from a connected account; revenue is verified automatically once the last 3 complete months show income."
+           ? "The income is read from a connected account; revenue is verified automatically at the same time."
            : "The seller typed the income: check it (connect, screenshots, Loom or a live call) before verifying revenue."
        }</p>
        <p><a href="https://www.durqo.com/dashboard/admin/listings/${listingId}/edit#verification">Open the listing</a></p>`

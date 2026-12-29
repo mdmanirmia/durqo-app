@@ -20,7 +20,7 @@ const RENEW_WHEN_DAYS_LEFT = 20;
 
 // Step 13 (26 Dec 2026): read 12 months of income from the seller's
 // connected source, store it per month, and verify revenue automatically
-// when the last 3 complete months show income. Runs on connect, on "Sync
+// as soon as the account shows income (28 Dec 2026). Runs on connect, on "Sync
 // now" and daily (src/app/api/cron/sync/route.ts).
 export async function syncIncomeConnection(listingId: string, provider: IncomeProvider) {
   const admin = createAdminClient();
@@ -60,11 +60,14 @@ export async function syncIncomeConnection(listingId: string, provider: IncomePr
       .eq("listing_id", listingId)
       .eq("provider", provider);
 
-    // Revenue verified automatically: last 3 complete months all show income.
-    const last3 = lastCompleteMonths(3);
+    // 28 Dec 2026 (owner: "3 month lagbe na"): revenue is verified automatically
+    // as soon as the connected account shows any income in the last 12
+    // complete months or so far this month.
+    const last12 = lastCompleteMonths(12);
+    const thisMonth = new Date().toISOString().slice(0, 7);
     const byMonth = new Map(months.map((m) => [m.month, m.amount]));
-    if (currency && last3.every((m) => (byMonth.get(m) ?? 0) > 0)) {
-      await autoVerifyRevenue(listingId, provider, currency, last3, last3.map((m) => byMonth.get(m) ?? 0));
+    if (currency && [...last12, thisMonth].some((m) => (byMonth.get(m) ?? 0) > 0)) {
+      await autoVerifyRevenue(listingId, provider, currency, last12, last12.map((m) => byMonth.get(m) ?? 0));
     }
     // 28 Dec 2026 (owner): connected income replaces the typed Proof of Revenue months.
     await writeConnectedIncomeToListing(listingId).catch(() => false);
@@ -95,8 +98,7 @@ async function autoVerifyRevenue(listingId: string, provider: IncomeProvider, cu
   const age = current?.verified_at ? (Date.now() - new Date(current.verified_at as string).getTime()) / 86400000 : Infinity;
   if (age < RENEW_WHEN_DAYS_LEFT) return;
   const avg = amounts.reduce((a, b) => a + b, 0) / amounts.length;
-  const [y, m] = months[2].split("-").map(Number);
-  const periodEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const periodEnd = new Date().toISOString().slice(0, 10); // read up to today
   const fmt = new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 });
   await admin.from("listing_verifications").insert({
     listing_id: listingId,
@@ -107,7 +109,7 @@ async function autoVerifyRevenue(listingId: string, provider: IncomeProvider, cu
     method,
     period_start: `${months[0]}-01`,
     period_end: periodEnd,
-    public_summary: `Income read automatically from ${PROVIDER_LABEL[provider]}: about ${fmt.format(avg)} a month on average.`,
+    public_summary: `Income read automatically from ${PROVIDER_LABEL[provider]}: about ${fmt.format(avg)} a month on average over the last 12 months.`,
     expires_at: null,
   });
 }

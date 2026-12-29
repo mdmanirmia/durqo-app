@@ -25,9 +25,10 @@ describe("Connect YouTube (owner, 28 Dec 2026)", () => {
     const r = lastTwelveMonthsRange(new Date("2026-12-28T00:00:00Z"));
     expect(r).toEqual({ start: "2025-12-01", end: "2026-11-30", from: "2025-12", to: "2026-11" });
   });
-  it("revenue is verified only when the last 3 months earned", () => {
+  it("revenue is verified as soon as any month earned (owner, 28 Dec 2026)", () => {
     expect(ytRevenueVerifiable({ to: "2026-11", revenueByMonth: { "2026-09": 5, "2026-10": 4, "2026-11": 6 } })).toBe(true);
-    expect(ytRevenueVerifiable({ to: "2026-11", revenueByMonth: { "2026-09": 5, "2026-10": 0, "2026-11": 6 } })).toBe(false);
+    expect(ytRevenueVerifiable({ to: "2026-11", revenueByMonth: { "2026-09": 0, "2026-10": 0, "2026-12": 2 } })).toBe(true);
+    expect(ytRevenueVerifiable({ to: "2026-11", revenueByMonth: { "2026-09": 0, "2026-10": 0 } })).toBe(false);
     expect(ytRevenueVerifiable({ to: "2026-11", revenueByMonth: null })).toBe(false);
   });
   it("YouTube sellers are told about Connect YouTube", () => {

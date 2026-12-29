@@ -227,12 +227,9 @@ export async function fetchYtTotals(accessToken: string, monetary: boolean, now:
 }
 
 /** Revenue counts as shown when each of the last 3 full months has income. */
+/** 28 Dec 2026 (owner: "3 month lagbe na"): verified as soon as YouTube reports
+ *  any revenue in the last 12 months or so far this month. */
 export function ytRevenueVerifiable(t: Pick<YtTotals, "revenueByMonth" | "to">): boolean {
   if (!t.revenueByMonth) return false;
-  const [y, m] = t.to.split("-").map(Number);
-  for (let i = 0; i < 3; i++) {
-    const d = new Date(Date.UTC(y, m - 1 - i, 1));
-    if (!((t.revenueByMonth[ym(d)] ?? 0) > 0)) return false;
-  }
-  return true;
+  return Object.values(t.revenueByMonth).some((v) => Number(v) > 0);
 }
