@@ -172,7 +172,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
       <ListingEditForm
         connections={conns}
         verify={Object.fromEntries(
-          (["ownership", "revenue", "traffic"] as const)
+          (["ownership", "traffic"] as const)
             .filter((t) => ((applies ?? ["ownership", "revenue", "traffic"]) as readonly string[]).includes(t))
             .map((t) => [t, <GetVerifiedCard key={t} view="panel" check={t}
         connected={{

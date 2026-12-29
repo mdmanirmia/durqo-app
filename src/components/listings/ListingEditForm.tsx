@@ -50,13 +50,14 @@ const NO_AUTO_QUICK_STAT_CATEGORY = "domains";
 
 const inputCls = "rounded-md border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-brand-strong focus:outline-none";
 
-function Section({ title, hint, children, invalid }: { title: React.ReactNode; hint?: string; children: React.ReactNode; invalid?: boolean }) {
+function Section({ title, hint, children, invalid, id }: { title: React.ReactNode; hint?: string; children: React.ReactNode; invalid?: boolean; id?: string }) {
   // Nov 4, 2026: `invalid` outlines a required section the seller left
   // empty (see validateListing in src/lib/listing-requirements.ts).
   return (
     <section
+      id={id}
       data-invalid={invalid || undefined}
-      className={`form-sec overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)] [counter-increment:formsec] ${
+      className={`form-sec scroll-mt-28 overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)] [counter-increment:formsec] ${
         invalid ? "!border-danger ring-1 ring-danger" : ""
       }`}
     >
@@ -224,7 +225,8 @@ export default function ListingEditForm({
   verify = {},
 }: {
   /** 28 Dec 2026 (owner): each check's verify options, shown inside the matching
-   *  section (Business Ownership, Proof of Revenue, Traffic Verification). */
+   *  section (Business Ownership, Traffic Verification). Revenue is verified in the
+   *  Proof of Revenue section itself (owner, 29 Dec 2026). */
   verify?: { ownership?: React.ReactNode; revenue?: React.ReactNode; traffic?: React.ReactNode };
   /** 28 Dec 2026: numbers read from a working connection need no screenshots or Loom. */
   connections?: { income: string | null; ga: boolean; gsc: boolean; youtube?: boolean };
@@ -1155,6 +1157,7 @@ export default function ListingEditForm({
 
       <Section
         invalid={bad("income_images")}
+        id="verify-revenue"
         title="Proof of Revenue"
         hint={
           connections.income
@@ -1206,7 +1209,6 @@ export default function ListingEditForm({
             </div>
           </>
         )}
-        {verify.revenue && <div className="mt-6 border-t border-[var(--sec-line)] pt-6">{verify.revenue}</div>}
       </Section>
 
       <Section title="Monthly Expenses">
