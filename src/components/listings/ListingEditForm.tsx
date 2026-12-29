@@ -50,17 +50,29 @@ const NO_AUTO_QUICK_STAT_CATEGORY = "domains";
 
 const inputCls = "rounded-md border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-brand-strong focus:outline-none";
 
-function Section({ title, hint, children, invalid }: { title: string; hint?: string; children: React.ReactNode; invalid?: boolean }) {
+function Section({ title, hint, children, invalid }: { title: React.ReactNode; hint?: string; children: React.ReactNode; invalid?: boolean }) {
   // Nov 4, 2026: `invalid` outlines a required section the seller left
   // empty (see validateListing in src/lib/listing-requirements.ts).
   return (
     <section
       data-invalid={invalid || undefined}
-      className={`border-t pt-8 ${invalid ? "-mx-3 rounded-xl border-danger bg-danger/5 px-3 pb-4 ring-1 ring-danger" : "border-rule"}`}
+      className={`form-sec overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)] [counter-increment:formsec] ${
+        invalid ? "!border-danger ring-1 ring-danger" : ""
+      }`}
     >
-      <h2 className={`text-xl ${invalid ? "text-danger" : ""}`}>{title}</h2>
-      {hint && <p className="mb-4 mt-1 text-sm text-ink-faint">{hint}</p>}
-      <div className={hint ? "" : "mt-4"}>{children}</div>
+      <div className={`form-sec-head flex items-start gap-4 border-b px-5 py-4 sm:px-6 ${invalid ? "!border-danger/30 !bg-danger/10" : ""}`}>
+        <span
+          aria-hidden
+          className={`form-sec-num grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[13px] font-bold tabular-nums before:content-[counter(formsec,decimal-leading-zero)] ${
+            invalid ? "!border-danger !text-danger" : ""
+          }`}
+        />
+        <div className="min-w-0 pt-0.5">
+          <h2 className={`flex flex-wrap items-center gap-2 text-lg font-bold leading-7 ${invalid ? "text-danger" : "text-ink"}`}>{title}</h2>
+          {hint && <p className="mt-0.5 text-sm leading-6 text-ink-soft">{hint}</p>}
+        </div>
+      </div>
+      <div className="form-sec-body space-y-6 px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }
@@ -728,7 +740,7 @@ export default function ListingEditForm({
   const cancelHref = mode === "admin" ? "/dashboard/admin/listings" : "/dashboard/seller";
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-8">
+    <form noValidate onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-7 [counter-reset:formsec]">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="mb-1 text-xl">Edit Listing</h2>
@@ -741,7 +753,8 @@ export default function ListingEditForm({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Section title="Business Basics">
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
         <Field invalid={bad("title")} label={categoryId === "youtube-channels" ? "Channel Name" : categoryId === "websites" ? "Website title" : categoryId === "social-media-accounts" ? "Account Name" : categoryId === "apps-tools" ? "App Name" : categoryId === "domains" ? "Domain Name" : categoryId === PRODUCT_CATEGORY ? "Product title" : "Business title"}>
           <input required value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} />
         </Field>
@@ -752,7 +765,7 @@ export default function ListingEditForm({
         </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
         <Field label={categoryId === "youtube-channels" ? "Channel URL" : categoryId === "websites" ? "Website URL" : categoryId === "social-media-accounts" ? "Account URL" : categoryId === "apps-tools" ? "App URL" : categoryId === "domains" ? "Domain URL" : categoryId === PRODUCT_CATEGORY ? "Product URL" : "Business URL"} className={categoryId === "websites" ? "sm:col-span-2" : undefined}>
           <input
             type="url"
@@ -772,6 +785,7 @@ export default function ListingEditForm({
           </Field>
         )}
       </div>
+      </Section>
 
       {/* Platform — Websites/E-commerce only (Sep 19, 2026 request, changed
           to multi-select same day — a business can be built on more than
@@ -802,7 +816,8 @@ export default function ListingEditForm({
         </Section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Section title="Price">
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
         <Field invalid={bad("price")} label="Asking price (USD)">
           <input required type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={inputCls} />
         </Field>
@@ -810,10 +825,11 @@ export default function ListingEditForm({
           <input type="number" min="0" value={discountedPrice} onChange={(e) => setDiscountedPrice(e.target.value)} className={inputCls} />
         </Field>
       </div>
+      </Section>
 
       {categoryId === NO_AUTO_QUICK_STAT_CATEGORY ? (
         <Section title="Quick Statistics" hint={`Fields shown are specific to ${category.name}.`}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
             {category.quickStats.map((key: QuickStatKey) => (
               <Field key={key} invalid={key === "domain_age" && bad("age")} label={QUICK_STAT_LABELS[key]}>
                 <input
@@ -838,8 +854,8 @@ export default function ListingEditForm({
         null
       ) : (
         category.quickStats.includes("age") && (
-          <div>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <Section title="Business Details">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Field invalid={bad("age")} label={ageLabel}>
                 <input
                   type="number"
@@ -891,7 +907,7 @@ export default function ListingEditForm({
                 </Field>
               )}
             </div>
-          </div>
+          </Section>
         )
       )}
 
@@ -909,7 +925,7 @@ export default function ListingEditForm({
 
       {categoryId === "apps-tools" && (
         <Section title="App Statistics" hint="Shown on the published listing instead of Quick Statistics.">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
             <Field label="Rating">
               <input
                 type="number"
@@ -990,7 +1006,7 @@ export default function ListingEditForm({
           inputs). */}
       {categoryId === "startup-business" && (
         <Section title="Startup Details" hint="Shown as Quick Stats on the published listing.">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
             <Field label="Funding Stage">
               <select
                 value={quickStats.funding_stage ?? ""}
@@ -1280,7 +1296,7 @@ export default function ListingEditForm({
           </Section>
 
           <Section invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-3">
               <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
               <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
               <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
@@ -1321,7 +1337,7 @@ export default function ListingEditForm({
           </Section>
 
           <Section invalid={bad("semrush_images")} title="SEMrush Data" hint="If you enter any data here, upload at least one screenshot.">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-3">
               <Field label="Authority Score"><input value={semrush.authority} onChange={(e) => setSemrush({ ...semrush, authority: e.target.value })} className={inputCls} /></Field>
               <Field label="Total Organic Traffic"><input value={semrush.traffic} onChange={(e) => setSemrush({ ...semrush, traffic: e.target.value })} className={inputCls} /></Field>
               <Field label="Total Organic Keywords"><input value={semrush.keywords} onChange={(e) => setSemrush({ ...semrush, keywords: e.target.value })} className={inputCls} /></Field>
@@ -1339,7 +1355,7 @@ export default function ListingEditForm({
           </Section>
 
           <Section invalid={bad("ahrefs_images")} title="Ahrefs Data" hint="If you enter any data here, upload at least one screenshot.">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-3">
               <Field label="DR Rating"><input value={ahrefs.dr} onChange={(e) => setAhrefs({ ...ahrefs, dr: e.target.value })} className={inputCls} /></Field>
               <Field label="UR Rating"><input value={ahrefs.ur} onChange={(e) => setAhrefs({ ...ahrefs, ur: e.target.value })} className={inputCls} /></Field>
               <Field label="Referring Domains"><input value={ahrefs.refDomains} onChange={(e) => setAhrefs({ ...ahrefs, refDomains: e.target.value })} className={inputCls} /></Field>
@@ -1444,7 +1460,7 @@ export default function ListingEditForm({
         <QaListEditor rows={faqRows} setRows={setFaqRows} />
       </Section>
 
-      <div className="flex items-center gap-4 border-t border-rule pt-8">
+      <div className="flex items-center gap-4 pt-2">
         <button type="submit" disabled={saving} className="rounded-md bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
           {saving ? "Saving…" : "Save Changes"}
         </button>
