@@ -182,7 +182,7 @@ const COMPARISON_ROWS: {
   },
   {
     feature: "Listing verification",
-    durqo: "Listing review plus optional seller identity verification",
+    durqo: "Every listing reviewed; ownership, revenue and traffic checks shown one by one (connected sources or Durqo review); seller identity verified before payout",
     motionInvest: "Seller-submitted income screenshots, Loom walkthroughs and a traffic cross-check",
     winner: "tie",
   },

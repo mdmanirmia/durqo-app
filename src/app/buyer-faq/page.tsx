@@ -106,15 +106,27 @@ const FAQ_GROUPS = [
     items: [
       {
         question: "What does “Reviewed by Durqo” mean?",
-        answer: "Every listing is manually reviewed by our team for accuracy and completeness before it's allowed to publish.",
+        answer: "Every listing is reviewed by Durqo before it is published. Verification is not mandatory to publish; buyers see whatever has been verified.",
       },
       {
-        question: "What does a “GA Verified” badge mean?",
-        answer: "It means Durqo was given read-only access to that listing's Google Analytics account and reviewed the real traffic numbers being shown.",
+        question: "What does a “Verified listing” badge mean?",
+        answer: "Every check that applies to that business has passed: business ownership, revenue when the business earns income, and traffic when it has traffic (always for websites). The listing's Verification panel shows how each check was done (a connected source such as Google Analytics, Search Console, YouTube, Stripe or WooCommerce, or Durqo's own review of access, documents, a screen recording or a live call), the date and the months covered.",
+      },
+      {
+        question: "What does “Connected” mean on a listing's numbers?",
+        answer: "The seller connected the account read-only, so the numbers come straight from the provider (for example Google Analytics, Search Console, YouTube, Stripe or WooCommerce). They are updated every day, and the seller can't change them while the account is connected.",
+      },
+      {
+        question: "What is the Business Passport?",
+        answer: "Every listing has a public Business Passport: one page with what Durqo checked about the business, how and when, plus a dated timeline, built from Durqo's records only. Open it from the listing page.",
       },
       {
         question: "What does a “Verified” seller badge mean?",
         answer: "That seller submitted an identity document which Durqo's team reviewed and approved.",
+      },
+      {
+        question: "Can I make an offer?",
+        answer: "Yes. Press Make an Offer on the listing and enter a price below the asking price. The seller can accept, counter or decline, and you can counter back or withdraw. Each offer stays open for 72 hours. If it's accepted, you have 7 days to pay that price by card or in BDT, and Durqo holds the money until the handover is done. You can also save a listing to your Wishlist and get an email when its price drops or it sells.",
       },
       {
         question: "Can I ask the seller questions before buying?",

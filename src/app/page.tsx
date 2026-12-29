@@ -225,7 +225,7 @@ const PAY_ROWS = [
 const CONFIDENCE = [
   { icon: ShieldCheck, title: "Listing review", body: "Listings are reviewed for completeness, clarity and compliance before publication." },
   { icon: UserCheck, title: "Seller verification", body: "Identity and payout verification help protect seller accounts and withdrawals." },
-  { icon: LineChart, title: "Connected performance data", body: "Supported listings can display data verified through connected analytics sources." },
+  { icon: LineChart, title: "Connected performance data", body: "Sellers can connect Google Analytics, Search Console, YouTube, Stripe or WooCommerce. Connected numbers update daily and can't be edited by hand." },
   { icon: MessageSquare, title: "Private communication", body: "Buyers and sellers can ask questions and keep important deal discussions connected to Durqo." },
 ];
 
