@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { lastTwelveIncomeMonths } from "@/lib/income-months";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Trash2, Upload, X } from "lucide-react";
+import { Eye, Plus, Trash2, Upload, X } from "lucide-react";
 import { CATEGORIES, CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey, INDUSTRY_ID_SPACE_CATEGORIES } from "@/lib/categories";
 import { MONETIZATION_TYPES, SOCIAL_MEDIA_MONETIZATION_IDS, SAAS_MONETIZATION_IDS, AI_APPS_TOOLS_MONETIZATION_IDS, ANDROID_IOS_APPS_MONETIZATION_IDS, STARTUP_BUSINESS_MONETIZATION_IDS } from "@/lib/monetization-types";
 import { BUSINESS_TYPES } from "@/lib/business-types";
@@ -1477,7 +1477,7 @@ export default function ListingEditForm({
         <QaListEditor rows={faqRows} setRows={setFaqRows} />
       </Section>
 
-      <div className="flex items-center gap-4 pt-2">
+      <div className="flex flex-wrap items-center gap-4 pt-2">
         <button type="submit" disabled={saving} className="rounded-md bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
           {saving ? "Saving…" : "Save Changes"}
         </button>
@@ -1491,9 +1491,20 @@ export default function ListingEditForm({
             {publishing ? "Publishing…" : "Publish"}
           </button>
         )}
+        {/* 28 Dec 2026 (owner): Preview, like Add New Business. Opens the listing
+            as buyers see it (the last saved version) in a new tab. */}
+        <a
+          href={`/listing/${listing.slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-rule-strong bg-paper-raised px-6 py-3 text-sm font-semibold text-ink hover:border-brand-strong"
+        >
+          <Eye size={15} aria-hidden /> Preview
+        </a>
         <Link href={cancelHref} className="text-sm font-semibold text-ink-soft hover:text-ink">
           Cancel
         </Link>
+        <span className="basis-full text-xs text-ink-faint">Preview shows the last saved version. Save your changes first to see them.</span>
       </div>
       {mode === "admin" && status === "published" && <p className="text-sm text-brand-strong">This listing is live and published.</p>}
       {saved && <p className="text-sm text-brand-strong">Saved - redirecting…</p>}
