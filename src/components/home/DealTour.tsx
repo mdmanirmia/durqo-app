@@ -30,11 +30,11 @@ import {
 // SSLCommerz are never described as escrow, and nothing is called "secure"
 // as a guarantee.
 const STEPS = [
-  { icon: Search, url: "durqo.com/buy", title: "Browse reviewed listings", body: "Every listing is reviewed by our team before it goes live." },
-  { icon: LineChart, url: "durqo.com/listing", title: "Check the real numbers", body: "Revenue, traffic and proof images, with connected analytics where available." },
-  { icon: CreditCard, url: "durqo.com/checkout", title: "Pay your way", body: "Card, Escrow.com, or in BDT with bKash, Nagad, Rocket, card or bank." },
+  { icon: Search, url: "durqo.com/buy", title: "Browse reviewed listings", body: "Every listing is reviewed by our team before it goes live. Save favourites and get price-drop alerts." },
+  { icon: LineChart, url: "durqo.com/listing", title: "Check the real numbers", body: "Each check shows how and when it was verified. Connected data updates daily, and the Business Passport keeps the record." },
+  { icon: CreditCard, url: "durqo.com/checkout", title: "Buy or make an offer", body: "Buy now or make an offer. Pay by card or in BDT with bKash, Nagad, Rocket, card or bank; Buy Now can also use Escrow.com." },
   { icon: ArrowLeftRight, url: "durqo.com/transfer-room", title: "Transfer Room", body: "Opens once the full payment is received and verified. Each asset is handed over and confirmed." },
-  { icon: Wallet, url: "durqo.com/dashboard/payouts", title: "Seller gets paid", body: "The payout becomes eligible when the buyer approves the transfer." },
+  { icon: Wallet, url: "durqo.com/dashboard/payouts", title: "Seller gets paid", body: "The payout becomes eligible when the buyer approves the transfer, and a Certificate of Transfer records the sale." },
 ] as const;
 
 const SCENE_MS = 3400;
@@ -92,7 +92,7 @@ function SceneData() {
           <Skel w="90px" />
         </div>
         <span className="dq-pop flex items-center gap-1 rounded-full bg-[#E3F7EF] px-2 py-1 text-[0.6rem] font-bold text-[#047857]" style={{ animationDelay: "550ms" }}>
-          <BadgeCheck size={12} /> GA verified
+          <BadgeCheck size={12} /> Connected
         </span>
       </div>
       <div className="dq-pop rounded-xl border border-[#E2E8F0] bg-white p-3" style={{ animationDelay: "80ms" }}>

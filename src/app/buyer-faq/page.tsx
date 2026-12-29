@@ -129,6 +129,10 @@ const FAQ_GROUPS = [
         answer: "Yes. Press Make an Offer on the listing and enter a price below the asking price. The seller can accept, counter or decline, and you can counter back or withdraw. Each offer stays open for 72 hours. If it's accepted, you have 7 days to pay that price by card or in BDT, and Durqo holds the money until the handover is done. You can also save a listing to your Wishlist and get an email when its price drops or it sells.",
       },
       {
+        question: "Can I get an email when new businesses are listed?",
+        answer: "Yes. Durqo sends one email a day when new listings are approved, if you ticked the box at sign-up or switched it on under Account settings > Email updates. You choose which businesses it shows (categories, budget, earning businesses only), and every email has an unsubscribe link.",
+      },
+      {
         question: "Can I ask the seller questions before buying?",
         answer: "Yes, three ways. Many listings already answer common questions in their own Questions & Answers section, written by the seller. You can also post a question in the Comments section on the listing page, and the seller is notified and replies there publicly. Or message the seller directly for a private conversation, which stays in your dashboard inbox.",
       },
@@ -175,7 +179,7 @@ const FAQ_GROUPS = [
       {
         question: "Will I ever be asked to verify my identity as a buyer?",
         answer:
-          "Sometimes. Durqo may ask a buyer to complete identity or funds verification when it's required by the selected payment provider, the size of the transaction, or Durqo's own risk review. If this applies to your order, you'll see a request on your Orders page with instructions to upload documents, and the order's payout is held until it's reviewed.",
+          "Yes, for offers and private deals: to accept or pay an offer, open a deal room or accept a Close a Deal link, both the buyer and the seller need a verified ID (the purchase agreement uses legal names). For other purchases, Durqo may ask a buyer to complete identity or funds verification when it's required by the selected payment provider, the size of the transaction, or Durqo's own risk review. If this applies to your order, you'll see a request on your Orders page with instructions to upload documents, and the order's payout is held until it's reviewed.",
       },
       {
         question: "What happens right after I pay?",
