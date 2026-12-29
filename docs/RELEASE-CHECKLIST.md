@@ -5,6 +5,16 @@ and goes live only when the owner says so (Master Blueprint, release model, 26 D
 There is one shared database, so anything below must happen **at release time, after the
 code is live**, never before.
 
+## Released 29 Dec 2026 (owner)
+develop merged into main at 901826b and deployed to durqo.com. Live database: 125, 127, 132, 134 run
+before the deploy; 098, 124, 126, 128-131 (as one step: 129-131 only redefine listing_reports_traffic),
+133, 135, 136 after. Before: no listing_verifications or listing_passports rows on live, so 124 and 135
+changed no data. Checked: homepage, /buy, a listing with private proof images (signed links load),
+seller dashboard and edit page, no console errors, no database errors.
+`INTEGRATIONS_ENCRYPTION_KEY` set in Vercel Production only (test site keeps its fallback key).
+Rollback: promote the deployment of ac0caad in Vercel (database changes are additive).
+From now on: work goes to develop (test site) first and to main only on "live koro".
+
 ## Database steps to run at release
 1. `supabase/migrations/098_listing_proofs_private.sql`: makes the listing-proofs bucket private.
    Run right after the release deploy succeeds. Check after: a listing's proof images open for a
