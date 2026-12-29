@@ -180,7 +180,7 @@ const SELLER_STEPS = [
   },
   {
     title: "Verify What You Can",
-    body: "Connect Google Analytics for a GA Verified badge, and submit revenue evidence and Search Console, SEMrush or Ahrefs data where available. Verifying your identity adds a public Verified Seller badge, and this same identity check (KYC) is required before your very first withdrawal, so it's worth doing early.",
+    body: "Connect Google Analytics or Google Search Console for traffic, and Stripe or WooCommerce for income: the numbers are read automatically, updated daily and verified. You can also submit revenue evidence and SEMrush or Ahrefs data, or give support@durqo.com access. Verifying your identity adds a public Verified Seller badge, and this same identity check (KYC) is required before your very first withdrawal, so it's worth doing early.",
   },
   {
     title: "Submit for Listing Review",
@@ -205,7 +205,7 @@ const BUYER_CHECKS = [
   {
     icon: Search,
     title: "Google Analytics & Search Console",
-    body: "A connected GA property earns a live, auto-updating panel and a GA Verified badge. Search Console, SEMrush and Ahrefs data, where added, each come with their own proof screenshots.",
+    body: "A connected Google Analytics property or Search Console site shows buyers a live panel that updates daily and verifies your traffic. SEMrush and Ahrefs data, where added, come with their own proof screenshots.",
   },
   {
     icon: BadgeCheck,
@@ -292,8 +292,8 @@ const FAQ_GROUPS: FaqGroup[] = [
         question: "Does connecting Google Analytics help my listing?",
         answer: (
           <>
-            Yes. A connected GA property shows buyers a live, auto-updating panel and earns a GA Verified badge, an
-            extra credibility signal. See{" "}
+            Yes. A connected Google Analytics property (or Search Console site) shows buyers a live panel that updates
+            daily, verifies your traffic automatically, and counts toward the Verified listing badge. See{" "}
             <Link href="/verify-before-buying" className="font-semibold text-brand-strong hover:underline">
               how buyers verify a listing&rsquo;s numbers
             </Link>{" "}
@@ -317,7 +317,7 @@ const FAQ_JSON_LD = {
     { q: "What if my buyer paid through Escrow.com?", a: "Escrow.com sales are paid out to you directly by Escrow.com under its own terms, not through Durqo's own withdrawal system." },
     { q: "Is seller identity verification required?", a: "The public Verified Seller badge is optional, but identity verification (KYC) itself is required before your very first payout, so most sellers complete it early from their dashboard's Verification page." },
     { q: "Does my payout account name need to match my verified identity?", a: "Yes. When you request a withdrawal, the account holder name you enter for your payout method must match the legal name on your identity verification. Durqo's team checks this by hand as part of reviewing every payout request." },
-    { q: "Does connecting Google Analytics help my listing?", a: "Yes. A connected GA property shows buyers a live, auto-updating panel and earns a GA Verified badge, an extra credibility signal." },
+    { q: "Does connecting Google Analytics help my listing?", a: "Yes. A connected Google Analytics property (or Search Console site) shows buyers a live panel that updates daily, verifies your traffic automatically, and counts toward the Verified listing badge." },
   ].map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
 };
 
@@ -390,7 +390,7 @@ export default function HowToSellAWebsiteInBangladeshPage() {
                       Revenue evidence, GA/GSC access and clear Quick Statistics help buyers evaluate your website fast.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {["Revenue evidence", "GA Verified", "Free to list"].map((label) => (
+                      {["Revenue evidence", "Connected data", "Free to list"].map((label) => (
                         <span key={label} className="mono rounded-full border border-rule px-2.5 py-1 text-[0.65rem] text-ink-soft">
                           {label}
                         </span>

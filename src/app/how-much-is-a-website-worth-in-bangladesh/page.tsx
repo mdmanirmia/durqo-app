@@ -359,7 +359,7 @@ export default function HowMuchIsAWebsiteWorthInBangladeshPage() {
             <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
               {[
                 "Up to 12 months of revenue evidence, with supporting screenshots",
-                "A connected Google Analytics property, where possible, for a live panel and a GA Verified badge",
+                "A connected Google Analytics property or Search Console site, where possible, for a live panel that updates daily and verified traffic",
                 "Search Console, SEMrush or Ahrefs data, where available",
                 "A clear description of your traffic sources and how the business is operated",
                 "Seller identity verification, for a Verified Seller badge",

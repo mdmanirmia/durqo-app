@@ -90,15 +90,27 @@ const FAQ_GROUPS = [
     items: [
       {
         question: "How long does listing review take?",
-        answer: "Our team manually reviews every submission for accuracy and completeness before it goes live. There's no fixed turnaround time, but we email you as soon as a decision is made.",
+        answer: "Every listing is reviewed by Durqo before it is published. Verification is not mandatory to publish; buyers see whatever has been verified. There's no fixed turnaround time, but we email you as soon as a decision is made.",
+      },
+      {
+        question: "Can I save my listing and finish it later?",
+        answer: "Yes. Press Save Draft at the bottom of Add New Business at any point. Everything you typed and every file you picked is kept, and the draft appears under My Listings with Continue editing, Preview and Delete. Preview shows the listing the way buyers will see it. You can delete a draft until you submit it; after that, only Durqo can remove the listing.",
       },
       {
         question: "Can I edit my listing after it's published?",
         answer: "Yes, at any time, from your My Listings page.",
       },
       {
-        question: "What is Google Analytics verification?",
-        answer: "An optional step where you connect your Google Analytics account so Durqo can confirm your real traffic numbers. Once reviewed, your listing shows a GA Verified badge that helps build buyer trust.",
+        question: "How do I get my listing verified?",
+        answer: "On your listing's edit page, the Get your listing verified card shows each check that applies to your business (business ownership, revenue if it earns income, traffic if it has traffic) as Verified or Not verified. Click a check to go to its options. The strongest option is to connect your source: Google Analytics, Google Search Console, YouTube, Stripe or WooCommerce. The numbers are then read automatically (read-only), updated every day and verified. You can also give support@durqo.com access, upload documents or screenshots, send a Loom screen recording, or ask for a live video call. When every check that applies has passed, your listing shows a Verified listing badge.",
+      },
+      {
+        question: "Can I change numbers that come from a connected account?",
+        answer: "No. While an account is connected, the numbers read from it (for example Proof of Revenue months, Google Analytics or Search Console figures, or a YouTube channel's stats and top videos) are locked and update by themselves every day, so buyers see the real figures. If something looks wrong, refresh or connect again. If you disconnect, the last numbers stay and you can edit them again.",
+      },
+      {
+        question: "What is the Business Passport?",
+        answer: "Every listing has a public Business Passport: one page with what Durqo checked about the business, how and when, plus a dated timeline. It is built from Durqo's records only, so buyers can see what was checked. Only Durqo can hide a Passport.",
       },
       {
         question: "What is seller identity verification (KYC)?",
@@ -165,6 +177,14 @@ const FAQ_GROUPS = [
   {
     heading: "Buyers & disputes",
     items: [
+      {
+        question: "Can buyers make me an offer?",
+        answer: "Yes. Buyers can press Make an Offer on your listing. You can accept, make a counter-offer or decline, and each offer or counter-offer stays open for 72 hours. If you accept, the buyer has 7 days to pay that price by card or in BDT, and Durqo holds the money until the handover is done. Your offers are under Offers in your seller dashboard.",
+      },
+      {
+        question: "I already found a buyer myself. Can we still use Durqo?",
+        answer: "Yes. Under Close a Deal in your seller dashboard, pick your live listing, enter the price you agreed and create a private link for that buyer (valid 14 days). When the buyer accepts, the normal Durqo path follows: ID checks, confidentiality terms, purchase agreement, payment held by Durqo, handover in the Transfer Room, and your payout after the buyer approves. The fee is the same as any Durqo sale.",
+      },
       {
         question: "How do buyers ask me questions?",
         answer: "Three ways. When you build a listing, you can write your own Questions & Answers pairs that show up publicly with the listing. Buyers can also post a question in the listing's Comments section. You'll see it (and an unanswered-questions count) on your dashboard's Comments page, and your reply is public. For a private conversation, buyers can message you directly, and it stays in your dashboard inbox.",

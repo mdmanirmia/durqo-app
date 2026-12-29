@@ -143,7 +143,7 @@ const WHY_CARDS = [
   {
     icon: FileSearch,
     title: "Evidence, not just a listing photo",
-    body: "Every listing carries Quick Statistics for its category, and Websites, e-commerce and SaaS listings can add Google Analytics, Search Console, SEMrush or Ahrefs data for extra verification.",
+    body: "Every listing carries Quick Statistics for its category, and Websites, e-commerce and SaaS listings can connect Google Analytics or Search Console (updated daily) or add SEMrush or Ahrefs data for extra verification.",
   },
   {
     icon: Layers,

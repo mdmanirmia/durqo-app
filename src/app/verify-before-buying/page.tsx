@@ -330,9 +330,9 @@ export default function VerifyBeforeBuyingPage() {
                     {[
                       ["Listing review", "The listing's details were checked by the Durqo team before it went live.", "While live", true],
                       ["Seller identity", "The seller's government ID is reviewed by Durqo before they are paid, and before any NDA or agreement is signed. Shown on the listing once approved.", "Until revoked", false],
-                      ["Business ownership", "Checked the way that fits the business: Durqo was given access to the account that controls it (for example YouTube Studio, a Facebook Page, Play Console or Search Console), the seller showed it on a live video call, or Durqo checked documents or screenshots in the seller's verified name. The listing shows which method was used. Without any of these, ownership is confirmed at handover in the Transfer Room.", "No expiry. Shows the date it was checked", true],
-                      ["Revenue", "Monthly income read automatically from the seller's connected Stripe or WooCommerce (read-only). Otherwise checked by Durqo: with access the seller gave, in a screen recording, on a live video call, or against the seller's income screenshots.", "No expiry. Shows the date checked and the months covered", true],
-                      ["Traffic", "Read automatically from the seller's connected Google Analytics. Otherwise checked by Durqo in Google Analytics or Search Console with access the seller gave, or from a screen recording, a live video call or analytics screenshots.", "No expiry. Shows the date checked and the months covered", false],
+                      ["Business ownership", "Checked the way that fits the business: the seller connected the account that controls it (for example a YouTube channel), Durqo was given access to it (for example YouTube Studio, a Facebook Page, Play Console or Search Console), the seller showed it on a live video call, or Durqo checked documents or screenshots in the seller's verified name. The listing shows which method was used. Without any of these, ownership is confirmed at handover in the Transfer Room.", "No expiry. Shows the date it was checked", true],
+                      ["Revenue", "Monthly income read automatically from the seller's connected Stripe, WooCommerce or YouTube channel (read-only), updated daily and locked so the seller can't change it. Otherwise checked by Durqo: with access the seller gave, in a screen recording, on a live video call, or against the seller's income screenshots.", "No expiry. Shows the date checked and the months covered", true],
+                      ["Traffic", "Read automatically from the seller's connected Google Analytics, Google Search Console or YouTube channel (read-only), updated daily and locked so the seller can't change it. Otherwise checked by Durqo in Google Analytics or Search Console with access the seller gave, or from a screen recording, a live video call or analytics screenshots.", "No expiry. Shows the date checked and the months covered", false],
                     ].map(([check, what, valid, required]) => (
                       <tr key={check as string}>
                         <td className="px-4 py-3 align-top font-semibold text-ink">
@@ -366,8 +366,8 @@ export default function VerifyBeforeBuyingPage() {
                   <h4 className="text-base font-semibold text-ink">Pre-revenue businesses</h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
                     A business with no income yet can still be a Verified listing when its identity, ownership and
-                    details are confirmed. It is clearly labelled pre-revenue. A listing that does not disclose its
-                    revenue cannot be Verified.
+                    details are confirmed. It is clearly labelled pre-revenue, and it stops being pre-revenue by itself
+                    as soon as income starts. A listing that does not disclose its revenue cannot be Verified.
                   </p>
                 </div>
                 <div className="rounded-xl border border-rule bg-paper-sunk p-5">
@@ -376,6 +376,21 @@ export default function VerifyBeforeBuyingPage() {
                     Checks don&rsquo;t expire. Each one shows the day it was done and the months its numbers cover, and a revenue
                     or traffic check over 6 months old says so. A check ends if the seller changes something it depends on, such as
                     the business URL or monthly income, and Durqo checks again.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-rule bg-paper-sunk p-5">
+                  <h4 className="text-base font-semibold text-ink">Connected numbers are locked</h4>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                    While a seller&rsquo;s account is connected, the numbers read from it are updated every day and the seller
+                    can&rsquo;t change them by hand: income months, Google Analytics and Search Console figures, and a YouTube
+                    channel&rsquo;s stats and top videos. Look for the Connected label on the listing.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-rule bg-paper-sunk p-5">
+                  <h4 className="text-base font-semibold text-ink">The Business Passport</h4>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                    Every listing has a public Business Passport: one page with what Durqo checked about the business, how and
+                    when, plus a dated timeline. It is built from Durqo&rsquo;s records only, and only Durqo can hide one.
                   </p>
                 </div>
                 <div className="rounded-xl border border-rule bg-paper-sunk p-5">

@@ -117,7 +117,7 @@ const VALUE_PROPS = [
   {
     icon: FileText,
     title: "Present a stronger listing",
-    body: "Create a reviewed listing that highlights your key metrics and story.",
+    body: "Create a reviewed listing that highlights your key metrics and story. Save a draft, preview it, and connect your data to get verified.",
   },
   {
     icon: SlidersHorizontal,
@@ -197,7 +197,7 @@ const SELL_FAQ_GROUPS = [
       {
         question: "How long does the review take?",
         answer:
-          "Our team manually reviews every submission for accuracy and completeness before it goes live. We don't have a fixed turnaround time, but we'll email you as soon as a decision is made.",
+          "Every listing is reviewed by Durqo before it is published. Verification is not mandatory to publish; buyers see whatever has been verified. We don't have a fixed turnaround time, but we'll email you as soon as a decision is made.",
       },
       {
         question: "Can I edit my listing after it's published?",
@@ -229,9 +229,9 @@ const SELL_FAQ_GROUPS = [
           "Yes. The account holder name you enter when requesting a withdrawal must match the legal name on your identity verification (KYC). Durqo's team checks this by hand as part of reviewing every payout request.",
       },
       {
-        question: "What is Google Analytics verification?",
+        question: "How do I get my listing verified?",
         answer:
-          "An optional step where you give Durqo access to your Google Analytics so our team can confirm your real traffic numbers. Once reviewed, your listing shows a GA Verified badge that helps build buyer trust.",
+          "Verification isn't required to publish. On your listing's edit page, the Get your listing verified card shows each check that applies (business ownership, revenue if the business earns income, traffic if it has traffic). Connect Google Analytics, Google Search Console, YouTube, Stripe or WooCommerce and the numbers are read automatically (read-only), updated daily and verified. You can also give support@durqo.com access, upload documents or screenshots, send a Loom recording or ask for a live call. When every check that applies has passed, the listing shows a Verified listing badge.",
       },
     ],
   },

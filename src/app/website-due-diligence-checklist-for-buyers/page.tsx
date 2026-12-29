@@ -128,7 +128,7 @@ const CHECKLIST_GROUPS: {
     bg: "bg-gold-soft",
     tint: "text-[#92730F]",
     items: [
-      "A \"Google Analytics Verified\" badge, meaning Durqo checked a connected property against the listing's claims",
+      "A \"Verified listing\" badge and the Verification panel: each check (ownership, revenue, traffic) names its method, date and months covered, and Connected numbers come straight from the source",
       "A \"Reviewed by Durqo\" tag on individual data cards, a separate signal from general listing review",
       "A Verified Seller badge, meaning the seller's identity document was reviewed (separate from listing review)",
       "The listing's Comments thread, for questions other buyers already asked and how the seller answered",

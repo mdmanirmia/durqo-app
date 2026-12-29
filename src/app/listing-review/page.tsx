@@ -63,7 +63,7 @@ import Button from "@/components/ui/Button";
 export const metadata: Metadata = {
   title: "How Durqo Reviews an Online Business Before It Goes Live | Durqo",
   description:
-    "What a seller submits and what Durqo's team actually checks - proof of revenue, real traffic data, and identity verification - before a listing ever reaches a buyer.",
+    "What a seller submits, what Durqo reviews before a listing reaches a buyer, and how revenue, traffic, ownership and identity are verified and shown check by check.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
@@ -108,9 +108,9 @@ function Inner({ children, className = "" }: { children: React.ReactNode; classN
 }
 
 const KEY_FACTS = [
-  { icon: ShieldCheck, label: "No listing goes live without admin approval" },
-  { icon: FileCheck, label: "Real proof of revenue, not just a claimed number" },
-  { icon: BarChart3, label: "Traffic and SEO data cross-checked at the source" },
+  { icon: ShieldCheck, label: "No listing goes live without Durqo's review" },
+  { icon: FileCheck, label: "Revenue, traffic and ownership checks shown one by one" },
+  { icon: BarChart3, label: "Connected data read straight from the source, daily" },
   { icon: UserCheck, label: "Seller identity checked, independently of the listing" },
 ];
 
@@ -118,22 +118,22 @@ const SUBMISSION_ITEMS = [
   {
     icon: FileCheck,
     title: "Proof of Revenue",
-    body: "12 months of revenue figures, plus images - bank statements, payment processor dashboards and similar - shown right on the listing so buyers can check it themselves.",
+    body: "12 months of revenue, read automatically from a connected Stripe, WooCommerce or YouTube account, or entered by the seller with month-by-month images (bank statements, payment dashboards and similar) shown on the listing.",
   },
   {
     icon: BarChart3,
     title: "Traffic & SEO data",
-    body: "For categories where it applies: Google Analytics and Search Console stats with screenshots, plus SEMrush and Ahrefs data, all shown publicly alongside the listing.",
+    body: "For categories where it applies: Google Analytics, Search Console or a YouTube channel connected read-only and updated daily, or stats with screenshots, plus SEMrush and Ahrefs data, all shown alongside the listing.",
   },
   {
     icon: ImageIcon,
     title: "Analytics account access",
-    body: "The seller adds support@durqo.com as a Viewer on the real Google Analytics property (and Restricted access on Search Console) so the numbers can actually be checked, not just screenshotted.",
+    body: "When an account isn't connected, the seller can add support@durqo.com as a Viewer on the Google Analytics property (and Restricted access on Search Console) so the numbers can be checked, not just screenshotted.",
   },
   {
     icon: Video,
     title: "An optional Loom walkthrough",
-    body: "A short screen recording of the live revenue dashboard. Seen only by Durqo's review team, never shown publicly - harder to fake than a static image.",
+    body: "A short screen recording of the live revenue dashboard, or a live video call with Durqo. Seen only by Durqo's review team, never shown publicly - harder to fake than a static image.",
   },
 ] as const;
 
@@ -150,13 +150,13 @@ const REVIEW_STEPS = [
   },
   {
     n: "03",
-    title: "Durqo's team checks the numbers",
-    body: "Where analytics access was granted, an admin signs in to the real Google Analytics property and compares it against what was submitted. Search Console, SEMrush, and Ahrefs data is checked by the team the same way - every figure is manually reviewed, not just glanced at.",
+    title: "Durqo's team reviews the listing",
+    body: "The team checks the listing's details for accuracy and completeness. Numbers from a connected account come straight from the source. Where the seller gave access, documents, a recording or a live call, the team checks them by hand and records each check with its method and date.",
   },
   {
     n: "04",
     title: "Approved and live, or sent back",
-    body: "Only once everything has been manually checked does an admin make the call: approve - the listing publishes immediately and the seller is emailed - or reject, which archives the listing and emails the seller so it can be corrected and resubmitted.",
+    body: "Durqo approves it - the listing publishes and the seller is emailed - or sends it back with the reasons so it can be corrected and resubmitted. Verification is not mandatory to publish; buyers see whatever has been verified, check by check.",
   },
 ] as const;
 
