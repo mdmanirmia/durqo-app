@@ -155,8 +155,8 @@ export default function RevenueVerifyOptions({
           {savedFor(null).length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
               {savedFor(null).map((img) => (
-                <span key={img.id} className="flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-brand-strong">
-                  {img.name} <span className="text-ink-faint">(saved)</span>
+                <span key={img.id} className="flex max-w-full items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-brand-strong">
+                  <span className="min-w-0 truncate" title={img.name}>{img.name}</span> <span className="shrink-0 text-ink-faint">(saved)</span>
                   {onRemoveSaved && (
                     <button type="button" aria-label={`Remove ${img.name}`} onClick={() => onRemoveSaved(img.id)} className="text-ink-faint hover:text-danger">
                       <Trash2 size={11} />
