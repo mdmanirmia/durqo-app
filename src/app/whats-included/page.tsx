@@ -62,21 +62,21 @@ import Button from "@/components/ui/Button";
 //   (Mark Submitted / Mark Received / Approve Transfer) being built from
 //   this same per-asset list, kept consistent rather than re-derived.
 export const metadata: Metadata = {
-  title: "What Is Included When You Buy a Digital Business in Durqo Marketplace? | Durqo",
+  title: "What Is Included When You Buy an Online Business on Durqo? | Durqo",
   description:
     "How Durqo listings spell out exactly what a buyer gets, asset by asset - the four fields every listing must fill in, why it's mandatory, and how it becomes your Transfer Room checklist.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "What Is Included When You Buy a Digital Business in Durqo Marketplace?",
+    title: "What Is Included When You Buy an Online Business on Durqo?",
     description:
       "How Durqo listings spell out exactly what a buyer gets, asset by asset - before you ever pay for one.",
     url: "https://www.durqo.com/whats-included",
   },
   twitter: {
     card: "summary_large_image",
-    title: "What Is Included When You Buy a Digital Business in Durqo Marketplace?",
+    title: "What Is Included When You Buy an Online Business on Durqo?",
     description:
       "How Durqo listings spell out exactly what a buyer gets, asset by asset - before you ever pay for one.",
   },

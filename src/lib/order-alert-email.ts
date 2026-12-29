@@ -20,6 +20,8 @@ export interface OrderAlertEmail {
   amountUsd: number;
   amountBdt: number | null;
   paymentMethod: string;
+  // 26 Dec 2026 (P0-8): why it was cancelled, or the last payment problem.
+  reason?: string | null;
   startedAt: string; // ISO
   buyer: OrderAlertPerson;
   seller: OrderAlertPerson;
@@ -117,6 +119,7 @@ export function renderOrderAlertEmail(a: OrderAlertEmail) {
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             ${row("Amount", amount)}
             ${row("Payment method", esc(a.paymentMethod))}
+            ${a.reason ? row(a.kind === "cancelled" ? "Reason" : "Payment problem", esc(a.reason)) : ""}
             ${row("Checkout started", `${started} UTC`)}
             ${row("Order ID", `#${esc(a.orderId.slice(0, 8).toUpperCase())}`, true)}
           </table>

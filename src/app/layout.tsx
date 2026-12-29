@@ -59,7 +59,7 @@ import { Suspense } from "react";
 // from the nearest ancestor that sets them.
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.durqo.com"),
-  title: "Durqo - Buy and Sell Digital Businesses",
+  title: "Durqo – Marketplace to Buy and Sell Online Businesses",
   description:
     "Discover reviewed websites, SaaS products, apps, e-commerce brands and other digital businesses for sale, or list your business on Durqo.",
   robots: { index: true, follow: true },
@@ -113,7 +113,8 @@ export const metadata: Metadata = {
 // RESEND_API_KEY in src/lib/email.ts. NEXT_PUBLIC_* vars are baked in at
 // build time, so changing this value requires a redeploy, not just a
 // dashboard save.
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID;
+// Test environment: no analytics, so tests never mix into real reports.
+const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_DURQO_ENV === "test" ? undefined : process.env.NEXT_PUBLIC_GA_ID;
 
 // Sep 15, 2026: Google Tag Manager, added to drive the Meta (Facebook)
 // Pixel + future conversion tags from GTM's own console instead of hand-
@@ -132,7 +133,7 @@ const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID;
 // browsers isn't part of it, so it's added by hand as the very first
 // element inside <body>, exactly where Google's own installation
 // instructions place it.
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
+const GTM_ID = process.env.NEXT_PUBLIC_DURQO_ENV === "test" ? undefined : process.env.NEXT_PUBLIC_GTM_ID;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -154,6 +155,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Suspense fallback={null}>
           <ActivityTracker />
         </Suspense>
+        {/* Test environment (26 Dec 2026): unmistakable on every page. */}
+        {process.env.NEXT_PUBLIC_DURQO_ENV === "test" && (
+          <div className="bg-amber-400 px-4 py-1.5 text-center text-xs font-semibold text-amber-950">
+            TEST ENVIRONMENT: separate test database. Payments are test mode and every email goes only to the owner.
+          </div>
+        )}
         <Header />
         {children}
         {/* Dec 21, 2026: links new accounts to a Refer & Earn referrer. */}

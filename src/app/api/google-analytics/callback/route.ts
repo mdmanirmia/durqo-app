@@ -3,19 +3,35 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exchangeCodeForTokens, listGa4Properties } from "@/lib/google-analytics";
 import { syncListingGaStats } from "@/lib/data/ga-sync.server";
+import { parseYouTubeState } from "@/lib/youtube-connect";
+import { handleYouTubeCallback } from "@/lib/data/youtube-callback.server";
+import { parseGoogleExtraState } from "@/lib/google-extra-connect";
+import { handleGoogleExtraCallback } from "@/lib/data/google-extra-callback.server";
 
 // Google redirects the browser here after the seller approves (or denies)
 // the consent screen. `state` is the listingId we sent in
 // buildGoogleAuthUrl() — we don't trust it blindly, we re-verify the
 // currently-logged-in seller actually owns it before storing anything.
+// 28 Dec 2026: connecting Search Console also checks indexed pages (up to 50 Google lookups).
+export const maxDuration = 60;
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const listingId = url.searchParams.get("state");
+  const rawState = url.searchParams.get("state");
+  // 28 Dec 2026: YouTube connections share this callback ("yt:" state).
+  const yt = parseYouTubeState(rawState);
+  if (yt) return handleYouTubeCallback(url, yt.listingId, yt.popup);
+  // 28 Dec 2026: Search Console, AdSense and AdMob ("gx:" state).
+  const gx = parseGoogleExtraState(rawState);
+  if (gx) return handleGoogleExtraCallback(url, gx.kind, gx.listingId, gx.popup);
+  // "~p": started from the Add New Business form in a small window.
+  const popup = !!rawState?.endsWith("~p");
+  const listingId = popup ? rawState!.slice(0, -2) : rawState;
   const oauthError = url.searchParams.get("error");
 
   const redirectToListings = (message?: string, ok?: string) => {
-    const dest = new URL("/dashboard/seller", url.origin);
+    const dest = new URL(popup ? "/dashboard/seller/listings/ga-connect/done" : "/dashboard/seller", url.origin);
     if (message) dest.searchParams.set("ga_error", message);
     if (ok) dest.searchParams.set("ga_connected", ok);
     return NextResponse.redirect(dest);
@@ -98,7 +114,7 @@ export async function GET(request: Request) {
       connected_at: new Date().toISOString(),
     });
 
-    return NextResponse.redirect(new URL(`/dashboard/seller/listings/ga-connect?listingId=${listingId}`, url.origin));
+    return NextResponse.redirect(new URL(`/dashboard/seller/listings/ga-connect?listingId=${listingId}${popup ? "&popup=1" : ""}`, url.origin));
   } catch (err) {
     const message = err instanceof Error ? err.message : "Couldn't connect Google Analytics.";
     return redirectToListings(message);

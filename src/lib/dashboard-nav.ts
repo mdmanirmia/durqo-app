@@ -12,6 +12,10 @@ export const BUYER_NAV: DashboardNavItem[] = [
   { href: "/dashboard/buyer/orders", label: "Orders", icon: "clipboardList" },
   { href: "/dashboard/buyer/transfers", label: "Asset Transfers", icon: "arrowLeftRight" },
   { href: "/dashboard/buyer/wishlist", label: "Wishlist", icon: "heart" },
+  // Step 12 (Dec 26, 2026): offers and price talks.
+  { href: "/dashboard/buyer/offers", label: "Offers", icon: "handCoins" },
+  // Step 17 (Dec 26, 2026): proof of funds for bigger purchases.
+  { href: "/dashboard/buyer/funds", label: "Proof of Funds", icon: "wallet" },
   { href: "/dashboard/buyer/messages", label: "Messages", icon: "messageCircle" },
   // Sep 10, 2026: mirrors the seller's own "Comments" tab — the buyer's
   // side of the same FAQ/Q&A thread (see /dashboard/buyer/comments/page.tsx).
@@ -29,6 +33,10 @@ export const SELLER_NAV: DashboardNavItem[] = [
   { href: "/dashboard/seller/orders", label: "Orders", icon: "clipboardList" },
   { href: "/dashboard/seller/transfers", label: "Asset Transfers", icon: "arrowLeftRight" },
   { href: "/dashboard/seller/questions", label: "Comments", icon: "helpCircle" },
+  // Step 12 (Dec 26, 2026): offers and price talks.
+  { href: "/dashboard/seller/offers", label: "Offers", icon: "handCoins" },
+  // Step 16 (Dec 26, 2026): private invite for a buyer met elsewhere.
+  { href: "/dashboard/seller/close-deal", label: "Close a Deal", icon: "handshake" },
   { href: "/dashboard/seller/messages", label: "Messages", icon: "messageCircle" },
   { href: "/dashboard/seller/verification", label: "Verification", icon: "shieldCheck" },
   { href: "/dashboard/seller/earnings", label: "Earnings", icon: "wallet" },
@@ -43,10 +51,17 @@ export const ADMIN_NAV: DashboardNavItem[] = [
   { href: "/dashboard/admin", label: "Overview", icon: "home" },
   { href: "/dashboard/admin/listings", label: "Listings", icon: "tag" },
   { href: "/dashboard/admin/users", label: "Users", icon: "users" },
+  // Step 7 (Dec 26, 2026): every seller's stage from sign-up to sale.
+  { href: "/dashboard/admin/sellers", label: "Seller Tracker", icon: "store" },
   { href: "/dashboard/admin/messages", label: "Messages", icon: "messageCircle" },
   { href: "/dashboard/admin/verification", label: "Verification", icon: "shieldCheck" },
   { href: "/dashboard/admin/orders", label: "Orders", icon: "clipboardList" },
   { href: "/dashboard/admin/transfers", label: "Asset Transfers", icon: "arrowLeftRight" },
+  // Step 10 (Dec 26, 2026): held payouts, risk reasons and open disputes with deadlines.
+  { href: "/dashboard/admin/risk", label: "Risk & Disputes", icon: "shieldAlert" },
+  { href: "/dashboard/admin/funds", label: "Proof of Funds", icon: "wallet" },
+  // Step 20 (Dec 26, 2026): paid plan switched off; test memberships only.
+  { href: "/dashboard/admin/membership", label: "Membership", icon: "sparkles" },
   { href: "/dashboard/admin/withdrawals", label: "Withdrawals", icon: "wallet" },
   { href: "/dashboard/admin/referrals", label: "Refer & Earn", icon: "gift" },
   // Sep 27, 2026: new /valuation lead-gen tool (src/lib/valuation.ts) —

@@ -10,6 +10,8 @@ export interface SellerListingRow {
   status: string;
   price: number;
   views: number;
+  /** 28 Dec 2026 (owner): a saved Add New Business form, not submitted yet. */
+  isFormDraft: boolean;
 }
 
 export async function getMyListings(): Promise<SellerListingRow[]> {
@@ -20,8 +22,10 @@ export async function getMyListings(): Promise<SellerListingRow[]> {
 
   const { data, error } = await supabase
     .from("listings")
-    .select("id, slug, title, category_id, status, price, views")
+    .select("id, slug, title, category_id, status, price, views, is_form_draft")
     .eq("seller_id", userData.user.id)
+    // 28 Dec 2026 (owner): saved Add New Business drafts are shown too, as
+    // Draft, so the seller can come back and continue them.
     .order("created_at", { ascending: false });
   if (error || !data) return [];
 
@@ -33,6 +37,7 @@ export async function getMyListings(): Promise<SellerListingRow[]> {
     status: l.status,
     price: Number(l.price),
     views: l.views,
+    isFormDraft: !!l.is_form_draft,
   }));
 }
 
@@ -49,7 +54,8 @@ export async function getMyListingsCount(): Promise<number> {
   const { count, error } = await supabase
     .from("listings")
     .select("id", { count: "exact", head: true })
-    .eq("seller_id", userData.user.id);
+    .eq("seller_id", userData.user.id)
+    .eq("is_form_draft", false);
   if (error || count === null) return 0;
   return count;
 }

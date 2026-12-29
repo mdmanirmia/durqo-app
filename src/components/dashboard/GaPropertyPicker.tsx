@@ -20,6 +20,7 @@ export default function GaPropertyPicker() {
   const router = useRouter();
   const params = useSearchParams();
   const listingId = params.get("listingId");
+  const popup = params.get("popup") === "1";
 
   const [properties, setProperties] = useState<Ga4Property[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +52,7 @@ export default function GaPropertyPicker() {
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Couldn't connect that property.");
-      router.push("/dashboard/seller?ga_connected=1");
+      router.push(popup ? "/dashboard/seller/listings/ga-connect/done?ga_connected=1" : "/dashboard/seller?ga_connected=1");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't connect that property.");
       setSelecting(false);

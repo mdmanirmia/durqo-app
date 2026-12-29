@@ -1,3 +1,4 @@
+import { cancelReasonLabel, PAYMENT_ERROR_LABEL } from "@/lib/cancel-reasons";
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
@@ -38,7 +39,7 @@ export async function sendOrderAlerts(admin: AdminClient) {
 
   const { data: orders, error } = await admin
     .from("orders")
-    .select("id, listing_id, buyer_id, seller_id, amount, status, payment_channel, sslcommerz_bdt_amount, created_at")
+    .select("id, listing_id, buyer_id, seller_id, amount, status, payment_channel, sslcommerz_bdt_amount, created_at, cancel_reason, last_payment_error")
     .in("status", ["awaiting_payment", "cancelled"])
     .gte("created_at", since);
   if (error || !orders?.length) return { sent: 0, error: error?.message };
@@ -90,6 +91,12 @@ export async function sendOrderAlerts(admin: AdminClient) {
       amountUsd: Number(o.amount),
       amountBdt: o.sslcommerz_bdt_amount != null ? Number(o.sslcommerz_bdt_amount) : null,
       paymentMethod: CHANNEL_LABEL[o.payment_channel as string] ?? (o.payment_channel as string) ?? "Unknown",
+      reason:
+        kind === "cancelled"
+          ? cancelReasonLabel(o.cancel_reason as string | null)
+          : o.last_payment_error
+            ? PAYMENT_ERROR_LABEL[o.last_payment_error as string] ?? null
+            : null,
       startedAt: o.created_at as string,
       buyer: person(o.buyer_id as string),
       seller: person(o.seller_id as string),

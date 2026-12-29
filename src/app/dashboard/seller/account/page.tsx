@@ -3,6 +3,10 @@ import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
 import AccountForm from "./AccountForm";
 import PushNotificationsCard from "@/components/dashboard/PushNotificationsCard";
+import EmailPreferencesCard from "@/components/dashboard/EmailPreferencesCard";
+import { mayReceiveMarketing } from "@/lib/marketing-consent";
+import type { AlertPrefs } from "@/lib/alert-preferences";
+import { CATEGORIES } from "@/lib/categories";
 
 // A seller who saved a name before first_name/last_name existed (migration
 // 056) only has full_name on file -- split it once here so the form shows
@@ -24,6 +28,8 @@ export default async function SellerAccountPage() {
   let initialCountry = "";
   let initialAddress = "";
   let initialEmail = "";
+  let marketingOn = false;
+  let alertPrefs: AlertPrefs | null = null;
 
   if (supabase) {
     const {
@@ -33,7 +39,7 @@ export default async function SellerAccountPage() {
       initialEmail = user.email ?? "";
       const { data: profile } = await supabase
         .from("profiles")
-        .select("first_name, last_name, full_name, country, address")
+        .select("first_name, last_name, full_name, country, address, marketing_consent, listing_alerts_opt_out")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -47,6 +53,16 @@ export default async function SellerAccountPage() {
       }
       initialCountry = profile?.country ?? "";
       initialAddress = profile?.address ?? "";
+      marketingOn = profile ? mayReceiveMarketing(profile) : false;
+      // Step 9: the buyer's choices for the daily new-listing email.
+      const { data: pr } = await supabase
+        .from("buyer_alert_preferences")
+        .select("category_ids, min_price, max_price, earning_only")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      alertPrefs = pr
+        ? { categoryIds: (pr.category_ids as string[]) ?? [], minPrice: pr.min_price != null ? Number(pr.min_price) : null, maxPrice: pr.max_price != null ? Number(pr.max_price) : null, earningOnly: !!pr.earning_only }
+        : null;
     }
   }
 
@@ -61,6 +77,7 @@ export default async function SellerAccountPage() {
         initialEmail={initialEmail}
       />
       <PushNotificationsCard />
+      <EmailPreferencesCard initialOn={marketingOn} prefs={alertPrefs} categories={CATEGORIES.map((c) => ({ id: c.id, name: c.name }))} />
     </DashboardShell>
   );
 }

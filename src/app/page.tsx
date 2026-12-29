@@ -47,7 +47,7 @@ import { stripOverviewMarkup } from "@/lib/overview-format";
 // what you've built.") is unchanged here — this only affects the <head>
 // tag and the browser tab / link-preview text.
 export const metadata: Metadata = {
-  title: "Durqo - Buy and Sell Digital Businesses",
+  title: "Durqo – Marketplace to Buy and Sell Online Businesses",
   description:
     "Discover reviewed websites, SaaS products, apps, e-commerce stores and other digital businesses for sale. Buy confidently or list your business on Durqo.",
   alternates: { canonical: "https://www.durqo.com/" },
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "Durqo - Buy and Sell Digital Businesses",
+    title: "Durqo – Marketplace to Buy and Sell Online Businesses",
     description: "Discover reviewed websites, SaaS products, apps, e-commerce stores and other digital businesses for sale.",
     url: "https://www.durqo.com/",
     images: [
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Durqo - Buy and Sell Digital Businesses",
+    title: "Durqo – Marketplace to Buy and Sell Online Businesses",
     description: "Discover reviewed digital businesses or list your business for sale on Durqo.",
     images: ["/og/durqo-home.jpg"],
   },
@@ -613,12 +613,25 @@ export default async function Home() {
               </div>
 
               <div className="dq-enter mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-white/10 pt-6" style={enterDelay(360)}>
-                {["Verified Listings", "Clear performance data", "Transfer Room"].map((label) => (
-                  <span key={label} className="flex items-center gap-1.5 text-sm text-white/75">
-                    <CheckCircle2 size={15} className="text-emerald-400" />
-                    {label}
-                  </span>
-                ))}
+                {/* "Verified Listings" stays the brand promise and links to
+                    exactly what it means (verification framework, Dec 26). */}
+                {[
+                  ["Verified Listings", "/verify-before-buying#verified-listings"],
+                  ["Clear performance data", null],
+                  ["Transfer Room", "/transfer-room"],
+                ].map(([label, href]) =>
+                  href ? (
+                    <a key={label} href={href} className="flex items-center gap-1.5 text-sm text-white/75 underline-offset-4 hover:text-white hover:underline">
+                      <CheckCircle2 size={15} className="text-emerald-400" />
+                      {label}
+                    </a>
+                  ) : (
+                    <span key={label} className="flex items-center gap-1.5 text-sm text-white/75">
+                      <CheckCircle2 size={15} className="text-emerald-400" />
+                      {label}
+                    </span>
+                  )
+                )}
               </div>
 
               {/* Dec 22, 2026 (design comparison with Flippa/Acquire): real

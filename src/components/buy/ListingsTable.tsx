@@ -1,3 +1,4 @@
+import { SALE_OUTCOME_LABEL } from "@/lib/sale-outcome";
 import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
@@ -37,14 +38,14 @@ export default function ListingsTable({ listings }: { listings: Listing[] }) {
                     <Link href={`/listing/${l.slug}`} className="font-semibold text-ink hover:text-brand-strong hover:underline">
                       {l.title}
                     </Link>
-                    {l.isVerified && <BadgeCheck size={14} className="shrink-0 text-brand" aria-label="Listing verified by Durqo" />}
+                    {l.isVerified && <BadgeCheck size={14} className="shrink-0 text-brand" aria-label="Verified listing" />}
                   </div>
                 </td>
                 <td className="px-4 py-3 text-ink-soft">{category?.name ?? l.categoryId}</td>
                 {/* Dec 23, 2026: no income data reads "Pre-revenue", same as the cards. */}
                 {revenue === undefined || revenue === 0 ? (
                   <>
-                    <td className="px-4 py-3 text-right text-ink-soft">Pre-revenue</td>
+                    <td className="px-4 py-3 text-right text-ink-soft">{l.earning === "not_disclosed" ? "Not disclosed" : l.earning === "earning" ? "Earning" : "Pre-revenue"}</td>
                     <td className="mono px-4 py-3 text-right text-ink-faint">-</td>
                   </>
                 ) : (
@@ -59,7 +60,7 @@ export default function ListingsTable({ listings }: { listings: Listing[] }) {
                 <td className="mono px-4 py-3 text-right">{fmtUSD(l.discountedPrice ?? l.price)}</td>
                 <td className="px-4 py-3 text-center">
                   <span className={`mono inline-block rounded-md px-2 py-0.5 text-[0.65rem] font-semibold uppercase ${isSold ? "bg-brand-strong text-white" : "bg-brand-soft text-brand-hover"}`}>
-                    {isSold ? "Sold" : "Available"}
+                    {isSold ? SALE_OUTCOME_LABEL[l.saleOutcome ?? "no_longer_available"] : "Available"}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">

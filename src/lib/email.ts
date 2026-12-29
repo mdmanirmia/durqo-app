@@ -23,19 +23,23 @@ const FROM = process.env.EMAIL_FROM || "Durqo <onboarding@resend.dev>";
 // admin emails dynamically; that's left as-is since it's a different,
 // already-shipped flow, not part of this pass.
 export const ADMIN_EMAIL = "support@durqo.com";
+// Test environment: every email goes only to the owner (src/lib/test-env.ts).
+import { redirectForTest } from "@/lib/test-env";
 
 export async function sendEmail(
   to: string | string[],
   subject: string,
   html: string,
-  replyTo?: string | string[]
+  replyTo?: string | string[],
+  headers?: Record<string, string>
 ): Promise<{ sent: boolean }> {
   if (!resend) {
     console.warn(`[email] RESEND_API_KEY not set - skipping "${subject}" to`, to);
     return { sent: false };
   }
+  ({ to, subject, html } = redirectForTest({ to, subject, html }));
   try {
-    const { error } = await resend.emails.send({ from: FROM, to, subject, html, ...(replyTo ? { replyTo } : {}) });
+    const { error } = await resend.emails.send({ from: FROM, to, subject, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) });
     if (error) {
       console.error("[email] send failed:", error);
       return { sent: false };
@@ -67,7 +71,7 @@ export async function sendEmailBatch(items: BatchEmail[]): Promise<{ sent: strin
   for (let i = 0; i < items.length; i += 100) {
     const chunk = items.slice(i, i + 100);
     try {
-      const { error } = await resend.batch.send(chunk.map((c) => ({ from: FROM, to: c.to, subject: c.subject, html: c.html, ...(c.headers ? { headers: c.headers } : {}) })));
+      const { error } = await resend.batch.send(chunk.map((orig) => redirectForTest(orig)).map((c) => ({ from: FROM, to: c.to, subject: c.subject, html: c.html, ...(c.headers ? { headers: c.headers } : {}) })));
       if (error) {
         console.error("[email] batch failed:", error);
         out.failed.push(...chunk.map((c) => c.to));

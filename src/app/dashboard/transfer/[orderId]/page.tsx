@@ -1,3 +1,5 @@
+import { supportEnds } from "@/lib/certificate";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import TransferRoomView, { type TransferRoomData } from "./TransferRoomView";
@@ -168,6 +170,16 @@ export default async function TransferRoomPage({ params }: { params: Promise<{ o
         }
       : null,
   };
+
+  // Step 18 (Dec 26, 2026): finishing the sale.
+  if (order.status === "completed" && order.buyer_id !== order.seller_id) {
+    const fa = createAdminClient();
+    if (fa) {
+      const completedAt = (order.completed_at as string) ?? new Date().toISOString();
+      const { data: ticks } = await fa.from("sale_checklist").select("item").eq("order_id", order.id).eq("user_id", user.id);
+      data.finish = { completedAt, supportEndsAt: supportEnds(completedAt).toISOString(), done: (ticks ?? []).map((t) => t.item as string) };
+    }
+  }
 
   return <TransferRoomView data={data} />;
 }

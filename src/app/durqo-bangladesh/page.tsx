@@ -149,21 +149,21 @@ function revealDelay(ms: number): CSSProperties {
 //     /sell-your-online-business-bangladesh, inserted between the FAQ and
 //     the Final CTA.
 export const metadata: Metadata = {
-  title: "Buy & Sell Digital Businesses in BDT | Durqo Bangladesh",
+  title: "Buy & Sell Online Businesses in BDT | Durqo Bangladesh",
   description:
     "Durqo connects Bangladesh to the global digital business marketplace. Buy in BDT through bKash, Nagad, Rocket, bank transfer or card, or sell internationally and get paid out in BDT, across 16 digital business categories with a structured payment, transfer and inspection process built in.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "Buy & Sell Digital Businesses in BDT | Durqo Bangladesh",
+    title: "Buy & Sell Online Businesses in BDT | Durqo Bangladesh",
     description:
       "Bangladeshi buyers can purchase digital businesses in BDT. Bangladeshi sellers can reach global buyers and get paid out in BDT. A structured payment, transfer and inspection process keeps every deal organized.",
     url: "https://www.durqo.com/durqo-bangladesh",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Buy & Sell Digital Businesses in BDT | Durqo Bangladesh",
+    title: "Buy & Sell Online Businesses in BDT | Durqo Bangladesh",
     description:
       "Bangladeshi buyers can purchase digital businesses in BDT. Bangladeshi sellers can reach global buyers and get paid out in BDT. A structured payment, transfer and inspection process keeps every deal organized.",
   },
@@ -1397,7 +1397,7 @@ export default async function DurqoBangladeshPage() {
         <div className="dq-glow pointer-events-none absolute -bottom-32 left-1/2 h-72 w-[38rem] -translate-x-1/2 rounded-full bg-brand/15 blur-3xl" aria-hidden />
         <Container className="relative">
           <Inner>
-            <h2 data-reveal className="text-2xl text-white sm:text-[2.4rem] sm:leading-tight">Ready to Buy or Sell a Digital Business?</h2>
+            <h2 data-reveal className="text-2xl text-white sm:text-[2.4rem] sm:leading-tight">Ready to Buy or Sell an Online Business?</h2>
             <p className="mx-auto mt-3 max-w-[54ch] text-center text-[0.95rem] leading-relaxed text-white/65">
               Browse income-generating digital businesses, or list your business and reach buyers around the
               world.

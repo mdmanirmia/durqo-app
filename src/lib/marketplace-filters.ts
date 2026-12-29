@@ -13,7 +13,7 @@ import { CATEGORY_MAP } from "@/lib/categories";
 
 export type IncomeFilter = "any" | "yes" | "no";
 export type StatusFilter = "available" | "sold" | "all";
-export type SortOption = "newest" | "price-asc" | "price-desc" | "income-desc";
+export type SortOption = "recommended" | "newest" | "price-asc" | "price-desc" | "income-desc";
 export type ViewMode = "cards" | "table";
 
 export interface MarketplaceFilters {
@@ -39,14 +39,15 @@ export const DEFAULT_FILTERS: MarketplaceFilters = {
   ageMin: null,
   ageMax: null,
   status: "available",
-  sort: "newest",
+  // Step 4 (Dec 26 2026): earning businesses first by default.
+  sort: "recommended",
   view: "cards",
   page: 1,
 };
 
 export const PAGE_SIZE = 12;
 
-const SORT_OPTIONS: SortOption[] = ["newest", "price-asc", "price-desc", "income-desc"];
+const SORT_OPTIONS: SortOption[] = ["recommended", "newest", "price-asc", "price-desc", "income-desc"];
 
 function readStr(sp: URLSearchParams, key: string): string | undefined {
   const v = sp.get(key);

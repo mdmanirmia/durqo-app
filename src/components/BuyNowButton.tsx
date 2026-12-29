@@ -110,9 +110,16 @@ export default function BuyNowButton({
   title,
   price,
   sold,
+  soldLabel,
+  showEscrow = false,
   preferBdt,
+  offerId,
+  buyLabel,
 }: {
   listingId: string;
+  // Step 12 (Dec 26, 2026): pay an accepted offer at its agreed price.
+  offerId?: string;
+  buyLabel?: string;
   // Sep 16, 2026: optional — only used to enrich the GA4 begin_checkout
   // event below with a real item name/value. The listing detail page (the
   // only real caller) always has these on hand already; omitting them just
@@ -120,6 +127,11 @@ export default function BuyNowButton({
   title?: string;
   price?: number;
   sold?: boolean;
+  // Which of the three Sold statuses to show on the disabled button.
+  soldLabel?: string;
+  // Escrow.com is offered only once its account and contract are confirmed
+  // (src/lib/payment-providers.ts). Off unless the server says so.
+  showEscrow?: boolean;
   // Dec 21, 2026: true when the signed-in buyer's profile country is
   // Bangladesh. Since Nov 5 every Bangladesh buyer who picked "Pay by Card"
   // (Stripe, USD) let the checkout expire unpaid (10 of 10), so for them
@@ -160,7 +172,7 @@ export default function BuyNowButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId }),
+        body: JSON.stringify(offerId ? { listingId, offerId } : { listingId }),
       });
       if (res.status === 401) {
         router.push("/login");
@@ -193,7 +205,7 @@ export default function BuyNowButton({
     setSslQuote(null);
     setSslError(null);
     try {
-      const res = await fetch(`/api/sslcommerz/quote?listingId=${encodeURIComponent(listingId)}`);
+      const res = await fetch(`/api/sslcommerz/quote?listingId=${encodeURIComponent(listingId)}${offerId ? `&offerId=${encodeURIComponent(offerId)}` : ""}`);
       if (res.status === 401) {
         router.push("/login");
         return;
@@ -226,7 +238,7 @@ export default function BuyNowButton({
       const res = await fetch("/api/sslcommerz/init", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId }),
+        body: JSON.stringify(offerId ? { listingId, offerId } : { listingId }),
       });
       if (res.status === 401) {
         router.push("/login");
@@ -296,7 +308,7 @@ export default function BuyNowButton({
       const res = await fetch("/api/escrow/init", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId }),
+        body: JSON.stringify(offerId ? { listingId, offerId } : { listingId }),
       });
       if (res.status === 401) {
         router.push("/login");
@@ -332,17 +344,17 @@ export default function BuyNowButton({
       <button
         type="button"
         disabled
-        title={sold ? "This listing has already been sold." : "This is a sample listing - buying opens up once real listings are live."}
+        title={sold ? "This listing is not for sale any more." : "This is a sample listing - buying opens up once real listings are live."}
         className="rounded-xl bg-brand-strong py-2.5 text-sm font-semibold text-paper-raised shadow-[0_1px_2px_rgba(15,23,42,0.08)] opacity-60"
       >
-        {sold ? "Sold" : "Sample listing"}
+        {sold ? soldLabel ?? "Sold" : "Sample listing"}
       </button>
     );
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Choose how to pay</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{buyLabel ?? "Choose how to pay"}</div>
       <div className="flex flex-col gap-2">
         {(() => {
           const busy = stripeBusy || sslStatus !== "closed" || escrowStatus !== "closed";
@@ -372,13 +384,12 @@ export default function BuyNowButton({
               icon={Landmark}
               label="Pay in BDT"
               description="bKash, Nagad, Rocket, Card or Bank via SSLCommerz"
-              highlighted
               badge={preferBdt ? "Recommended" : undefined}
               onClick={openSslModal}
               disabled={busy}
             />
           );
-          return preferBdt ? [bdt, card, escrow] : [card, escrow, bdt];
+          return (preferBdt ? [bdt, card, escrow] : [card, escrow, bdt]).filter((row) => (showEscrow && !offerId) || row !== escrow);
         })()}
       </div>
       {/* 26 Dec 2026: "Pay Later" removed completely at the owner's request

@@ -11,9 +11,10 @@ import { trackValuationSubmitted } from "@/lib/analytics";
 const CATEGORY_OPTIONS = valuationCategoryOptions();
 
 const BASIS_NOTE: Record<ValuationBasis, string> = {
-  profit: "Based on the monthly profit you shared, using a typical multiple for similar businesses.",
+  profit: "Based on the monthly profit you shared and what similar businesses actually sold for.",
   revenue: "Your business isn't profitable yet, so this range is based on monthly revenue instead of profit.",
   floor: "You didn't share any revenue or profit, so this is a rough starting range only.",
+  durqo_sales: "Based on real sales on Durqo.",
 };
 
 type Step = "business" | "contact" | "result";
@@ -103,8 +104,23 @@ export default function ValuationForm() {
             />
           </div>
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-ink-soft">{BASIS_NOTE[result.basis]}</p>
-        {categoryMetric && categoryMetricValue !== "" && (
+        {result.basis === "durqo_sales" ? (
+          // Step 22 (Dec 26, 2026): say exactly what the range is based on.
+          <p className="mt-4 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-sm leading-relaxed text-[#064E3B]">
+            <b>Based on {result.salesCount} real Durqo sales.</b> {result.categoryName} businesses that sold on Durqo in the last 24 months went for{" "}
+            {result.multipleLow}&times; to {result.multipleHigh}&times; their yearly {result.measure} (the middle half of those sales).
+          </p>
+        ) : (
+          <>
+            <p className="mt-4 text-sm leading-relaxed text-ink-soft">{BASIS_NOTE[result.basis]}</p>
+            {result.basis === "profit" && result.source && (
+              <p className="mt-1 text-xs leading-relaxed text-ink-faint">
+                Where the range comes from: {result.source}. Weaker businesses can sell for less.
+              </p>
+            )}
+          </>
+        )}
+        {categoryMetric && categoryMetricValue !== "" && result.basis !== "durqo_sales" && (
           <p className="mt-1 text-sm leading-relaxed text-ink-soft">
             We also factored in the {categoryMetric.label.toLowerCase()} you shared ({Number(categoryMetricValue).toLocaleString("en-US")}).
           </p>

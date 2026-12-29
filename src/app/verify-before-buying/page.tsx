@@ -10,7 +10,6 @@ import {
   MailCheck,
   Store,
   Image as ImageIcon,
-  CheckCircle2,
   Info,
 } from "lucide-react";
 import Container from "@/components/ui/Container";
@@ -302,32 +301,89 @@ export default function VerifyBeforeBuyingPage() {
         </Container>
       </section>
 
-      {/* TWO BADGES SPOTLIGHT */}
-      <section className="border-b border-rule bg-brand-soft py-14 sm:py-16">
+      {/* VERIFIED LISTINGS (verification framework, Dec 26, 2026) */}
+      <section id="verified-listings" className="scroll-mt-24 border-b border-rule bg-brand-soft py-14 sm:py-16">
         <Container>
           <Inner>
-            <div className="mx-auto max-w-[820px] rounded-2xl border border-rule bg-paper-raised p-8 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-10">
-              <div className="mx-auto max-w-[600px] text-center">
-                <DashEyebrow center>Two different badges</DashEyebrow>
-                <h2 className="text-2xl font-semibold text-ink sm:text-3xl">They don&rsquo;t mean the same thing.</h2>
+            <div className="mx-auto max-w-[900px] rounded-2xl border border-rule bg-paper-raised p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-10">
+              <div className="mx-auto max-w-[640px] text-center">
+                <DashEyebrow center>Verified Listings</DashEyebrow>
+                <h2 className="text-2xl font-semibold text-ink sm:text-3xl">What the Verified badge means.</h2>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft sm:text-base">
+                  Every live listing is reviewed by Durqo. A listing becomes a{" "}
+                  <strong className="text-ink">Verified listing</strong> only when the checks below pass. Until then it
+                  shows <strong className="text-ink">Reviewed by Durqo</strong>, and its Verification panel lists what has
+                  and hasn&rsquo;t been checked.
+                </p>
               </div>
-              <div className="mt-8 grid gap-6 sm:grid-cols-2">
-                <div className="rounded-xl border border-rule bg-paper-sunk p-6">
-                  <CheckCircle2 size={20} className="mb-2 text-brand-strong" />
-                  <h4 className="text-base font-semibold text-ink">&ldquo;Verified&rdquo;</h4>
+
+              <div className="mt-8 overflow-hidden rounded-xl border border-rule">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-paper-sunk text-xs font-semibold uppercase tracking-wide text-ink-faint">
+                    <tr>
+                      <th className="px-4 py-3">Check</th>
+                      <th className="px-4 py-3">What Durqo confirms</th>
+                      <th className="hidden px-4 py-3 sm:table-cell">Valid for</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-rule text-ink-soft">
+                    {[
+                      ["Listing review", "The listing's details were checked by the Durqo team before it went live.", "While live", true],
+                      ["Seller identity", "The seller's government ID is reviewed by Durqo before they are paid, and before any NDA or agreement is signed. Shown on the listing once approved.", "Until revoked", false],
+                      ["Business ownership", "Checked the way that fits the business: Durqo was given access to the account that controls it (for example YouTube Studio, a Facebook Page, Play Console or Search Console), the seller showed it on a live video call, or Durqo checked documents or screenshots in the seller's verified name. The listing shows which method was used. Without any of these, ownership is confirmed at handover in the Transfer Room.", "No expiry. Shows the date it was checked", true],
+                      ["Revenue", "Monthly income read automatically from the seller's connected Stripe or WooCommerce (read-only). Otherwise checked by Durqo: with access the seller gave, in a screen recording, on a live video call, or against the seller's income screenshots.", "No expiry. Shows the date checked and the months covered", true],
+                      ["Traffic", "Read automatically from the seller's connected Google Analytics. Otherwise checked by Durqo in Google Analytics or Search Console with access the seller gave, or from a screen recording, a live video call or analytics screenshots.", "No expiry. Shows the date checked and the months covered", false],
+                    ].map(([check, what, valid, required]) => (
+                      <tr key={check as string}>
+                        <td className="px-4 py-3 align-top font-semibold text-ink">
+                          {check as string}
+                          <span className={`mt-1 block text-[11px] font-semibold ${required ? "text-brand-strong" : "text-ink-faint"}`}>
+                            {required ? (check === "Revenue" ? "Required if the business earns income" : "Required") : check === "Seller identity" ? "Before payout and NDAs" : check === "Traffic" ? "Required when the business has traffic (always for websites)" : "Extra check"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 align-top leading-relaxed">
+                          {what as string}
+                          <span className="mt-1 block text-xs text-ink-faint sm:hidden">Valid for: {valid as string}</span>
+                        </td>
+                        <td className="hidden px-4 py-3 align-top sm:table-cell">{valid as string}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-8 grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl border border-rule bg-paper-sunk p-5">
+                  <h4 className="text-base font-semibold text-ink">How each check was done</h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                    The listing itself cleared Durqo&rsquo;s review and is live on the marketplace.{" "}
-                    <a href="/listing-review" className="font-semibold text-brand-strong hover:underline">
-                      See what that review covers →
-                    </a>
+                    Each check says how it was done. &ldquo;Connected source&rdquo; means the figures come straight
+                    from the provider. &ldquo;Reviewed by Durqo&rdquo; means our team checked it by hand: watching the seller log in
+                    (screen recording or live video call), or comparing the seller&rsquo;s screenshots with the figures.
+                    The method is named on every check, so you can judge it yourself. Every check shows its method, the months covered and the date.
                   </p>
                 </div>
-                <div className="rounded-xl border border-rule bg-paper-sunk p-6">
-                  <TrendingUp size={20} className="mb-2 text-brand-strong" />
-                  <h4 className="text-base font-semibold text-ink">&ldquo;Google Analytics Verified&rdquo;</h4>
+                <div className="rounded-xl border border-rule bg-paper-sunk p-5">
+                  <h4 className="text-base font-semibold text-ink">Pre-revenue businesses</h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                    A separate, specific signal - an admin actually signed into the seller&rsquo;s real GA
-                    property and confirmed the submitted numbers hold up.
+                    A business with no income yet can still be a Verified listing when its identity, ownership and
+                    details are confirmed. It is clearly labelled pre-revenue. A listing that does not disclose its
+                    revenue cannot be Verified.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-rule bg-paper-sunk p-5">
+                  <h4 className="text-base font-semibold text-ink">Every check shows its date</h4>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                    Checks don&rsquo;t expire. Each one shows the day it was done and the months its numbers cover, and a revenue
+                    or traffic check over 6 months old says so. A check ends if the seller changes something it depends on, such as
+                    the business URL or monthly income, and Durqo checks again.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-rule bg-paper-sunk p-5">
+                  <h4 className="text-base font-semibold text-ink">What Verified does not mean</h4>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                    Verification confirms the evidence shown, at the dates shown. It is not a guarantee of future
+                    income, traffic or growth, a valuation, or legal or financial advice. Do your own due diligence
+                    and keep the deal on Durqo, where payment is held until you approve the transfer.
                   </p>
                 </div>
               </div>

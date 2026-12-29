@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
+import { endOldOwnerConnections } from "@/lib/ownership-handover.server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { syncYouTubeConnection } from "@/lib/data/youtube-sync.server";
 import { syncListingGaStats } from "@/lib/data/ga-sync.server";
+import { syncIncomeConnection, type IncomeProvider } from "@/lib/integrations/income-sync.server";
 import { fetchYoutubeChannelOverview } from "@/lib/youtube";
+import { syncGscConnection } from "@/lib/integrations/google-extra.server";
+import { notifyBrokenConnections } from "@/lib/connection-health.server";
 
 export const dynamic = "force-dynamic";
 // Hobby-plan-safe ceiling (Vercel caps Hobby functions at 60s; Pro allows up
@@ -46,6 +51,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Backend isn't connected yet." }, { status: 500 });
   }
 
+  // Step 21 (Dec 26, 2026): stop using a previous owner's logins and keys
+  // after a sale on Durqo, before anything below reads with them.
+  const handover = await endOldOwnerConnections(admin).catch((err) => ({ ended: 0, error: err instanceof Error ? err.message : "failed" }));
+
   // --- Google Analytics: every listing with a selected GA4 property and a
   // stored refresh token, regardless of current status — a listing sitting
   // in "error" status (e.g. a transient failure from yesterday) deserves a
@@ -68,6 +77,19 @@ export async function GET(request: Request) {
       } catch (err) {
         gaResults.push({ listingId: conn.listing_id, ok: false, error: err instanceof Error ? err.message : "Sync failed." });
       }
+    }
+  }
+
+  // --- Connected YouTube channels (28 Dec 2026): refresh views and revenue
+  // and keep the automatic traffic/revenue checks current.
+  const ytConnResults: { listingId: string; ok: boolean; error?: string }[] = [];
+  const { data: ytConns } = await admin.from("listing_youtube_connections").select("listing_id").not("refresh_token", "is", null);
+  for (const conn of ytConns ?? []) {
+    try {
+      await syncYouTubeConnection(conn.listing_id as string);
+      ytConnResults.push({ listingId: conn.listing_id as string, ok: true });
+    } catch (err) {
+      ytConnResults.push({ listingId: conn.listing_id as string, ok: false, error: err instanceof Error ? err.message : "Sync failed." });
     }
   }
 
@@ -133,11 +155,44 @@ export async function GET(request: Request) {
     }
   }
 
+  // Step 13 (Dec 26, 2026): connected income sources (Stripe, WooCommerce).
+  const incomeResults: { listingId: string; provider: string; ok: boolean; error?: string }[] = [];
+  const { data: incomeConns } = await admin.from("listing_income_connections").select("listing_id, provider").neq("status", "ended");
+  for (const c of incomeConns ?? []) {
+    try {
+      await syncIncomeConnection(c.listing_id as string, c.provider as IncomeProvider);
+      incomeResults.push({ listingId: c.listing_id as string, provider: c.provider as string, ok: true });
+    } catch (err) {
+      incomeResults.push({ listingId: c.listing_id as string, provider: c.provider as string, ok: false, error: err instanceof Error ? err.message : "Sync failed." });
+    }
+  }
+
+  // 28 Dec 2026: connected Google Search Console (traffic). Same daily
+  // refresh; a new automatic check about every 20 days.
+  const gscResults: { listingId: string; ok: boolean }[] = [];
+  const { data: gscConns } = await admin.from("listing_gsc_connections").select("listing_id").not("refresh_token", "is", null).neq("status", "pending_site");
+  for (const c of gscConns ?? []) {
+    try {
+      await syncGscConnection(c.listing_id as string);
+      gscResults.push({ listingId: c.listing_id as string, ok: true });
+    } catch {
+      gscResults.push({ listingId: c.listing_id as string, ok: false });
+    }
+  }
+
+  // A connection that stopped working is told to its seller once, to reconnect.
+  const broken = await notifyBrokenConnections(admin).catch(() => ({ sent: 0 }));
+
   revalidatePath("/buy");
   revalidatePath("/");
 
   return NextResponse.json({
+    handover,
+    income: { total: incomeResults.length, succeeded: incomeResults.filter((r) => r.ok).length },
     ga: { total: gaResults.length, succeeded: gaResults.filter((r) => r.ok).length, results: gaResults },
     youtube: { total: ytResults.length, succeeded: ytResults.filter((r) => r.ok).length, results: ytResults },
+    youtubeConnected: { total: ytConnResults.length, succeeded: ytConnResults.filter((r) => r.ok).length },
+    searchConsole: { total: gscResults.length, succeeded: gscResults.filter((r) => r.ok).length },
+    brokenConnectionEmails: broken.sent,
   });
 }

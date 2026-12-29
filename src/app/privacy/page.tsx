@@ -586,7 +586,7 @@ export default function PrivacyPage() {
                       "Deletion: request deletion of your information, subject to our legal and contractual retention needs.",
                       "Objection / restriction: object to certain processing, or ask us to limit how we use your information.",
                       "Portability: request your information in a portable format, where applicable.",
-                      "Marketing opt-out: unsubscribe from marketing communications at any time, using the link in any email or by contacting us.",
+                      "Marketing opt-out: unsubscribe from marketing communications at any time, using the link in any email, under Account settings > Email updates, or by contacting us.",
                       "Complaints: where applicable, lodge a complaint with your local data protection authority.",
                     ]}
                   />

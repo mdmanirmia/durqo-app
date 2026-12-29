@@ -989,7 +989,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
       <section id="challenges" className="scroll-mt-16 border-b border-rule bg-paper-sunk py-14 sm:py-16 lg:py-20">
         <Container>
           <Inner>
-            <SectionIntro eyebrow="The challenge" title="Why selling a digital business from Bangladesh can be difficult.">
+            <SectionIntro eyebrow="The challenge" title="Why selling an online business from Bangladesh can be difficult.">
               <p>
                 Bangladeshi founders can build valuable websites, e-commerce stores, SaaS products, apps and online
                 brands. The difficult part is often finding the right buyer and completing the transaction through a
@@ -1071,7 +1071,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
       <section className="border-b border-rule bg-paper-sunk py-14 sm:py-16">
         <Container>
           <Inner>
-            <SectionIntro eyebrow="What you can list" title="Sell different types of digital businesses.">
+            <SectionIntro eyebrow="What you can list" title="Sell different types of online businesses.">
               <p>
                 You can list a digital business when you have the legal right and practical ability to transfer the
                 included assets to a buyer. Durqo supports:

@@ -2,10 +2,10 @@
 
 import { cleanUrl } from "@/lib/format";
 import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY, type ListingFieldKey } from "@/lib/listing-requirements";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIncomeMonths } from "@/lib/income-months";
-import { BarChart3, CheckCircle2, Plus, Sparkles, Trash2, Upload } from "lucide-react";
+import { BarChart3, CheckCircle2, Eye, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured-config";
 import FeaturedTour from "@/components/listings/FeaturedTour";
 import DashboardShell from "@/components/dashboard/DashboardShell";
@@ -30,6 +30,18 @@ import { confirmListingAssets } from "@/lib/actions/listing-assets";
 import { notifyListingSubmitted } from "@/lib/actions/listing-notifications";
 import { QUICK_STAT_COLUMNS } from "@/lib/data/map-listing";
 import { parseDurationToSeconds } from "@/lib/format";
+import BadgeRuleBox from "@/components/listings/form/BadgeRuleBox";
+import GaConnectInForm, { type GaFormTotals } from "@/components/listings/form/GaConnectInForm";
+import GscConnectInForm from "@/components/listings/form/GscConnectInForm";
+import RevenueVerifyOptions from "@/components/listings/form/RevenueVerifyOptions";
+import OwnershipOptions from "@/components/listings/form/OwnershipOptions";
+import YouTubeConnectInForm, { type YtFormState } from "@/components/listings/form/YouTubeConnectInForm";
+import NewsletterStats from "@/components/listings/form/NewsletterStats";
+import { publicChannelUrl } from "@/lib/youtube-connect";
+import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
+import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
+import { createFormDraft, deleteDraftImage, findMyFormDraft, type DraftImage, getFormDraftState, fillFormDraftForPreview, revertFormDraft, rollbackNewListing, restoreMyConnectedData, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
+import { formatDuration } from "@/lib/form-draft";
 import { trackListingSubmitted, trackListingStarted } from "@/lib/analytics";
 import { sanitizeFileName } from "@/lib/sanitize-filename";
 import { OverviewEditor } from "@/components/listings/OverviewEditor";
@@ -64,17 +76,32 @@ const NO_AUTO_QUICK_STAT_CATEGORY = "domains";
 // so this must be a public bucket, not a private/signed-URL one.
 const STORAGE_BUCKET = "listing-proofs";
 
-function Section({ title, hint, children, invalid }: { title: string; hint?: string; children: React.ReactNode; invalid?: boolean }) {
+// 28 Dec 2026 (owner): sections were hard to tell apart (the cards had the
+// same colour as the page). Each section is now a white card on the grey page,
+// with a numbered header (01, 02, ...) and a divider above its fields.
+function Section({ title, hint, children, invalid }: { title: React.ReactNode; hint?: string; children: React.ReactNode; invalid?: boolean }) {
   // Nov 4, 2026: `invalid` outlines a required section the seller left
   // empty (see validateListing in src/lib/listing-requirements.ts).
   return (
     <section
       data-invalid={invalid || undefined}
-      className={`border-t pt-8 ${invalid ? "-mx-3 rounded-xl border-danger bg-danger/5 px-3 pb-4 ring-1 ring-danger" : "border-rule"}`}
+      className={`form-sec overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)] [counter-increment:formsec] ${
+        invalid ? "!border-danger ring-1 ring-danger" : ""
+      }`}
     >
-      <h2 className={`text-xl ${invalid ? "text-danger" : ""}`}>{title}</h2>
-      {hint && <p className="mb-4 mt-1 text-sm text-ink-faint">{hint}</p>}
-      <div className={hint ? "" : "mt-4"}>{children}</div>
+      <div className={`form-sec-head flex items-start gap-4 border-b px-5 py-4 sm:px-6 ${invalid ? "!border-danger/30 !bg-danger/10" : ""}`}>
+        <span
+          aria-hidden
+          className={`form-sec-num grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[13px] font-bold tabular-nums before:content-[counter(formsec,decimal-leading-zero)] ${
+            invalid ? "!border-danger !text-danger" : ""
+          }`}
+        />
+        <div className="min-w-0 pt-0.5">
+          <h2 className={`flex flex-wrap items-center gap-2 text-lg font-bold leading-7 ${invalid ? "text-danger" : "text-ink"}`}>{title}</h2>
+          {hint && <p className="mt-0.5 text-sm leading-6 text-ink-soft">{hint}</p>}
+        </div>
+      </div>
+      <div className="form-sec-body space-y-6 px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }
@@ -142,16 +169,36 @@ function ImageGallery({
   hint,
   files,
   setFiles,
+  saved = [],
+  onRemoveSaved,
 }: {
   label: string;
   hint?: string;
   files: File[];
   setFiles: (files: File[]) => void;
+  /** 28 Dec 2026: screenshots already saved with the draft (in the preview). */
+  saved?: DraftImage[];
+  onRemoveSaved?: (id: string) => void;
 }) {
   return (
     <div className="mt-5 rounded-xl border border-rule bg-paper-raised p-4">
       <h5 className="text-sm font-semibold text-ink">{label}</h5>
       {hint && <p className="mt-1 text-xs text-ink-faint">{hint}</p>}
+
+      {saved.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {saved.map((img) => (
+            <span key={img.id} className="flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-brand-strong">
+              <CheckCircle2 size={11} aria-hidden /> {img.name} <span className="text-ink-faint">(saved)</span>
+              {onRemoveSaved && (
+                <button type="button" aria-label={`Remove ${img.name}`} onClick={() => onRemoveSaved(img.id)} className="text-ink-faint hover:text-danger">
+                  <Trash2 size={11} />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
 
       {files.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -181,6 +228,22 @@ function ImageGallery({
   );
 }
 
+// Uploads one gallery's files and records them (month: Proof of Revenue Option 1, 28 Dec 2026).
+async function uploadGallery(supabase: NonNullable<ReturnType<typeof createClient>>, sellerId: string, listingId: string, files: File[], kind: string, month?: string) {
+  for (const file of files) {
+    // 2026-09-19 fix: sanitize the original filename before it becomes
+    // part of the public Storage URL — see sanitize-filename.ts for why an
+    // un-sanitized name (e.g. a screenshot named "Report #2.png") made
+    // these images visible or not depending entirely on what the seller
+    // happened to name the file.
+    const path = `${sellerId}/${listingId}/${kind}/${Date.now()}-${sanitizeFileName(file.name)}`;
+    const { error: upErr } = await supabase.storage.from(STORAGE_BUCKET).upload(path, file);
+    if (upErr) throw new Error(`${kind} image upload failed: ${upErr.message}`);
+    const { data: pub } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+    const { error: imgErr } = await supabase.from("listing_images").insert({ listing_id: listingId, url: pub.publicUrl, kind, ...(month ? { month } : {}) });
+    if (imgErr) throw new Error(`Saving ${kind} image record failed: ${imgErr.message}`);
+  }
+}
 export default function AddNewBusinessPage() {
   const router = useRouter();
   const [categoryId, setCategoryId] = useState("websites");
@@ -343,6 +406,324 @@ export default function AddNewBusinessPage() {
   // now?" screen instead of redirecting straight to the dashboard, since
   // OAuth connect needs a real listing id that only exists post-insert.
   const [createdListingId, setCreatedListingId] = useState<string | null>(null);
+
+  // 28 Dec 2026 (owner: "form er vitorei rakha"): connecting Google
+  // Analytics or an income source, uploading ownership documents, a Loom
+  // recording or asking for a live call happen inside this form. They need
+  // a listing id, so a private draft is saved the first time one is used
+  // (form-draft-actions.ts); Create Business then fills in that draft.
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [draftDocs, setDraftDocs] = useState<SellerOwnershipDoc[]>([]);
+  const [draftIncomeConns, setDraftIncomeConns] = useState<SellerIncomeConn[]>([]);
+  const [gaConnectedInForm, setGaConnectedInForm] = useState(false);
+  // 28 Dec 2026: Search Console connected inside the form (numbers read from Google).
+  const [gscConnectedInForm, setGscConnectedInForm] = useState(false);
+  // Proof of Revenue Option 1: one slot per month (listing_images.month).
+  const [incomeMonthFiles, setIncomeMonthFiles] = useState<Record<string, File[]>>({});
+
+  const [pendingIncome, setPendingIncome] = useState<Record<string, string> | null>(null);
+  // 28 Dec 2026 (owner): screenshots saved with the draft (shown in the preview).
+  const [savedImgs, setSavedImgs] = useState<DraftImage[]>([]);
+  const reloadDraft = useCallback(() => {
+    if (!draftId) return;
+    void getFormDraftState(draftId).then((r) => {
+      if (!r.ok) return;
+      setDraftDocs(r.docs);
+      setDraftIncomeConns(r.incomeConns);
+      setSavedImgs(r.images);
+      // 28 Dec 2026 (owner): income read from a connected account fills
+      // Proof of Revenue (US dollars; months the account reports nothing for are $0).
+      if (Object.keys(r.connectedIncome).length) setPendingIncome(Object.fromEntries(Object.keys(r.connectedIncome).map((m) => [`${m}-01`, String(r.connectedIncome[m])])));
+    });
+  }, [draftId]);
+  const savedOf = (kind: string) => savedImgs.filter((i) => i.kind === kind);
+  const removeSaved = (id: string) => {
+    if (!draftId) return;
+    setSavedImgs((prev) => prev.filter((i) => i.id !== id));
+    void deleteDraftImage(draftId, id);
+  };
+
+  useEffect(() => {
+    reloadDraft();
+  }, [reloadDraft]);
+
+  // 28 Dec 2026 (owner): Save Draft. Everything typed is kept on the private
+  // draft (form_state) and filled back in when the seller comes back. Picked
+  // screenshot files are not kept (they upload on Create Business); documents
+  // and connections made inside the cards are already saved on the draft.
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftMsg, setDraftMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // Monthly revenue is saved by month (2026-11 etc.), so it lands in the right
+  // row even if the 12-month window has moved on since.
+
+  function snapshotForm(): Record<string, unknown> {
+    const income: Record<string, string> = {};
+    MONTH_KEYS.forEach((k, i) => {
+      if (monthlyIncome[i]) income[k] = monthlyIncome[i];
+    });
+    return {
+      v: 1,
+      categoryId, title, businessUrl, location, price, discountedPrice, overview, saleIncludesSupport,
+      assetRows, faqRows, quickStats, niches, income, loomVideoUrl, expenses, monetization,
+      gaAccessConfirmed, gscAccessConfirmed, businessPlatform,
+      gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime,
+      gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr,
+      semrush, ahrefs, socialStats, copyrightNotes, topVideos, channelOverview, featuredRequested,
+    };
+  }
+
+  function restoreFormState(st: Record<string, unknown>) {
+    const str = (k: string) => (typeof st[k] === "string" ? (st[k] as string) : undefined);
+    const arr = <T,>(k: string) => (Array.isArray(st[k]) ? (st[k] as T[]) : undefined);
+    const obj = <T,>(k: string) => (st[k] && typeof st[k] === "object" && !Array.isArray(st[k]) ? (st[k] as T) : undefined);
+    const bool = (k: string) => (typeof st[k] === "boolean" ? (st[k] as boolean) : undefined);
+    const c = str("categoryId");
+    if (c && CATEGORY_MAP[c]) setCategoryId(c);
+    const setters: [string, (v: string) => void][] = [
+      ["title", setTitle], ["businessUrl", setBusinessUrl], ["location", setLocation], ["price", setPrice],
+      ["discountedPrice", setDiscountedPrice], ["overview", setOverview], ["saleIncludesSupport", setSaleIncludesSupport],
+      ["loomVideoUrl", setLoomVideoUrl], ["businessPlatform", setBusinessPlatform],
+      ["gaTotalUsers", setGaTotalUsers], ["gaNewUsers", setGaNewUsers], ["gaPageViews", setGaPageViews], ["gaEngagementTime", setGaEngagementTime],
+      ["gscClicks", setGscClicks], ["gscImpressions", setGscImpressions], ["gscIndexed", setGscIndexed], ["gscNonIndexed", setGscNonIndexed], ["gscCtr", setGscCtr],
+      ["copyrightNotes", setCopyrightNotes],
+    ];
+    for (const [k, set] of setters) {
+      const v = str(k);
+      if (v !== undefined) set(v);
+    }
+    const a1 = arr<AssetRow>("assetRows"); if (a1) setAssetRows(a1);
+    const a2 = arr<QaRow>("faqRows"); if (a2) setFaqRows(a2);
+    const a3 = arr<string>("niches"); if (a3) setNiches(a3);
+    const a4 = arr<{ label: string; amount: string }>("expenses"); if (a4?.length) setExpenses(a4);
+    const a5 = arr<string>("monetization"); if (a5) setMonetization(a5);
+    const a6 = arr<{ name: string; value: string; url: string }>("socialStats"); if (a6?.length) setSocialStats(a6);
+    const a7 = arr<{ title: string; videoUrl: string; views: string; likes: string; duration: string; publishedOn: string }>("topVideos");
+    if (a7?.length === 5) setTopVideos(a7);
+    const o1 = obj<Record<string, string>>("quickStats"); if (o1) setQuickStats(o1);
+    const o2 = obj<typeof semrush>("semrush"); if (o2) setSemrush(o2);
+    const o3 = obj<typeof ahrefs>("ahrefs"); if (o3) setAhrefs(o3);
+    const o4 = obj<NonNullable<typeof channelOverview>>("channelOverview"); if (o4) setChannelOverview(o4);
+    const o5 = obj<Record<string, string>>("income"); if (o5) setPendingIncome(o5);
+    const b1 = bool("gaAccessConfirmed"); if (b1 !== undefined) setGaAccessConfirmed(b1);
+    const b2 = bool("gscAccessConfirmed"); if (b2 !== undefined) setGscAccessConfirmed(b2);
+    const b3 = bool("featuredRequested"); if (b3 !== undefined) setFeaturedRequested(b3);
+  }
+
+  // The empty form, so "Start a new listing instead" clears what a saved draft filled in.
+  const blankForm = useRef<Record<string, unknown> | null>(null);
+  if (blankForm.current === null) blankForm.current = snapshotForm();
+
+  const monthKeysJoined = MONTH_KEYS.join(",");
+  useEffect(() => {
+    if (!pendingIncome || !monthKeysJoined) return;
+    const keys = monthKeysJoined.split(",");
+    const t = setTimeout(() => {
+      setMonthlyIncome((prev) => prev.map((v, i) => pendingIncome[keys[i]] ?? v));
+      setPendingIncome(null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [pendingIncome, monthKeysJoined]);
+
+  // Saves everything typed (form_state) and fills the draft's own rows, so the
+  // draft can be previewed exactly as buyers would see it.
+  async function saveDraftAll(): Promise<{ ok: true; id: string; slug: string | null } | { ok: false; error: string }> {
+    const id = await ensureDraft();
+    if (!id) return { ok: false, error: "Type the business title at the top first." };
+    const r = await saveFormDraftState(id, snapshotForm());
+    if (!r.ok) return { ok: false, error: r.error };
+    setDraftSavedAt(r.savedAt);
+    let slug: string | null = null;
+    const supabase = createClient();
+    try {
+      const f = await fillFormDraftForPreview(id, buildListingFields());
+      if (f.ok && supabase) {
+        await writeChildRows(supabase, id, false);
+        await restoreMyConnectedData(id).catch(() => null);
+        slug = f.slug;
+        // 28 Dec 2026 (owner): picked screenshots are saved with the draft now,
+        // so they show in the preview and stay when the seller comes back.
+        const { data: u } = await supabase.auth.getUser();
+        if (u.user) {
+          const uid = u.user.id;
+          await uploadGallery(supabase, uid, id, incomeImages, "proof_of_income");
+          for (const [month, files] of Object.entries(incomeMonthFiles)) {
+            if (files.length) await uploadGallery(supabase, uid, id, files, "proof_of_income", month);
+          }
+          await uploadGallery(supabase, uid, id, gaImages, "google_analytics");
+          await uploadGallery(supabase, uid, id, gscImages, "search_console");
+          await uploadGallery(supabase, uid, id, semrushImages, "semrush");
+          await uploadGallery(supabase, uid, id, ahrefsImages, "ahrefs");
+          await uploadGallery(supabase, uid, id, copyrightImages, "copyright_notes");
+          setIncomeImages([]);
+          setIncomeMonthFiles({});
+          setGaImages([]);
+          setGscImages([]);
+          setSemrushImages([]);
+          setAhrefsImages([]);
+          setCopyrightImages([]);
+          const st = await getFormDraftState(id);
+          if (st.ok) setSavedImgs(st.images);
+        }
+      }
+    } catch {
+      slug = null; // the typed values are saved anyway; only the preview couldn't be built
+    }
+    return { ok: true, id, slug };
+  }
+
+  async function handleSaveDraft() {
+    setDraftMsg(null);
+    setSavingDraft(true);
+    try {
+      const r = await saveDraftAll();
+      setDraftMsg(r.ok ? { ok: true, text: "Draft saved. Come back to Add New Business or My Listings any time to continue." } : { ok: false, text: r.error });
+    } finally {
+      setSavingDraft(false);
+    }
+  }
+
+  // 28 Dec 2026 (owner): Preview while listing. Saves the draft, then opens the
+  // listing page as buyers will see it (only the seller can open it).
+  async function handlePreview() {
+    setDraftMsg(null);
+    // Open the tab inside the click so the browser doesn't block it.
+    const w = window.open("about:blank", "_blank");
+    setSavingDraft(true);
+    try {
+      const r = await saveDraftAll();
+      if (!r.ok || !r.slug) {
+        w?.close();
+        setDraftMsg({ ok: false, text: r.ok ? "Your draft is saved, but the preview couldn't be built. Check the numbers you typed and try again." : r.error });
+        return;
+      }
+      const url = `/listing/${r.slug}`;
+      if (w) w.location.href = url;
+      else window.open(url, "_blank");
+      setDraftMsg({ ok: true, text: "Draft saved. The preview opened in a new tab." });
+    } finally {
+      setSavingDraft(false);
+    }
+  }
+
+  // Reopening Add New Business continues the newest saved draft (its
+  // connections and uploads are kept); "Start a new listing" leaves it.
+  const [resumedDraftTitle, setResumedDraftTitle] = useState<string | null>(null);
+  useEffect(() => {
+    let off = false;
+    const wanted = new URLSearchParams(window.location.search).get("draft") ?? undefined;
+    void findMyFormDraft(wanted).then((d) => {
+      if (off || !d) return;
+      setDraftId(d.id);
+      setResumedDraftTitle(d.title || "your business");
+      setTitle((t) => t || d.title);
+      setBusinessUrl((u) => u || d.businessUrl);
+      if (CATEGORY_MAP[d.categoryId]) setCategoryId(d.categoryId);
+      if (d.formState) restoreFormState(d.formState);
+      if (d.savedAt) setDraftSavedAt(d.savedAt);
+    });
+    return () => {
+      off = true;
+    };
+  }, []);
+
+  async function ensureDraft(): Promise<string | null> {
+    if (draftId) return draftId;
+    setError(null);
+    if (!title.trim()) {
+      setError("Type the business title at the top first, then try again.");
+      document.querySelector("[data-title-field]")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return null;
+    }
+    const r = await createFormDraft({ categoryId, title, businessUrl: businessUrl ? cleanUrl(businessUrl) : "" });
+    if (!r.ok) {
+      setError(r.error);
+      return null;
+    }
+    setDraftId(r.id);
+    return r.id;
+  }
+
+  // Keep the draft's title, URL and category in step with the form.
+  useEffect(() => {
+    if (!draftId) return;
+    const t = setTimeout(() => {
+      void updateFormDraftBasics(draftId, { categoryId, title, businessUrl: businessUrl ? cleanUrl(businessUrl) : "" });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [draftId, categoryId, title, businessUrl]);
+
+  // 28 Dec 2026: YouTube channel connected inside the form. Its monthly
+  // estimated revenue (when the seller allowed it) fills Proof of Revenue.
+  const [ytConnected, setYtConnected] = useState(false);
+  const [ytRevenueRead, setYtRevenueRead] = useState(false);
+  // 28 Dec 2026 (owner): numbers a connection fills are locked in the form.
+  const incomeLockedInForm = ytRevenueRead || draftIncomeConns.some((c) => c.status === "active");
+  const onYtState = useCallback((st: YtFormState, monthValues: (string | null)[]) => {
+    setYtConnected(!!st.connected && st.status !== "error");
+    setYtRevenueRead(!!st.connected && !!st.totals?.revenueByMonth);
+    if (monthValues.some((v) => v !== null)) setMonthlyIncome((prev) => prev.map((v, i) => monthValues[i] ?? v));
+    // Channel statistics from the connection itself (works even when the
+    // Channel URL lookup can't), and a Studio link becomes the public link.
+    const ch = st.totals?.channel;
+    if (st.connected && ch) {
+      const age = ch.publishedOn ? Math.max(0, Math.floor((Date.now() - new Date(ch.publishedOn).getTime()) / (365.25 * 86400000))) : null;
+      setQuickStats((prev) => ({
+        ...prev,
+        ...(ch.subscribers != null ? { subscribers: String(ch.subscribers) } : {}),
+        ...(ch.totalViews != null ? { total_views: String(ch.totalViews) } : {}),
+        ...(ch.totalVideos != null ? { total_videos: String(ch.totalVideos) } : {}),
+        ...(age !== null ? { channel_age: String(age) } : {}),
+      }));
+      setChannelOverview((prev) =>
+        prev ?? {
+          channelTitle: ch.title,
+          channelHandle: ch.handle,
+          channelAvatarUrl: ch.avatarUrl ?? null,
+          channelCreatedOn: ch.publishedOn ?? null,
+          avgViewsPerVideo: ch.totalViews != null && ch.totalVideos ? Math.round(ch.totalViews / ch.totalVideos) : null,
+          recentAvgViews: null,
+          recentAvgLikes: null,
+          engagementRatePercent: null,
+        }
+      );
+      setChannelLookup("done");
+      setBusinessUrl((u) => (!u.trim() || /studio\.youtube\.com/i.test(u) ? publicChannelUrl(ch) : u));
+    }
+    // Top Performing Videos: filled from the connected channel (locked while connected; owner, 28 Dec 2026).
+    const top = st.totals?.topVideos ?? [];
+    if (top.length) {
+      setTopVideos((prev) =>
+        prev.map((row, i) =>
+          !top[i]
+            ? row
+            : {
+                title: top[i].title,
+                videoUrl: top[i].videoUrl,
+                views: top[i].views !== null ? String(top[i].views) : "",
+                likes: top[i].likes !== null ? String(top[i].likes) : "",
+                duration: top[i].duration,
+                publishedOn: top[i].publishedOn,
+              }
+        )
+      );
+    }
+  }, []);
+
+  const onGaTotals = useCallback((t: GaFormTotals) => {
+    if (t.totalUsers) setGaTotalUsers(String(t.totalUsers));
+    if (t.newUsers) setGaNewUsers(String(t.newUsers));
+    if (t.pageViews) setGaPageViews(String(t.pageViews));
+    if (t.avgEngagementSeconds) setGaEngagementTime(formatDuration(t.avgEngagementSeconds));
+  }, []);
+  const onGscTotals = useCallback((t: { clicks: number; impressions: number; ctr: number | null; indexed?: number; notIndexed?: number }) => {
+    setGscClicks(String(t.clicks));
+    setGscImpressions(String(t.impressions));
+    if (t.ctr !== null) setGscCtr(String(t.ctr));
+    // 28 Dec 2026: read from Google (pages in the site's sitemaps, checked about weekly).
+    if (t.indexed !== undefined) setGscIndexed(String(t.indexed));
+    if (t.notIndexed !== undefined) setGscNonIndexed(String(t.notIndexed));
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   // Sep 27, 2026: fires once per mount of this page, marking the "Listing
@@ -406,21 +787,7 @@ export default function AddNewBusinessPage() {
     setChannelLookup(null);
   }
 
-  async function uploadGallery(supabase: NonNullable<ReturnType<typeof createClient>>, sellerId: string, listingId: string, files: File[], kind: string) {
-    for (const file of files) {
-      // 2026-09-19 fix: sanitize the original filename before it becomes
-      // part of the public Storage URL — see sanitize-filename.ts for why an
-      // un-sanitized name (e.g. a screenshot named "Report #2.png") made
-      // these images visible or not depending entirely on what the seller
-      // happened to name the file.
-      const path = `${sellerId}/${listingId}/${kind}/${Date.now()}-${sanitizeFileName(file.name)}`;
-      const { error: upErr } = await supabase.storage.from(STORAGE_BUCKET).upload(path, file);
-      if (upErr) throw new Error(`${kind} image upload failed: ${upErr.message}`);
-      const { data: pub } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-      const { error: imgErr } = await supabase.from("listing_images").insert({ listing_id: listingId, url: pub.publicUrl, kind });
-      if (imgErr) throw new Error(`Saving ${kind} image record failed: ${imgErr.message}`);
-    }
-  }
+
 
   // Nov 4, 2026: every required field, checked on each render so the red
   // outlines clear as soon as the seller fills a field in (they only show
@@ -443,18 +810,224 @@ export default function AddNewBusinessPage() {
     assetCount: assetRows.filter((r) => r.name.trim()).length,
     niches,
     monthlyIncome,
-    incomeImageCount: incomeImages.length,
+    incomeImageCount: incomeImages.length + Object.values(incomeMonthFiles).reduce((n, f) => n + f.length, 0) + savedOf("proof_of_income").length,
+    // 28 Dec 2026: revenue read from a connection needs no screenshot.
+    incomeConnected: incomeLockedInForm,
     monetization,
     dataProofs: category.hasSeoData
       ? [
-          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: gaImages.length },
-          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: gscImages.length },
-          { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: semrushImages.length },
-          { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: ahrefsImages.length },
+          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: gaImages.length + savedOf("google_analytics").length + (gaConnectedInForm ? 1 : 0) },
+          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: gscImages.length + savedOf("search_console").length + (gscConnectedInForm ? 1 : 0) },
+          { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: semrushImages.length + savedOf("semrush").length },
+          { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: ahrefsImages.length + savedOf("ahrefs").length },
+        ]
+      : [],
+    accessConfirms: category.hasSeoData
+      ? [
+          {
+            key: "ga_access",
+            label: "Google Analytics: tick that you added support@durqo.com as a Viewer (or connect Google Analytics)",
+            needed: !gaConnectedInForm && gaImages.length > 0,
+            confirmed: gaAccessConfirmed,
+          },
+          {
+            key: "gsc_access",
+            label: "Search Console: tick that you added support@durqo.com",
+            needed: !gscConnectedInForm && (gscImages.length > 0 || [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr].some((v) => v.trim() !== "" && v.trim() !== "0")),
+            confirmed: gscAccessConfirmed,
+          },
         ]
       : [],
   });
   const bad = (k: ListingFieldKey) => showErrors && validation.keys.has(k);
+
+
+  // 28 Dec 2026 (owner: preview while listing): the listing's own columns,
+  // shared by Create Business, submitFormDraft and the draft preview.
+  function buildListingFields(): Record<string, unknown> {
+    // Build the category-specific flat quick-stat columns.
+    const quickStatColumns: Record<string, unknown> = {};
+    for (const key of category.quickStats) {
+      const raw = quickStats[key];
+      if (raw === undefined || raw === "") continue;
+      const column = QUICK_STAT_COLUMNS[key];
+      if (DATE_QUICK_STAT_KEYS.has(key)) {
+        if (ISO_DATE_RE.test(raw)) quickStatColumns[column] = raw;
+      } else if (TEXT_QUICK_STAT_KEYS.has(key)) {
+        quickStatColumns[column] = raw;
+      } else {
+        const n = Number(raw);
+        if (!Number.isNaN(n)) quickStatColumns[column] = n;
+      }
+    }
+
+    // The public listing page's "Assets included" text is derived from
+    // the named structured asset rows below — one list, typed once, not
+    // a separate paragraph duplicating the same information.
+    const assetsSummaryText = assetRows.filter((r) => r.name.trim()).map((r) => r.name.trim()).join(", ");
+
+    // 28 Dec 2026: the form's own values, shared by the normal insert and
+    // by submitFormDraft (which only accepts these columns).
+    const listingFields: Record<string, unknown> = {
+      category_id: categoryId,
+      title,
+      business_url: businessUrl ? cleanUrl(businessUrl) : null,
+      // Websites and Domains don't collect location (field is hidden
+      // above for both — see the visibility condition below), so never
+      // submit a stale value left over from switching categories. Was
+      // only excluding "websites" until a 2026-09-12 audit caught that
+      // "domains" hides the same field but wasn't in this list, letting
+      // a leftover location value from an earlier category silently save.
+      location: NO_LOCATION_CATEGORIES.has(categoryId) ? null : location || null,
+      price: Number(price),
+      discounted_price: discountedPrice ? Number(discountedPrice) : null,
+      overview,
+      monthly_expenses: expenses.filter((r) => r.label && r.amount).map((r) => ({ label: r.label, amount: Number(r.amount) })),
+      monetization_type_ids: monetization,
+      sale_includes_assets: assetsSummaryText,
+      sale_includes_support: saleIncludesSupport,
+      featured_requested: featuredRequested,
+      ga_access_confirmed: category.hasSeoData ? gaAccessConfirmed : false,
+      gsc_access_confirmed: category.hasSeoData ? gscAccessConfirmed : false,
+      business_platform: categoryId === "websites" || categoryId === "e-commerce" ? businessPlatform || null : null,
+      loom_video_url: loomVideoUrl || null,
+      // AI Apps & Tools dropped Industry entirely (Sep 5, 2026 follow-up
+      // to Design & Development New.pdf) — the Niche/Industry section is
+      // hidden above for this category, so never submit a stale
+      // selection left over from switching categories.
+      niches: categoryId === "ai-apps-tools" ? [] : niches,
+      ...quickStatColumns,
+    };
+    return listingFields;
+  }
+
+  // Everything stored next to the listing row (assets, Q&A, monthly income,
+  // SEO numbers, social stats, YouTube tables). Used on submit and for the
+  // draft preview (which doesn't confirm assets).
+  async function writeChildRows(supabase: NonNullable<ReturnType<typeof createClient>>, listingId: string, confirmAssets: boolean) {
+    const assetInsertRows = assetRows
+      .filter((r) => r.name.trim())
+      .map((r, i) => ({
+        listing_id: listingId,
+        position: i,
+        name: r.name.trim(),
+        buyer_receives: r.buyerReceives.trim() || null,
+        transfer_method: r.transferMethod.trim() || null,
+        note: r.note.trim() || null,
+      }));
+    if (assetInsertRows.length) {
+      const { error } = await supabase.from("listing_assets").insert(assetInsertRows);
+      if (error) throw new Error(`Saving the asset list failed: ${error.message}`);
+      // Instant confirm (2026-09-12): a brand-new listing with at least
+      // one named asset is confirmed the moment it's created — no
+      // separate step. assets_confirmed_at isn't seller-writable under
+      // RLS, so this goes through the same admin-backed Server Action
+      // the edit form's save now calls inline.
+      if (confirmAssets) await confirmListingAssets(listingId);
+    }
+
+    // Questions & Answers (listing_faqs) — every category, not just
+    // YouTube Channels (see the Copyright Notes / Top Performing Videos
+    // block below, which IS category-gated).
+    const faqInsertRows = faqRows
+      .filter((r) => r.question.trim() && r.answer.trim())
+      .map((r, i) => ({ listing_id: listingId, question: r.question.trim(), answer: r.answer.trim(), sort_order: i }));
+    if (faqInsertRows.length) {
+      const { error } = await supabase.from("listing_faqs").insert(faqInsertRows);
+      if (error) throw new Error(`Saving Questions & Answers failed: ${error.message}`);
+    }
+
+    const monthlyRows = monthlyIncome
+      .map((val, i) => ({ month: MONTH_KEYS[i], val }))
+      .filter((r) => r.val !== "")
+      .map((r) => ({ listing_id: listingId, month: r.month, income: Number(r.val) }));
+    if (monthlyRows.length) {
+      const { error } = await supabase.from("listing_monthly_stats").insert(monthlyRows);
+      if (error) throw new Error(`Saving monthly income failed: ${error.message}`);
+    }
+
+    if (category.hasSeoData) {
+      const seo: Record<string, unknown> = { listing_id: listingId };
+      if (gaTotalUsers) seo.ga_total_users = Number(gaTotalUsers);
+      if (gaNewUsers) seo.ga_new_users = Number(gaNewUsers);
+      if (gaPageViews) seo.ga_total_page_views = Number(gaPageViews);
+      if (gaEngagementTime) {
+        const secs = parseDurationToSeconds(gaEngagementTime);
+        if (secs !== null) seo.ga_avg_engagement_seconds = secs;
+      }
+      if (gscClicks) seo.gsc_total_clicks = Number(gscClicks);
+      if (gscImpressions) seo.gsc_total_impressions = Number(gscImpressions);
+      if (gscIndexed) seo.gsc_indexed_pages = Number(gscIndexed);
+      if (gscNonIndexed) seo.gsc_non_indexed_pages = Number(gscNonIndexed);
+      if (gscCtr) seo.gsc_avg_ctr = Number(gscCtr);
+      if (semrush.authority) seo.semrush_authority_score = Number(semrush.authority);
+      if (semrush.traffic) seo.semrush_total_traffic = Number(semrush.traffic);
+      if (semrush.keywords) seo.semrush_total_keywords = Number(semrush.keywords);
+      if (semrush.top10) seo.semrush_top10_keywords = Number(semrush.top10);
+      if (semrush.backlinks) seo.semrush_total_backlinks = Number(semrush.backlinks);
+      if (ahrefs.dr) seo.ahrefs_dr = Number(ahrefs.dr);
+      if (ahrefs.ur) seo.ahrefs_ur = Number(ahrefs.ur);
+      if (ahrefs.refDomains) seo.ahrefs_referring_domains = Number(ahrefs.refDomains);
+      if (ahrefs.keywords) seo.ahrefs_total_keywords = Number(ahrefs.keywords);
+      if (ahrefs.backlinks) seo.ahrefs_total_backlinks = Number(ahrefs.backlinks);
+
+      if (Object.keys(seo).length > 1) {
+        const { error } = await supabase.from("listing_seo_data").insert(seo);
+        if (error) throw new Error(`Saving SEO data failed: ${error.message}`);
+      }
+    }
+
+    if (category.hasSocialStats) {
+      const rows = socialStats
+        .filter((r) => r.name && r.value)
+        .map((r) => ({ listing_id: listingId, platform: r.name, followers: Number(r.value), url: r.url || null }));
+      if (rows.length) {
+        const { error } = await supabase.from("listing_social_stats").insert(rows);
+        if (error) throw new Error(`Saving social stats failed: ${error.message}`);
+      }
+    }
+
+    // Copyright Notes + Top Performing Videos — YouTube Channels only.
+    if (categoryId === "youtube-channels") {
+      if (copyrightNotes.trim()) {
+        const { error } = await supabase
+          .from("listing_copyright_notes")
+          .insert({ listing_id: listingId, notes: copyrightNotes, updated_on: new Date().toISOString().slice(0, 10) });
+        if (error) throw new Error(`Saving Copyright Notes failed: ${error.message}`);
+      }
+      const videoRows = topVideos
+        .filter((v) => v.title)
+        .map((v, i) => ({
+          listing_id: listingId,
+          rank: i + 1,
+          title: v.title,
+          video_url: v.videoUrl || null,
+          views: v.views ? Number(v.views) : null,
+          likes: v.likes ? Number(v.likes) : null,
+          duration: v.duration || null,
+          published_on: v.publishedOn || null,
+        }));
+      if (videoRows.length) {
+        const { error } = await supabase.from("listing_top_videos").insert(videoRows);
+        if (error) throw new Error(`Saving Top Performing Videos failed: ${error.message}`);
+      }
+      if (channelOverview) {
+        const { error } = await supabase.from("listing_youtube_channel_overview").insert({
+          listing_id: listingId,
+          channel_title: channelOverview.channelTitle,
+          channel_handle: channelOverview.channelHandle,
+          channel_avatar_url: channelOverview.channelAvatarUrl,
+          channel_created_on: channelOverview.channelCreatedOn,
+          avg_views_per_video: channelOverview.avgViewsPerVideo,
+          recent_avg_views: channelOverview.recentAvgViews,
+          recent_avg_likes: channelOverview.recentAvgLikes,
+          engagement_rate_percent: channelOverview.engagementRatePercent,
+        });
+        if (error) throw new Error(`Saving Channel Overview failed: ${error.message}`);
+      }
+    }
+
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -498,27 +1071,6 @@ export default function AddNewBusinessPage() {
       }
       const sellerId = userData.user.id;
 
-      // Build the category-specific flat quick-stat columns.
-      const quickStatColumns: Record<string, unknown> = {};
-      for (const key of category.quickStats) {
-        const raw = quickStats[key];
-        if (raw === undefined || raw === "") continue;
-        const column = QUICK_STAT_COLUMNS[key];
-        if (DATE_QUICK_STAT_KEYS.has(key)) {
-          if (ISO_DATE_RE.test(raw)) quickStatColumns[column] = raw;
-        } else if (TEXT_QUICK_STAT_KEYS.has(key)) {
-          quickStatColumns[column] = raw;
-        } else {
-          const n = Number(raw);
-          if (!Number.isNaN(n)) quickStatColumns[column] = n;
-        }
-      }
-
-      // The public listing page's "Assets included" text is derived from
-      // the named structured asset rows below — one list, typed once, not
-      // a separate paragraph duplicating the same information.
-      const assetsSummaryText = assetRows.filter((r) => r.name.trim()).map((r) => r.name.trim()).join(", ");
-
       // Sep 16, 2026 ("listing er url business name e hobe"): the public URL
       // is the business name, generated once here from the title (see
       // src/lib/slug.ts). Two sellers can title their listing the same
@@ -526,182 +1078,51 @@ export default function AddNewBusinessPage() {
       // retry with the next numbered suffix (title-2, title-3, ...) rather
       // than fail the whole submission over a cosmetic URL collision.
       const baseSlug = slugify(title);
+      const listingFields = buildListingFields();
       let listingRow: Record<string, unknown> | null = null;
       let insertError: { message: string; code?: string } | null = null;
-      for (let attempt = 1; attempt <= 20; attempt++) {
-        const { data, error } = await supabase
-          .from("listings")
-          .insert({
-            seller_id: sellerId,
-            slug: nextSlugAttempt(baseSlug, attempt),
-            category_id: categoryId,
-            title,
-            business_url: businessUrl ? cleanUrl(businessUrl) : null,
-            // Websites and Domains don't collect location (field is hidden
-            // above for both — see the visibility condition below), so never
-            // submit a stale value left over from switching categories. Was
-            // only excluding "websites" until a 2026-09-12 audit caught that
-            // "domains" hides the same field but wasn't in this list, letting
-            // a leftover location value from an earlier category silently save.
-            location: NO_LOCATION_CATEGORIES.has(categoryId) ? null : location || null,
-            price: Number(price),
-            discounted_price: discountedPrice ? Number(discountedPrice) : null,
-            overview,
-            monthly_expenses: expenses.filter((r) => r.label && r.amount).map((r) => ({ label: r.label, amount: Number(r.amount) })),
-            monetization_type_ids: monetization,
-            sale_includes_assets: assetsSummaryText,
-            sale_includes_support: saleIncludesSupport,
-            status: "pending_review",
-            featured_requested: featuredRequested,
-            ga_access_confirmed: category.hasSeoData ? gaAccessConfirmed : false,
-            gsc_access_confirmed: category.hasSeoData ? gscAccessConfirmed : false,
-            business_platform: categoryId === "websites" || categoryId === "e-commerce" ? businessPlatform || null : null,
-            loom_video_url: loomVideoUrl || null,
-            // AI Apps & Tools dropped Industry entirely (Sep 5, 2026 follow-up
-            // to Design & Development New.pdf) — the Niche/Industry section is
-            // hidden above for this category, so never submit a stale
-            // selection left over from switching categories.
-            niches: categoryId === "ai-apps-tools" ? [] : niches,
-            ...quickStatColumns,
-          })
-          .select()
-          .single();
-        if (!error) {
-          listingRow = data;
-          insertError = null;
-          break;
+      if (draftId) {
+        const r = await submitFormDraft(
+          draftId,
+          listingFields,
+          Array.from({ length: 20 }, (_, i) => nextSlugAttempt(baseSlug, i + 1))
+        );
+        if (!r.ok) throw new Error(r.error);
+        listingRow = { id: r.id };
+      } else {
+        for (let attempt = 1; attempt <= 20; attempt++) {
+          const { data, error } = await supabase
+            .from("listings")
+            .insert({
+              seller_id: sellerId,
+              slug: nextSlugAttempt(baseSlug, attempt),
+              status: "pending_review",
+              ...listingFields,
+            })
+            .select()
+            .single();
+          if (!error) {
+            listingRow = data;
+            insertError = null;
+            break;
+          }
+          insertError = error;
+          if (error.code !== POSTGRES_UNIQUE_VIOLATION || !error.message?.includes("slug")) break;
         }
-        insertError = error;
-        if (error.code !== POSTGRES_UNIQUE_VIOLATION || !error.message?.includes("slug")) break;
       }
       if (insertError || !listingRow) throw new Error(insertError?.message ?? "Could not create the listing.");
 
       const listingId = listingRow.id as string;
       listingIdToRollback = listingId;
 
-      const assetInsertRows = assetRows
-        .filter((r) => r.name.trim())
-        .map((r, i) => ({
-          listing_id: listingId,
-          position: i,
-          name: r.name.trim(),
-          buyer_receives: r.buyerReceives.trim() || null,
-          transfer_method: r.transferMethod.trim() || null,
-          note: r.note.trim() || null,
-        }));
-      if (assetInsertRows.length) {
-        const { error } = await supabase.from("listing_assets").insert(assetInsertRows);
-        if (error) throw new Error(`Saving the asset list failed: ${error.message}`);
-        // Instant confirm (2026-09-12): a brand-new listing with at least
-        // one named asset is confirmed the moment it's created — no
-        // separate step. assets_confirmed_at isn't seller-writable under
-        // RLS, so this goes through the same admin-backed Server Action
-        // the edit form's save now calls inline.
-        await confirmListingAssets(listingId);
-      }
-
-      // Questions & Answers (listing_faqs) — every category, not just
-      // YouTube Channels (see the Copyright Notes / Top Performing Videos
-      // block below, which IS category-gated).
-      const faqInsertRows = faqRows
-        .filter((r) => r.question.trim() && r.answer.trim())
-        .map((r, i) => ({ listing_id: listingId, question: r.question.trim(), answer: r.answer.trim(), sort_order: i }));
-      if (faqInsertRows.length) {
-        const { error } = await supabase.from("listing_faqs").insert(faqInsertRows);
-        if (error) throw new Error(`Saving Questions & Answers failed: ${error.message}`);
-      }
-
-      const monthlyRows = monthlyIncome
-        .map((val, i) => ({ month: MONTH_KEYS[i], val }))
-        .filter((r) => r.val !== "")
-        .map((r) => ({ listing_id: listingId, month: r.month, income: Number(r.val) }));
-      if (monthlyRows.length) {
-        const { error } = await supabase.from("listing_monthly_stats").insert(monthlyRows);
-        if (error) throw new Error(`Saving monthly income failed: ${error.message}`);
-      }
-
-      if (category.hasSeoData) {
-        const seo: Record<string, unknown> = { listing_id: listingId };
-        if (gaTotalUsers) seo.ga_total_users = Number(gaTotalUsers);
-        if (gaNewUsers) seo.ga_new_users = Number(gaNewUsers);
-        if (gaPageViews) seo.ga_total_page_views = Number(gaPageViews);
-        if (gaEngagementTime) {
-          const secs = parseDurationToSeconds(gaEngagementTime);
-          if (secs !== null) seo.ga_avg_engagement_seconds = secs;
-        }
-        if (gscClicks) seo.gsc_total_clicks = Number(gscClicks);
-        if (gscImpressions) seo.gsc_total_impressions = Number(gscImpressions);
-        if (gscIndexed) seo.gsc_indexed_pages = Number(gscIndexed);
-        if (gscNonIndexed) seo.gsc_non_indexed_pages = Number(gscNonIndexed);
-        if (gscCtr) seo.gsc_avg_ctr = Number(gscCtr);
-        if (semrush.authority) seo.semrush_authority_score = Number(semrush.authority);
-        if (semrush.traffic) seo.semrush_total_traffic = Number(semrush.traffic);
-        if (semrush.keywords) seo.semrush_total_keywords = Number(semrush.keywords);
-        if (semrush.top10) seo.semrush_top10_keywords = Number(semrush.top10);
-        if (semrush.backlinks) seo.semrush_total_backlinks = Number(semrush.backlinks);
-        if (ahrefs.dr) seo.ahrefs_dr = Number(ahrefs.dr);
-        if (ahrefs.ur) seo.ahrefs_ur = Number(ahrefs.ur);
-        if (ahrefs.refDomains) seo.ahrefs_referring_domains = Number(ahrefs.refDomains);
-        if (ahrefs.keywords) seo.ahrefs_total_keywords = Number(ahrefs.keywords);
-        if (ahrefs.backlinks) seo.ahrefs_total_backlinks = Number(ahrefs.backlinks);
-
-        if (Object.keys(seo).length > 1) {
-          const { error } = await supabase.from("listing_seo_data").insert(seo);
-          if (error) throw new Error(`Saving SEO data failed: ${error.message}`);
-        }
-      }
-
-      if (category.hasSocialStats) {
-        const rows = socialStats
-          .filter((r) => r.name && r.value)
-          .map((r) => ({ listing_id: listingId, platform: r.name, followers: Number(r.value), url: r.url || null }));
-        if (rows.length) {
-          const { error } = await supabase.from("listing_social_stats").insert(rows);
-          if (error) throw new Error(`Saving social stats failed: ${error.message}`);
-        }
-      }
-
-      // Copyright Notes + Top Performing Videos — YouTube Channels only.
-      if (categoryId === "youtube-channels") {
-        if (copyrightNotes.trim()) {
-          const { error } = await supabase
-            .from("listing_copyright_notes")
-            .insert({ listing_id: listingId, notes: copyrightNotes, updated_on: new Date().toISOString().slice(0, 10) });
-          if (error) throw new Error(`Saving Copyright Notes failed: ${error.message}`);
-        }
-        const videoRows = topVideos
-          .filter((v) => v.title)
-          .map((v, i) => ({
-            listing_id: listingId,
-            rank: i + 1,
-            title: v.title,
-            video_url: v.videoUrl || null,
-            views: v.views ? Number(v.views) : null,
-            likes: v.likes ? Number(v.likes) : null,
-            duration: v.duration || null,
-            published_on: v.publishedOn || null,
-          }));
-        if (videoRows.length) {
-          const { error } = await supabase.from("listing_top_videos").insert(videoRows);
-          if (error) throw new Error(`Saving Top Performing Videos failed: ${error.message}`);
-        }
-        if (channelOverview) {
-          const { error } = await supabase.from("listing_youtube_channel_overview").insert({
-            listing_id: listingId,
-            channel_title: channelOverview.channelTitle,
-            channel_handle: channelOverview.channelHandle,
-            channel_avatar_url: channelOverview.channelAvatarUrl,
-            channel_created_on: channelOverview.channelCreatedOn,
-            avg_views_per_video: channelOverview.avgViewsPerVideo,
-            recent_avg_views: channelOverview.recentAvgViews,
-            recent_avg_likes: channelOverview.recentAvgLikes,
-            engagement_rate_percent: channelOverview.engagementRatePercent,
-          });
-          if (error) throw new Error(`Saving Channel Overview failed: ${error.message}`);
-        }
-      }
+      await writeChildRows(supabase, listingId, true);
+      // Connected numbers are locked; put the connected ones back (owner, 28 Dec 2026).
+      await restoreMyConnectedData(listingId).catch(() => null);
 
       await uploadGallery(supabase, sellerId, listingId, incomeImages, "proof_of_income");
+      for (const [month, files] of Object.entries(incomeMonthFiles)) {
+        if (files.length) await uploadGallery(supabase, sellerId, listingId, files, "proof_of_income", month);
+      }
       await uploadGallery(supabase, sellerId, listingId, gaImages, "google_analytics");
       await uploadGallery(supabase, sellerId, listingId, gscImages, "search_console");
       await uploadGallery(supabase, sellerId, listingId, semrushImages, "semrush");
@@ -718,7 +1139,7 @@ export default function AddNewBusinessPage() {
       // errors and shouldn't delay or block the success screen below.
       notifyListingSubmitted(listingId);
       setSubmitted(true);
-      if (category.hasSeoData) {
+      if (category.hasSeoData && !gaConnectedInForm) {
         setCreatedListingId(listingId);
       } else {
         setTimeout(() => router.push("/dashboard/seller"), 1500);
@@ -729,9 +1150,17 @@ export default function AddNewBusinessPage() {
       // where listingIdToRollback is declared above. Best-effort: if the
       // delete itself fails (e.g. the connection just dropped), the
       // original error is still what the seller sees, not this one.
-      if (listingIdToRollback) {
+      if (listingIdToRollback && draftId) {
+        // A form draft keeps its connections and uploads: it goes back to
+        // being a private draft so the seller can fix the problem and retry.
         try {
-          await supabase.from("listings").delete().eq("id", listingIdToRollback);
+          await revertFormDraft(listingIdToRollback);
+        } catch (cleanupErr) {
+          console.error("[new listing] draft revert failed:", cleanupErr);
+        }
+      } else if (listingIdToRollback) {
+        try {
+          await rollbackNewListing(listingIdToRollback);
         } catch (cleanupErr) {
           console.error("[new listing] rollback delete failed:", cleanupErr);
         }
@@ -784,13 +1213,46 @@ export default function AddNewBusinessPage() {
 
   return (
     <DashboardShell title="Seller Dashboard" nav={SELLER_NAV} switchHref="/dashboard/buyer" switchLabel="Go to Buyer Dashboard">
-      <form noValidate onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-8">
+      <form noValidate onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-7 [counter-reset:formsec]">
         <div>
           <h2 className="mb-1 text-xl">Add New Business</h2>
-          <p className="text-sm text-ink-faint">Every submission is reviewed and income-verified before it goes live.</p>
+          <p className="text-sm text-ink-faint">Every listing is reviewed by Durqo before it is published. Verification is not mandatory to publish; buyers see whatever has been verified.</p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        {resumedDraftTitle && draftId && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brand-strong/40 bg-brand-soft/30 px-4 py-3 text-sm text-ink">
+            <span className="flex-1">
+              Continuing your saved draft for <b>{resumedDraftTitle}</b>. Everything you saved, its connections and uploaded documents are kept; fill in the rest and press Create Business.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setDraftId(null);
+                setResumedDraftTitle(null);
+                setDraftDocs([]);
+                setDraftIncomeConns([]);
+                setGaConnectedInForm(false);
+                setGscConnectedInForm(false);
+                setTitle("");
+                setBusinessUrl("");
+                setDraftSavedAt(null);
+                setDraftMsg(null);
+                setSavedImgs([]);
+                if (blankForm.current) restoreFormState(blankForm.current);
+                setMonthlyIncome(Array(12).fill(""));
+                setPendingIncome(null);
+              }}
+              className="rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft hover:border-brand-strong"
+            >
+              Start a new listing instead
+            </button>
+          </div>
+        )}
+
+        <BadgeRuleBox categoryId={categoryId} categoryName={category.name} />
+
+        <Section title="Business Basics">
+        <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2" data-title-field>
           <Field invalid={bad("title")} label={categoryId === "youtube-channels" ? "Channel Name" : categoryId === "websites" ? "Website title" : categoryId === "social-media-accounts" ? "Account Name" : categoryId === "apps-tools" ? "App Name" : categoryId === "domains" ? "Domain Name" : categoryId === PRODUCT_CATEGORY ? "Product title" : "Business title"}>
             <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Southbound Coffee Co." className={inputCls} />
           </Field>
@@ -808,7 +1270,7 @@ export default function AddNewBusinessPage() {
             switch to "Channel Name/URL/Location" for YouTube Channels
             (Design & Development New.pdf, Sep 4 2026) — same underlying
             fields/columns, just different copy for that category. */}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
           <Field label={categoryId === "youtube-channels" ? "Channel URL" : categoryId === "websites" ? "Website URL" : categoryId === "social-media-accounts" ? "Account URL" : categoryId === "apps-tools" ? "App URL" : categoryId === "domains" ? "Domain URL" : categoryId === PRODUCT_CATEGORY ? "Product URL" : "Business URL"} className={categoryId === "websites" ? "sm:col-span-2" : undefined}>
             <input
               type="url"
@@ -828,6 +1290,13 @@ export default function AddNewBusinessPage() {
             </Field>
           )}
         </div>
+        </Section>
+
+        {categoryId === "youtube-channels" && (
+          <Section title="Connect Your YouTube Channel" hint="The quickest way to verify: one connection covers ownership, views and (for monetized channels) revenue.">
+            <YouTubeConnectInForm draftId={draftId} ensureDraft={ensureDraft} monthKeys={MONTH_KEYS} onState={onYtState} />
+          </Section>
+        )}
 
         {/* Platform — Websites/E-commerce only (Sep 19, 2026 request, changed
             to multi-select same day — a business can be built on more than
@@ -861,7 +1330,8 @@ export default function AddNewBusinessPage() {
           </Section>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <Section title="Price">
+        <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
           <Field invalid={bad("price")} label="Asking price (USD)">
             <input required type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="75000" className={inputCls} />
           </Field>
@@ -869,6 +1339,7 @@ export default function AddNewBusinessPage() {
             <input type="number" min="0" value={discountedPrice} onChange={(e) => setDiscountedPrice(e.target.value)} placeholder="" className={inputCls} />
           </Field>
         </div>
+        </Section>
 
         {/* Quick Statistics: computed automatically after publish for every
             category except Domains (see NO_AUTO_QUICK_STAT_CATEGORY above) —
@@ -878,7 +1349,7 @@ export default function AddNewBusinessPage() {
             heading); Articles Posted is the same for Websites specifically. */}
         {categoryId === NO_AUTO_QUICK_STAT_CATEGORY ? (
           <Section title="Quick Statistics" hint={`Fields shown are specific to ${category.name}.`}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               {category.quickStats.map((key: QuickStatKey) => (
                 <Field key={key} invalid={key === "domain_age" && bad("age")} label={QUICK_STAT_LABELS[key]}>
                   <input
@@ -906,8 +1377,8 @@ export default function AddNewBusinessPage() {
           null
         ) : (
           category.quickStats.includes("age") && (
-            <div>
-              <div className="grid gap-4 sm:grid-cols-2">
+            <Section title="Business Details">
+              <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
                 <Field invalid={bad("age")} label={ageLabel}>
                   <input
                     type="number"
@@ -962,8 +1433,21 @@ export default function AddNewBusinessPage() {
                   </Field>
                 )}
               </div>
-            </div>
+            </Section>
           )
+        )}
+
+        {categoryId === "newsletters" && (
+          <Section
+            title="Newsletter Statistics"
+            hint="Your subscribers are your traffic. Shown as Quick Stats on your published listing; verify them under Business ownership or with screenshots of your newsletter tool."
+          >
+            <NewsletterStats
+              values={quickStats}
+              onChange={(key, value) => setQuickStats((prev) => ({ ...prev, [key]: value }))}
+              inputClassName={inputCls}
+            />
+          </Section>
         )}
 
         {/* App Statistics — Android & iOS Apps only (Design & Development
@@ -981,7 +1465,7 @@ export default function AddNewBusinessPage() {
             that risk. */}
         {categoryId === "apps-tools" && (
           <Section title="App Statistics" hint="Shown on your published listing instead of Quick Statistics.">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Field label="Rating">
                 <input
                   type="number"
@@ -1072,7 +1556,7 @@ export default function AddNewBusinessPage() {
             Store Price/Rating/etc). */}
         {categoryId === "startup-business" && (
           <Section title="Startup Details" hint="Shown as Quick Stats on your published listing.">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Field label="Funding Stage">
                 <select
                   value={quickStats.funding_stage ?? ""}
@@ -1248,7 +1732,12 @@ export default function AddNewBusinessPage() {
           />
         </Section>
 
-        <Section invalid={bad("income_images")} title="Proof of Revenue" hint="Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image.">
+        <Section invalid={bad("income_images")} title="Proof of Revenue" hint={
+            ytRevenueRead || draftIncomeConns.some((c) => c.status === "active")
+              ? "Monthly revenue for the last 12 months, read from your connected account and updated daily. No proof images needed."
+              : "Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image, or connect your income source."
+          }>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">1 · Enter the data</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {MONTHS.map((m, i) => (
               <Field key={m} label={m}>
@@ -1257,31 +1746,30 @@ export default function AddNewBusinessPage() {
                   min="0"
                   value={monthlyIncome[i]}
                   onChange={(e) => setMonthlyIncome((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
-                  className={inputCls}
+                  readOnly={incomeLockedInForm}
+                  className={`${inputCls} ${incomeLockedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`}
                 />
               </Field>
             ))}
           </div>
-          <ImageGallery
-            label="Proof of Revenue Images"
-            hint="Upload bank statements, payment processor dashboards, etc. These images will be shown publicly on your listing so buyers can verify your revenue."
-            files={incomeImages}
-            setFiles={setIncomeImages}
+          <RevenueVerifyOptions
+            months={incomeMonths ?? []}
+            monthFiles={incomeMonthFiles}
+            setMonthFiles={setIncomeMonthFiles}
+            otherFiles={incomeImages}
+            setOtherFiles={setIncomeImages}
+            loomUrl={loomVideoUrl}
+            setLoomUrl={setLoomVideoUrl}
+            draftId={draftId}
+            ensureDraft={ensureDraft}
+            incomeConns={draftIncomeConns}
+            reloadDraft={reloadDraft}
+            youtubeConnected={ytConnected}
+            categoryId={categoryId}
+            revenueConnected={ytRevenueRead || draftIncomeConns.some((c) => c.status === "active")}
+            savedImages={savedOf("proof_of_income")}
+            onRemoveSaved={removeSaved}
           />
-          <div className="mt-5">
-            <Field label="Loom video walkthrough (optional)">
-              <input
-                type="url"
-                placeholder="https://www.loom.com/share/..."
-                value={loomVideoUrl}
-                onChange={(e) => setLoomVideoUrl(e.target.value)}
-                className={inputCls}
-              />
-            </Field>
-            <p className="mt-1.5 text-xs text-ink-faint">
-              A short screen recording of your live income dashboard (Loom or similar) speeds up review - it&rsquo;s much harder to fake than a static screenshot. Shared with our review team only, not shown publicly.
-            </p>
-          </div>
         </Section>
 
         <Section title="Monthly Expenses">
@@ -1342,19 +1830,27 @@ export default function AddNewBusinessPage() {
 
         {category.hasSeoData && (
           <>
-            <Section invalid={bad("ga_images")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            <Section invalid={bad("ga_images") || bad("ga_access")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+              <GaConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGaTotals} onConnectedChange={setGaConnectedInForm} />
               <div className="mb-5 grid gap-4 sm:grid-cols-3">
-                <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} className={inputCls} /></Field>
-                <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} className={inputCls} /></Field>
-                <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} className={inputCls} /></Field>
-                <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} className={inputCls} /></Field>
+                <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
               </div>
               <ImageGallery
                 label="Google Analytics Images"
-                hint="Add support@durqo.com as a Viewer on your GA account, and attach screenshots here so we can verify the data."
+                hint={
+                  gaConnectedInForm
+                    ? "Not needed: Google Analytics is connected, so the numbers are read from Google and updated daily."
+                    : "Add support@durqo.com as a Viewer on your GA account, and attach screenshots here so we can verify the data."
+                }
                 files={gaImages}
                 setFiles={setGaImages}
+                saved={savedOf("google_analytics")}
+                onRemoveSaved={removeSaved}
               />
+              {!gaConnectedInForm && (
               <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
                 <input
                   type="checkbox"
@@ -1364,24 +1860,34 @@ export default function AddNewBusinessPage() {
                 />
                 <span>
                   I&rsquo;ve added <span className="mono text-ink">support@durqo.com</span> as a Viewer on this site&rsquo;s Google Analytics 4 property (Admin &rarr; Property Access Management &rarr; Add users). Our team will check it before publishing - access can be removed once your listing is live.
+                  <span className="mt-1 block font-semibold text-ink">Required when you upload screenshots (not needed if Google Analytics is connected above).</span>
                 </span>
               </label>
+              )}
             </Section>
 
-            <Section invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            <Section invalid={bad("gsc_images") || bad("gsc_access")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+              <GscConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGscTotals} onConnectedChange={setGscConnectedInForm} />
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} className={inputCls} /></Field>
-                <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} className={inputCls} /></Field>
-                <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} className={inputCls} /></Field>
-                <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} className={inputCls} /></Field>
-                <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} className={inputCls} /></Field>
+                <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
               </div>
               <ImageGallery
                 label="Google Search Console Images"
-                hint="Add support@durqo.com with Restricted access to your Search Console account, and attach screenshots here."
+                hint={
+                  gscConnectedInForm
+                    ? "Not needed: Search Console is connected, so the numbers are read from Google and updated daily."
+                    : "Add support@durqo.com with Restricted access to your Search Console account, and attach screenshots here."
+                }
                 files={gscImages}
                 setFiles={setGscImages}
+                saved={savedOf("search_console")}
+                onRemoveSaved={removeSaved}
               />
+              {!gscConnectedInForm && (
               <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
                 <input
                   type="checkbox"
@@ -1391,8 +1897,10 @@ export default function AddNewBusinessPage() {
                 />
                 <span>
                   I&rsquo;ve added <span className="mono text-ink">support@durqo.com</span> with Restricted access on this site&rsquo;s Google Search Console property (Settings &rarr; Users and permissions &rarr; Add user). Our team will check it before publishing - access can be removed once your listing is live.
+                  <span className="mt-1 block font-semibold text-ink">Required when you enter Search Console data or screenshots.</span>
                 </span>
               </label>
+              )}
             </Section>
 
             <Section invalid={bad("semrush_images")} title="SEMrush Data" hint="If you enter any data here, upload at least one screenshot.">
@@ -1403,7 +1911,7 @@ export default function AddNewBusinessPage() {
                 <Field label="Top 10 Organic Keywords"><input value={semrush.top10} onChange={(e) => setSemrush({ ...semrush, top10: e.target.value })} className={inputCls} /></Field>
                 <Field label="Total Backlinks"><input value={semrush.backlinks} onChange={(e) => setSemrush({ ...semrush, backlinks: e.target.value })} className={inputCls} /></Field>
               </div>
-              <ImageGallery label="SEMrush Data Images" files={semrushImages} setFiles={setSemrushImages} />
+              <ImageGallery label="SEMrush Data Images" files={semrushImages} setFiles={setSemrushImages} saved={savedOf("semrush")} onRemoveSaved={removeSaved} />
             </Section>
 
             <Section invalid={bad("ahrefs_images")} title="Ahrefs Data" hint="If you enter any data here, upload at least one screenshot.">
@@ -1414,7 +1922,7 @@ export default function AddNewBusinessPage() {
                 <Field label="Total Keywords"><input value={ahrefs.keywords} onChange={(e) => setAhrefs({ ...ahrefs, keywords: e.target.value })} className={inputCls} /></Field>
                 <Field label="Total Backlinks"><input value={ahrefs.backlinks} onChange={(e) => setAhrefs({ ...ahrefs, backlinks: e.target.value })} className={inputCls} /></Field>
               </div>
-              <ImageGallery label="Ahrefs Data Images" files={ahrefsImages} setFiles={setAhrefsImages} />
+              <ImageGallery label="Ahrefs Data Images" files={ahrefsImages} setFiles={setAhrefsImages} saved={savedOf("ahrefs")} onRemoveSaved={removeSaved} />
             </Section>
           </>
         )}
@@ -1434,12 +1942,14 @@ export default function AddNewBusinessPage() {
               hint="Screenshot(s) of the Copyright Notices page in YouTube Studio."
               files={copyrightImages}
               setFiles={setCopyrightImages}
+              saved={savedOf("copyright_notes")}
+              onRemoveSaved={removeSaved}
             />
           </Section>
         )}
 
         {categoryId === "youtube-channels" && (
-          <Section title="Top Performing Videos" hint="Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL.">
+          <Section title="Top Performing Videos" hint={ytConnected ? "Read from your connected YouTube channel (most-viewed videos, last 12 months). Locked while connected and updated every day." : "Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL. Connect YouTube above and your 5 most-viewed videos are filled in for you."}>
             <div className="flex flex-col gap-4">
               {topVideos.map((v, i) => (
                 <div key={i} className="rounded-xl border border-rule bg-paper-raised p-4">
@@ -1452,26 +1962,26 @@ export default function AddNewBusinessPage() {
                         value={v.videoUrl}
                         onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, videoUrl: e.target.value } : row)))}
                         onBlur={(e) => fetchVideoInfo(i, e.target.value)}
-                        className={inputCls}
+                        readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`}
                       />
                       {videoLookup[i] === "loading" && <p className="mt-1 text-xs text-ink-faint">Fetching details from YouTube…</p>}
                       {videoLookup[i] === "done" && <p className="mt-1 text-xs text-brand-strong">Auto-filled from YouTube - edit any field if needed.</p>}
                       {videoLookup[i] === "error" && <p className="mt-1 text-xs text-danger">Couldn&apos;t fetch details automatically - enter them manually below.</p>}
                     </Field>
                     <Field label="Title" className="sm:col-span-2">
-                      <input value={v.title} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, title: e.target.value } : row)))} className={inputCls} />
+                      <input value={v.title} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, title: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                     <Field label="Views">
-                      <input type="number" min="0" value={v.views} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, views: e.target.value } : row)))} className={inputCls} />
+                      <input type="number" min="0" value={v.views} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, views: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                     <Field label="Likes">
-                      <input type="number" min="0" value={v.likes} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, likes: e.target.value } : row)))} className={inputCls} />
+                      <input type="number" min="0" value={v.likes} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, likes: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                     <Field label="Duration">
-                      <input placeholder="12:18" value={v.duration} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, duration: e.target.value } : row)))} className={inputCls} />
+                      <input placeholder="12:18" value={v.duration} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, duration: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                     <Field label="Upload date">
-                      <input type="date" value={v.publishedOn} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, publishedOn: e.target.value } : row)))} className={inputCls} />
+                      <input type="date" value={v.publishedOn} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, publishedOn: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                   </div>
                 </div>
@@ -1485,6 +1995,21 @@ export default function AddNewBusinessPage() {
             <SocialStatRows rows={socialStats} setRows={setSocialStats} />
           </Section>
         )}
+
+        <Section title="Business Ownership" hint="Prove the business is yours. The steps follow the category you picked.">
+          <OwnershipOptions
+            categoryId={categoryId}
+            hasSeoData={category.hasSeoData}
+            gaConnected={gaConnectedInForm}
+            youtubeConnected={ytConnected}
+            gscAccessConfirmed={gscAccessConfirmed}
+            setGscAccessConfirmed={setGscAccessConfirmed}
+            draftId={draftId}
+            ensureDraft={ensureDraft}
+            docs={draftDocs}
+            reloadDraft={reloadDraft}
+          />
+        </Section>
 
         <Section invalid={bad("assets")} title="Sale Includes">
           <div className="flex flex-col gap-6">
@@ -1540,9 +2065,38 @@ export default function AddNewBusinessPage() {
         </label>
 
         <div className="border-t border-rule pt-8">
-          <button type="submit" disabled={saving} className="rounded-md bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
-            {saving ? "Creating…" : "Create Business"}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={saving || savingDraft} className="rounded-md bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
+              {saving ? "Creating…" : "Create Business"}
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              disabled={saving || savingDraft}
+              className="rounded-md border border-rule-strong bg-paper-raised px-6 py-3 text-sm font-semibold text-ink hover:border-brand-strong disabled:opacity-60"
+            >
+              {savingDraft ? "Saving…" : "Save Draft"}
+            </button>
+            <button
+              type="button"
+              onClick={handlePreview}
+              disabled={saving || savingDraft}
+              className="inline-flex items-center gap-1.5 rounded-md border border-rule-strong bg-paper-raised px-6 py-3 text-sm font-semibold text-ink hover:border-brand-strong disabled:opacity-60"
+            >
+              <Eye size={15} aria-hidden /> Preview
+            </button>
+            {draftSavedAt && !draftMsg && (
+              <span className="text-xs text-ink-faint">
+                Last saved {new Date(draftSavedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+              </span>
+            )}
+          </div>
+          {draftMsg && <p className={`mt-3 text-sm ${draftMsg.ok ? "text-brand-hover" : "text-danger"}`}>{draftMsg.text}</p>}
+          <p className="mt-2 text-xs text-ink-faint">
+            Save Draft keeps everything you have typed and every screenshot you picked; Preview also shows the listing as buyers will see it (only you can
+            open it).
+            Documents and connections made inside the cards are already saved.
+          </p>
           {submitted && <p className="mt-3 text-sm text-brand-strong">Submitted for review - a Durqo team member verifies every listing before it goes live. Redirecting…</p>}
           {error && <p className="mt-3 text-sm text-danger">{error}</p>}
         </div>

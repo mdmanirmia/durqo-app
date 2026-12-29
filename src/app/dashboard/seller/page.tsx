@@ -7,6 +7,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import { SELLER_NAV } from "@/lib/dashboard-nav";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { fmtUSD } from "@/lib/format";
+import DeleteDraftButton from "@/components/dashboard/DeleteDraftButton";
 import { getMyListings, getMyOpenActionRequests, getMyListingRejections, type SellerListingRow, type MyOpenActionRequest, type MyListingRejection } from "@/lib/data/seller-listings.client";
 import RejectedListingCard from "@/components/dashboard/RejectedListingCard";
 import ActionRequestCard from "@/components/dashboard/ActionRequestCard";
@@ -267,6 +268,7 @@ export default function SellerOverview() {
                       <td className="px-4 py-3 text-ink-soft">{CATEGORY_MAP[l.categoryId]?.name ?? l.categoryId}</td>
                       <td className="px-4 py-3">
                         <StatusBadge status={l.status} />
+                        {l.isFormDraft && <div className="mt-1.5 text-xs text-ink-faint">Saved, not submitted yet</div>}
                         {actionByListing.has(l.id) && (
                           <div className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger">
                             <AlertCircle size={12} /> Action required
@@ -278,13 +280,22 @@ export default function SellerOverview() {
                           </div>
                         )}
                       </td>
-                      <td className="mono px-4 py-3">{fmtUSD(l.price)}</td>
+                      <td className="mono px-4 py-3">{l.isFormDraft && !l.price ? "-" : fmtUSD(l.price)}</td>
                       <td className="px-4 py-3">
-                        <GaStatusCell hasSeoData={hasSeoData} ga={ga} listingId={l.id} onSync={handleSync} />
+                        {l.isFormDraft ? <span className="text-xs text-ink-faint">-</span> : <GaStatusCell hasSeoData={hasSeoData} ga={ga} listingId={l.id} onSync={handleSync} />}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-3">
-                          <Link href={`/dashboard/seller/listings/${l.id}/edit`} className="text-sm font-semibold text-ink-soft hover:text-brand-strong">Edit</Link>
+                          {l.isFormDraft ? (
+                            <>
+                              <Link href={`/dashboard/seller/listings/new?draft=${l.id}`} className="text-sm font-semibold text-brand-hover hover:text-brand-strong">
+                                Continue editing
+                              </Link>
+                              <DeleteDraftButton listingId={l.id} onDeleted={() => setMyListings((prev) => (prev ?? []).filter((x) => x.id !== l.id))} />
+                            </>
+                          ) : (
+                            <Link href={`/dashboard/seller/listings/${l.id}/edit`} className="text-sm font-semibold text-ink-soft hover:text-brand-strong">Edit</Link>
+                          )}
                           {/* Dec 21, 2026: paid Featured placement ($5 / 7 days). */}
                           {l.status === "published" && (
                             <Link href={`/dashboard/seller/listings/${l.id}/feature`} className="flex items-center gap-1 text-sm font-semibold text-amber-700 hover:text-amber-800">
@@ -298,9 +309,11 @@ export default function SellerOverview() {
                               that "works at every stage" behavior explicit,
                               and opened in a new tab so it reads as a
                               preview rather than a navigate-away. */}
-                          <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm font-semibold text-brand-strong">
-                            <Eye size={13} /> Preview
-                          </Link>
+                          {(
+                            <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm font-semibold text-brand-strong">
+                              <Eye size={13} /> Preview
+                            </Link>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -326,6 +339,7 @@ export default function SellerOverview() {
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <StatusBadge status={l.status} />
+                      {l.isFormDraft && <span className="text-xs text-ink-faint">Saved, not submitted yet</span>}
                       {actionByListing.has(l.id) && (
                         <span className="flex items-center gap-1 text-xs font-semibold text-danger">
                           <AlertCircle size={12} /> Action required
@@ -345,19 +359,30 @@ export default function SellerOverview() {
                     </div>
                     <div>
                       <div className="mb-1 text-xs text-ink-faint">Google Analytics</div>
-                      <GaStatusCell hasSeoData={hasSeoData} ga={ga} listingId={l.id} onSync={handleSync} />
+                      {l.isFormDraft ? <span className="text-xs text-ink-faint">-</span> : <GaStatusCell hasSeoData={hasSeoData} ga={ga} listingId={l.id} onSync={handleSync} />}
                     </div>
                   </div>
                   <div className="flex items-center gap-4 border-t border-rule pt-3">
-                    <Link href={`/dashboard/seller/listings/${l.id}/edit`} className="text-sm font-semibold text-ink-soft hover:text-brand-strong">Edit</Link>
+                    {l.isFormDraft ? (
+                      <>
+                        <Link href={`/dashboard/seller/listings/new?draft=${l.id}`} className="text-sm font-semibold text-brand-hover hover:text-brand-strong">
+                          Continue editing
+                        </Link>
+                        <DeleteDraftButton listingId={l.id} onDeleted={() => setMyListings((prev) => (prev ?? []).filter((x) => x.id !== l.id))} />
+                      </>
+                    ) : (
+                      <Link href={`/dashboard/seller/listings/${l.id}/edit`} className="text-sm font-semibold text-ink-soft hover:text-brand-strong">Edit</Link>
+                    )}
                     {l.status === "published" && (
                       <Link href={`/dashboard/seller/listings/${l.id}/feature`} className="flex items-center gap-1 text-sm font-semibold text-amber-700 hover:text-amber-800">
                         <Sparkles size={13} /> Feature
                       </Link>
                     )}
-                    <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm font-semibold text-brand-strong">
-                      <Eye size={13} /> Preview
-                    </Link>
+                    {(
+                      <Link href={`/listing/${l.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm font-semibold text-brand-strong">
+                        <Eye size={13} /> Preview
+                      </Link>
+                    )}
                   </div>
                 </div>
               );

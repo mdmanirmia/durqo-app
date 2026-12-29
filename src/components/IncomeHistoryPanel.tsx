@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BarChart3, Table2, Wallet } from "lucide-react";
+import ConnectedBadge from "@/components/ConnectedBadge";
 import TrendChart from "@/components/charts/TrendChart";
 import ProofGalleryButton from "@/components/ProofGalleryButton";
 import { fmtUSD, monthLabel } from "@/lib/format";
@@ -22,7 +23,16 @@ interface MonthlyIncomePoint {
 // total the seller-verification spec asked to have surfaced here, and the
 // proof-of-income gallery button inside the same card footer rather than
 // a separate floating button below it.
-export default function IncomeHistoryPanel({ data, images }: { data: MonthlyIncomePoint[]; images?: string[] }) {
+export default function IncomeHistoryPanel({
+  data,
+  images,
+  connected,
+}: {
+  data: MonthlyIncomePoint[];
+  images?: string[];
+  /** 28 Dec 2026 (owner): revenue read from a connected source (YouTube), updated daily. */
+  connected?: { source: string; syncedAt: string | null; note?: string } | null;
+}) {
   const [view, setView] = useState<"chart" | "table">("chart");
 
   // Last 3 / 6 / 12 completed calendar months; a month without income
@@ -42,8 +52,15 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
           </span>
           <div>
             <h2 className="text-base font-semibold text-ink sm:text-lg">Proof of Revenue</h2>
-            <p className="mt-0.5 text-xs text-ink-faint">Monthly revenue, last 12 months</p>
+            <p className="mt-0.5 text-xs text-ink-faint">
+              {connected
+                ? `Read from ${connected.source}, last 12 months · updated daily${
+                    connected.syncedAt ? ` · last ${new Date(connected.syncedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""
+                  }`
+                : "Monthly revenue, last 12 months"}
+            </p>
           </div>
+          {connected && <ConnectedBadge />}
         </div>
         <div className="flex items-center gap-1 rounded-md border border-rule-strong bg-paper p-0.5">
           <button
@@ -95,6 +112,8 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
           </div>
         )}
 
+        {connected?.note && <p className="mt-3 text-xs leading-5 text-ink-faint">{connected.note}</p>}
+
         <div className="mt-5 border-t border-rule pt-5">
           <h4 className="mb-3 text-sm font-semibold text-ink">Revenue Averages</h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -122,9 +141,12 @@ export default function IncomeHistoryPanel({ data, images }: { data: MonthlyInco
       {/* The "View Proof of Income Images" trigger lives inside this same
           card, in its own footer strip, rather than as a separate floating
           button below it. */}
-      <div className="border-t border-rule px-5 py-4 sm:px-6">
-        <ProofGalleryButton label="Proof of Revenue" images={images} count={4} />
-      </div>
+      {/* 28 Dec 2026 (owner): read from a connected account, so no screenshots are needed. */}
+      {!connected && (
+        <div className="border-t border-rule px-5 py-4 sm:px-6">
+          <ProofGalleryButton label="Proof of Revenue" images={images} count={4} />
+        </div>
+      )}
     </div>
   );
 }

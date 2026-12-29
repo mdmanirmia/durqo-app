@@ -1,5 +1,6 @@
+import { SALE_OUTCOME_LABEL, showsSoldSeal } from "@/lib/sale-outcome";
 import Link from "next/link";
-import { BadgeCheck, MapPin, Globe, ArrowUpRight, CalendarClock, Sparkles } from "lucide-react";
+import { BadgeCheck, MapPin, Globe, ArrowUpRight, CalendarClock, Sparkles, TrendingUp } from "lucide-react";
 import { Listing } from "@/lib/types";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { CATEGORY_ICONS } from "@/lib/category-icons";
@@ -73,10 +74,17 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
       {showFeatured && <span className="h-[3px] w-full bg-amber-500" aria-hidden />}
 
       {/* Dec 23, 2026: sold cards carry a stamped "SOLD" seal instead of the small pill. */}
-      {isSold && (
+      {isSold && showsSoldSeal(listing.saleOutcome) && (
         <span className="pointer-events-none absolute right-4 top-[122px] z-[5] rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
           <SoldSeal size={112} />
         </span>
+      )}
+      {/* 26 Dec 2026 (Master Blueprint, three Sold statuses): only a genuine
+          Durqo sale gets the seal; the other two get a plain label. */}
+      {isSold && !showsSoldSeal(listing.saleOutcome) && (
+        <div className="border-b border-[#E4E7EC] bg-[#F2F4F7] py-1.5 text-center text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[#475467]">
+          {SALE_OUTCOME_LABEL[listing.saleOutcome ?? "no_longer_available"]}
+        </div>
       )}
 
       <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-4">
@@ -92,7 +100,6 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           </span>
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-2">
-
           <span className="rounded-full">
             <WishlistButton listingId={listing.id} size="lg" />
           </span>
@@ -106,14 +113,14 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
           </Link>
           {listing.isVerified && (
             // Sits above the card's stretched link so hovering the tick shows
-            // its own "Data Verified" tooltip.
-            <span className="group/tick relative z-10 inline-flex shrink-0" role="img" aria-label="Data Verified">
+            // its own "Verified listing" tooltip.
+            <span className="group/tick relative z-10 inline-flex shrink-0" role="img" aria-label="Verified listing">
               <BadgeCheck size={19} fill="#10B981" className="text-white" aria-hidden />
               <span
                 className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-brand-strong px-2 py-1 text-[0.68rem] font-semibold tracking-normal text-white opacity-0 shadow-lg transition duration-150 group-hover/tick:translate-y-0 group-hover/tick:opacity-100"
                 aria-hidden
               >
-                Data Verified
+                Verified listing
                 <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-brand-strong" />
               </span>
             </span>
@@ -123,6 +130,12 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-faint">
+            {/* Step 4 (Dec 26 2026): earning businesses carry a clear label. */}
+            {listing.earning === "earning" && !isSold && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[0.66rem] font-bold uppercase tracking-[0.06em] text-[#047857] ring-1 ring-[#A7F3D0]">
+                <TrendingUp size={11} aria-hidden /> Earning
+              </span>
+            )}
             <span className="flex items-center gap-1">
               <MapPin size={12} /> {location}
             </span>
@@ -160,8 +173,18 @@ export default function ListingCard({ listing, featured }: { listing: Listing; f
             <dl className="rounded-xl bg-[#F6F7F9] px-4 py-2.5">
               <dt className="text-[0.6rem] font-semibold uppercase tracking-[0.06em] text-ink-faint">Revenue/mo</dt>
               <dd className="mt-0.5 truncate text-[0.95rem] font-semibold text-ink">
-                Pre-revenue{" "}
-                <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no revenue yet" : "no revenue reported"}</span>
+                {listing.earning === "not_disclosed" ? (
+                  "Not disclosed"
+                ) : listing.earning === "earning" ? (
+                  <>
+                    Earning <span className="text-xs font-medium text-ink-faint">· ask the seller for figures</span>
+                  </>
+                ) : (
+                  <>
+                    Pre-revenue{" "}
+                    <span className="text-xs font-medium text-ink-faint">· {revenue === 0 ? "no revenue yet" : "no revenue reported"}</span>
+                  </>
+                )}
               </dd>
             </dl>
           ) : (

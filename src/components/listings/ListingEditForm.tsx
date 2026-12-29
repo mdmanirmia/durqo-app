@@ -1,11 +1,16 @@
 "use client";
 
+import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY, type ListingFieldKey } from "@/lib/listing-requirements";
-import { useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { lastTwelveIncomeMonths } from "@/lib/income-months";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Trash2, Upload, X } from "lucide-react";
+import { Eye, Plus, Trash2, Upload, X } from "lucide-react";
+import RevenueVerifyOptions from "@/components/listings/form/RevenueVerifyOptions";
+import GaConnectInForm, { type GaFormTotals } from "@/components/listings/form/GaConnectInForm";
+import GscConnectInForm from "@/components/listings/form/GscConnectInForm";
+import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import { CATEGORIES, CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey, INDUSTRY_ID_SPACE_CATEGORIES } from "@/lib/categories";
 import { MONETIZATION_TYPES, SOCIAL_MEDIA_MONETIZATION_IDS, SAAS_MONETIZATION_IDS, AI_APPS_TOOLS_MONETIZATION_IDS, ANDROID_IOS_APPS_MONETIZATION_IDS, STARTUP_BUSINESS_MONETIZATION_IDS } from "@/lib/monetization-types";
 import { BUSINESS_TYPES } from "@/lib/business-types";
@@ -49,17 +54,30 @@ const NO_AUTO_QUICK_STAT_CATEGORY = "domains";
 
 const inputCls = "rounded-md border border-rule-strong bg-paper px-3 py-2.5 text-sm text-ink focus:border-brand-strong focus:outline-none";
 
-function Section({ title, hint, children, invalid }: { title: string; hint?: string; children: React.ReactNode; invalid?: boolean }) {
+function Section({ title, hint, children, invalid, id }: { title: React.ReactNode; hint?: string; children: React.ReactNode; invalid?: boolean; id?: string }) {
   // Nov 4, 2026: `invalid` outlines a required section the seller left
   // empty (see validateListing in src/lib/listing-requirements.ts).
   return (
     <section
+      id={id}
       data-invalid={invalid || undefined}
-      className={`border-t pt-8 ${invalid ? "-mx-3 rounded-xl border-danger bg-danger/5 px-3 pb-4 ring-1 ring-danger" : "border-rule"}`}
+      className={`form-sec scroll-mt-28 overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)] [counter-increment:formsec] ${
+        invalid ? "!border-danger ring-1 ring-danger" : ""
+      }`}
     >
-      <h2 className={`text-xl ${invalid ? "text-danger" : ""}`}>{title}</h2>
-      {hint && <p className="mb-4 mt-1 text-sm text-ink-faint">{hint}</p>}
-      <div className={hint ? "" : "mt-4"}>{children}</div>
+      <div className={`form-sec-head flex items-start gap-4 border-b px-5 py-4 sm:px-6 ${invalid ? "!border-danger/30 !bg-danger/10" : ""}`}>
+        <span
+          aria-hidden
+          className={`form-sec-num grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[13px] font-bold tabular-nums before:content-[counter(formsec,decimal-leading-zero)] ${
+            invalid ? "!border-danger !text-danger" : ""
+          }`}
+        />
+        <div className="min-w-0 pt-0.5">
+          <h2 className={`flex flex-wrap items-center gap-2 text-lg font-bold leading-7 ${invalid ? "text-danger" : "text-ink"}`}>{title}</h2>
+          {hint && <p className="mt-0.5 text-sm leading-6 text-ink-soft">{hint}</p>}
+        </div>
+      </div>
+      <div className="form-sec-body space-y-6 px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }
@@ -207,7 +225,18 @@ export default function ListingEditForm({
   channelOverview,
   listingAssets,
   faqs,
+  connections = { income: null, ga: false, gsc: false, youtube: false },
+  verify = {},
+  incomeConns = [],
 }: {
+  /** 29 Dec 2026: the seller's income connections, for Proof of Revenue Option 2. */
+  incomeConns?: SellerIncomeConn[];
+  /** 28 Dec 2026 (owner): each check's verify options, shown inside the matching
+   *  section (Business Ownership, Traffic Verification). Revenue is verified in the
+   *  Proof of Revenue section itself (owner, 29 Dec 2026). */
+  verify?: { ownership?: React.ReactNode; revenue?: React.ReactNode; traffic?: React.ReactNode };
+  /** 28 Dec 2026: numbers read from a working connection need no screenshots or Loom. */
+  connections?: { income: string | null; ga: boolean; gsc: boolean; youtube?: boolean };
   mode: "admin" | "seller";
   listing: Row;
   seo: Row | null;
@@ -442,9 +471,31 @@ export default function ListingEditForm({
     }
   }
 
+  // Memoized: the connect components reload when these change.
+  const onGaTotals = useCallback((t: GaFormTotals) => {
+    if (t.totalUsers) setGaTotalUsers(String(t.totalUsers));
+    if (t.newUsers) setGaNewUsers(String(t.newUsers));
+    if (t.pageViews) setGaPageViews(String(t.pageViews));
+    if (t.avgEngagementSeconds) setGaEngagementTime(formatEngagementSeconds(t.avgEngagementSeconds));
+  }, []);
+  const onGscTotals = useCallback((t: { clicks: number; impressions: number; ctr: number | null; indexed?: number; notIndexed?: number }) => {
+    setGscClicks(String(t.clicks));
+    setGscImpressions(String(t.impressions));
+    if (t.ctr !== null) setGscCtr(String(t.ctr));
+    if (t.indexed !== undefined) setGscIndexed(String(t.indexed));
+    if (t.notIndexed !== undefined) setGscNonIndexed(String(t.notIndexed));
+  }, []);
   function imagesOfKind(kind: string) {
-    return images.filter((img) => img.kind === kind).map((img) => ({ id: img.id as string, url: img.url as string }));
+    return images
+      .filter((img) => img.kind === kind)
+      .map((img) => ({ id: img.id as string, url: img.url as string, month: ((img as { month?: string | null }).month ?? null) as string | null }));
   }
+  // 29 Dec 2026 (owner): Proof of Revenue Option 1 takes one upload per month.
+  const [monthFiles, setMonthFiles] = useState<Record<string, File[]>>({});
+  const monthFileCount = Object.values(monthFiles).reduce((n, f) => n + f.length, 0);
+  // 29 Dec 2026 (owner): traffic is verified inside Google Analytics / Search Console.
+  const [gaOn, setGaOn] = useState(!!connections.ga);
+  const [gscOn, setGscOn] = useState(!!connections.gsc);
   const [existingImages, setExistingImages] = useState({
     proof_of_income: imagesOfKind("proof_of_income"),
     google_analytics: imagesOfKind("google_analytics"),
@@ -505,11 +556,11 @@ export default function ListingEditForm({
     }
   }
 
-  async function uploadNewImages(kind: string, files: File[]) {
+  async function uploadNewImages(kind: string, files: File[], month?: string) {
     if (files.length === 0) return;
     const fd = new FormData();
     files.forEach((f) => fd.append("files", f));
-    await addListingImages(listing.id, kind, fd);
+    await addListingImages(listing.id, kind, fd, month);
   }
 
   // Nov 4, 2026: every required field, checked on each render so the red
@@ -533,12 +584,13 @@ export default function ListingEditForm({
     assetCount: assetRows.filter((r) => r.name.trim()).length,
     niches,
     monthlyIncome,
-    incomeImageCount: existingImages.proof_of_income.length + incomeImages.length,
+    incomeImageCount: existingImages.proof_of_income.length + incomeImages.length + monthFileCount,
+    incomeConnected: !!connections.income,
     monetization,
     dataProofs: category.hasSeoData
       ? [
-          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: existingImages.google_analytics.length + gaImages.length },
-          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: existingImages.search_console.length + gscImages.length },
+          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: existingImages.google_analytics.length + gaImages.length + (gaOn ? 1 : 0) },
+          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: existingImages.search_console.length + gscImages.length + (gscOn ? 1 : 0) },
           { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: existingImages.semrush.length + semrushImages.length },
           { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: existingImages.ahrefs.length + ahrefsImages.length },
         ]
@@ -671,7 +723,7 @@ export default function ListingEditForm({
               : null
             : undefined,
         pendingImageUploads: {
-          proof_of_income: incomeImages.length,
+          proof_of_income: incomeImages.length + monthFileCount,
           google_analytics: gaImages.length,
           search_console: gscImages.length,
           semrush: semrushImages.length,
@@ -682,6 +734,7 @@ export default function ListingEditForm({
 
       await Promise.all([
         uploadNewImages("proof_of_income", incomeImages),
+        ...Object.entries(monthFiles).map(([month, files]) => uploadNewImages("proof_of_income", files, month)),
         uploadNewImages("google_analytics", gaImages),
         uploadNewImages("search_console", gscImages),
         uploadNewImages("semrush", semrushImages),
@@ -723,7 +776,7 @@ export default function ListingEditForm({
   const cancelHref = mode === "admin" ? "/dashboard/admin/listings" : "/dashboard/seller";
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-8">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-7 [counter-reset:formsec]">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="mb-1 text-xl">Edit Listing</h2>
@@ -736,7 +789,8 @@ export default function ListingEditForm({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Section title="Business Basics">
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
         <Field invalid={bad("title")} label={categoryId === "youtube-channels" ? "Channel Name" : categoryId === "websites" ? "Website title" : categoryId === "social-media-accounts" ? "Account Name" : categoryId === "apps-tools" ? "App Name" : categoryId === "domains" ? "Domain Name" : categoryId === PRODUCT_CATEGORY ? "Product title" : "Business title"}>
           <input required value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} />
         </Field>
@@ -747,7 +801,7 @@ export default function ListingEditForm({
         </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
         <Field label={categoryId === "youtube-channels" ? "Channel URL" : categoryId === "websites" ? "Website URL" : categoryId === "social-media-accounts" ? "Account URL" : categoryId === "apps-tools" ? "App URL" : categoryId === "domains" ? "Domain URL" : categoryId === PRODUCT_CATEGORY ? "Product URL" : "Business URL"} className={categoryId === "websites" ? "sm:col-span-2" : undefined}>
           <input
             type="url"
@@ -767,6 +821,7 @@ export default function ListingEditForm({
           </Field>
         )}
       </div>
+      </Section>
 
       {/* Platform — Websites/E-commerce only (Sep 19, 2026 request, changed
           to multi-select same day — a business can be built on more than
@@ -797,7 +852,8 @@ export default function ListingEditForm({
         </Section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Section title="Price">
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
         <Field invalid={bad("price")} label="Asking price (USD)">
           <input required type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={inputCls} />
         </Field>
@@ -805,10 +861,11 @@ export default function ListingEditForm({
           <input type="number" min="0" value={discountedPrice} onChange={(e) => setDiscountedPrice(e.target.value)} className={inputCls} />
         </Field>
       </div>
+      </Section>
 
       {categoryId === NO_AUTO_QUICK_STAT_CATEGORY ? (
         <Section title="Quick Statistics" hint={`Fields shown are specific to ${category.name}.`}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
             {category.quickStats.map((key: QuickStatKey) => (
               <Field key={key} invalid={key === "domain_age" && bad("age")} label={QUICK_STAT_LABELS[key]}>
                 <input
@@ -833,8 +890,8 @@ export default function ListingEditForm({
         null
       ) : (
         category.quickStats.includes("age") && (
-          <div>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <Section title="Business Details">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Field invalid={bad("age")} label={ageLabel}>
                 <input
                   type="number"
@@ -886,7 +943,7 @@ export default function ListingEditForm({
                 </Field>
               )}
             </div>
-          </div>
+          </Section>
         )
       )}
 
@@ -896,9 +953,15 @@ export default function ListingEditForm({
           step="any" deliberately (see the matching comment in the seller
           form) — a mismatched decimal under a fixed step silently blocks
           native HTML5 submission with no console error or network request. */}
+      {categoryId === "newsletters" && (
+        <Section title="Newsletter statistics" hint="Your subscribers are your traffic. Shown as Quick Stats on the published listing.">
+          <NewsletterStats values={quickStats} onChange={(key, value) => setQuickStats((prev) => ({ ...prev, [key]: value }))} inputClassName={inputCls} />
+        </Section>
+      )}
+
       {categoryId === "apps-tools" && (
         <Section title="App Statistics" hint="Shown on the published listing instead of Quick Statistics.">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
             <Field label="Rating">
               <input
                 type="number"
@@ -979,7 +1042,7 @@ export default function ListingEditForm({
           inputs). */}
       {categoryId === "startup-business" && (
         <Section title="Startup Details" hint="Shown as Quick Stats on the published listing.">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
             <Field label="Funding Stage">
               <select
                 value={quickStats.funding_stage ?? ""}
@@ -1122,7 +1185,16 @@ export default function ListingEditForm({
         <OverviewEditor value={overview} onChange={setOverview} className={`${inputCls} w-full`} />
       </Section>
 
-      <Section invalid={bad("income_images")} title="Proof of Revenue" hint="Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image.">
+      <Section
+        invalid={bad("income_images")}
+        id="verify-revenue"
+        title="Proof of Revenue"
+        hint={
+          connections.income
+            ? `Read from ${connections.income} and updated daily: buyers see the connected numbers. No proof images or Loom video needed.`
+            : "Monthly revenue for the last 12 months: all money the business took in, before expenses (leave empty if there is no revenue yet, it will show as $0). If you enter revenue, upload at least one proof image."
+        }
+      >
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {MONTHS.map((m, i) => (
             <Field key={m} label={m}>
@@ -1130,32 +1202,63 @@ export default function ListingEditForm({
                 type="number"
                 min="0"
                 value={monthlyIncome[i]}
+                readOnly={!!connections.income}
+                title={connections.income ? `Read from ${connections.income}` : undefined}
                 onChange={(e) => setMonthlyIncome((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
-                className={inputCls}
+                className={`${inputCls} ${connections.income ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`}
               />
             </Field>
           ))}
         </div>
-        <EditableImageGallery
-          label="Proof of Revenue Images"
-          hint="Bank statements, payment processor dashboards, etc. - shown publicly on the listing so buyers can verify revenue."
-          existing={existingImages.proof_of_income}
-          onDeleteExisting={(id) => handleDeleteExistingImage("proof_of_income", id)}
-          deletingId={deletingImageId}
-          newFiles={incomeImages}
-          setNewFiles={setIncomeImages}
-        />
-        <div className="mt-5">
-          <Field label="Loom video walkthrough (optional)">
-            <input
-              type="url"
-              placeholder="https://www.loom.com/share/..."
-              value={loomVideoUrl}
-              onChange={(e) => setLoomVideoUrl(e.target.value)}
-              className={inputCls}
+        {mode !== "admin" ? (
+          <RevenueVerifyOptions
+            months={incomeMonths}
+            monthFiles={monthFiles}
+            setMonthFiles={setMonthFiles}
+            otherFiles={incomeImages}
+            setOtherFiles={setIncomeImages}
+            loomUrl={loomVideoUrl}
+            setLoomUrl={setLoomVideoUrl}
+            draftId={listing.id}
+            ensureDraft={async () => listing.id}
+            incomeConns={incomeConns}
+            reloadDraft={() => router.refresh()}
+            youtubeConnected={!!connections.youtube}
+            youtubeWhere="in Business Ownership below"
+            categoryId={categoryId}
+            savedImages={existingImages.proof_of_income.map((img) => ({ id: img.id, month: img.month, name: decodeURIComponent(img.url.split("/").pop() ?? "image").replace(/^\d+-/, "") }))}
+            onRemoveSaved={(id) => handleDeleteExistingImage("proof_of_income", id)}
+            revenueConnected={!!connections.income}
+          />
+        ) : connections.income ? (
+          <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
+            Connected: the months above are read from {connections.income} every day (a month with nothing reported is $0), so they can&rsquo;t be
+            typed, and proof images and a Loom video aren&rsquo;t needed.
+          </p>
+        ) : (
+          <>
+            <EditableImageGallery
+              label="Proof of Revenue Images"
+              hint="Bank statements, payment processor dashboards, etc. - shown publicly on the listing so buyers can verify revenue."
+              existing={existingImages.proof_of_income}
+              onDeleteExisting={(id) => handleDeleteExistingImage("proof_of_income", id)}
+              deletingId={deletingImageId}
+              newFiles={incomeImages}
+              setNewFiles={setIncomeImages}
             />
-          </Field>
-        </div>
+            <div className="mt-5">
+              <Field label="Loom video walkthrough (optional)">
+                <input
+                  type="url"
+                  placeholder="https://www.loom.com/share/..."
+                  value={loomVideoUrl}
+                  onChange={(e) => setLoomVideoUrl(e.target.value)}
+                  className={inputCls}
+                />
+              </Field>
+            </div>
+          </>
+        )}
       </Section>
 
       <Section title="Monthly Expenses">
@@ -1209,73 +1312,95 @@ export default function ListingEditForm({
 
       {category.hasSeoData && (
         <>
-          <Section invalid={bad("ga_images")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+          <Section id="verify-traffic-ga" invalid={bad("ga_images")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            {mode !== "admin" && (
+              <>
+                <GaConnectInForm draftId={listing.id} ensureDraft={async () => listing.id} onTotals={onGaTotals} onConnectedChange={setGaOn} />
+              </>
+            )}
             <div className="mb-5 grid gap-4 sm:grid-cols-3">
-              <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} className={inputCls} /></Field>
-              <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} className={inputCls} /></Field>
-              <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} className={inputCls} /></Field>
-              <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} className={inputCls} /></Field>
+              <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} readOnly={gaOn} className={`${inputCls} ${gaOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} readOnly={gaOn} className={`${inputCls} ${gaOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} readOnly={gaOn} className={`${inputCls} ${gaOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} readOnly={gaOn} className={`${inputCls} ${gaOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
             </div>
-            <EditableImageGallery
-              label="Google Analytics Images"
-              hint="support@durqo.com should have Viewer access on the GA account."
-              existing={existingImages.google_analytics}
-              onDeleteExisting={(id) => handleDeleteExistingImage("google_analytics", id)}
-              deletingId={deletingImageId}
-              newFiles={gaImages}
-              setNewFiles={setGaImages}
-            />
-            <p className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-              Add <span className="mono">support@durqo.com</span> as a Viewer on this site&rsquo;s Google Analytics 4 property so we can verify your data before publishing your business.
-            </p>
-            <label className="mt-2 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
-              <input
-                type="checkbox"
-                checked={gaAccessConfirmed}
-                onChange={(e) => setGaAccessConfirmed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-              />
-              <span>
-                <span className="mono text-ink">support@durqo.com</span> has been added as a Viewer on this site&rsquo;s Google Analytics 4 property.
-              </span>
-            </label>
+            {gaOn ? (
+              <p className="mt-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
+                Connected: Google Analytics is read every day. These numbers are locked and update by themselves; screenshots and Viewer access aren&rsquo;t needed.
+              </p>
+            ) : (
+              <>
+                <EditableImageGallery
+                  label="Google Analytics Images"
+                  hint="Add support@durqo.com as a Viewer on your GA account, and attach screenshots here so we can verify the data."
+                  existing={existingImages.google_analytics}
+                  onDeleteExisting={(id) => handleDeleteExistingImage("google_analytics", id)}
+                  deletingId={deletingImageId}
+                  newFiles={gaImages}
+                  setNewFiles={setGaImages}
+                />
+                <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
+                  <input
+                    type="checkbox"
+                    checked={gaAccessConfirmed}
+                    onChange={(e) => setGaAccessConfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                  />
+                  <span>
+                    I&rsquo;ve added <span className="mono text-ink">support@durqo.com</span> as a Viewer on this site&rsquo;s Google Analytics 4 property (Admin &rarr; Property Access Management &rarr; Add users). Our team will check it - access can be removed once your listing is verified.
+                    <span className="mt-1 block font-semibold text-ink">Required when you upload screenshots (not needed if Google Analytics is connected above).</span>
+                  </span>
+                </label>
+              </>
+            )}
           </Section>
 
-          <Section invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} className={inputCls} /></Field>
-              <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} className={inputCls} /></Field>
-              <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} className={inputCls} /></Field>
-              <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} className={inputCls} /></Field>
-              <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} className={inputCls} /></Field>
+          <Section id="verify-traffic-gsc" invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            {mode !== "admin" && (
+              <>
+                <GscConnectInForm draftId={listing.id} ensureDraft={async () => listing.id} onTotals={onGscTotals} onConnectedChange={setGscOn} />
+              </>
+            )}
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-3">
+              <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
             </div>
-            <EditableImageGallery
-              label="Google Search Console Images"
-              hint="support@durqo.com should have Restricted access on the Search Console account."
-              existing={existingImages.search_console}
-              onDeleteExisting={(id) => handleDeleteExistingImage("search_console", id)}
-              deletingId={deletingImageId}
-              newFiles={gscImages}
-              setNewFiles={setGscImages}
-            />
-            <p className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-              Add <span className="mono">support@durqo.com</span> with Restricted Access on this site&rsquo;s Google Search Console property so we can verify your data before publishing your business.
-            </p>
-            <label className="mt-2 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
-              <input
-                type="checkbox"
-                checked={gscAccessConfirmed}
-                onChange={(e) => setGscAccessConfirmed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-              />
-              <span>
-                <span className="mono text-ink">support@durqo.com</span> has been added with Restricted access on this site&rsquo;s Google Search Console property.
-              </span>
-            </label>
+            {gscOn ? (
+              <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
+                Connected: Search Console is read every day. These numbers are locked and update by themselves; screenshots and Restricted access aren&rsquo;t needed.
+              </p>
+            ) : (
+              <>
+                <EditableImageGallery
+                  label="Google Search Console Images"
+                  hint="Add support@durqo.com with Restricted access to your Search Console account, and attach screenshots here."
+                  existing={existingImages.search_console}
+                  onDeleteExisting={(id) => handleDeleteExistingImage("search_console", id)}
+                  deletingId={deletingImageId}
+                  newFiles={gscImages}
+                  setNewFiles={setGscImages}
+                />
+                <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
+                  <input
+                    type="checkbox"
+                    checked={gscAccessConfirmed}
+                    onChange={(e) => setGscAccessConfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                  />
+                  <span>
+                    I&rsquo;ve added <span className="mono text-ink">support@durqo.com</span> with Restricted access on this site&rsquo;s Google Search Console property (Settings &rarr; Users and permissions &rarr; Add user). Our team will check it - access can be removed once your listing is verified.
+                    <span className="mt-1 block font-semibold text-ink">Required when you enter Search Console data or screenshots (not needed if Search Console is connected above).</span>
+                  </span>
+                </label>
+              </>
+            )}
           </Section>
 
           <Section invalid={bad("semrush_images")} title="SEMrush Data" hint="If you enter any data here, upload at least one screenshot.">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-3">
               <Field label="Authority Score"><input value={semrush.authority} onChange={(e) => setSemrush({ ...semrush, authority: e.target.value })} className={inputCls} /></Field>
               <Field label="Total Organic Traffic"><input value={semrush.traffic} onChange={(e) => setSemrush({ ...semrush, traffic: e.target.value })} className={inputCls} /></Field>
               <Field label="Total Organic Keywords"><input value={semrush.keywords} onChange={(e) => setSemrush({ ...semrush, keywords: e.target.value })} className={inputCls} /></Field>
@@ -1293,7 +1418,7 @@ export default function ListingEditForm({
           </Section>
 
           <Section invalid={bad("ahrefs_images")} title="Ahrefs Data" hint="If you enter any data here, upload at least one screenshot.">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-3">
               <Field label="DR Rating"><input value={ahrefs.dr} onChange={(e) => setAhrefs({ ...ahrefs, dr: e.target.value })} className={inputCls} /></Field>
               <Field label="UR Rating"><input value={ahrefs.ur} onChange={(e) => setAhrefs({ ...ahrefs, ur: e.target.value })} className={inputCls} /></Field>
               <Field label="Referring Domains"><input value={ahrefs.refDomains} onChange={(e) => setAhrefs({ ...ahrefs, refDomains: e.target.value })} className={inputCls} /></Field>
@@ -1310,6 +1435,12 @@ export default function ListingEditForm({
             />
           </Section>
         </>
+      )}
+
+      {verify.traffic && (
+        <Section title="Traffic Verification" hint="How buyers know your visitors or views are real: connected numbers are verified automatically, or choose another option.">
+          {verify.traffic}
+        </Section>
       )}
 
       {categoryId === "youtube-channels" && (
@@ -1334,7 +1465,7 @@ export default function ListingEditForm({
       )}
 
       {categoryId === "youtube-channels" && (
-        <Section title="Top Performing Videos" hint="Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL.">
+        <Section title="Top Performing Videos" hint={connections.youtube ? "Read from your connected YouTube channel every day (most-viewed videos, last 12 months). Locked while connected; changes here aren't saved." : "Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL."}>
           <div className="flex flex-col gap-4">
             {topVideoRows.map((v, i) => (
               <div key={i} className="rounded-xl border border-rule bg-paper-raised p-4">
@@ -1347,26 +1478,26 @@ export default function ListingEditForm({
                       value={v.videoUrl}
                       onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, videoUrl: e.target.value } : row)))}
                       onBlur={(e) => fetchVideoInfo(i, e.target.value)}
-                      className={inputCls}
+                      readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`}
                     />
                     {videoLookup[i] === "loading" && <p className="mt-1 text-xs text-ink-faint">Fetching details from YouTube…</p>}
                     {videoLookup[i] === "done" && <p className="mt-1 text-xs text-brand-strong">Auto-filled from YouTube - edit any field if needed.</p>}
                     {videoLookup[i] === "error" && <p className="mt-1 text-xs text-danger">Couldn&apos;t fetch details automatically - enter them manually below.</p>}
                   </Field>
                   <Field label="Title" className="sm:col-span-2">
-                    <input value={v.title} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, title: e.target.value } : row)))} className={inputCls} />
+                    <input value={v.title} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, title: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                   <Field label="Views">
-                    <input type="number" min="0" value={v.views} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, views: e.target.value } : row)))} className={inputCls} />
+                    <input type="number" min="0" value={v.views} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, views: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                   <Field label="Likes">
-                    <input type="number" min="0" value={v.likes} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, likes: e.target.value } : row)))} className={inputCls} />
+                    <input type="number" min="0" value={v.likes} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, likes: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                   <Field label="Duration">
-                    <input placeholder="12:18" value={v.duration} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, duration: e.target.value } : row)))} className={inputCls} />
+                    <input placeholder="12:18" value={v.duration} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, duration: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                   <Field label="Upload date">
-                    <input type="date" value={v.publishedOn} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, publishedOn: e.target.value } : row)))} className={inputCls} />
+                    <input type="date" value={v.publishedOn} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, publishedOn: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                 </div>
               </div>
@@ -1378,6 +1509,12 @@ export default function ListingEditForm({
       {category.hasSocialStats && (
         <Section title="Social Media Accounts">
           <SocialStatRows rows={socialStatRows} setRows={setSocialStatRows} />
+        </Section>
+      )}
+
+      {verify.ownership && (
+        <Section title="Business Ownership" hint="Prove the business is yours. The steps follow your category.">
+          {verify.ownership}
         </Section>
       )}
 
@@ -1398,7 +1535,7 @@ export default function ListingEditForm({
         <QaListEditor rows={faqRows} setRows={setFaqRows} />
       </Section>
 
-      <div className="flex items-center gap-4 border-t border-rule pt-8">
+      <div className="flex flex-wrap items-center gap-4 pt-2">
         <button type="submit" disabled={saving} className="rounded-md bg-brand px-8 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
           {saving ? "Saving…" : "Save Changes"}
         </button>
@@ -1412,9 +1549,20 @@ export default function ListingEditForm({
             {publishing ? "Publishing…" : "Publish"}
           </button>
         )}
+        {/* 28 Dec 2026 (owner): Preview, like Add New Business. Opens the listing
+            as buyers see it (the last saved version) in a new tab. */}
+        <a
+          href={`/listing/${listing.slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-rule-strong bg-paper-raised px-6 py-3 text-sm font-semibold text-ink hover:border-brand-strong"
+        >
+          <Eye size={15} aria-hidden /> Preview
+        </a>
         <Link href={cancelHref} className="text-sm font-semibold text-ink-soft hover:text-ink">
           Cancel
         </Link>
+        <span className="basis-full text-xs text-ink-faint">Preview shows the last saved version. Save your changes first to see them.</span>
       </div>
       {mode === "admin" && status === "published" && <p className="text-sm text-brand-strong">This listing is live and published.</p>}
       {saved && <p className="text-sm text-brand-strong">Saved - redirecting…</p>}

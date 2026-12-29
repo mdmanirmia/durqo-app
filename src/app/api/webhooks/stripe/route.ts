@@ -1,3 +1,5 @@
+import { recordStripeFee } from "@/lib/processor-fees.server";
+import { assessPaidOrders } from "@/lib/risk.server";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
@@ -84,6 +86,10 @@ export async function POST(request: Request) {
           .from("orders")
           .update({ status: "in_durqo", stripe_payment_intent_id: paymentIntentId })
           .in("id", orderIds);
+        // Step 10 (Dec 26, 2026): risk rules; a risky order goes on payout hold.
+        await assessPaidOrders(admin, orderIds);
+        // Step 11 (Dec 26, 2026): the real Stripe fee, for income and costs per sale.
+        if (stripe) await recordStripeFee(admin, stripe, paymentIntentId, orderIds);
 
         // Asset Transfer System v2 (Phase 4 follow-up, Task #188) —
         // feature-flagged, best-effort, never blocks this webhook. The
@@ -237,7 +243,11 @@ export async function POST(request: Request) {
     if (orderIds.length > 0) {
       // Only cancel orders still sitting in awaiting_payment — never
       // overwrite an order some other event already moved forward.
-      await admin.from("orders").update({ status: "cancelled" }).in("id", orderIds).eq("status", "awaiting_payment");
+      await admin
+        .from("orders")
+        .update({ status: "cancelled", cancel_reason: "card_checkout_expired", last_payment_error: "card_checkout_expired" })
+        .in("id", orderIds)
+        .eq("status", "awaiting_payment");
     }
   }
 

@@ -70,21 +70,21 @@ import Button from "@/components/ui/Button";
 // - Payout-on-approval and the escrow_com payout exception match migration
 //   039, same as /transfer-room.
 export const metadata: Metadata = {
-  title: "What Happens After You Pay for a Digital Business on Durqo? | Durqo",
+  title: "What Happens After You Pay for an Online Business on Durqo? | Durqo",
   description:
     "The exact sequence after a Durqo purchase - where your money sits, how you land in your Transfer Room, and what happens during the 7-day inspection window before a sale is final.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "What Happens After You Pay for a Digital Business on Durqo?",
+    title: "What Happens After You Pay for an Online Business on Durqo?",
     description:
       "The exact sequence after a Durqo purchase - where your money sits, how you land in your Transfer Room, and what happens before a sale is final.",
     url: "https://www.durqo.com/after-you-pay",
   },
   twitter: {
     card: "summary_large_image",
-    title: "What Happens After You Pay for a Digital Business on Durqo?",
+    title: "What Happens After You Pay for an Online Business on Durqo?",
     description:
       "The exact sequence after a Durqo purchase - where your money sits, how you land in your Transfer Room, and what happens before a sale is final.",
   },

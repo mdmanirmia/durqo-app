@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { isTestEnv } from "@/lib/test-env";
 
 // Sep 16, 2026: server-side Meta (Facebook) Conversions API — POSTs
 // conversion events straight to Meta's Graph API from this app's own
@@ -66,7 +67,7 @@ export interface MetaCapiEventParams {
 // Purchase) needs it directly, but sendMetaPurchaseEvent() below is the one
 // actual call site today.
 export async function sendMetaCapiEvent(params: MetaCapiEventParams): Promise<void> {
-  if (!META_PIXEL_ID || !META_CAPI_ACCESS_TOKEN) return;
+  if (!META_PIXEL_ID || !META_CAPI_ACCESS_TOKEN || isTestEnv()) return; // test environment: never report
 
   const userData: Record<string, string[]> = {};
   if (params.userData?.email) userData.em = [sha256Lower(params.userData.email)];

@@ -14,7 +14,7 @@ export default async function AdminOrders() {
     const { data: orders } = await admin
       .from("orders")
       .select(
-        "id, listing_id, buyer_id, seller_id, amount, status, payment_channel, created_at, online_charge_usd, remainder_usd, sslcommerz_bdt_amount, sslcommerz_rate"
+        "id, listing_id, buyer_id, seller_id, amount, status, payment_channel, created_at, online_charge_usd, remainder_usd, sslcommerz_bdt_amount, sslcommerz_rate, cancel_reason, last_payment_error"
       )
       .order("created_at", { ascending: false });
 
@@ -51,6 +51,8 @@ export default async function AdminOrders() {
       sellerName: nameById.get(o.seller_id) ?? "-",
       amount: Number(o.amount),
       status: o.status,
+      cancelReason: (o.cancel_reason as string | null) ?? null,
+      lastPaymentError: (o.last_payment_error as string | null) ?? null,
       paymentChannel: o.payment_channel ?? "stripe",
       createdAt: (o.created_at as string).slice(0, 10),
       onlineChargeUsd: o.online_charge_usd === null || o.online_charge_usd === undefined ? undefined : Number(o.online_charge_usd),

@@ -1,3 +1,5 @@
+import { recordSslcommerzFee } from "@/lib/processor-fees.server";
+import { assessPaidOrders } from "@/lib/risk.server";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getSslcommerzConfig, validateSslcommerzPayment } from "@/lib/sslcommerz";
@@ -111,6 +113,10 @@ export async function POST(request: Request) {
       .update({ status: "in_durqo", sslcommerz_val_id: validation.valId ?? valId })
       .in("id", orderIds)
       .eq("status", "awaiting_payment");
+    // Step 10 (Dec 26, 2026): risk rules; SSLCommerz's own risk flag counts too.
+    await assessPaidOrders(admin, orderIds, { paymentFlaggedRisky: isRisky });
+    // Step 11 (Dec 26, 2026): the real SSLCommerz fee, for income and costs per sale.
+    await recordSslcommerzFee(admin, validation.raw, matchingOrders as { id: string; sslcommerz_bdt_amount: unknown }[]);
 
     // Asset Transfer System v2 (Phase 4 follow-up, Task #188), refined
     // 2026-09-12 per the site owner's instruction: a SSLCommerz order that
@@ -287,7 +293,14 @@ export async function POST(request: Request) {
       console.error("[sslcommerz-ipn] notification emails failed:", err);
     }
   } else if (validation.status === "FAILED" || validation.status === "CANCELLED") {
-    await admin.from("orders").update({ status: "cancelled" }).in("id", orderIds).eq("status", "awaiting_payment");
+    await admin
+      .from("orders")
+      .update({
+        status: "cancelled",
+        cancel_reason: validation.status === "CANCELLED" ? "bdt_payment_cancelled" : "bdt_payment_failed",
+      })
+      .in("id", orderIds)
+      .eq("status", "awaiting_payment");
   }
 
   return NextResponse.json({ received: true, status: validation.status });

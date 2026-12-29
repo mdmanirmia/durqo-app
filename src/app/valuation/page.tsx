@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CATEGORY_MULTIPLES, MARKET_SOURCES_SHORT } from "@/lib/valuation";
 import { Ban, BarChart3, CheckCircle2, ClipboardList, Coins, Gauge, ShieldCheck, TrendingUp } from "lucide-react";
 import Container from "@/components/ui/Container";
 import ValuationForm from "./ValuationForm";
@@ -9,19 +10,19 @@ import ValuationForm from "./ValuationForm";
 // claude/free-valuation-lead-gen-addendum.md and src/lib/valuation.ts for
 // the methodology, and 058_valuation_leads.sql for where submissions land.
 export const metadata: Metadata = {
-  title: "Free Business Valuation | Durqo",
+  title: "Free Online Business Valuation | Durqo",
   description: "Get a free, instant estimate of what your digital business could sell for on Durqo, based on your revenue, profit and business type.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
-    title: "Free Business Valuation | Durqo",
+    title: "Free Online Business Valuation | Durqo",
     description: "Get a free, instant estimate of what your digital business could sell for on Durqo.",
     url: "https://www.durqo.com/valuation",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free Business Valuation | Durqo",
+    title: "Free Online Business Valuation | Durqo",
     description: "Get a free, instant estimate of what your digital business could sell for on Durqo.",
   },
   alternates: { canonical: "https://www.durqo.com/valuation" },
@@ -45,11 +46,15 @@ const TRUST_POINTS = [
 // from CATEGORY_MULTIPLES in src/lib/valuation.ts - real numbers the
 // calculator itself uses, not invented marketing figures - shown as a quick
 // visual hook in the hero.
+// 26 Dec 2026 (Master Blueprint, Phase 0 P0-6): wording says "typical market
+// multiples" until Durqo has enough completed sales of its own (Step 22).
+// 26 Dec 2026: now read from the published sale data in CATEGORY_MULTIPLES.
+const fmtX = (n: number) => `${Number(n.toFixed(1))}`;
 const MULTIPLE_HIGHLIGHTS = [
-  { label: "Websites", range: "2.5–4x" },
-  { label: "SaaS", range: "3–5x" },
-  { label: "YouTube channels", range: "2–3.5x" },
-];
+  { label: "Websites", id: "websites" },
+  { label: "SaaS", id: "saas" },
+  { label: "YouTube channels", id: "youtube-channels" },
+].map((m) => ({ label: m.label, range: `${fmtX(CATEGORY_MULTIPLES[m.id].low)}–${fmtX(CATEGORY_MULTIPLES[m.id].high)}x` }));
 
 const ESTIMATE_STEPS = [
   {
@@ -59,8 +64,8 @@ const ESTIMATE_STEPS = [
   },
   {
     icon: BarChart3,
-    title: "We apply real sale multiples",
-    body: "We compare your numbers against typical multiples for similar businesses that sell on Durqo.",
+    title: "We compare with real sales",
+    body: "We compare your numbers with what similar online businesses actually sold for, from sale data published by Flippa, Empire Flippers, Acquire.com and FE International.",
   },
   {
     icon: Gauge,
@@ -100,8 +105,8 @@ export default function ValuationPage() {
                   What could your business <span className="text-brand">sell for?</span>
                 </h1>
                 <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-white/70">
-                  Share a few numbers and get an instant estimate of your business&rsquo;s value, based on how similar
-                  businesses sell on Durqo.
+                  Share a few numbers and get an instant estimate of your business&rsquo;s value, based on what similar online
+                  businesses actually sold for.
                 </p>
 
                 <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-white/10 pt-6">
@@ -123,7 +128,7 @@ export default function ValuationPage() {
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-[0.68rem] text-white/40">Typical multiples of annual profit, by category</p>
+                <p className="mt-2 text-[0.68rem] text-white/40">Yearly profit multiples of businesses sold ({MARKET_SOURCES_SHORT})</p>
               </div>
 
               <ValuationForm />

@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestEnv } from "@/lib/test-env";
 
 // SERVER-ONLY SSLCommerz client — same guarded-factory pattern as
 // src/lib/stripe.ts: returns null until the store credentials are set, so
@@ -30,7 +31,8 @@ export function getSslcommerzConfig(): SslcommerzConfig | null {
   const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD;
   if (!storeId || !storePassword) return null;
 
-  const isLive = process.env.SSLCOMMERZ_IS_LIVE === "true";
+  // Test environment: always the SSLCommerz sandbox, never real money.
+  const isLive = process.env.SSLCOMMERZ_IS_LIVE === "true" && !isTestEnv();
   return {
     storeId,
     storePassword,

@@ -1,3 +1,9 @@
+import { EARNING_LABEL } from "@/lib/earning-status";
+import MemberPriceHistory from "@/components/membership/MemberPriceHistory";
+import { signProofUrls } from "@/lib/storage/proof-urls";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { escrowConfirmed } from "@/lib/payment-providers";
+import { SALE_OUTCOME_LABEL, showsSoldSeal } from "@/lib/sale-outcome";
 import { createElement } from "react";
 import type { Metadata } from "next";
 import ListingViewTracker from "@/components/listings/ListingViewTracker";
@@ -40,6 +46,8 @@ import {
 import { permanentRedirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getListingById, getListingBySlug } from "@/lib/data/listings.server";
+import { loadListingVerification } from "@/lib/data/verification.server";
+import VerificationPanel from "@/components/listings/VerificationPanel";
 import { isUuid } from "@/lib/slug";
 import { CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey } from "@/lib/categories";
 import { categoryIcon } from "@/lib/category-icons";
@@ -59,14 +67,20 @@ import FaqAccordion from "@/components/FaqAccordion";
 import CommentsPanel from "@/components/CommentsPanel";
 import ProofGalleryButton from "@/components/ProofGalleryButton";
 import BuyNowButton from "@/components/BuyNowButton";
+import MakeOfferButton from "@/components/MakeOfferButton";
+import { effectiveStatus } from "@/lib/offers";
+import { canViewPassport, type PassportVisibility } from "@/lib/passport";
+import { FileCheck2 } from "lucide-react";
 import SoldSeal from "@/components/listings/SoldSeal";
 import WishlistButton from "@/components/WishlistButton";
 import ChatWithSellerButton from "@/components/ChatWithSellerButton";
 import { sellerProfilePath } from "@/lib/seller-url";
 import GatedContent from "@/components/GatedContent";
 import ConnectedBadge from "@/components/ConnectedBadge";
+import { gscSiteMatches } from "@/lib/google-extra-connect";
+import GscLivePanel, { type GscPanelReport } from "@/components/listings/GscLivePanel";
 import Container from "@/components/ui/Container";
-import { Badge, StatusBadge, statusLabel } from "@/components/ui/Badge";
+import { Badge, statusLabel } from "@/components/ui/Badge";
 import { OverviewText } from "@/components/listings/OverviewText";
 import { stripOverviewMarkup } from "@/lib/overview-format";
 
@@ -122,8 +136,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const askingPrice = listing.discountedPrice ?? listing.price;
   const description =
     askingPrice != null
-      ? `${listing.title} is for sale on Durqo for ${fmtUSD(askingPrice)}. See its numbers, proof and what is included, then buy safely by card, bKash or Escrow.com.`
-      : `${listing.title} is for sale on Durqo. See its numbers, proof and what is included, then buy safely by card, bKash or Escrow.com.`;
+      ? `${listing.title} is for sale on Durqo for ${fmtUSD(askingPrice)}. See its numbers, proof and what is included, then buy safely by ${escrowConfirmed() ? "card, bKash or Escrow.com" : "card or bKash"}.`
+      : `${listing.title} is for sale on Durqo. See its numbers, proof and what is included, then buy safely by ${escrowConfirmed() ? "card, bKash or Escrow.com" : "card or bKash"}.`;
 
   return {
     title,
@@ -271,6 +285,11 @@ function LabelGrid({ labels, colsDesktop = 3 }: { labels: string[]; colsDesktop?
   );
 }
 
+// Request time for this server render (offer expiry check).
+function requestNow() {
+  return Date.now();
+}
+
 export default async function ListingDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const listing = await resolveListingByParam(slug);
@@ -279,6 +298,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // current slug) — send it to the canonical slug URL rather than serving
   // the page at a non-canonical address.
   if (slug !== listing.slug) permanentRedirect(`/listing/${listing.slug}`);
+  const verification = await loadListingVerification(listing.id);
 
   // Sep 9, 2026: who's viewing decides what the merged FAQ/comments section
   // below can do — a logged-in visitor can post a new question, and only
@@ -290,6 +310,34 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
     data: { user: viewer },
   } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
   const isListingSeller = !!viewer && viewer.id === listing.seller.id;
+  // Step 8 (Dec 26, 2026): show the Business Passport link only to people
+  // Durqo allows (28 Dec 2026: public unless an admin hid it).
+  let showPassport = false;
+  {
+    const pa = createAdminClient();
+    if (pa && listing.slug) {
+      const [{ data: pp }, { data: vp }] = await Promise.all([
+        pa.from("listing_passports").select("visibility").eq("listing_id", listing.id).maybeSingle(),
+        viewer ? pa.from("profiles").select("role").eq("id", viewer.id).maybeSingle() : Promise.resolve({ data: null }),
+      ]);
+      showPassport = canViewPassport((pp?.visibility as PassportVisibility) ?? "public", { id: viewer?.id ?? null, isAdmin: vp?.role === "admin" }, listing.seller.id);
+    }
+  }
+
+  // Step 12 (Dec 26, 2026): the viewer's own open or accepted offer, if any.
+  let viewerOffer: { amount: number; status: string } | null = null;
+  if (viewer && supabase && !isListingSeller) {
+    const { data: off } = await supabase
+      .from("listing_offers")
+      .select("amount, status, expires_at, pay_by")
+      .eq("listing_id", listing.id)
+      .eq("buyer_id", viewer.id)
+      .in("status", ["open", "accepted"])
+      .maybeSingle();
+    if (off && effectiveStatus(off as { status: "open" | "accepted"; expires_at: string; pay_by: string | null }, requestNow()) !== "expired") {
+      viewerOffer = { amount: Number(off.amount), status: off.status as string };
+    }
+  }
   // Dec 21, 2026: every buyer in Bangladesh who chose "Pay by Card" since
   // Nov 5 ended up with an expired, unpaid Stripe checkout (10 of 10).
   // Buyers whose profile country is Bangladesh now see "Pay in BDT" first,
@@ -350,7 +398,58 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // data still shows Proof of Income, as the last 12 completed months at $0.
   // Dec 15, 2026: always the last 12 completed months, $0 where the seller
   // reported nothing, matching the 3/6/12-month averages below the chart.
-  const incomeSeries = last12MonthSeries(listing.monthlyStats);
+  // 28 Dec 2026 (owner: "Connected hole proof of revenue data o auto fill"):
+  // when income is read from a connected source (YouTube with revenue access,
+  // Stripe, WooCommerce, Google AdSense, AdMob), Proof of Revenue shows those
+  // numbers, updated daily, with a Connected badge, instead of typed numbers.
+  // Amounts in US dollars only; nothing is converted.
+  const incAdmin = createAdminClient();
+  const [{ data: ytConn }, { data: incConns }, { data: incRows }] = incAdmin
+    ? await Promise.all([
+        listing.categoryId === "youtube-channels"
+          ? incAdmin.from("listing_youtube_connections").select("status, monetary_access, last_synced_at, totals").eq("listing_id", listing.id).maybeSingle()
+          : Promise.resolve({ data: null }),
+        incAdmin.from("listing_income_connections").select("provider, status, last_synced_at, currency").eq("listing_id", listing.id).eq("status", "active"),
+        incAdmin.from("listing_connected_income").select("provider, month, amount, currency").eq("listing_id", listing.id),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
+  const PROVIDER_NAME: Record<string, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+  const connectedByMonth = new Map<string, number>();
+  const connectedSources: string[] = [];
+  let connectedSyncedAt: string | null = null;
+  const ytRev =
+    ytConn?.status === "active" && ytConn.monetary_access
+      ? ((ytConn.totals as { revenueByMonth?: Record<string, number> | null } | null)?.revenueByMonth ?? null)
+      : null;
+  if (ytRev) {
+    connectedSources.push("YouTube Analytics");
+    connectedSyncedAt = (ytConn?.last_synced_at as string | null) ?? null;
+    for (const [m, v] of Object.entries(ytRev)) connectedByMonth.set(m, (connectedByMonth.get(m) ?? 0) + Number(v));
+  }
+  for (const c of (incConns ?? []) as { provider: string; last_synced_at: string | null; currency: string | null }[]) {
+    const rows = ((incRows ?? []) as { provider: string; month: string; amount: number; currency: string }[]).filter(
+      (r) => r.provider === c.provider && String(r.currency).toUpperCase() === "USD"
+    );
+    if (!rows.length) continue;
+    connectedSources.push(PROVIDER_NAME[c.provider] ?? c.provider);
+    if (c.last_synced_at && (!connectedSyncedAt || c.last_synced_at > connectedSyncedAt)) connectedSyncedAt = c.last_synced_at;
+    for (const r of rows) {
+      const m = String(r.month).slice(0, 7);
+      connectedByMonth.set(m, (connectedByMonth.get(m) ?? 0) + Number(r.amount));
+    }
+  }
+  const incomeSeries = connectedSources.length
+    ? last12MonthSeries([...connectedByMonth.entries()].map(([m, v]) => ({ month: `${m}-01`, income: Math.round(v * 100) / 100 })))
+    : last12MonthSeries(listing.monthlyStats);
+  const incomeConnected = connectedSources.length
+    ? {
+        source: connectedSources.join(" + "),
+        syncedAt: connectedSyncedAt,
+        note: ytRev
+          ? "Includes YouTube's estimated revenue (ads and other YouTube earnings). Income earned outside the connected accounts, such as sponsorships, isn't included."
+          : "Read directly from the connected accounts. Income earned elsewhere isn't included.",
+      }
+    : null;
 
   // Websites/E-commerce Quick Stat label overrides (Business Page Layout
   // .docx, Sep 1, 2026 revision): "Monthly Income"/"Monthly Views" are
@@ -420,7 +519,17 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
   // Real uploaded verification screenshots, grouped by which data section
   // they belong to — empty when this listing predates real Storage uploads
   // (ProofGalleryButton falls back to a placeholder in that case).
-  const imagesByKind = (kind: string) => (listing.images ?? []).filter((img) => img.kind === kind).map((img) => img.url);
+  // 26 Dec 2026 (Step 1, P0-1): proof screenshots are served through
+  // short-lived signed links, and only to signed-in visitors (the same people
+  // who can already open the gated proof sections). Signed-out visitors get
+  // no links at all.
+  const proofAdmin = viewer ? createAdminClient() : null;
+  const signedProofs = proofAdmin ? await signProofUrls(proofAdmin, (listing.images ?? []).map((img) => img.url)) : new Map<string, string>();
+  const imagesByKind = (kind: string) =>
+    (listing.images ?? [])
+      .filter((img) => img.kind === kind)
+      .map((img) => signedProofs.get(img.url))
+      .filter((u): u is string => !!u);
   const incomeImageUrls = imagesByKind("proof_of_income");
   const gaImageUrls = imagesByKind("google_analytics");
   const gscImageUrls = imagesByKind("search_console");
@@ -456,6 +565,17 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
     listing.seo?.gaNewUsers !== undefined ||
     listing.seo?.gaTotalPageViews !== undefined ||
     listing.seo?.gaAvgEngagementSeconds !== undefined;
+  // 28 Dec 2026 (owner): Search Console connected by the seller: shown as
+  // Connected like Google Analytics, numbers read daily, no screenshots needed.
+  const gscConnAdmin = category?.hasSeoData ? createAdminClient() : null;
+  const { data: gscConn } = gscConnAdmin
+    ? await gscConnAdmin.from("listing_gsc_connections").select("status, site_url, last_synced_at, totals").eq("listing_id", listing.id).maybeSingle()
+    : { data: null };
+  // Matched live: the seller may have typed the website after connecting.
+  const gscConnected = gscConn?.status === "active" && !!gscConn.site_url && gscSiteMatches(gscConn.site_url as string, listing.businessUrl);
+  const gscSyncedAt = (gscConn?.last_synced_at as string | null) ?? null;
+  const gscReport = (gscConn?.totals ?? null) as GscPanelReport | null;
+  const gscLive = gscConnected && !!gscReport && Array.isArray(gscReport.daily);
   const hasGscData =
     gscImageUrls.length > 0 ||
     listing.seo?.gscTotalClicks !== undefined ||
@@ -596,13 +716,30 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
               {createElement(categoryIcon(listing.categoryId), { size: 15, className: "text-ink-faint", "aria-hidden": true })}
               {category?.name ?? listing.categoryId}
             </Link>
-            {listing.isVerified && (
+            {/* Dec 26, 2026: Verified only when the listing passes its
+                checks (listings.is_verified); otherwise its real review
+                status. Both link to the Verification panel below. */}
+            {listing.isVerified ? (
               <>
                 <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
-                <span className="inline-flex items-center gap-1 font-medium text-brand-hover">
+                <a href="#verification" className="inline-flex items-center gap-1 font-medium text-brand-hover hover:underline">
                   <BadgeCheck size={16} fill="#10B981" className="text-white" aria-hidden />
-                  Verified
-                </span>
+                  Verified listing
+                </a>
+              </>
+            ) : verification?.reviewed ? (
+              <>
+                <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
+                <a href="#verification" className="font-medium text-ink-soft hover:underline">
+                  Reviewed by Durqo
+                </a>
+              </>
+            ) : null}
+            {/* Step 4 (Dec 26 2026): Earning / Pre-revenue / Income not disclosed. */}
+            {listing.earning && listing.status !== "sold" && (
+              <>
+                <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
+                <span className={`font-medium ${listing.earning === "earning" ? "text-[#047857]" : "text-ink-soft"}`}>{EARNING_LABEL[listing.earning]}</span>
               </>
             )}
             {listing.gaVerified && (
@@ -611,7 +748,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 <span className="font-medium text-brand-hover">Google Analytics verified</span>
               </>
             )}
-            {listing.status === "sold" && <StatusBadge status="sold" />}
+            {listing.status === "sold" && <Badge tone="dark">{SALE_OUTCOME_LABEL[listing.saleOutcome ?? "no_longer_available"]}</Badge>}
             {listing.businessUrl && (
               <>
                 <span className="h-1 w-1 rounded-full bg-rule-strong" aria-hidden />
@@ -710,6 +847,16 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 ]}
               />
             </SectionCard>
+
+            {verification && <VerificationPanel v={verification} />}
+            {showPassport && (
+              <Link
+                href={`/passport/${listing.slug}`}
+                className="-mt-2 flex items-center gap-2 self-start rounded-lg border border-rule bg-paper-raised px-3 py-2 text-sm font-semibold text-ink hover:border-brand hover:text-brand-strong"
+              >
+                <FileCheck2 size={15} /> Business Passport: what Durqo checked, how and when
+              </Link>
+            )}
 
             {/* Overview */}
             <SectionCard
@@ -863,7 +1010,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
             )}
 
             {/* Proof of Income */}
-            <IncomeHistoryPanel data={incomeSeries} images={incomeImageUrls} />
+            <IncomeHistoryPanel data={incomeSeries} images={incomeImageUrls} connected={incomeConnected} />
 
             {/* Monthly Expenses. Nov 4, 2026 ("Monthly Expense data seller
                 dibena oita live howar por No Expense dekhabe and amount 0
@@ -956,8 +1103,26 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                 screenshots), not on `listing.seo` as a whole, so e.g. an
                 Ahrefs-only upload doesn't also require Search Console data
                 to exist before its screenshots become visible. */}
-            {category?.hasSeoData && hasGscData && (
-              <SectionCard title="Google Search Console Data" icon={Search} subtitle="Engagement statistics, last 12 months" bodyClassName="p-0">
+            {category?.hasSeoData && gscLive && gscReport && (
+              <GscLivePanel
+                listingId={listing.id}
+                initial={gscReport}
+                indexedPages={listing.seo?.gscIndexedPages}
+                nonIndexedPages={listing.seo?.gscNonIndexedPages}
+              />
+            )}
+            {category?.hasSeoData && hasGscData && !gscLive && (
+              <SectionCard
+                title="Google Search Console Data"
+                icon={Search}
+                subtitle={
+                  gscConnected
+                    ? `Read from Google Search Console, last 12 months · updated daily${gscSyncedAt ? ` · last ${new Date(gscSyncedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}`
+                    : "Engagement statistics, last 12 months"
+                }
+                action={gscConnected ? <ConnectedIndicator /> : undefined}
+                bodyClassName="p-0"
+              >
                 <div className="p-5 sm:p-6">
                   <StatGrid
                     colsDesktop={3}
@@ -970,9 +1135,11 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                     ]}
                   />
                 </div>
-                <div className="border-t border-rule px-5 py-4 sm:px-6">
-                  <ProofGalleryButton label="Google Search Console Data" images={gscImageUrls} count={2} />
-                </div>
+                {(!gscConnected || gscImageUrls.length > 0) && (
+                  <div className="border-t border-rule px-5 py-4 sm:px-6">
+                    <ProofGalleryButton label="Google Search Console Data" images={gscImageUrls} count={2} />
+                  </div>
+                )}
               </SectionCard>
             )}
 
@@ -1276,25 +1443,38 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   price stays centred exactly as before; sold listings get the
                   same green seal in the right corner of this box, clear of the
                   price and the buttons. */}
-              <div className={`relative border-b border-rule px-5 py-3 text-center sm:px-6 ${listing.status === "sold" ? "flex min-h-[100px] flex-col items-center justify-center" : ""}`}>
+              <div className={`relative border-b border-rule px-5 py-3 text-center sm:px-6 ${showsSoldSeal(listing.saleOutcome) ? "flex min-h-[100px] flex-col items-center justify-center" : ""}`}>
                 {listing.discountedPrice != null && listing.discountedPrice < listing.price && (
                   <div className="mono text-sm text-ink-faint line-through">{fmtUSD(listing.price)}</div>
                 )}
                 <div className="mono text-3xl font-bold text-ink">{fmtUSD(price)}</div>
-                {listing.status === "sold" && (
+                {showsSoldSeal(listing.saleOutcome) && (
                   <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-[-12deg] drop-shadow-[0_6px_14px_rgba(4,120,87,0.18)]">
                     <SoldSeal size={84} />
                   </span>
                 )}
               </div>
+              {/* Step 20 (Dec 26, 2026): members only; nothing for anyone else. */}
+              <MemberPriceHistory listingId={listing.id} viewerId={viewer?.id ?? null} />
               <div className="flex flex-col gap-1.5 px-5 py-3 sm:px-6">
                 <BuyNowButton
                   listingId={listing.id}
                   title={listing.title}
                   price={price}
                   sold={listing.status === "sold"}
+                  soldLabel={listing.saleOutcome ? SALE_OUTCOME_LABEL[listing.saleOutcome] : undefined}
                   preferBdt={viewerCountry === "BD"}
+                  showEscrow={escrowConfirmed()}
                 />
+                {listing.status === "published" && (
+                  <MakeOfferButton
+                    listingId={listing.id}
+                    asking={price}
+                    signedIn={!!viewer}
+                    isOwner={isListingSeller}
+                    activeOffer={viewerOffer}
+                  />
+                )}
                 <ChatWithSellerButton
                   sellerId={listing.seller.id}
                   listingId={listing.id}

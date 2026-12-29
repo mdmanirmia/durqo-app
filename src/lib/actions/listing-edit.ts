@@ -1,5 +1,7 @@
 "use server";
 
+import { endPreRevenueIfEarning, loadListingConnections, withoutLockedColumns, withoutLockedSeo } from "@/lib/data/listing-connections.server";
+
 import { cleanUrl } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -171,9 +173,13 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
     console.error("[listing-edit] before-snapshot failed:", err);
   }
 
+  // 28 Dec 2026 (owner): numbers read from a working connection are locked;
+  // only the automatic reads change them.
+  const locks = await loadListingConnections(listingId);
+
   const { data: updatedListing, error: listingError } = await admin
     .from("listings")
-    .update({
+    .update(withoutLockedColumns({
       title: fields.title,
       category_id: fields.categoryId,
       business_url: fields.businessUrl ? cleanUrl(fields.businessUrl) : fields.businessUrl,
@@ -191,7 +197,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
       ...(fields.gscAccessConfirmed !== null ? { gsc_access_confirmed: fields.gscAccessConfirmed } : {}),
       business_platform: fields.businessPlatform,
       ...fields.quickStatColumns,
-    })
+    }, locks))
     .eq("id", listingId)
     .select("slug")
     .single();
@@ -266,7 +272,8 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
   // be a full replace that would silently drop any older month that had
   // rolled out of the window. Older months are now left untouched; the
   // listing page and averages only ever use the most recent 12.
-  const sentMonths = fields.monthlyIncome.map((r) => r.month);
+  // Locked while income is connected: the connected account fills these months.
+  const sentMonths = locks.income ? [] : fields.monthlyIncome.map((r) => r.month);
   if (sentMonths.length) {
     const { error: deleteMonthlyError } = await admin
       .from("listing_monthly_stats")
@@ -275,18 +282,24 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
       .in("month", sentMonths);
     if (deleteMonthlyError) throw new Error(deleteMonthlyError.message);
   }
-  const monthlyRows = fields.monthlyIncome
+  const monthlyRows = (locks.income ? [] : fields.monthlyIncome)
     .filter((r) => r.income !== null)
     .map((r) => ({ listing_id: listingId, month: r.month, income: r.income }));
   if (monthlyRows.length) {
     const { error } = await admin.from("listing_monthly_stats").insert(monthlyRows);
     if (error) throw new Error(`Saving monthly income failed: ${error.message}`);
   }
+  // 28 Dec 2026 (owner): a pre-revenue listing whose seller now enters income
+  // leaves pre-revenue; Durqo is told so the revenue can be checked.
+  const earnedRow = monthlyRows.filter((r) => Number(r.income) > 0).pop();
+  if (earnedRow) {
+    await endPreRevenueIfEarning(listingId, "seller", `seller entered $${earnedRow.income} for ${String(earnedRow.month).slice(0, 7)}`).catch(() => false);
+  }
 
   if (fields.seo) {
     const { error } = await admin
       .from("listing_seo_data")
-      .upsert({ listing_id: listingId, ...fields.seo }, { onConflict: "listing_id" });
+      .upsert({ listing_id: listingId, ...withoutLockedSeo(fields.seo, locks) }, { onConflict: "listing_id" });
     if (error) throw new Error(`Saving SEO data failed: ${error.message}`);
   }
 
@@ -318,7 +331,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
   // Top Performing Videos: full replace, same delete-then-insert reasoning
   // as monthly income / social stats above (the form always sends every
   // row it has, blanks included).
-  if (fields.topVideos !== undefined) {
+  if (fields.topVideos !== undefined && !locks.youtube) {
     const { error: deleteVideosError } = await admin.from("listing_top_videos").delete().eq("listing_id", listingId);
     if (deleteVideosError) throw new Error(deleteVideosError.message);
     const videoRows = fields.topVideos
@@ -357,7 +370,9 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
   // Notes), or clear the row entirely when the seller removed the Channel
   // URL. `last_synced_at` defaults to now() on every write — the "This
   // data was updated on <date>" stamp on the public panel.
-  if (fields.channelOverview === null) {
+  if (locks.youtube) {
+    // Locked: the connected channel fills the overview (updated daily).
+  } else if (fields.channelOverview === null) {
     const { error } = await admin.from("listing_youtube_channel_overview").delete().eq("listing_id", listingId);
     if (error) throw new Error(`Clearing Channel Overview failed: ${error.message}`);
   } else if (fields.channelOverview !== undefined) {
@@ -452,7 +467,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
 // One gallery's worth of newly-added files, uploaded straight to Storage
 // with the service-role client (bypasses the owner-path-only storage
 // policies — see the module comment above) then recorded in listing_images.
-export async function addListingImages(listingId: string, kind: string, formData: FormData) {
+export async function addListingImages(listingId: string, kind: string, formData: FormData, month?: string) {
   const { admin, sellerId } = await requireEditAccess(listingId);
 
   const files = formData.getAll("files").filter((f): f is File => f instanceof File);
@@ -471,7 +486,9 @@ export async function addListingImages(listingId: string, kind: string, formData
     });
     if (upErr) throw new Error(`${kind} image upload failed: ${upErr.message}`);
     const { data: pub } = admin.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    const { error: imgErr } = await admin.from("listing_images").insert({ listing_id: listingId, url: pub.publicUrl, kind });
+    // 29 Dec 2026: income images can belong to one month (Option 1 in Proof of Revenue).
+    const monthOk = kind === "proof_of_income" && month && /^\d{4}-\d{2}(-\d{2})?$/.test(month);
+    const { error: imgErr } = await admin.from("listing_images").insert({ listing_id: listingId, url: pub.publicUrl, kind, ...(monthOk ? { month } : {}) });
     if (imgErr) throw new Error(`Saving ${kind} image record failed: ${imgErr.message}`);
   }
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestEnv } from "@/lib/test-env";
 import { computeSuccessFee, centsToUSD } from "@/lib/fees";
 
 // SERVER-ONLY Escrow.com client — same guarded-factory pattern as
@@ -39,7 +40,8 @@ export function getEscrowConfig(): EscrowConfig | null {
   const apiKey = process.env.ESCROW_API_KEY;
   if (!apiEmail || !apiKey) return null;
 
-  const isLive = process.env.ESCROW_ENV !== "sandbox"; // default: live
+  // Test environment: always the Escrow.com sandbox, never real money.
+  const isLive = process.env.ESCROW_ENV !== "sandbox" && !isTestEnv(); // default: live
   return {
     apiEmail,
     apiKey,
