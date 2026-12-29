@@ -740,7 +740,7 @@ export default function ListingEditForm({
   const cancelHref = mode === "admin" ? "/dashboard/admin/listings" : "/dashboard/seller";
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-7 [counter-reset:formsec]">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-7 [counter-reset:formsec]">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="mb-1 text-xl">Edit Listing</h2>

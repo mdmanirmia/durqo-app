@@ -229,14 +229,14 @@ export default function GetVerifiedCard({
   const state = (t: CheckType) => (states[t] ?? "not_verified") as SellerCheckState;
 
   return (
-    <section id="get-verified" className="mb-6 overflow-hidden rounded-2xl border border-rule bg-paper-raised shadow-[var(--shadow-card)]">
-      <div className="flex items-start gap-3 border-b border-rule p-5">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
-          <BadgeCheck size={20} />
+    <section id="get-verified" className="form-sec mb-6 overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)]">
+      <div className="form-sec-head flex items-start gap-4 border-b px-5 py-4 sm:px-6">
+        <span aria-hidden className="form-sec-num grid h-9 w-9 shrink-0 place-items-center rounded-full border-2">
+          <BadgeCheck size={17} />
         </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold text-ink">Get your listing verified</h2>
-          <p className="mt-0.5 text-sm text-ink-soft">
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h2 className="text-lg font-bold leading-7 text-ink">Get your listing verified</h2>
+          <p className="mt-0.5 text-sm leading-6 text-ink-soft">
             Verified listings get more trust and more offers. Pick a check below and choose one option{categoryName ? ` for your ${categoryName} listing` : ""}.
           </p>
         </div>
