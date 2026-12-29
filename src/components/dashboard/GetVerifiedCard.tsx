@@ -2,9 +2,9 @@
 
 import { cloneElement, isValidElement, useState, useTransition, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
-import { BadgeCheck, CheckCircle2, Clock3, FileText, KeyRound, LineChart, Mail, Plug, ShieldCheck, Video, Wallet } from "lucide-react";
+import { BadgeCheck, CheckCircle2, ChevronDown, Clock3, FileText, KeyRound, LineChart, Mail, Plug, ShieldCheck, Video, Wallet } from "lucide-react";
 import { submitVerificationVideo } from "@/app/dashboard/seller/listings/verification-video-actions";
-import { CHECK_LABELS, VIDEO_INSTRUCTIONS, type CheckType } from "@/lib/verification";
+import { CHECK_LABELS, VIDEO_INSTRUCTIONS, dataUpTo, methodLabel, periodLabel, type CheckType, type PublicCheck } from "@/lib/verification";
 import { ownershipGuide, OWNERSHIP_DOCS_RULE } from "@/lib/ownership-guide";
 import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
 import OwnershipDocsSection, { type SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
@@ -125,7 +125,10 @@ export default function GetVerifiedCard({
   connected = {},
   view = "tabs",
   check,
+  details = {},
 }: {
+  /** 28 Dec 2026 (owner): how each verified check was done (method, date, period). */
+  details?: Partial<Record<CheckType, PublicCheck>>;
   /** 28 Dec 2026 (owner): "summary" = the status card at the top (click a check
    *  to jump to its options); "panel" = one check's options, shown inside the
    *  matching section of the edit form (Business Ownership, Proof of Revenue,
@@ -147,6 +150,7 @@ export default function GetVerifiedCard({
 }) {
   const tabs = TYPES.filter((t) => applies.includes(t));
   const [tab, setTab] = useState<CheckType>(tabs[0] ?? "ownership");
+  const [openCheck, setOpenCheck] = useState<CheckType | null>(null);
   const g = ownershipGuide(category);
   const gaConnected = gaStatus === "active";
   const waiting = (t: CheckType) =>
@@ -236,36 +240,67 @@ export default function GetVerifiedCard({
   const state = (t: CheckType) => (states[t] ?? "not_verified") as SellerCheckState;
 
   if (view === "summary") {
+    const allVerified = tabs.length > 0 && tabs.every((t) => state(t) === "verified");
+    const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null);
     return (
       <section id="get-verified" className="form-sec mb-6 overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)]">
         <div className="form-sec-head flex items-start gap-4 border-b px-5 py-4 sm:px-6">
-          <span aria-hidden className="form-sec-num grid h-9 w-9 shrink-0 place-items-center rounded-full border-2">
+          <span aria-hidden className={`form-sec-num grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 ${allVerified ? "!border-brand !bg-brand !text-white" : ""}`}>
             <BadgeCheck size={17} />
           </span>
           <div className="min-w-0 flex-1 pt-0.5">
-            <h2 className="text-lg font-bold leading-7 text-ink">Get your listing verified</h2>
+            <h2 className="text-lg font-bold leading-7 text-ink">{allVerified ? "Your listing is verified" : "Get your listing verified"}</h2>
             <p className="mt-0.5 text-sm leading-6 text-ink-soft">
-              Verified listings get more trust and more offers. Click a check to go to its section below and choose one option{categoryName ? ` for your ${categoryName} listing` : ""}.
+              {allVerified
+                ? "Every check for this business is done. Click a check to see how it was verified."
+                : `Verified listings get more trust and more offers. Click a check to see how it was verified, or to go to its options below${categoryName ? ` for your ${categoryName} listing` : ""}.`}
             </p>
           </div>
         </div>
-        <div className={`form-sec-body grid gap-3 px-5 py-4 sm:px-6 ${tabs.length === 3 ? "sm:grid-cols-3" : tabs.length === 2 ? "sm:grid-cols-2" : ""}`}>
-          {tabs.map((t) => (
-            <button
-              type="button"
-              key={t}
-              onClick={() => document.getElementById(`verify-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="group flex items-center gap-3 rounded-xl border border-rule bg-paper-raised px-4 py-3 text-left transition hover:border-brand hover:shadow-sm"
-            >
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${state(t) === "verified" ? "bg-brand text-white" : "bg-paper-sunk text-ink-soft"}`}>{TAB_ICON[t]}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-ink">{CHECK_LABELS[t]}</span>
-                <StateChip state={state(t)} waiting={waiting(t)} />
-              </span>
-              <span className="text-xs font-semibold text-brand-strong group-hover:underline">{state(t) === "verified" ? "View" : "Verify"} &darr;</span>
-            </button>
-          ))}
-        </div>
+        <ul className="form-sec-body space-y-3 px-5 py-4 sm:px-6">
+          {tabs.map((t) => {
+            const ok = state(t) === "verified";
+            const d = details[t];
+            const open = openCheck === t;
+            const upTo = dataUpTo(d?.periodEnd);
+            return (
+              <li key={t} className={`overflow-hidden rounded-xl border bg-paper-raised ${ok ? "border-brand/40" : "border-rule"}`}>
+                <button
+                  type="button"
+                  aria-expanded={ok ? open : undefined}
+                  onClick={() => (ok ? setOpenCheck(open ? null : t) : document.getElementById(`verify-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" }))}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-paper"
+                >
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${ok ? "bg-brand text-white" : "bg-paper-sunk text-ink-soft"}`}>{ok ? <CheckCircle2 size={17} /> : TAB_ICON[t]}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-ink">{CHECK_LABELS[t]}</span>
+                    <StateChip state={state(t)} waiting={waiting(t)} />
+                  </span>
+                  {ok ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-strong">
+                      How it was verified <ChevronDown size={14} className={`transition ${open ? "rotate-180" : ""}`} />
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-brand-strong">Verify &darr;</span>
+                  )}
+                </button>
+                {ok && open && (
+                  <div className="border-t border-rule px-4 py-3 text-[13px] leading-6 text-ink-soft">
+                    <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[max-content_1fr]">
+                      {d?.method && (<><dt className="font-semibold text-ink">Method</dt><dd>{d.methodLabel || methodLabel(d.method)}</dd></>)}
+                      {d?.verifiedAt && (<><dt className="font-semibold text-ink">Verified on</dt><dd>{fmtDate(d.verifiedAt)}</dd></>)}
+                      {d?.periodStart && d?.periodEnd && t !== "ownership" && (<><dt className="font-semibold text-ink">Period</dt><dd>{periodLabel(d.periodStart, d.periodEnd)}{upTo ? ` (data up to ${upTo})` : ""}</dd></>)}
+                      {d?.summary && (<><dt className="font-semibold text-ink">Result</dt><dd>{d.summary}</dd></>)}
+                    </dl>
+                    <button type="button" onClick={() => document.getElementById(`verify-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-2 text-xs font-semibold text-brand-strong hover:underline">
+                      Send newer proof &darr;
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </section>
     );
   }

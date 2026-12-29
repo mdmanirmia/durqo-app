@@ -163,7 +163,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         ) : (
           <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "public")} />
         ))}
-      <GetVerifiedCard view="summary"
+      <GetVerifiedCard view="summary" details={ver?.checks ?? {}}
         connected={{
           revenue: conns.income,
           traffic: [conns.ga ? "Google Analytics" : null, conns.gsc ? "Google Search Console" : null, conns.youtube ? "YouTube Analytics" : null].filter(Boolean).join(" + ") || null,
