@@ -143,3 +143,76 @@ export async function endPreRevenueIfEarning(listingId: string, source: "connect
   }
   return true;
 }
+
+/** 28 Dec 2026 (owner: "connected thakle data lock, seller update korte parbe na;
+ *  auto update hobe"): the listing columns a working connection owns. Edits
+ *  from the seller (or an admin's edit form) leave them alone; only the
+ *  automatic reads change them. Migration 136 does the same in the database. */
+const YT_LOCKED_COLUMNS = ["subscribers", "total_views", "total_videos", "channel_age_years"];
+const GSC_LOCKED_SEO = ["gsc_total_clicks", "gsc_total_impressions", "gsc_avg_ctr", "gsc_indexed_pages", "gsc_non_indexed_pages"];
+const GA_LOCKED_SEO = ["ga_total_users", "ga_new_users", "ga_total_page_views", "ga_avg_engagement_seconds"];
+
+export function withoutLockedColumns<T extends Record<string, unknown>>(row: T, c: ListingConnections): T {
+  if (!c.youtube) return row;
+  const out = { ...row };
+  for (const k of YT_LOCKED_COLUMNS) delete out[k];
+  return out;
+}
+
+export function withoutLockedSeo<T extends Record<string, unknown>>(seo: T, c: ListingConnections): T {
+  const out = { ...seo };
+  if (c.gsc) for (const k of GSC_LOCKED_SEO) delete out[k];
+  if (c.ga) for (const k of GA_LOCKED_SEO) delete out[k];
+  return out;
+}
+
+/** Top Performing Videos from a connected channel (most-viewed, last 12 months). */
+export async function writeConnectedTopVideos(listingId: string, videos: { videoUrl: string; title: string; views: number | null; likes: number | null; duration: string; publishedOn: string }[] | undefined): Promise<void> {
+  const admin = createAdminClient();
+  if (!admin || !videos?.length) return;
+  await admin.from("listing_top_videos").delete().eq("listing_id", listingId);
+  await admin.from("listing_top_videos").insert(
+    videos.slice(0, 5).map((v, i) => ({
+      listing_id: listingId,
+      rank: i + 1,
+      title: v.title,
+      video_url: v.videoUrl || null,
+      views: v.views,
+      likes: v.likes,
+      duration: v.duration || null,
+      published_on: v.publishedOn || null,
+    }))
+  );
+}
+
+/** Puts the connected numbers back after the form rewrote the listing's rows
+ *  (preview / Create Business clear and rewrite them). */
+export async function restoreConnectedData(listingId: string): Promise<void> {
+  const admin = createAdminClient();
+  if (!admin) return;
+  await writeConnectedIncomeToListing(listingId).catch(() => false);
+  const { data: y } = await admin.from("listing_youtube_connections").select("status, totals").eq("listing_id", listingId).maybeSingle();
+  if (y?.status === "active") await writeConnectedTopVideos(listingId, (y.totals as { topVideos?: Parameters<typeof writeConnectedTopVideos>[1] } | null)?.topVideos).catch(() => null);
+  const { data: ga } = await admin.from("listing_ga_connections").select("status, ga_form_totals").eq("listing_id", listingId).maybeSingle();
+  const gt = ga?.status === "active" ? (ga.ga_form_totals as { totalUsers?: number; newUsers?: number; pageViews?: number; avgEngagementSeconds?: number } | null) : null;
+  if (gt) {
+    await admin.from("listing_seo_data").upsert(
+      { listing_id: listingId, ga_total_users: gt.totalUsers ?? null, ga_new_users: gt.newUsers ?? null, ga_total_page_views: gt.pageViews ?? null, ga_avg_engagement_seconds: gt.avgEngagementSeconds ?? null },
+      { onConflict: "listing_id" }
+    );
+  }
+  const { data: g } = await admin.from("listing_gsc_connections").select("status, site_url, totals").eq("listing_id", listingId).maybeSingle();
+  const t = g?.status === "active" && g.site_url ? (g.totals as { clicks?: number; impressions?: number; ctr?: number; indexing?: { indexed: number; notIndexed: number } | null } | null) : null;
+  if (t && typeof t.clicks === "number") {
+    await admin.from("listing_seo_data").upsert(
+      {
+        listing_id: listingId,
+        gsc_total_clicks: t.clicks,
+        gsc_total_impressions: t.impressions ?? null,
+        gsc_avg_ctr: t.ctr ?? null,
+        ...(t.indexing ? { gsc_indexed_pages: t.indexing.indexed, gsc_non_indexed_pages: t.indexing.notIndexed } : {}),
+      },
+      { onConflict: "listing_id" }
+    );
+  }
+}

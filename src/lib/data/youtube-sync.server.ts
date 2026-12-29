@@ -2,7 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAccessToken } from "@/lib/google-analytics";
-import { writeConnectedIncomeToListing } from "@/lib/data/listing-connections.server";
+import { writeConnectedIncomeToListing, writeConnectedTopVideos } from "@/lib/data/listing-connections.server";
 import { channelMatchesUrl, fetchMyChannel, fetchYtTotals, publicChannelUrl, ytRevenueVerifiable, type YtTotals } from "@/lib/youtube-connect";
 
 // 28 Dec 2026 (owner): a connected YouTube channel verifies traffic (views)
@@ -73,6 +73,9 @@ export async function syncYouTubeConnection(listingId: string): Promise<YtTotals
         totals,
       })
       .eq("listing_id", listingId);
+    // 28 Dec 2026 (owner): Top Performing Videos come from the connected channel,
+    // are locked for the seller and update every day.
+    await writeConnectedTopVideos(listingId, totals.topVideos).catch(() => null);
     // 28 Dec 2026: keep the YouTube listing's channel stats current from the
     // connection (no API key needed), and turn a YouTube Studio link (which
     // buyers can't open) into the public channel link.

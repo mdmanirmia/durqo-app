@@ -6,6 +6,7 @@ import { lastCompleteMonths } from "@/lib/integrations/income-math";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { loadListingConnections, restoreConnectedData, withoutLockedColumns } from "@/lib/data/listing-connections.server";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { FORM_DRAFT_COLUMNS, isFormDraftSlug } from "@/lib/form-draft";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
@@ -185,6 +186,7 @@ export async function submitFormDraft(listingId: string, fields: Record<string, 
   if (typeof row.category_id !== "string" || !CATEGORY_MAP[row.category_id]) return { ok: false, error: "Choose a category." };
 
   for (const t of CHILD_TABLES) await c.admin.from(t).delete().eq("listing_id", listingId);
+  const locks = await loadListingConnections(listingId);
   // 28 Dec 2026 (owner): screenshots saved with the draft stay (they show in the
   // preview and on the listing); Create Business only adds newly picked ones.
 
@@ -193,7 +195,7 @@ export async function submitFormDraft(listingId: string, fields: Record<string, 
     if (!slug || isFormDraftSlug(slug)) continue;
     const { error } = await c.admin
       .from("listings")
-      .update({ ...row, slug, status: "pending_review", is_form_draft: false, form_state: null })
+      .update({ ...withoutLockedColumns(row, locks), slug, status: "pending_review", is_form_draft: false, form_state: null })
       .eq("id", listingId)
       .eq("is_form_draft", true);
     if (!error) return { ok: true, id: listingId };
@@ -355,8 +357,24 @@ export async function fillFormDraftForPreview(listingId: string, fields: Record<
     row[k] = v;
   }
   if (typeof row.category_id !== "string" || !CATEGORY_MAP[row.category_id]) delete row.category_id;
-  const { data, error } = await c.admin.from("listings").update(row).eq("id", listingId).eq("is_form_draft", true).select("slug").single();
+  const locks = await loadListingConnections(listingId);
+  const { data, error } = await c.admin.from("listings").update(withoutLockedColumns(row, locks)).eq("id", listingId).eq("is_form_draft", true).select("slug").single();
   if (error || !data) return { ok: false, error: "Couldn't prepare the preview. Check the numbers you typed and try again." };
   for (const t of CHILD_TABLES) await c.admin.from(t).delete().eq("listing_id", listingId);
   return { ok: true, slug: data.slug as string };
+}
+
+/** 28 Dec 2026 (owner: connected numbers are locked and update by themselves):
+ *  after the form rewrote a listing's rows (preview or Create Business), put
+ *  the connected income months and Search Console numbers back. */
+export async function restoreMyConnectedData(listingId: string): Promise<R> {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) return { ok: false, error: "Backend isn't connected yet." };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "You need to be logged in." };
+  const { data: l } = await admin.from("listings").select("seller_id").eq("id", listingId).maybeSingle();
+  if (!l || l.seller_id !== user.id) return { ok: false, error: "Listing not found." };
+  await restoreConnectedData(listingId);
+  return { ok: true };
 }

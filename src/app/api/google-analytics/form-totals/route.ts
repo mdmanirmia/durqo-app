@@ -30,6 +30,8 @@ export async function GET(request: Request) {
   try {
     const fresh = await refreshAccessToken(conn.refresh_token);
     const totals = await runGa4FormTotals(conn.ga_property_id, fresh.access_token);
+    // 28 Dec 2026: kept so the locked form numbers can be put back after a save.
+    await admin.from("listing_ga_connections").update({ ga_form_totals: totals }).eq("listing_id", listingId);
     return NextResponse.json({ connected: true, property: conn.ga_property_display_name, totals });
   } catch {
     return NextResponse.json({ connected: true, property: conn.ga_property_display_name, totals: null });

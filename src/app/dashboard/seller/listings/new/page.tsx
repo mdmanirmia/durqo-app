@@ -40,7 +40,7 @@ import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import { publicChannelUrl } from "@/lib/youtube-connect";
 import type { SellerOwnershipDoc } from "@/components/dashboard/OwnershipDocsSection";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
-import { createFormDraft, deleteDraftImage, findMyFormDraft, type DraftImage, getFormDraftState, fillFormDraftForPreview, revertFormDraft, rollbackNewListing, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
+import { createFormDraft, deleteDraftImage, findMyFormDraft, type DraftImage, getFormDraftState, fillFormDraftForPreview, revertFormDraft, rollbackNewListing, restoreMyConnectedData, saveFormDraftState, submitFormDraft, updateFormDraftBasics } from "@/app/dashboard/seller/listings/form-draft-actions";
 import { formatDuration } from "@/lib/form-draft";
 import { trackListingSubmitted, trackListingStarted } from "@/lib/analytics";
 import { sanitizeFileName } from "@/lib/sanitize-filename";
@@ -539,6 +539,7 @@ export default function AddNewBusinessPage() {
       const f = await fillFormDraftForPreview(id, buildListingFields());
       if (f.ok && supabase) {
         await writeChildRows(supabase, id, false);
+        await restoreMyConnectedData(id).catch(() => null);
         slug = f.slug;
         // 28 Dec 2026 (owner): picked screenshots are saved with the draft now,
         // so they show in the preview and stay when the seller comes back.
@@ -656,6 +657,8 @@ export default function AddNewBusinessPage() {
   // estimated revenue (when the seller allowed it) fills Proof of Revenue.
   const [ytConnected, setYtConnected] = useState(false);
   const [ytRevenueRead, setYtRevenueRead] = useState(false);
+  // 28 Dec 2026 (owner): numbers a connection fills are locked in the form.
+  const incomeLockedInForm = ytRevenueRead || draftIncomeConns.some((c) => c.status === "active");
   const onYtState = useCallback((st: YtFormState, monthValues: (string | null)[]) => {
     setYtConnected(!!st.connected && st.status !== "error");
     setYtRevenueRead(!!st.connected && !!st.totals?.revenueByMonth);
@@ -687,12 +690,12 @@ export default function AddNewBusinessPage() {
       setChannelLookup("done");
       setBusinessUrl((u) => (!u.trim() || /studio\.youtube\.com/i.test(u) ? publicChannelUrl(ch) : u));
     }
-    // Top Performing Videos: filled from the channel only where the seller hasn't typed a video yet.
+    // Top Performing Videos: filled from the connected channel (locked while connected; owner, 28 Dec 2026).
     const top = st.totals?.topVideos ?? [];
     if (top.length) {
       setTopVideos((prev) =>
         prev.map((row, i) =>
-          row.videoUrl.trim() || row.title.trim() || !top[i]
+          !top[i]
             ? row
             : {
                 title: top[i].title,
@@ -809,7 +812,7 @@ export default function AddNewBusinessPage() {
     monthlyIncome,
     incomeImageCount: incomeImages.length + Object.values(incomeMonthFiles).reduce((n, f) => n + f.length, 0) + savedOf("proof_of_income").length,
     // 28 Dec 2026: revenue read from a connection needs no screenshot.
-    incomeConnected: ytRevenueRead || draftIncomeConns.some((c) => c.status === "active"),
+    incomeConnected: incomeLockedInForm,
     monetization,
     dataProofs: category.hasSeoData
       ? [
@@ -1113,6 +1116,8 @@ export default function AddNewBusinessPage() {
       listingIdToRollback = listingId;
 
       await writeChildRows(supabase, listingId, true);
+      // Connected numbers are locked; put the connected ones back (owner, 28 Dec 2026).
+      await restoreMyConnectedData(listingId).catch(() => null);
 
       await uploadGallery(supabase, sellerId, listingId, incomeImages, "proof_of_income");
       for (const [month, files] of Object.entries(incomeMonthFiles)) {
@@ -1741,7 +1746,8 @@ export default function AddNewBusinessPage() {
                   min="0"
                   value={monthlyIncome[i]}
                   onChange={(e) => setMonthlyIncome((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
-                  className={inputCls}
+                  readOnly={incomeLockedInForm}
+                  className={`${inputCls} ${incomeLockedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`}
                 />
               </Field>
             ))}
@@ -1827,10 +1833,10 @@ export default function AddNewBusinessPage() {
             <Section invalid={bad("ga_images") || bad("ga_access")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
               <GaConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGaTotals} onConnectedChange={setGaConnectedInForm} />
               <div className="mb-5 grid gap-4 sm:grid-cols-3">
-                <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} className={inputCls} /></Field>
-                <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} className={inputCls} /></Field>
-                <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} className={inputCls} /></Field>
-                <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} className={inputCls} /></Field>
+                <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
               </div>
               <ImageGallery
                 label="Google Analytics Images"
@@ -1863,11 +1869,11 @@ export default function AddNewBusinessPage() {
             <Section invalid={bad("gsc_images") || bad("gsc_access")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
               <GscConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGscTotals} onConnectedChange={setGscConnectedInForm} />
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} className={inputCls} /></Field>
-                <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} className={inputCls} /></Field>
-                <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} className={inputCls} /></Field>
-                <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} className={inputCls} /></Field>
-                <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} className={inputCls} /></Field>
+                <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+                <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
               </div>
               <ImageGallery
                 label="Google Search Console Images"
@@ -1943,7 +1949,7 @@ export default function AddNewBusinessPage() {
         )}
 
         {categoryId === "youtube-channels" && (
-          <Section title="Top Performing Videos" hint="Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL. Connect YouTube above and your 5 most-viewed videos are filled in for you.">
+          <Section title="Top Performing Videos" hint={ytConnected ? "Read from your connected YouTube channel (most-viewed videos, last 12 months). Locked while connected and updated every day." : "Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL. Connect YouTube above and your 5 most-viewed videos are filled in for you."}>
             <div className="flex flex-col gap-4">
               {topVideos.map((v, i) => (
                 <div key={i} className="rounded-xl border border-rule bg-paper-raised p-4">
@@ -1956,26 +1962,26 @@ export default function AddNewBusinessPage() {
                         value={v.videoUrl}
                         onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, videoUrl: e.target.value } : row)))}
                         onBlur={(e) => fetchVideoInfo(i, e.target.value)}
-                        className={inputCls}
+                        readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`}
                       />
                       {videoLookup[i] === "loading" && <p className="mt-1 text-xs text-ink-faint">Fetching details from YouTube…</p>}
                       {videoLookup[i] === "done" && <p className="mt-1 text-xs text-brand-strong">Auto-filled from YouTube - edit any field if needed.</p>}
                       {videoLookup[i] === "error" && <p className="mt-1 text-xs text-danger">Couldn&apos;t fetch details automatically - enter them manually below.</p>}
                     </Field>
                     <Field label="Title" className="sm:col-span-2">
-                      <input value={v.title} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, title: e.target.value } : row)))} className={inputCls} />
+                      <input value={v.title} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, title: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                     <Field label="Views">
-                      <input type="number" min="0" value={v.views} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, views: e.target.value } : row)))} className={inputCls} />
+                      <input type="number" min="0" value={v.views} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, views: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                     <Field label="Likes">
-                      <input type="number" min="0" value={v.likes} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, likes: e.target.value } : row)))} className={inputCls} />
+                      <input type="number" min="0" value={v.likes} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, likes: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                     <Field label="Duration">
-                      <input placeholder="12:18" value={v.duration} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, duration: e.target.value } : row)))} className={inputCls} />
+                      <input placeholder="12:18" value={v.duration} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, duration: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                     <Field label="Upload date">
-                      <input type="date" value={v.publishedOn} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, publishedOn: e.target.value } : row)))} className={inputCls} />
+                      <input type="date" value={v.publishedOn} onChange={(e) => setTopVideos((prev) => prev.map((row, idx) => (idx === i ? { ...row, publishedOn: e.target.value } : row)))} readOnly={ytConnected} className={`${inputCls} ${ytConnected ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                     </Field>
                   </div>
                 </div>

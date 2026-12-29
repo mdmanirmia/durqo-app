@@ -208,10 +208,10 @@ export default function ListingEditForm({
   channelOverview,
   listingAssets,
   faqs,
-  connections = { income: null, ga: false, gsc: false },
+  connections = { income: null, ga: false, gsc: false, youtube: false },
 }: {
   /** 28 Dec 2026: numbers read from a working connection need no screenshots or Loom. */
-  connections?: { income: string | null; ga: boolean; gsc: boolean };
+  connections?: { income: string | null; ga: boolean; gsc: boolean; youtube?: boolean };
   mode: "admin" | "seller";
   listing: Row;
   seo: Row | null;
@@ -1241,14 +1241,14 @@ export default function ListingEditForm({
         <>
           <Section invalid={bad("ga_images")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
             <div className="mb-5 grid gap-4 sm:grid-cols-3">
-              <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} className={inputCls} /></Field>
-              <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} className={inputCls} /></Field>
-              <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} className={inputCls} /></Field>
-              <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} className={inputCls} /></Field>
+              <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} readOnly={connections.ga} className={`${inputCls} ${connections.ga ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} readOnly={connections.ga} className={`${inputCls} ${connections.ga ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} readOnly={connections.ga} className={`${inputCls} ${connections.ga ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} readOnly={connections.ga} className={`${inputCls} ${connections.ga ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
             </div>
             {connections.ga ? (
               <p className="mt-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
-                Connected: Google Analytics is read every day, so screenshots and Viewer access aren&rsquo;t needed.
+                Connected: Google Analytics is read every day. These numbers are locked and update by themselves; screenshots and Viewer access aren&rsquo;t needed.
               </p>
             ) : (
               <>
@@ -1281,15 +1281,15 @@ export default function ListingEditForm({
 
           <Section invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} className={inputCls} /></Field>
-              <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} className={inputCls} /></Field>
-              <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} className={inputCls} /></Field>
-              <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} className={inputCls} /></Field>
-              <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} className={inputCls} /></Field>
+              <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
             </div>
             {connections.gsc ? (
               <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
-                Connected: Search Console is read every day, so screenshots and Restricted access aren&rsquo;t needed.
+                Connected: Search Console is read every day. These numbers are locked and update by themselves; screenshots and Restricted access aren&rsquo;t needed.
               </p>
             ) : (
               <>
@@ -1380,7 +1380,7 @@ export default function ListingEditForm({
       )}
 
       {categoryId === "youtube-channels" && (
-        <Section title="Top Performing Videos" hint="Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL.">
+        <Section title="Top Performing Videos" hint={connections.youtube ? "Read from your connected YouTube channel every day (most-viewed videos, last 12 months). Locked while connected; changes here aren't saved." : "Up to 5 of your channel's best-performing videos - shown publicly with a thumbnail pulled from each video URL."}>
           <div className="flex flex-col gap-4">
             {topVideoRows.map((v, i) => (
               <div key={i} className="rounded-xl border border-rule bg-paper-raised p-4">

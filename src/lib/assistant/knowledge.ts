@@ -371,6 +371,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Yes. Websites can connect Google AdSense, and apps and games can connect AdMob, under Proof of Revenue (Option 2) in the Add New Business form or on your listing's Get verified card. Sign in with the Google account that owns the AdSense or AdMob account. It is read-only: Durqo reads only the estimated monthly earnings for the last 12 complete months, in US dollars as Google reports them. Revenue is verified automatically as soon as the account shows income. You can disconnect at any time.",
   },
   {
+    id: "connected-data-locked",
+    q: "Can I change numbers that come from a connected account?",
+    keys: ["locked", "can't edit income", "cannot change revenue", "read only", "edit connected", "change connected numbers", "lock"],
+    a: "No. While an account is connected, the numbers read from it are locked and update by themselves every day: Proof of Revenue months (YouTube revenue, Stripe, WooCommerce, AdSense or AdMob), Google Analytics users, new users, page views and engagement time; Search Console clicks, impressions, CTR and indexed pages; and a connected YouTube channel's subscribers, views, videos, channel age, Channel Overview and Top Performing Videos. This is the same in every category. You can't change them on the edit page or any other way, so buyers see the real numbers. If something looks wrong, press Refresh or Connect again; if you disconnect, the numbers stay as they were last read and you can edit them again.",
+  },
+  {
     id: "connected-proof-of-revenue",
     q: "Does a connected account fill in Proof of Revenue?",
     keys: ["proof of revenue connected", "revenue auto", "auto fill revenue", "connected revenue", "youtube revenue", "stripe revenue"],
@@ -392,7 +398,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "connect-youtube",
     q: "Can I connect my YouTube channel?",
     keys: ["connect youtube", "youtube connect", "youtube analytics", "youtube channel verify", "youtube revenue", "youtube studio"],
-    a: "Yes. When you list a YouTube channel, press Connect YouTube in the Add New Business form and sign in with the Google account that owns the channel. It is read-only: Durqo can only read the channel and its analytics, never change or post anything. Durqo then confirms the channel is yours, views for the last 12 months are verified automatically, and if the channel is monetized and you allow it, YouTube's estimated monthly revenue fills your Proof of Revenue and verifies it as soon as it shows income (no revenue screenshots needed then). Your 5 most-viewed videos are also filled in under Top Performing Videos; you can edit them. Copyright Notes are still written by you. You can disconnect at any time. If you can't connect, you can still give Durqo Viewer access in YouTube Studio, upload screenshots, send a Loom or ask for a live call.",
+    a: "Yes. When you list a YouTube channel, press Connect YouTube in the Add New Business form and sign in with the Google account that owns the channel. It is read-only: Durqo can only read the channel and its analytics, never change or post anything. Durqo then confirms the channel is yours, views for the last 12 months are verified automatically, and if the channel is monetized and you allow it, YouTube's estimated monthly revenue fills your Proof of Revenue and verifies it as soon as it shows income (no revenue screenshots needed then). Your 5 most-viewed videos are also filled in under Top Performing Videos and updated every day; numbers read from the channel are locked while it is connected. Copyright Notes are still written by you. You can disconnect at any time. If you can't connect, you can still give Durqo Viewer access in YouTube Studio, upload screenshots, send a Loom or ask for a live call.",
   },
   {
     id: "verify-while-listing",

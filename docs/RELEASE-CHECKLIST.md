@@ -44,6 +44,9 @@ code is live**, never before.
    scopes on the consent screen, before sellers use them.
 13. `supabase/migrations/135_passport_always_public.sql` (owner, 28 Dec 2026): every Business Passport
    public; only an admin can hide one. Sets existing rows to public. Run right after 134.
+14. `supabase/migrations/136_lock_connected_data.sql` (owner, 28 Dec 2026): numbers read from a working
+   connection are locked against direct seller writes (income months, Search Console numbers, YouTube
+   channel stats). Triggers only; no data changed. Run after 135.
 
 ## Settings to check at release
 - `ESCROW_CONFIRMED`: Escrow.com is ON by default (owner, 26 Dec 2026 23:37). Set it to `false` only to hide Escrow.com.

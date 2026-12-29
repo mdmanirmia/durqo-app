@@ -1,6 +1,6 @@
 "use server";
 
-import { endPreRevenueIfEarning } from "@/lib/data/listing-connections.server";
+import { endPreRevenueIfEarning, loadListingConnections, withoutLockedColumns, withoutLockedSeo } from "@/lib/data/listing-connections.server";
 
 import { cleanUrl } from "@/lib/format";
 import { revalidatePath } from "next/cache";
@@ -173,9 +173,13 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
     console.error("[listing-edit] before-snapshot failed:", err);
   }
 
+  // 28 Dec 2026 (owner): numbers read from a working connection are locked;
+  // only the automatic reads change them.
+  const locks = await loadListingConnections(listingId);
+
   const { data: updatedListing, error: listingError } = await admin
     .from("listings")
-    .update({
+    .update(withoutLockedColumns({
       title: fields.title,
       category_id: fields.categoryId,
       business_url: fields.businessUrl ? cleanUrl(fields.businessUrl) : fields.businessUrl,
@@ -193,7 +197,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
       ...(fields.gscAccessConfirmed !== null ? { gsc_access_confirmed: fields.gscAccessConfirmed } : {}),
       business_platform: fields.businessPlatform,
       ...fields.quickStatColumns,
-    })
+    }, locks))
     .eq("id", listingId)
     .select("slug")
     .single();
@@ -268,7 +272,8 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
   // be a full replace that would silently drop any older month that had
   // rolled out of the window. Older months are now left untouched; the
   // listing page and averages only ever use the most recent 12.
-  const sentMonths = fields.monthlyIncome.map((r) => r.month);
+  // Locked while income is connected: the connected account fills these months.
+  const sentMonths = locks.income ? [] : fields.monthlyIncome.map((r) => r.month);
   if (sentMonths.length) {
     const { error: deleteMonthlyError } = await admin
       .from("listing_monthly_stats")
@@ -277,7 +282,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
       .in("month", sentMonths);
     if (deleteMonthlyError) throw new Error(deleteMonthlyError.message);
   }
-  const monthlyRows = fields.monthlyIncome
+  const monthlyRows = (locks.income ? [] : fields.monthlyIncome)
     .filter((r) => r.income !== null)
     .map((r) => ({ listing_id: listingId, month: r.month, income: r.income }));
   if (monthlyRows.length) {
@@ -294,7 +299,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
   if (fields.seo) {
     const { error } = await admin
       .from("listing_seo_data")
-      .upsert({ listing_id: listingId, ...fields.seo }, { onConflict: "listing_id" });
+      .upsert({ listing_id: listingId, ...withoutLockedSeo(fields.seo, locks) }, { onConflict: "listing_id" });
     if (error) throw new Error(`Saving SEO data failed: ${error.message}`);
   }
 
@@ -326,7 +331,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
   // Top Performing Videos: full replace, same delete-then-insert reasoning
   // as monthly income / social stats above (the form always sends every
   // row it has, blanks included).
-  if (fields.topVideos !== undefined) {
+  if (fields.topVideos !== undefined && !locks.youtube) {
     const { error: deleteVideosError } = await admin.from("listing_top_videos").delete().eq("listing_id", listingId);
     if (deleteVideosError) throw new Error(deleteVideosError.message);
     const videoRows = fields.topVideos
@@ -365,7 +370,9 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
   // Notes), or clear the row entirely when the seller removed the Channel
   // URL. `last_synced_at` defaults to now() on every write — the "This
   // data was updated on <date>" stamp on the public panel.
-  if (fields.channelOverview === null) {
+  if (locks.youtube) {
+    // Locked: the connected channel fills the overview (updated daily).
+  } else if (fields.channelOverview === null) {
     const { error } = await admin.from("listing_youtube_channel_overview").delete().eq("listing_id", listingId);
     if (error) throw new Error(`Clearing Channel Overview failed: ${error.message}`);
   } else if (fields.channelOverview !== undefined) {
