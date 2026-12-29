@@ -467,7 +467,7 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
 // One gallery's worth of newly-added files, uploaded straight to Storage
 // with the service-role client (bypasses the owner-path-only storage
 // policies — see the module comment above) then recorded in listing_images.
-export async function addListingImages(listingId: string, kind: string, formData: FormData) {
+export async function addListingImages(listingId: string, kind: string, formData: FormData, month?: string) {
   const { admin, sellerId } = await requireEditAccess(listingId);
 
   const files = formData.getAll("files").filter((f): f is File => f instanceof File);
@@ -486,7 +486,9 @@ export async function addListingImages(listingId: string, kind: string, formData
     });
     if (upErr) throw new Error(`${kind} image upload failed: ${upErr.message}`);
     const { data: pub } = admin.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    const { error: imgErr } = await admin.from("listing_images").insert({ listing_id: listingId, url: pub.publicUrl, kind });
+    // 29 Dec 2026: income images can belong to one month (Option 1 in Proof of Revenue).
+    const monthOk = kind === "proof_of_income" && month && /^\d{4}-\d{2}(-\d{2})?$/.test(month);
+    const { error: imgErr } = await admin.from("listing_images").insert({ listing_id: listingId, url: pub.publicUrl, kind, ...(monthOk ? { month } : {}) });
     if (imgErr) throw new Error(`Saving ${kind} image record failed: ${imgErr.message}`);
   }
 

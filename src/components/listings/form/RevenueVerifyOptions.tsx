@@ -43,7 +43,10 @@ export default function RevenueVerifyOptions({
   savedImages = [],
   onRemoveSaved,
   revenueConnected = false,
+  youtubeWhere = "above",
 }: {
+  /** Where the Connect YouTube button is on this page ("above" in Add New Business). */
+  youtubeWhere?: string;
   /** 28 Dec 2026 (owner): income is read from a connected account, so no uploads are needed. */
   revenueConnected?: boolean;
   /** 28 Dec 2026: income screenshots already saved with the draft. */
@@ -196,8 +199,8 @@ export default function RevenueVerifyOptions({
           <p className="mt-1 flex items-center gap-2 text-[13px] leading-5 text-ink-soft">
             {youtubeConnected ? <Check size={14} aria-hidden className="shrink-0 text-brand-strong" /> : null}
             {youtubeConnected
-              ? "YouTube is connected above: revenue is read from YouTube when the channel is monetized and you allowed it."
-              : "Use Connect YouTube above: it reads your channel's estimated revenue (monetized channels)."}
+              ? `YouTube is connected ${youtubeWhere}: revenue is read from YouTube when the channel is monetized and you allowed it.`
+              : `Use Connect YouTube ${youtubeWhere}: it reads your channel's estimated revenue (monetized channels).`}
           </p>
         )}
         {webConnect.length > 0 && (

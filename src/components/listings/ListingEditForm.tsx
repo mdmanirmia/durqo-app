@@ -7,6 +7,8 @@ import { lastTwelveIncomeMonths } from "@/lib/income-months";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, Plus, Trash2, Upload, X } from "lucide-react";
+import RevenueVerifyOptions from "@/components/listings/form/RevenueVerifyOptions";
+import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import { CATEGORIES, CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey, INDUSTRY_ID_SPACE_CATEGORIES } from "@/lib/categories";
 import { MONETIZATION_TYPES, SOCIAL_MEDIA_MONETIZATION_IDS, SAAS_MONETIZATION_IDS, AI_APPS_TOOLS_MONETIZATION_IDS, ANDROID_IOS_APPS_MONETIZATION_IDS, STARTUP_BUSINESS_MONETIZATION_IDS } from "@/lib/monetization-types";
 import { BUSINESS_TYPES } from "@/lib/business-types";
@@ -223,7 +225,10 @@ export default function ListingEditForm({
   faqs,
   connections = { income: null, ga: false, gsc: false, youtube: false },
   verify = {},
+  incomeConns = [],
 }: {
+  /** 29 Dec 2026: the seller's income connections, for Proof of Revenue Option 2. */
+  incomeConns?: SellerIncomeConn[];
   /** 28 Dec 2026 (owner): each check's verify options, shown inside the matching
    *  section (Business Ownership, Traffic Verification). Revenue is verified in the
    *  Proof of Revenue section itself (owner, 29 Dec 2026). */
@@ -465,8 +470,13 @@ export default function ListingEditForm({
   }
 
   function imagesOfKind(kind: string) {
-    return images.filter((img) => img.kind === kind).map((img) => ({ id: img.id as string, url: img.url as string }));
+    return images
+      .filter((img) => img.kind === kind)
+      .map((img) => ({ id: img.id as string, url: img.url as string, month: ((img as { month?: string | null }).month ?? null) as string | null }));
   }
+  // 29 Dec 2026 (owner): Proof of Revenue Option 1 takes one upload per month.
+  const [monthFiles, setMonthFiles] = useState<Record<string, File[]>>({});
+  const monthFileCount = Object.values(monthFiles).reduce((n, f) => n + f.length, 0);
   const [existingImages, setExistingImages] = useState({
     proof_of_income: imagesOfKind("proof_of_income"),
     google_analytics: imagesOfKind("google_analytics"),
@@ -527,11 +537,11 @@ export default function ListingEditForm({
     }
   }
 
-  async function uploadNewImages(kind: string, files: File[]) {
+  async function uploadNewImages(kind: string, files: File[], month?: string) {
     if (files.length === 0) return;
     const fd = new FormData();
     files.forEach((f) => fd.append("files", f));
-    await addListingImages(listing.id, kind, fd);
+    await addListingImages(listing.id, kind, fd, month);
   }
 
   // Nov 4, 2026: every required field, checked on each render so the red
@@ -555,7 +565,7 @@ export default function ListingEditForm({
     assetCount: assetRows.filter((r) => r.name.trim()).length,
     niches,
     monthlyIncome,
-    incomeImageCount: existingImages.proof_of_income.length + incomeImages.length,
+    incomeImageCount: existingImages.proof_of_income.length + incomeImages.length + monthFileCount,
     incomeConnected: !!connections.income,
     monetization,
     dataProofs: category.hasSeoData
@@ -694,7 +704,7 @@ export default function ListingEditForm({
               : null
             : undefined,
         pendingImageUploads: {
-          proof_of_income: incomeImages.length,
+          proof_of_income: incomeImages.length + monthFileCount,
           google_analytics: gaImages.length,
           search_console: gscImages.length,
           semrush: semrushImages.length,
@@ -705,6 +715,7 @@ export default function ListingEditForm({
 
       await Promise.all([
         uploadNewImages("proof_of_income", incomeImages),
+        ...Object.entries(monthFiles).map(([month, files]) => uploadNewImages("proof_of_income", files, month)),
         uploadNewImages("google_analytics", gaImages),
         uploadNewImages("search_console", gscImages),
         uploadNewImages("semrush", semrushImages),
@@ -1180,7 +1191,27 @@ export default function ListingEditForm({
             </Field>
           ))}
         </div>
-        {connections.income ? (
+        {mode !== "admin" ? (
+          <RevenueVerifyOptions
+            months={incomeMonths}
+            monthFiles={monthFiles}
+            setMonthFiles={setMonthFiles}
+            otherFiles={incomeImages}
+            setOtherFiles={setIncomeImages}
+            loomUrl={loomVideoUrl}
+            setLoomUrl={setLoomVideoUrl}
+            draftId={listing.id}
+            ensureDraft={async () => listing.id}
+            incomeConns={incomeConns}
+            reloadDraft={() => router.refresh()}
+            youtubeConnected={!!connections.youtube}
+            youtubeWhere="in Business Ownership below"
+            categoryId={categoryId}
+            savedImages={existingImages.proof_of_income.map((img) => ({ id: img.id, month: img.month, name: decodeURIComponent(img.url.split("/").pop() ?? "image").replace(/^\d+-/, "") }))}
+            onRemoveSaved={(id) => handleDeleteExistingImage("proof_of_income", id)}
+            revenueConnected={!!connections.income}
+          />
+        ) : connections.income ? (
           <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
             Connected: the months above are read from {connections.income} every day (a month with nothing reported is $0), so they can&rsquo;t be
             typed, and proof images and a Loom video aren&rsquo;t needed.

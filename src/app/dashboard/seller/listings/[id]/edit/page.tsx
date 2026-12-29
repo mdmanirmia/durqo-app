@@ -171,6 +171,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} states={ver ? { ownership: ver.checks.ownership.state, revenue: ver.checks.revenue.state, traffic: ver.checks.traffic.state } : {}} />
       <ListingEditForm
         connections={conns}
+        incomeConns={incomeConns}
         verify={Object.fromEntries(
           (["ownership", "traffic"] as const)
             .filter((t) => ((applies ?? ["ownership", "revenue", "traffic"]) as readonly string[]).includes(t))
