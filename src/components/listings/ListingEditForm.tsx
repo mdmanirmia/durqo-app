@@ -1409,26 +1409,26 @@ export default function ListingEditForm({
                       value={v.videoUrl}
                       onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, videoUrl: e.target.value } : row)))}
                       onBlur={(e) => fetchVideoInfo(i, e.target.value)}
-                      className={inputCls}
+                      readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`}
                     />
                     {videoLookup[i] === "loading" && <p className="mt-1 text-xs text-ink-faint">Fetching details from YouTube…</p>}
                     {videoLookup[i] === "done" && <p className="mt-1 text-xs text-brand-strong">Auto-filled from YouTube - edit any field if needed.</p>}
                     {videoLookup[i] === "error" && <p className="mt-1 text-xs text-danger">Couldn&apos;t fetch details automatically - enter them manually below.</p>}
                   </Field>
                   <Field label="Title" className="sm:col-span-2">
-                    <input value={v.title} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, title: e.target.value } : row)))} className={inputCls} />
+                    <input value={v.title} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, title: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                   <Field label="Views">
-                    <input type="number" min="0" value={v.views} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, views: e.target.value } : row)))} className={inputCls} />
+                    <input type="number" min="0" value={v.views} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, views: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                   <Field label="Likes">
-                    <input type="number" min="0" value={v.likes} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, likes: e.target.value } : row)))} className={inputCls} />
+                    <input type="number" min="0" value={v.likes} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, likes: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                   <Field label="Duration">
-                    <input placeholder="12:18" value={v.duration} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, duration: e.target.value } : row)))} className={inputCls} />
+                    <input placeholder="12:18" value={v.duration} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, duration: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                   <Field label="Upload date">
-                    <input type="date" value={v.publishedOn} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, publishedOn: e.target.value } : row)))} className={inputCls} />
+                    <input type="date" value={v.publishedOn} onChange={(e) => setTopVideoRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, publishedOn: e.target.value } : row)))} readOnly={!!connections.youtube} className={`${inputCls} ${connections.youtube ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} />
                   </Field>
                 </div>
               </div>
