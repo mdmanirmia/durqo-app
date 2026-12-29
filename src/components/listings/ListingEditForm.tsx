@@ -1315,9 +1315,6 @@ export default function ListingEditForm({
           <Section id="verify-traffic-ga" invalid={bad("ga_images")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
             {mode !== "admin" && (
               <>
-                <p className="mb-3 rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs leading-5 text-ink-soft">
-                  <b className="text-ink">Verify traffic here or in Google Search Console below; one is enough.</b> Connect Google Analytics (strongest: read-only, verified automatically and updated daily), or add support@durqo.com as a Viewer and upload screenshots for Durqo to check.
-                </p>
                 <GaConnectInForm draftId={listing.id} ensureDraft={async () => listing.id} onTotals={onGaTotals} onConnectedChange={setGaOn} />
               </>
             )}
@@ -1335,17 +1332,14 @@ export default function ListingEditForm({
               <>
                 <EditableImageGallery
                   label="Google Analytics Images"
-                  hint="support@durqo.com should have Viewer access on the GA account."
+                  hint="Add support@durqo.com as a Viewer on your GA account, and attach screenshots here so we can verify the data."
                   existing={existingImages.google_analytics}
                   onDeleteExisting={(id) => handleDeleteExistingImage("google_analytics", id)}
                   deletingId={deletingImageId}
                   newFiles={gaImages}
                   setNewFiles={setGaImages}
                 />
-                <p className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-                  Add <span className="mono">support@durqo.com</span> as a Viewer on this site&rsquo;s Google Analytics 4 property so we can verify your data before publishing your business.
-                </p>
-                <label className="mt-2 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
+                <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
                   <input
                     type="checkbox"
                     checked={gaAccessConfirmed}
@@ -1353,7 +1347,8 @@ export default function ListingEditForm({
                     className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
                   />
                   <span>
-                    <span className="mono text-ink">support@durqo.com</span> has been added as a Viewer on this site&rsquo;s Google Analytics 4 property.
+                    I&rsquo;ve added <span className="mono text-ink">support@durqo.com</span> as a Viewer on this site&rsquo;s Google Analytics 4 property (Admin &rarr; Property Access Management &rarr; Add users). Our team will check it - access can be removed once your listing is verified.
+                    <span className="mt-1 block font-semibold text-ink">Required when you upload screenshots (not needed if Google Analytics is connected above).</span>
                   </span>
                 </label>
               </>
@@ -1363,9 +1358,6 @@ export default function ListingEditForm({
           <Section id="verify-traffic-gsc" invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
             {mode !== "admin" && (
               <>
-                <p className="mb-3 rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs leading-5 text-ink-soft">
-                  <b className="text-ink">Verify traffic here or in Google Analytics above; one is enough.</b> Connect Search Console (read-only, verified automatically and updated daily), or add support@durqo.com with Restricted access and upload screenshots for Durqo to check.
-                </p>
                 <GscConnectInForm draftId={listing.id} ensureDraft={async () => listing.id} onTotals={onGscTotals} onConnectedChange={setGscOn} />
               </>
             )}
@@ -1384,17 +1376,14 @@ export default function ListingEditForm({
               <>
                 <EditableImageGallery
                   label="Google Search Console Images"
-                  hint="support@durqo.com should have Restricted access on the Search Console account."
+                  hint="Add support@durqo.com with Restricted access to your Search Console account, and attach screenshots here."
                   existing={existingImages.search_console}
                   onDeleteExisting={(id) => handleDeleteExistingImage("search_console", id)}
                   deletingId={deletingImageId}
                   newFiles={gscImages}
                   setNewFiles={setGscImages}
                 />
-                <p className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-                  Add <span className="mono">support@durqo.com</span> with Restricted Access on this site&rsquo;s Google Search Console property so we can verify your data before publishing your business.
-                </p>
-                <label className="mt-2 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
+                <label className="mt-4 flex items-start gap-2.5 rounded-md border border-rule-strong bg-paper p-3 text-sm text-ink-soft">
                   <input
                     type="checkbox"
                     checked={gscAccessConfirmed}
@@ -1402,7 +1391,8 @@ export default function ListingEditForm({
                     className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
                   />
                   <span>
-                    <span className="mono text-ink">support@durqo.com</span> has been added with Restricted access on this site&rsquo;s Google Search Console property.
+                    I&rsquo;ve added <span className="mono text-ink">support@durqo.com</span> with Restricted access on this site&rsquo;s Google Search Console property (Settings &rarr; Users and permissions &rarr; Add user). Our team will check it - access can be removed once your listing is verified.
+                    <span className="mt-1 block font-semibold text-ink">Required when you enter Search Console data or screenshots (not needed if Search Console is connected above).</span>
                   </span>
                 </label>
               </>
