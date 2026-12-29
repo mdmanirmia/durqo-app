@@ -407,6 +407,16 @@ export default function TransferRoomPage() {
                   that payment never sits with Durqo.)
                 </p>
               </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-6 sm:col-span-2">
+                <ShieldCheck size={20} className="mb-2 text-brand" />
+                <h4 className="text-base font-semibold text-white">Certificate of Transfer, checklist and reviews</h4>
+                <p className="mt-1.5 text-sm leading-relaxed text-white/70">
+                  When the buyer approves, ownership passes and Durqo issues a Certificate of Transfer: it names the business,
+                  both sides and the date, but not the price, and anyone can check it at durqo.com/verify with its code. The sale
+                  is added to the Business Passport. Both sides get an after-sale checklist (passwords, accounts, backups, removing
+                  old access), the seller helps with questions for 14 days, and both can leave a review.
+                </p>
+              </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-6">
                 <Clock size={20} className="mb-2 text-brand" />
                 <h4 className="text-base font-semibold text-white">Window runs out</h4>

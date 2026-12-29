@@ -117,9 +117,9 @@ const PROBLEM_APPROACH = [
 
 const JOURNEY = [
   { n: "01", title: "Discover", body: "Explore publicly available opportunities that match your interests." },
-  { n: "02", title: "Evaluate", body: "Review the available business information and ask relevant questions." },
-  { n: "03", title: "Connect", body: "Buyers and sellers communicate to discuss the opportunity and potential terms." },
-  { n: "04", title: "Transfer", body: "When both sides agree to proceed, they follow the applicable payment and asset-transfer process." },
+  { n: "02", title: "Evaluate", body: "Review the business information, the Verification panel and the Business Passport, and ask relevant questions." },
+  { n: "03", title: "Connect", body: "Buyers and sellers talk, make offers and counter-offers, and can share documents in a private deal room." },
+  { n: "04", title: "Transfer", body: "When both sides agree, the buyer pays (offers and private deals are signed first with a purchase agreement), and the assets are handed over in the Transfer Room." },
 ] as const;
 
 const PRINCIPLES = [

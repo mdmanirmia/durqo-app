@@ -120,7 +120,7 @@ const KEY_FACTS = [
   { icon: Lock, label: "Your payment is held by Durqo or Escrow.com, not the seller, until you approve" },
   { icon: Mail, label: "Most purchases drop you straight into a private Transfer Room" },
   { icon: Clock, label: "A 7-day inspection window before anything is treated as final" },
-  { icon: Wallet, label: "The seller isn't paid out until you click Approve Transfer" },
+  { icon: Wallet, label: "The seller isn't paid until you click Approve Transfer; then you get a Certificate of Transfer" },
 ];
 
 const REDIRECT_METHODS = [

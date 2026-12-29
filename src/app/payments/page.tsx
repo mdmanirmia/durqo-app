@@ -179,7 +179,7 @@ const FAQ_GROUPS = [
       {
         question: "Could I be asked to verify my identity as a buyer?",
         answer:
-          "Sometimes. Durqo may ask a buyer to complete identity or funds verification when it's required by the selected payment provider, the size of the transaction, or Durqo's own risk review. If this applies to your order, you'll see a request on your Orders page with instructions to upload documents, and the order's payout to the seller is held until it's reviewed.",
+          "Yes, for offers and private deals: to accept or pay an offer, open a deal room or accept a Close a Deal link, both the buyer and the seller need a verified ID (the purchase agreement uses legal names). For other purchases, Durqo may ask a buyer to complete identity or funds verification when it's required by the selected payment provider, the size of the transaction, or Durqo's own risk review. If this applies to your order, you'll see a request on your Orders page with instructions to upload documents, and the order's payout to the seller is held until it's reviewed.",
       },
     ],
   },

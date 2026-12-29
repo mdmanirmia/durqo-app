@@ -850,7 +850,7 @@ export default async function Home() {
                   <ArrowRight size={16} />
                 </Button>
                 <div className="mt-6 flex flex-col gap-2.5">
-                  {["Reviewed listings", "Performance data", "Direct seller communication", "Payment held until you approve the handover"].map((t) => (
+                  {["Reviewed listings, verified check by check", "Connected performance data, updated daily", "Business Passport for every listing", "Make offers and message sellers directly", "Payment held until you approve the handover"].map((t) => (
                     <span key={t} className="flex items-center gap-2 text-sm text-white/80">
                       <CheckCircle2 size={15} className="text-brand" />
                       {t}
@@ -883,6 +883,8 @@ export default async function Home() {
                     // "10%" literal, so this line can't drift from /sell,
                     // /terms, and /contact if the schedule ever changes.
                     `Success fee starting at ${fmtRate(SUCCESS_FEE_TIERS[0].rate)}, only when sold`,
+                    "Connect your data and get verified automatically",
+                    "Save drafts, preview, and accept or counter offers",
                     "Professional support from listing to close",
                   ].map((t) => (
                     <span key={t} className="flex items-center gap-2 text-sm text-ink-soft">
