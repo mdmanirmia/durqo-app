@@ -163,7 +163,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         ) : (
           <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "public")} />
         ))}
-      <GetVerifiedCard
+      <GetVerifiedCard view="summary"
         connected={{
           revenue: conns.income,
           traffic: [conns.ga ? "Google Analytics" : null, conns.gsc ? "Google Search Console" : null, conns.youtube ? "YouTube Analytics" : null].filter(Boolean).join(" + ") || null,
@@ -171,6 +171,16 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} states={ver ? { ownership: ver.checks.ownership.state, revenue: ver.checks.revenue.state, traffic: ver.checks.traffic.state } : {}} />
       <ListingEditForm
         connections={conns}
+        verify={Object.fromEntries(
+          (["ownership", "revenue", "traffic"] as const)
+            .filter((t) => ((applies ?? ["ownership", "revenue", "traffic"]) as readonly string[]).includes(t))
+            .map((t) => [t, <GetVerifiedCard key={t} view="panel" check={t}
+        connected={{
+          revenue: conns.income,
+          traffic: [conns.ga ? "Google Analytics" : null, conns.gsc ? "Google Search Console" : null, conns.youtube ? "YouTube Analytics" : null].filter(Boolean).join(" + ") || null,
+        }}
+        category={(listing.category_id as string | null) ?? null} categoryName={categoryName} listingId={id} gaStatus={(gaConn?.status as string | undefined) ?? null} videos={(videos ?? []) as SellerVideoRow[]} requests={(proofRequests ?? []) as SellerProofRequest[]} incomeConns={incomeConns} applies={applies} ownershipDocs={(ownDocs ?? []) as SellerOwnershipDoc[]} states={ver ? { ownership: ver.checks.ownership.state, revenue: ver.checks.revenue.state, traffic: ver.checks.traffic.state } : {}} />])
+        )}
         mode="seller"
         listing={listing}
         seo={seo ?? null}

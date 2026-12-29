@@ -123,7 +123,15 @@ export default function GetVerifiedCard({
   categoryName = null,
   states = {},
   connected = {},
+  view = "tabs",
+  check,
 }: {
+  /** 28 Dec 2026 (owner): "summary" = the status card at the top (click a check
+   *  to jump to its options); "panel" = one check's options, shown inside the
+   *  matching section of the edit form (Business Ownership, Proof of Revenue,
+   *  Traffic Verification). */
+  view?: "tabs" | "summary" | "panel";
+  check?: CheckType;
   /** 28 Dec 2026 (owner): checks read from a working connection need no screenshots, Loom or call. */
   connected?: { revenue?: string | null; traffic?: string | null };
   category?: string | null;
@@ -225,8 +233,95 @@ export default function GetVerifiedCard({
     ],
   };
 
-  const requestsFor = requests.filter((r) => r.checks.includes(tab));
   const state = (t: CheckType) => (states[t] ?? "not_verified") as SellerCheckState;
+
+  if (view === "summary") {
+    return (
+      <section id="get-verified" className="form-sec mb-6 overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)]">
+        <div className="form-sec-head flex items-start gap-4 border-b px-5 py-4 sm:px-6">
+          <span aria-hidden className="form-sec-num grid h-9 w-9 shrink-0 place-items-center rounded-full border-2">
+            <BadgeCheck size={17} />
+          </span>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h2 className="text-lg font-bold leading-7 text-ink">Get your listing verified</h2>
+            <p className="mt-0.5 text-sm leading-6 text-ink-soft">
+              Verified listings get more trust and more offers. Click a check to go to its section below and choose one option{categoryName ? ` for your ${categoryName} listing` : ""}.
+            </p>
+          </div>
+        </div>
+        <div className={`form-sec-body grid gap-3 px-5 py-4 sm:px-6 ${tabs.length === 3 ? "sm:grid-cols-3" : tabs.length === 2 ? "sm:grid-cols-2" : ""}`}>
+          {tabs.map((t) => (
+            <button
+              type="button"
+              key={t}
+              onClick={() => document.getElementById(`verify-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="group flex items-center gap-3 rounded-xl border border-rule bg-paper-raised px-4 py-3 text-left transition hover:border-brand hover:shadow-sm"
+            >
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${state(t) === "verified" ? "bg-brand text-white" : "bg-paper-sunk text-ink-soft"}`}>{TAB_ICON[t]}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-ink">{CHECK_LABELS[t]}</span>
+                <StateChip state={state(t)} waiting={waiting(t)} />
+              </span>
+              <span className="text-xs font-semibold text-brand-strong group-hover:underline">{state(t) === "verified" ? "View" : "Verify"} &darr;</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (view === "panel" && check) {
+    const t = check;
+    const reqs = requests.filter((r) => r.checks.includes(t));
+    return (
+      <div id={`verify-${t}`} className="scroll-mt-28 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-bold text-ink">Verify {CHECK_LABELS[t].toLowerCase()}</p>
+          <StateChip state={state(t)} waiting={waiting(t)} />
+        </div>
+        {t === "ownership" && category === "youtube-channels" && (
+          <div className="rounded-xl border border-rule bg-paper-raised p-4">
+            <YouTubeConnectInForm draftId={listingId} ensureDraft={async () => listingId} monthKeys={NO_MONTHS} onState={NOOP} />
+          </div>
+        )}
+        {state(t) === "verified" && (
+          <p className="flex items-center gap-2 rounded-xl border border-brand/30 bg-brand-soft/50 px-4 py-3 text-sm text-ink">
+            <CheckCircle2 size={16} className="text-brand-strong" /> {CHECK_LABELS[t]} is verified. You can send newer proof any time.
+          </p>
+        )}
+        {reqs.length > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-ink">
+            <p className="font-semibold">Durqo asked for stronger proof</p>
+            {reqs.map((r) => (
+              <p key={r.id} className="mt-1 text-[13px] leading-5">
+                Please {r.options.map((o) => ASK[o] ?? o).join(", or ")}.
+                {r.note ? <span className="block italic text-ink-soft">&ldquo;{r.note}&rdquo;</span> : null}
+              </p>
+            ))}
+            <p className="mt-1 text-xs text-ink-soft">Your listing stays live in the meantime.</p>
+          </div>
+        )}
+        {t !== "ownership" && connected[t as "revenue" | "traffic"] ? (
+          <p className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-ink">
+            <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-brand-strong" />
+            <span>
+              <b>Connected:</b> {t === "revenue" ? "income" : "traffic"} is read from {connected[t as "revenue" | "traffic"]} every day and verified
+              automatically. No screenshots, Loom video or live call needed.
+            </span>
+          </p>
+        ) : (
+          <ol className="space-y-3">{numbered(panels[t] ?? [])}</ol>
+        )}
+        {t !== "ownership" && !connected[t as "revenue" | "traffic"] && (
+          <p className="text-xs leading-5 text-ink-faint">
+            The {t === "revenue" ? "income" : "traffic"} screenshots you uploaded with your listing are checked by Durqo too. If they can&rsquo;t be confirmed, Durqo will ask for one of these options.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  const requestsFor = requests.filter((r) => r.checks.includes(tab));
 
   return (
     <section id="get-verified" className="form-sec mb-6 overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(15,23,42,0.06),0_12px_28px_-18px_rgba(15,23,42,0.28)]">
@@ -253,7 +348,7 @@ export default function GetVerifiedCard({
 
       <div role="tablist" aria-label="Checks" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-rule bg-paper-sunk/60 px-3 pt-3">
         {tabs.map((t) => (
-          <button
+          <button type="button"
             key={t}
             role="tab"
             aria-selected={tab === t}

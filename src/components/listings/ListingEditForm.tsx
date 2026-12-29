@@ -221,7 +221,11 @@ export default function ListingEditForm({
   listingAssets,
   faqs,
   connections = { income: null, ga: false, gsc: false, youtube: false },
+  verify = {},
 }: {
+  /** 28 Dec 2026 (owner): each check's verify options, shown inside the matching
+   *  section (Business Ownership, Proof of Revenue, Traffic Verification). */
+  verify?: { ownership?: React.ReactNode; revenue?: React.ReactNode; traffic?: React.ReactNode };
   /** 28 Dec 2026: numbers read from a working connection need no screenshots or Loom. */
   connections?: { income: string | null; ga: boolean; gsc: boolean; youtube?: boolean };
   mode: "admin" | "seller";
@@ -1202,6 +1206,7 @@ export default function ListingEditForm({
             </div>
           </>
         )}
+        {verify.revenue && <div className="mt-6 border-t border-[var(--sec-line)] pt-6">{verify.revenue}</div>}
       </Section>
 
       <Section title="Monthly Expenses">
@@ -1374,6 +1379,12 @@ export default function ListingEditForm({
         </>
       )}
 
+      {verify.traffic && (
+        <Section title="Traffic Verification" hint="How buyers know your visitors or views are real: connected numbers are verified automatically, or choose another option.">
+          {verify.traffic}
+        </Section>
+      )}
+
       {categoryId === "youtube-channels" && (
         <Section title="Copyright Notes" hint="Any copyright claims/strikes on your videos or shorts, and how they affect monetization.">
           <textarea
@@ -1440,6 +1451,12 @@ export default function ListingEditForm({
       {category.hasSocialStats && (
         <Section title="Social Media Accounts">
           <SocialStatRows rows={socialStatRows} setRows={setSocialStatRows} />
+        </Section>
+      )}
+
+      {verify.ownership && (
+        <Section title="Business Ownership" hint="Prove the business is yours. The steps follow your category.">
+          {verify.ownership}
         </Section>
       )}
 
