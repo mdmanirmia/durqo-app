@@ -1,3 +1,4 @@
+import { CATEGORY_MAP } from "@/lib/categories";
 import { withSignedProofUrls } from "@/lib/storage/proof-urls";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound, redirect } from "next/navigation";
@@ -128,6 +129,15 @@ export default async function SellerEditListingPage({ params }: { params: Promis
   const ver = await loadListingVerification(id);
   const applies = ver ? checksThatApply(ver) : undefined;
 
+  // 29 Dec 2026 (owner): Traffic opens Google Analytics when it has GA data,
+  // otherwise Search Console when that has data; GA first when both do.
+  // Categories without those sections keep the Traffic Verification section.
+  const hasSeoSections = !!(listing.category_id && CATEGORY_MAP[listing.category_id as string]?.hasSeoData);
+  const imgKinds = new Set((images ?? []).map((im) => im.kind as string));
+  const gaHasData = conns.ga || imgKinds.has("google_analytics") || [seo?.ga_total_users, seo?.ga_new_users, seo?.ga_total_page_views].some((v) => v !== null && v !== undefined);
+  const gscHasData = conns.gsc || imgKinds.has("search_console") || [seo?.gsc_total_clicks, seo?.gsc_total_impressions].some((v) => v !== null && v !== undefined);
+  const trafficJump = hasSeoSections ? (gaHasData || !gscHasData ? "verify-traffic-ga" : "verify-traffic-gsc") : "verify-traffic";
+
   // Step 8 (Dec 26, 2026): Business Passport. 28 Dec 2026: always public unless Durqo hides it.
   const { data: passport } = await supabase.from("listing_passports").select("visibility").eq("listing_id", id).maybeSingle();
   // Step 21: once sold on Durqo, the new owner controls the Passport, not this seller.
@@ -163,7 +173,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         ) : (
           <PassportSettings listingId={id} slug={(listing.slug as string | null) ?? null} initial={((passport?.visibility as PassportVisibility) ?? "public")} />
         ))}
-      <GetVerifiedCard view="summary" details={ver?.checks ?? {}}
+      <GetVerifiedCard view="summary" details={ver?.checks ?? {}} jumpTo={{ revenue: "verify-revenue", traffic: trafficJump }}
         connected={{
           revenue: conns.income,
           traffic: [conns.ga ? "Google Analytics" : null, conns.gsc ? "Google Search Console" : null, conns.youtube ? "YouTube Analytics" : null].filter(Boolean).join(" + ") || null,
@@ -175,6 +185,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
         verify={Object.fromEntries(
           (["ownership", "traffic"] as const)
             .filter((t) => ((applies ?? ["ownership", "revenue", "traffic"]) as readonly string[]).includes(t))
+            .filter((t) => !(t === "traffic" && hasSeoSections))
             .map((t) => [t, <GetVerifiedCard key={t} view="panel" check={t}
         connected={{
           revenue: conns.income,

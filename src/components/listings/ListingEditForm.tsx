@@ -2,12 +2,14 @@
 
 import NewsletterStats from "@/components/listings/form/NewsletterStats";
 import { hasAgeInput, validateListing, NO_LOCATION_CATEGORIES, PRODUCT_CATEGORY, type ListingFieldKey } from "@/lib/listing-requirements";
-import { useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { lastTwelveIncomeMonths } from "@/lib/income-months";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, Plus, Trash2, Upload, X } from "lucide-react";
 import RevenueVerifyOptions from "@/components/listings/form/RevenueVerifyOptions";
+import GaConnectInForm, { type GaFormTotals } from "@/components/listings/form/GaConnectInForm";
+import GscConnectInForm from "@/components/listings/form/GscConnectInForm";
 import type { SellerIncomeConn } from "@/components/dashboard/IncomeConnectSection";
 import { CATEGORIES, CATEGORY_MAP, QUICK_STAT_LABELS, QuickStatKey, INDUSTRY_ID_SPACE_CATEGORIES } from "@/lib/categories";
 import { MONETIZATION_TYPES, SOCIAL_MEDIA_MONETIZATION_IDS, SAAS_MONETIZATION_IDS, AI_APPS_TOOLS_MONETIZATION_IDS, ANDROID_IOS_APPS_MONETIZATION_IDS, STARTUP_BUSINESS_MONETIZATION_IDS } from "@/lib/monetization-types";
@@ -469,6 +471,20 @@ export default function ListingEditForm({
     }
   }
 
+  // Memoized: the connect components reload when these change.
+  const onGaTotals = useCallback((t: GaFormTotals) => {
+    if (t.totalUsers) setGaTotalUsers(String(t.totalUsers));
+    if (t.newUsers) setGaNewUsers(String(t.newUsers));
+    if (t.pageViews) setGaPageViews(String(t.pageViews));
+    if (t.avgEngagementSeconds) setGaEngagementTime(formatEngagementSeconds(t.avgEngagementSeconds));
+  }, []);
+  const onGscTotals = useCallback((t: { clicks: number; impressions: number; ctr: number | null; indexed?: number; notIndexed?: number }) => {
+    setGscClicks(String(t.clicks));
+    setGscImpressions(String(t.impressions));
+    if (t.ctr !== null) setGscCtr(String(t.ctr));
+    if (t.indexed !== undefined) setGscIndexed(String(t.indexed));
+    if (t.notIndexed !== undefined) setGscNonIndexed(String(t.notIndexed));
+  }, []);
   function imagesOfKind(kind: string) {
     return images
       .filter((img) => img.kind === kind)
@@ -477,6 +493,9 @@ export default function ListingEditForm({
   // 29 Dec 2026 (owner): Proof of Revenue Option 1 takes one upload per month.
   const [monthFiles, setMonthFiles] = useState<Record<string, File[]>>({});
   const monthFileCount = Object.values(monthFiles).reduce((n, f) => n + f.length, 0);
+  // 29 Dec 2026 (owner): traffic is verified inside Google Analytics / Search Console.
+  const [gaOn, setGaOn] = useState(!!connections.ga);
+  const [gscOn, setGscOn] = useState(!!connections.gsc);
   const [existingImages, setExistingImages] = useState({
     proof_of_income: imagesOfKind("proof_of_income"),
     google_analytics: imagesOfKind("google_analytics"),
@@ -570,8 +589,8 @@ export default function ListingEditForm({
     monetization,
     dataProofs: category.hasSeoData
       ? [
-          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: existingImages.google_analytics.length + gaImages.length + (connections.ga ? 1 : 0) },
-          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: existingImages.search_console.length + gscImages.length + (connections.gsc ? 1 : 0) },
+          { key: "ga_images", section: "Google Analytics", values: [gaTotalUsers, gaNewUsers, gaPageViews, gaEngagementTime], imageCount: existingImages.google_analytics.length + gaImages.length + (gaOn ? 1 : 0) },
+          { key: "gsc_images", section: "Google Search Console", values: [gscClicks, gscImpressions, gscIndexed, gscNonIndexed, gscCtr], imageCount: existingImages.search_console.length + gscImages.length + (gscOn ? 1 : 0) },
           { key: "semrush_images", section: "SEMrush", values: Object.values(semrush), imageCount: existingImages.semrush.length + semrushImages.length },
           { key: "ahrefs_images", section: "Ahrefs", values: Object.values(ahrefs), imageCount: existingImages.ahrefs.length + ahrefsImages.length },
         ]
@@ -1293,14 +1312,22 @@ export default function ListingEditForm({
 
       {category.hasSeoData && (
         <>
-          <Section invalid={bad("ga_images")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+          <Section id="verify-traffic-ga" invalid={bad("ga_images")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            {mode !== "admin" && (
+              <>
+                <p className="mb-3 rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs leading-5 text-ink-soft">
+                  <b className="text-ink">Verify traffic here or in Google Search Console below; one is enough.</b> Connect Google Analytics (strongest: read-only, verified automatically and updated daily), or add support@durqo.com as a Viewer and upload screenshots for Durqo to check.
+                </p>
+                <GaConnectInForm draftId={listing.id} ensureDraft={async () => listing.id} onTotals={onGaTotals} onConnectedChange={setGaOn} />
+              </>
+            )}
             <div className="mb-5 grid gap-4 sm:grid-cols-3">
-              <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} readOnly={connections.ga} className={`${inputCls} ${connections.ga ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
-              <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} readOnly={connections.ga} className={`${inputCls} ${connections.ga ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
-              <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} readOnly={connections.ga} className={`${inputCls} ${connections.ga ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
-              <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} readOnly={connections.ga} className={`${inputCls} ${connections.ga ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} readOnly={gaOn} className={`${inputCls} ${gaOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="New Users"><input value={gaNewUsers} onChange={(e) => setGaNewUsers(e.target.value)} readOnly={gaOn} className={`${inputCls} ${gaOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Total Page Views"><input value={gaPageViews} onChange={(e) => setGaPageViews(e.target.value)} readOnly={gaOn} className={`${inputCls} ${gaOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Avg. Engagement Time"><input placeholder="1m 26s" value={gaEngagementTime} onChange={(e) => setGaEngagementTime(e.target.value)} readOnly={gaOn} className={`${inputCls} ${gaOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
             </div>
-            {connections.ga ? (
+            {gaOn ? (
               <p className="mt-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
                 Connected: Google Analytics is read every day. These numbers are locked and update by themselves; screenshots and Viewer access aren&rsquo;t needed.
               </p>
@@ -1333,15 +1360,23 @@ export default function ListingEditForm({
             )}
           </Section>
 
-          <Section invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+          <Section id="verify-traffic-gsc" invalid={bad("gsc_images")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+            {mode !== "admin" && (
+              <>
+                <p className="mb-3 rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs leading-5 text-ink-soft">
+                  <b className="text-ink">Verify traffic here or in Google Analytics above; one is enough.</b> Connect Search Console (read-only, verified automatically and updated daily), or add support@durqo.com with Restricted access and upload screenshots for Durqo to check.
+                </p>
+                <GscConnectInForm draftId={listing.id} ensureDraft={async () => listing.id} onTotals={onGscTotals} onConnectedChange={setGscOn} />
+              </>
+            )}
             <div className="grid gap-x-5 gap-y-6 sm:grid-cols-3">
-              <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
-              <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
-              <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
-              <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
-              <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} readOnly={connections.gsc} className={`${inputCls} ${connections.gsc ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Total Impressions"><input value={gscImpressions} onChange={(e) => setGscImpressions(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Indexed Pages"><input value={gscIndexed} onChange={(e) => setGscIndexed(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Non-Indexed Pages"><input value={gscNonIndexed} onChange={(e) => setGscNonIndexed(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
+              <Field label="Average CTR (%)"><input value={gscCtr} onChange={(e) => setGscCtr(e.target.value)} readOnly={gscOn} className={`${inputCls} ${gscOn ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
             </div>
-            {connections.gsc ? (
+            {gscOn ? (
               <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-brand-strong">
                 Connected: Search Console is read every day. These numbers are locked and update by themselves; screenshots and Restricted access aren&rsquo;t needed.
               </p>

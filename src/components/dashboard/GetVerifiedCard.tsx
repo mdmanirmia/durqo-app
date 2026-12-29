@@ -126,7 +126,11 @@ export default function GetVerifiedCard({
   view = "tabs",
   check,
   details = {},
+  jumpTo = {},
 }: {
+  /** 29 Dec 2026 (owner): where a check's click goes (section id), e.g. traffic →
+   *  the Google Analytics or Search Console section. Default: verify-<check>. */
+  jumpTo?: Partial<Record<CheckType, string>>;
   /** 28 Dec 2026 (owner): how each verified check was done (method, date, period). */
   details?: Partial<Record<CheckType, PublicCheck>>;
   /** 28 Dec 2026 (owner): "summary" = the status card at the top (click a check
@@ -268,7 +272,7 @@ export default function GetVerifiedCard({
                 <button
                   type="button"
                   aria-expanded={ok ? open : undefined}
-                  onClick={() => (ok ? setOpenCheck(open ? null : t) : document.getElementById(`verify-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" }))}
+                  onClick={() => (ok ? setOpenCheck(open ? null : t) : document.getElementById(jumpTo[t] ?? `verify-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" }))}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-paper"
                 >
                   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${ok ? "bg-brand text-white" : "bg-paper-sunk text-ink-soft"}`}>{ok ? <CheckCircle2 size={17} /> : TAB_ICON[t]}</span>
@@ -292,7 +296,7 @@ export default function GetVerifiedCard({
                       {d?.periodStart && d?.periodEnd && t !== "ownership" && (<><dt className="font-semibold text-ink">Period</dt><dd>{periodLabel(d.periodStart, d.periodEnd)}{upTo ? ` (data up to ${upTo})` : ""}</dd></>)}
                       {d?.summary && (<><dt className="font-semibold text-ink">Result</dt><dd>{d.summary}</dd></>)}
                     </dl>
-                    <button type="button" onClick={() => document.getElementById(`verify-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-2 text-xs font-semibold text-brand-strong hover:underline">
+                    <button type="button" onClick={() => document.getElementById(jumpTo[t] ?? `verify-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-2 text-xs font-semibold text-brand-strong hover:underline">
                       Send newer proof &darr;
                     </button>
                   </div>
