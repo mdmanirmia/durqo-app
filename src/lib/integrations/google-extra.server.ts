@@ -288,6 +288,7 @@ export async function syncGscConnection(listingId: string) {
       { onConflict: "listing_id" }
     );
     if (matches && totals.clicks + totals.impressions > 0) await autoVerifyTrafficFromGsc(listingId, totals);
+    if (matches && site.permissionLevel === "siteOwner") await autoVerifyOwnershipFromGsc(listingId);
     if (!fresh) {
       const idx = await readGscIndexing(accessToken, siteUrl).catch(() => null);
       if (idx) {
@@ -314,7 +315,7 @@ export async function refreshGscMatch(listingId: string): Promise<void> {
   const admin = createAdminClient();
   if (!admin) return;
   const [{ data: g }, { data: l }] = await Promise.all([
-    admin.from("listing_gsc_connections").select("status, site_url, site_matches, totals").eq("listing_id", listingId).maybeSingle(),
+    admin.from("listing_gsc_connections").select("status, site_url, site_matches, totals, permission_level").eq("listing_id", listingId).maybeSingle(),
     admin.from("listings").select("business_url").eq("id", listingId).maybeSingle(),
   ]);
   if (!g || g.status !== "active" || !g.site_url) return;
@@ -322,6 +323,45 @@ export async function refreshGscMatch(listingId: string): Promise<void> {
   if (matches !== g.site_matches) await admin.from("listing_gsc_connections").update({ site_matches: matches }).eq("listing_id", listingId);
   const totals = g.totals as GscTotals | null;
   if (matches && totals && totals.clicks + totals.impressions > 0) await autoVerifyTrafficFromGsc(listingId, totals);
+  if (matches && g.permission_level === "siteOwner") await autoVerifyOwnershipFromGsc(listingId);
+}
+
+/** 30 Dec 2026 (owner: "eita system chalu kore felo"): business ownership is
+ *  verified automatically when the seller's connected Search Console says they
+ *  are a verified OWNER of the site ("siteOwner": they proved it to Google by
+ *  DNS record, HTML file or similar) and that site matches the listing's
+ *  website. Full or restricted users don't count (someone only gave them
+ *  access), and neither does Google Analytics (anyone can be added as a
+ *  viewer). Ownership is a one-time proof, so it is written once:
+ *  - not when ownership is already verified (by any method), and
+ *  - never again after an admin revoked a Search Console ownership check,
+ *    so the admin's decision stands. */
+export async function autoVerifyOwnershipFromGsc(listingId: string) {
+  const admin = createAdminClient();
+  if (!admin) return;
+  const { data: rows } = await admin
+    .from("listing_verifications")
+    .select("status, method, asset_control, right_to_sell, expires_at")
+    .eq("listing_id", listingId)
+    .eq("check_type", "ownership");
+  const now = Date.now();
+  const hasCurrent = (rows ?? []).some(
+    (r) => r.status === "verified" && r.asset_control && r.right_to_sell && (!r.expires_at || new Date(r.expires_at as string).getTime() > now)
+  );
+  const hadGsc = (rows ?? []).some((r) => r.method === "gsc_connected");
+  if (hasCurrent || hadGsc) return;
+  await admin.from("listing_verifications").insert({
+    listing_id: listingId,
+    check_type: "ownership",
+    status: "verified",
+    source_kind: "connected_source",
+    provider: "gsc",
+    method: "gsc_connected",
+    asset_control: true,
+    right_to_sell: true,
+    public_summary: "Google Search Console shows the seller is a verified owner of this website, and the site matches the listing.",
+    expires_at: null,
+  });
 }
 
 async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {

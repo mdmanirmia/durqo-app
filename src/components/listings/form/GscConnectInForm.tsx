@@ -103,7 +103,8 @@ export default function GscConnectInForm({
       </p>
       <p className="mt-1 text-[13px] leading-5 text-ink-soft">
         Sign in with the Google account that has this website in Search Console. Read-only: Durqo can only read clicks and impressions. Traffic is then
-        verified automatically and kept up to date.
+        verified automatically and kept up to date. If Google shows you as a verified owner of the site, business ownership is verified
+        automatically too.
       </p>
       {connected ? (
         <>
