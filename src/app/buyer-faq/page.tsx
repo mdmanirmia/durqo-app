@@ -111,7 +111,7 @@ const FAQ_GROUPS = [
       },
       {
         question: "What does a “Verified listing” badge mean?",
-        answer: "Every check that applies to that business has passed: business ownership, revenue when the business earns income, and traffic when it has traffic (always for websites). The listing's Verification panel shows how each check was done (a connected source such as Google Analytics, Search Console, YouTube, Stripe or WooCommerce, or Durqo's own review of access, documents, a screen recording or a live call), the date and the months covered.",
+        answer: "Every check that applies to that business has passed: Durqo's listing review, business ownership, revenue when the business earns income (a business Durqo confirmed as pre-revenue has no revenue to check), and traffic when it has traffic (always for websites). The listing's Verification panel shows how each check was done (a connected source such as Google Analytics, Search Console, YouTube, Stripe or WooCommerce, or Durqo's own review of access, documents, a screen recording or a live call), the date and the months covered.",
       },
       {
         question: "What does “Connected” mean on a listing's numbers?",

@@ -231,7 +231,7 @@ const SELL_FAQ_GROUPS = [
       {
         question: "How do I get my listing verified?",
         answer:
-          "Verification isn't required to publish. On your listing's edit page, the Get your listing verified card shows each check that applies (business ownership, revenue if the business earns income, traffic if it has traffic). Connect Google Analytics, Google Search Console, YouTube, Stripe or WooCommerce and the numbers are read automatically (read-only), updated daily and verified. You can also give support@durqo.com access, upload documents or screenshots, send a Loom recording or ask for a live call. When every check that applies has passed, the listing shows a Verified listing badge.",
+          "Verification isn't required to publish. On your listing's edit page, the Get your listing verified card shows each check that applies (business ownership, revenue if the business earns income, traffic if it has traffic). Connect Google Analytics, Google Search Console, YouTube, Stripe or WooCommerce and the numbers are read automatically (read-only), updated daily and verified straight away. For a website, Search Console also verifies ownership at once when Google shows you as a verified owner. You can also give support@durqo.com access, upload documents or screenshots, send a Loom recording or ask for a live call. When every check that applies has passed, the listing shows a Verified listing badge.",
       },
     ],
   },
