@@ -112,56 +112,55 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
 
   return (
     <main className="dash-bg min-h-screen">
-      <section className="relative overflow-hidden bg-[radial-gradient(55%_90%_at_12%_0%,rgba(16,185,129,0.28),transparent_60%),radial-gradient(40%_70%_at_95%_10%,rgba(56,189,248,0.10),transparent_60%),linear-gradient(170deg,#0B1324,#0E1A30)] px-4 pb-28 pt-10 text-white md:pt-14">
-        <div className="mx-auto grid max-w-5xl items-start gap-8 md:grid-cols-[1fr_320px]">
-          <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200 ring-1 ring-white/15">
-              <FileCheck2 size={13} /> Business Passport
-            </p>
-            <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight md:text-[2.6rem]">{p.listing.title}</h1>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
-              <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">{category}</span>
-              <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">Listed {dateLabel(p.listing.createdAt)}</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">
-                <span className={`h-1.5 w-1.5 rounded-full ${p.listing.status === "published" ? "bg-emerald-400" : "bg-white/50"}`} /> {statusText}
-              </span>
-              {changedHands && <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">Owner {p.owners[p.owners.length - 1].no} now</span>}
-            </div>
-            <p className="mt-5 max-w-xl text-sm leading-6 text-white/70">
-              What Durqo checked about this business, how and when, plus a dated timeline. Built only from Durqo&rsquo;s own records.
-            </p>
-            {p.listing.slug && p.listing.status === "published" && (
-              <Link href={`/listing/${p.listing.slug}`} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#0B1324] shadow-sm transition hover:bg-emerald-50">
-                View the listing <ArrowRight size={15} />
-              </Link>
-            )}
+      <section className="relative overflow-hidden bg-[radial-gradient(50%_80%_at_50%_0%,rgba(16,185,129,0.26),transparent_65%),linear-gradient(170deg,#0B1324,#0E1A30)] px-4 pb-28 pt-12 text-center text-white md:pt-16">
+        <div className="mx-auto max-w-3xl">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-200 ring-1 ring-white/15">
+            <FileCheck2 size={13} /> Business Passport
+          </p>
+          <h1 className="mx-auto mt-5 max-w-3xl text-balance text-3xl font-bold leading-tight tracking-tight md:text-[2.75rem]">{p.listing.title}</h1>
+          <div className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-medium">
+            <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">{category}</span>
+            <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">Listed {dateLabel(p.listing.createdAt)}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">
+              <span className={`h-1.5 w-1.5 rounded-full ${p.listing.status === "published" ? "bg-emerald-400" : "bg-white/50"}`} /> {statusText}
+            </span>
+            {changedHands && <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">Owner {p.owners[p.owners.length - 1].no} now</span>}
           </div>
-          <div className="rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/15 backdrop-blur">
-            <div className="flex items-center gap-3">
-              <span className={`grid h-11 w-11 place-items-center rounded-xl ${allDone ? "bg-emerald-500 text-white" : "bg-white/10 text-emerald-200"}`}>
-                <ShieldCheck size={22} />
+          <p className="mx-auto mt-5 max-w-xl text-sm leading-6 text-white/70">
+            What Durqo checked about this business, how and when, plus a dated timeline. Built only from Durqo&rsquo;s own records.
+          </p>
+
+          <div className="mx-auto mt-7 max-w-2xl rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/15 backdrop-blur sm:p-5">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <span className={`grid h-10 w-10 place-items-center rounded-xl ${allDone ? "bg-emerald-500 text-white" : "bg-white/10 text-emerald-200"}`}>
+                <ShieldCheck size={20} />
               </span>
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60">Verification</p>
-                <p className="text-lg font-bold leading-tight">{allDone ? "Verified listing" : `${done} of ${needed.length} checks done`}</p>
-              </div>
+              <p className="text-lg font-bold">{allDone ? "Verified listing" : `${done} of ${needed.length} checks done`}</p>
             </div>
-            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="mx-auto mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-emerald-400" style={{ width: `${needed.length ? Math.round((done / needed.length) * 100) : 0}%` }} />
             </div>
-            <ul className="mt-4 space-y-2 text-sm">
+            <ul className="mt-4 flex flex-wrap justify-center gap-2 text-xs">
               {rows.map((r) => (
-                <li key={r.t} className="flex items-center justify-between gap-2">
-                  <span className="text-white/85">{r.label}</span>
-                  <span className={`text-xs font-semibold ${r.tone === "ok" ? "text-emerald-300" : "text-white/55"}`}>{r.pill}</span>
+                <li key={r.t} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ring-1 ${r.tone === "ok" ? "bg-emerald-500/15 text-emerald-200 ring-emerald-400/30" : "bg-white/[0.05] text-white/70 ring-white/10"}`}>
+                  {r.tone === "ok" ? <BadgeCheck size={13} /> : r.tone === "na" ? <MinusCircle size={13} /> : <CircleDashed size={13} />}
+                  <span className="font-semibold">{r.label}</span>
+                  <span className="opacity-80">· {r.pill}</span>
                 </li>
               ))}
-              <li className="flex items-center justify-between gap-2">
-                <span className="text-white/85">{changedHands ? "Seller identity (last sale)" : "Seller identity"}</span>
-                <span className={`text-xs font-semibold ${p.sellerIdVerified ? "text-emerald-300" : "text-white/55"}`}>{p.sellerIdVerified ? "Verified" : "Not yet"}</span>
+              <li className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ring-1 ${p.sellerIdVerified ? "bg-emerald-500/15 text-emerald-200 ring-emerald-400/30" : "bg-white/[0.05] text-white/70 ring-white/10"}`}>
+                <ShieldCheck size={13} />
+                <span className="font-semibold">Seller identity</span>
+                <span className="opacity-80">· {p.sellerIdVerified ? "Verified" : "Not yet"}</span>
               </li>
             </ul>
           </div>
+
+          {p.listing.slug && p.listing.status === "published" && (
+            <Link href={`/listing/${p.listing.slug}`} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#0B1324] shadow-sm transition hover:bg-emerald-50">
+              View the listing <ArrowRight size={15} />
+            </Link>
+          )}
         </div>
       </section>
 
