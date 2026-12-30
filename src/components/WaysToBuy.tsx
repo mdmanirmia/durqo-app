@@ -63,7 +63,7 @@ const WAYS: Way[] = [
     tone: {
       bar: "bg-brand",
       badge: "bg-brand-soft text-brand-strong",
-      chip: "bg-brand-soft text-brand-strong",
+      chip: "bg-brand-soft text-ink",
       num: "bg-brand text-white",
     },
     steps: [
@@ -90,7 +90,7 @@ const WAYS: Way[] = [
     tone: {
       bar: "bg-sky",
       badge: "bg-sky-soft text-sky",
-      chip: "bg-sky-soft text-sky",
+      chip: "bg-sky-soft text-ink",
       num: "bg-sky text-white",
     },
     steps: [
@@ -117,7 +117,7 @@ const WAYS: Way[] = [
     tone: {
       bar: "bg-gold",
       badge: "bg-gold-soft text-gold",
-      chip: "bg-gold-soft text-gold",
+      chip: "bg-gold-soft text-ink",
       num: "bg-gold text-white",
     },
     steps: [
