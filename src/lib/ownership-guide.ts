@@ -30,11 +30,11 @@ const DOCS_FIRST = ["ownership_documents", "live_call", "durqo_access"];
 
 export const OWNERSHIP_GUIDE: Record<string, OwnershipGuide> = {
   websites: {
-    access: "Connect Google Analytics from this page, or add support@durqo.com to the site's Google Search Console (Settings, Users and permissions, Restricted).",
+    access: "Connect Google Search Console from this page: if Google shows you as a verified owner of the site, ownership is verified automatically. You can also connect Google Analytics, or add support@durqo.com to the site's Google Search Console (Settings, Users and permissions, Restricted).",
     liveCall: "Log in to your domain registrar and hosting account and show this domain in them.",
     documents: "Domain registration or hosting invoice in your name, or a screenshot of your registrar account showing the domain.",
     adminChecks: ["The domain in the account is this listing's domain", "The account holder name matches the seller's verified ID"],
-    methods: ["ga4_connected", ...ACCESS_FIRST],
+    methods: ["gsc_connected", "ga4_connected", ...ACCESS_FIRST],
   },
   "e-commerce": {
     access: "Add support@durqo.com as a staff account in Shopify, or as a user in your WooCommerce admin.",

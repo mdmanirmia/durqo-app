@@ -142,7 +142,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "business-passport",
     q: "What is a Business Passport?",
     keys: ["business passport", "passport page", "ownership history", "owner history", "income history"],
-    a: "Every listing has a Business Passport: one page with what Durqo checked, how and when, the monthly income Durqo read directly from connected accounts (Stripe, WooCommerce), the business's owners on Durqo and a dated timeline. Owners are shown only as Owner 1, Owner 2 and so on, never by name. When a business is sold on Durqo, the Passport passes to the new owner, and the old owner's connected logins and keys are removed. Every Business Passport is public, so anyone can open it; sellers can't hide it. Only Durqo can hide one, for example if something on it needs checking.",
+    a: "Every listing has a Business Passport: one page with what Durqo checked (listing review, business ownership, revenue or a pre-revenue status Durqo confirmed, traffic and seller identity), how and when, the monthly income Durqo read directly from connected accounts (Stripe, WooCommerce), the business's owners on Durqo and a dated timeline. Owners are shown only as Owner 1, Owner 2 and so on, never by name. When a business is sold on Durqo, the Passport passes to the new owner, and the old owner's connected logins and keys are removed. Every Business Passport is public, so anyone can open it; sellers can't hide it. Only Durqo can hide one, for example if something on it needs checking.",
     links: [{ href: "/dashboard/seller", label: "Your listings" }],
   },
   {
