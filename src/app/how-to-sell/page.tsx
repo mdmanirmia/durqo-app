@@ -146,7 +146,7 @@ const STEPS = [
     n: "05",
     icon: MessageSquare,
     title: "Talk with interested buyers",
-    body: "Once published, your listing is visible to every buyer on Durqo, with its public Business Passport. Reply to public questions from your dashboard's Comments page, handle private messages in your inbox, and accept, counter or decline offers under Offers. Found a buyer yourself? Send them a private Close a Deal link.",
+    body: "Once published, your listing is visible to every buyer on Durqo, with its public Business Passport. Reply to public questions from your dashboard's Comments page, handle private messages in your inbox, and accept, counter or decline offers under Offers. Found a buyer yourself? Send them a private Close a Deal link. For an accepted offer or a Close a Deal sale, both sides verify their ID, accept the confidentiality terms (NDA) and sign a purchase agreement before the buyer pays; a buyer paying your asking price directly goes straight to payment.",
   },
   {
     n: "06",

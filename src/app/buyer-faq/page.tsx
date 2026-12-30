@@ -126,7 +126,7 @@ const FAQ_GROUPS = [
       },
       {
         question: "Can I make an offer?",
-        answer: "Yes. Press Make an Offer on the listing and enter a price below the asking price. The seller can accept, counter or decline, and you can counter back or withdraw. Each offer stays open for 72 hours. If it's accepted, you have 7 days to pay that price by card or in BDT, and Durqo holds the money until the handover is done. You can also save a listing to your Wishlist and get an email when its price drops or it sells.",
+        answer: "Yes. Press Make an Offer on the listing and enter a price below the asking price. The seller can accept, counter or decline, and you can counter back or withdraw. Each offer stays open for 72 hours. If it's accepted, you have 7 days to pay that price. Before you pay, both of you verify your ID, accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement in your legal names. Offers are paid by card or in BDT, not through Escrow.com. Durqo holds the money until the handover is done. You can also save a listing to your Wishlist and get an email when its price drops or it sells.",
       },
       {
         question: "Can I get an email when new businesses are listed?",
@@ -179,7 +179,7 @@ const FAQ_GROUPS = [
       {
         question: "Will I ever be asked to verify my identity as a buyer?",
         answer:
-          "Yes, for offers and private deals: to accept or pay an offer, open a deal room or accept a Close a Deal link, both the buyer and the seller need a verified ID (the purchase agreement uses legal names). For other purchases, Durqo may ask a buyer to complete identity or funds verification when it's required by the selected payment provider, the size of the transaction, or Durqo's own risk review. If this applies to your order, you'll see a request on your Orders page with instructions to upload documents, and the order's payout is held until it's reviewed.",
+          "Not when you buy at the asking price. Yes, for offers and private deals: to accept or pay an offer, open a deal room or accept a Close a Deal link, both the buyer and the seller need a verified ID (the purchase agreement uses legal names). For other purchases, Durqo may ask a buyer to complete identity or funds verification when it's required by the selected payment provider, the size of the transaction, or Durqo's own risk review. If this applies to your order, you'll see a request on your Orders page with instructions to upload documents, and the order's payout is held until it's reviewed.",
       },
       {
         question: "What happens right after I pay?",

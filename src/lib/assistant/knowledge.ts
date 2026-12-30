@@ -371,6 +371,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Yes. Websites can connect Google AdSense, and apps and games can connect AdMob, under Proof of Revenue (Option 2) in the Add New Business form or on your listing's Get verified card. Sign in with the Google account that owns the AdSense or AdMob account. It is read-only: Durqo reads only the estimated monthly earnings for the last 12 complete months, in US dollars as Google reports them. Revenue is verified automatically as soon as the account shows income. You can disconnect at any time.",
   },
   {
+    id: "buyer-id-when-needed",
+    q: "Do I need to verify my ID to buy a business?",
+    keys: ["buyer id", "verify id to buy", "kyc buyer", "id to buy", "identity to buy", "buy now id", "nda buy now"],
+    a: "Not when you buy at the asking price: pay by card, Escrow.com or in BDT, and the handover starts in your Transfer Room. No NDA or purchase agreement is needed either. You need a verified ID only for a price agreed through Make an Offer or a seller's private Close a Deal link, because the confidentiality terms (NDA) and the purchase agreement are signed in your legal name. In rare cases Durqo's risk review may ask a buyer to verify a specific order. Sellers always need a verified ID before they can withdraw.",
+  },
+  {
     id: "connected-data-locked",
     q: "Can I change numbers that come from a connected account?",
     keys: ["locked", "can't edit income", "cannot change revenue", "read only", "edit connected", "change connected numbers", "lock"],

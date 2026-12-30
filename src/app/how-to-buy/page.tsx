@@ -138,7 +138,7 @@ const STEPS = [
     n: "03",
     icon: CreditCard,
     title: "Choose how to pay",
-    body: "Pay by card (Stripe), or, if you're in Bangladesh, by bKash, Rocket, Nagad or bank card through SSLCommerz. Want extra protection on a single purchase? Choose Escrow.com instead.",
+    body: "Buying at the asking price needs no ID check: pay by card (Stripe), or, if you're in Bangladesh, by bKash, Rocket, Nagad or bank card through SSLCommerz, or choose Escrow.com for extra protection. If you agreed a lower price through Make an Offer, both you and the seller first verify your ID, accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement; offers are paid by card or in BDT.",
   },
   {
     n: "04",
@@ -217,7 +217,7 @@ const PAYMENT_METHODS = [
   {
     icon: ShieldCheck,
     title: "Escrow.com",
-    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself and released once you confirm you've received the business.",
+    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself and released once you confirm you've received the business. Available when buying at the asking price, not for accepted offers.",
   },
 ];
 
