@@ -13,7 +13,7 @@ import type { OfferView } from "@/lib/offers.server";
 const usd = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const when = (d: string) => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-function OfferCard({ o, side, now }: { o: OfferView; side: Side; now: number }) {
+function OfferCard({ o, side, now, showEscrow }: { o: OfferView; side: Side; now: number; showEscrow: boolean }) {
   const router = useRouter();
   const [counter, setCounter] = useState("");
   const [showCounter, setShowCounter] = useState(false);
@@ -147,7 +147,7 @@ function OfferCard({ o, side, now }: { o: OfferView; side: Side; now: number }) 
         <div className="mt-4 rounded-xl border border-rule bg-paper p-4">
           <p className="mb-2 text-xs text-ink-soft">Before paying, you and the seller sign the purchase agreement in the private deal room.</p>
           {o.meVerified ? (
-            <BuyNowButton listingId={o.listing_id} title={o.listingTitle} price={o.amount} offerId={o.id} buyLabel={`Pay the agreed ${usd(o.amount)}`} />
+            <BuyNowButton listingId={o.listing_id} title={o.listingTitle} price={o.amount} offerId={o.id} showEscrow={showEscrow} buyLabel={`Pay the agreed ${usd(o.amount)}`} />
           ) : (
             <p className="text-sm text-ink">
               Verify your ID to pay at this price. It&rsquo;s required for both sides when a deal starts.{" "}
@@ -162,7 +162,7 @@ function OfferCard({ o, side, now }: { o: OfferView; side: Side; now: number }) 
   );
 }
 
-export default function OffersView({ offers, side }: { offers: OfferView[]; side: Side }) {
+export default function OffersView({ offers, side, showEscrow = false }: { offers: OfferView[]; side: Side; showEscrow?: boolean }) {
   const [now] = useState(() => Date.now());
   const active = offers.filter((o) => ["open", "accepted"].includes(effectiveStatus(o, now)));
   const past = offers.filter((o) => !active.includes(o));
@@ -178,11 +178,11 @@ export default function OffersView({ offers, side }: { offers: OfferView[]; side
           {side === "buyer" ? "You haven't made any offers yet. Use \"Make an Offer\" on a listing." : "No offers on your listings yet."}
         </p>
       )}
-      {active.length > 0 && <ul className="mt-5 space-y-4">{active.map((o) => <OfferCard key={o.id} o={o} side={side} now={now} />)}</ul>}
+      {active.length > 0 && <ul className="mt-5 space-y-4">{active.map((o) => <OfferCard key={o.id} o={o} side={side} now={now} showEscrow={showEscrow} />)}</ul>}
       {past.length > 0 && (
         <>
           <h3 className="mt-8 text-base font-semibold text-ink-soft">Earlier offers</h3>
-          <ul className="mt-3 space-y-3 opacity-80">{past.map((o) => <OfferCard key={o.id} o={o} side={side} now={now} />)}</ul>
+          <ul className="mt-3 space-y-3 opacity-80">{past.map((o) => <OfferCard key={o.id} o={o} side={side} now={now} showEscrow={showEscrow} />)}</ul>
         </>
       )}
     </div>

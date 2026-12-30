@@ -123,7 +123,7 @@ const BUYER_METHODS = [
   {
     icon: ShieldCheck,
     title: "Escrow.com",
-    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself, not Durqo, and released once you confirm you've received the business. Available when buying at the asking price, not for accepted offers.",
+    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself, not Durqo, and released once you confirm you've received the business. Available for Buy Now, accepted offers and Close a Deal.",
   },
 ];
 
@@ -297,7 +297,7 @@ export default function PaymentsPage() {
         </Container>
       </section>
 
-      <WaysToBuy className="border-b border-rule py-14 sm:py-16" intro="You can pay in USD or BDT. Durqo uses Stripe (USD), SSLCommerz (BDT, the payment gateway for buyers in Bangladesh) and Escrow.com (USD). Buy Now can use all three. Offers and private deals are paid with Stripe or SSLCommerz after the paperwork is signed." />
+      <WaysToBuy className="border-b border-rule py-14 sm:py-16" intro="You can pay in USD or BDT. Durqo uses Stripe (USD), SSLCommerz (BDT, the payment gateway for buyers in Bangladesh) and Escrow.com (USD). All three work for Buy Now, offers and private deals. Offers and private deals are paid after the paperwork is signed." />
 
       {/* HOW YOUR PAYMENT IS HELD */}
       <section className="border-b border-rule bg-paper-sunk py-14 sm:py-16">

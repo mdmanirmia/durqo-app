@@ -95,8 +95,8 @@ const FAQ_GROUPS = [
           "No. Buy Now at the asking price needs only a free Durqo account. Durqo may ask for your ID only if its automatic risk check flags the payment.",
       },
       {
-        question: "Can I pay through Escrow.com?",
-        answer: "Yes, with Buy Now. Escrow.com is available only when you buy at the asking price, not for offers or private deals.",
+        question: "Which payment methods can I use?",
+        answer: "The same three in every way of buying: Stripe (USD), SSLCommerz (BDT, for buyers in Bangladesh) or Escrow.com (USD). Escrow.com sets its own minimum fee, so it may not be offered for lower prices.",
       },
     ],
   },

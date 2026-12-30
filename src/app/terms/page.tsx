@@ -505,7 +505,7 @@ export default function TermsPage() {
                 items={[
                   "A Buyer may propose a lower price with Make an Offer (at least $10). The Seller may accept, make a counter-offer or decline, and the Buyer may counter or withdraw. Each offer or counter-offer stays open for 72 hours.",
                   "Before an offer can be accepted or paid, both the Buyer and the Seller must have a verified identity (government ID reviewed by Durqo), because the confidentiality terms and the purchase agreement are signed in their legal names.",
-                  "After an offer is accepted, the Buyer has 7 days to pay the agreed price, only after both sides have signed the purchase agreement (4.6). Offers are paid through Stripe (US Dollars) or SSLCommerz (Bangladeshi Taka), not through Escrow.com. The Success Fee is calculated on the agreed price.",
+                  "After an offer is accepted, the Buyer has 7 days to pay the agreed price, only after both sides have signed the purchase agreement (4.6). Offers are paid through Stripe or Escrow.com (US Dollars), or SSLCommerz (Bangladeshi Taka). The Success Fee is calculated on the agreed price.",
                   "An open or accepted offer closes automatically if the Listing is taken down or sold.",
                 ]}
               />

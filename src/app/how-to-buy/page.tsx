@@ -139,7 +139,7 @@ const STEPS = [
     n: "03",
     icon: CreditCard,
     title: "Choose how to pay",
-    body: "Buying at the asking price needs no ID check: pay in USD with Stripe, in BDT with SSLCommerz if you're in Bangladesh (bKash, Rocket, Nagad, bank or card), or in USD through Escrow.com for extra protection. If you agreed a lower price through Make an Offer, both you and the seller first verify your ID, accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement; offers are paid with Stripe (USD) or SSLCommerz (BDT).",
+    body: "Buying at the asking price needs no ID check: pay in USD with Stripe, in BDT with SSLCommerz if you're in Bangladesh (bKash, Rocket, Nagad, bank or card), or in USD through Escrow.com for extra protection. If you agreed a lower price through Make an Offer, both you and the seller first verify your ID, accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement; then pay the agreed price the same three ways.",
   },
   {
     n: "04",
@@ -218,7 +218,7 @@ const PAYMENT_METHODS = [
   {
     icon: ShieldCheck,
     title: "Escrow.com",
-    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself and released once you confirm you've received the business. Available when buying at the asking price, not for accepted offers.",
+    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself and released once you confirm you've received the business. Available for Buy Now, accepted offers and Close a Deal.",
   },
 ];
 

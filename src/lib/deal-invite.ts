@@ -28,7 +28,7 @@ export const DEAL_STEPS: { title: string; text: string }[] = [
   { title: "Verify ID", text: "Both sides verify their ID once, so every document carries real names." },
   { title: "Deal room", text: "Both accept the confidentiality terms; share documents and questions privately." },
   { title: "Sign the agreement", text: "Durqo fills in the purchase agreement; both sign it online." },
-  { title: "Pay safely", text: "The buyer pays Durqo by card or in BDT. The seller gets nothing until the handover is approved." },
+  { title: "Pay safely", text: "The buyer pays with Stripe (USD), SSLCommerz (BDT) or Escrow.com (USD). The seller gets nothing until the handover is approved." },
   { title: "Handover", text: "The seller hands over each asset in the Transfer Room; the buyer checks it for 7 days." },
   { title: "Certificate", text: "Ownership passes, the seller is paid, and both get a Certificate of Transfer." },
 ];

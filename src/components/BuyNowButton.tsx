@@ -274,7 +274,7 @@ export default function BuyNowButton({
     setEscrowQuote(null);
     setEscrowError(null);
     try {
-      const res = await fetch(`/api/escrow/quote?listingId=${encodeURIComponent(listingId)}`);
+      const res = await fetch(`/api/escrow/quote?listingId=${encodeURIComponent(listingId)}${offerId ? `&offerId=${encodeURIComponent(offerId)}` : ""}`);
       if (res.status === 401) {
         router.push("/login");
         return;
@@ -389,7 +389,7 @@ export default function BuyNowButton({
               disabled={busy}
             />
           );
-          return (preferBdt ? [bdt, card, escrow] : [card, escrow, bdt]).filter((row) => (showEscrow && !offerId) || row !== escrow);
+          return (preferBdt ? [bdt, card, escrow] : [card, escrow, bdt]).filter((row) => showEscrow || row !== escrow);
         })()}
       </div>
       {/* 26 Dec 2026: "Pay Later" removed completely at the owner's request

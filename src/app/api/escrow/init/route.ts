@@ -6,6 +6,7 @@ import { getEscrowConfig, createEscrowTransaction } from "@/lib/escrow";
 import { getUserEmails } from "@/lib/notifications";
 import { unconfirmedListingTitles, assetsNotConfirmedMessage } from "@/lib/listing-assets-gate";
 import { computeSuccessFee, centsToUSD } from "@/lib/fees";
+import { offerCheckoutPrice } from "@/lib/offer-checkout.server";
 
 // Escrow.com counterpart to /api/sslcommerz/init (and /api/checkout for
 // Stripe) — turns a single listing into a real `orders` row (status
@@ -54,13 +55,15 @@ export async function POST(request: Request) {
   const buyerEmail = userData.user.email;
 
   let listingId: string | undefined;
+  let offerId: string | undefined;
   try {
     const body = await request.json();
     if (body && typeof body.listingId === "string") listingId = body.listingId;
-    // Step 12 (Dec 26, 2026): offers are paid by card or BDT only, never here.
-    if (body && body.offerId) {
-      return NextResponse.json({ error: "Accepted offers are paid by card or in BDT." }, { status: 400 });
-    }
+    // 30 Dec 2026 (owner): accepted offers and Close a Deal can now be paid
+    // through Escrow.com too (Step 12 had allowed card and BDT only). The
+    // same offerCheckoutPrice() checks run here as on Stripe and SSLCommerz,
+    // and the order guard in the database checks the offer again.
+    if (body && typeof body.offerId === "string") offerId = body.offerId;
   } catch {
     // no body
   }
@@ -106,7 +109,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Couldn't reach the seller's account. Please try again shortly." }, { status: 500 });
   }
 
-  const price = Number(listing.discounted_price ?? listing.price);
+  let price = Number(listing.discounted_price ?? listing.price);
+  if (offerId) {
+    const r = await offerCheckoutPrice(buyerId, listing.id, offerId);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    price = r.price;
+  }
 
   const { data: insertedOrder, error: insertError } = await supabase
     .from("orders")
@@ -117,6 +125,7 @@ export async function POST(request: Request) {
       amount: price,
       status: "awaiting_payment",
       payment_channel: "escrow_com",
+      ...(offerId ? { offer_id: offerId } : {}),
     })
     .select("id")
     .single();
