@@ -174,9 +174,21 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                     <p className="text-[15px] font-semibold text-ink">{changedHands ? "Seller identity at the last sale" : "Seller identity"}</p>
                     <Pill tone={p.sellerIdVerified ? "ok" : "open"}>{p.sellerIdVerified ? "Verified" : "Not verified"}</Pill>
                   </div>
-                  <p className="mt-2 text-justify text-[13.5px] leading-6 text-ink-soft">
-                    {p.sellerIdVerified ? "Government ID reviewed by Durqo. The seller's verified legal name is the one used on the confidentiality terms (NDA) and the purchase agreement." : "The seller hasn\'t verified their ID with Durqo yet. No deal can start until they do: the NDA and the purchase agreement are signed in their verified legal name, and Durqo doesn\'t pay a seller without it."}
-                  </p>
+                  {p.sellerIdVerified ? (
+                    <p className="mt-2 text-[13.5px] leading-6 text-ink-soft">
+                      Durqo has checked the seller&rsquo;s government ID. Their real legal name is used on the NDA and the purchase agreement.
+                    </p>
+                  ) : (
+                    <div className="mt-2 text-[13.5px] leading-6 text-ink-soft">
+                      <p>The seller has not shown Durqo their government ID yet.</p>
+                      <p className="mt-1.5 font-medium text-ink">They must do it before any deal can start, because:</p>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                        <li>the NDA and the purchase agreement are signed with their real legal name, and</li>
+                        <li>Durqo does not pay a seller whose ID is not verified.</li>
+                      </ul>
+                      <p className="mt-1.5">You can still look at the listing and ask the seller questions.</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </li>
