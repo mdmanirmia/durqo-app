@@ -307,6 +307,23 @@ export async function syncGscConnection(listingId: string) {
   }
 }
 
+/** 30 Dec 2026: when the listing's website changes, check again (without calling
+ *  Google) whether the connected Search Console site matches, and verify traffic
+ *  automatically when it now does. */
+export async function refreshGscMatch(listingId: string): Promise<void> {
+  const admin = createAdminClient();
+  if (!admin) return;
+  const [{ data: g }, { data: l }] = await Promise.all([
+    admin.from("listing_gsc_connections").select("status, site_url, site_matches, totals").eq("listing_id", listingId).maybeSingle(),
+    admin.from("listings").select("business_url").eq("id", listingId).maybeSingle(),
+  ]);
+  if (!g || g.status !== "active" || !g.site_url) return;
+  const matches = gscSiteMatches(g.site_url as string, (l?.business_url as string | null) ?? null);
+  if (matches !== g.site_matches) await admin.from("listing_gsc_connections").update({ site_matches: matches }).eq("listing_id", listingId);
+  const totals = g.totals as GscTotals | null;
+  if (matches && totals && totals.clicks + totals.impressions > 0) await autoVerifyTrafficFromGsc(listingId, totals);
+}
+
 async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {
   const admin = createAdminClient();
   if (!admin) return;

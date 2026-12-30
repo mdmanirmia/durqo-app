@@ -21,7 +21,7 @@ type RowState = "verified" | "not_verified" | "expired" | "invalidated" | "not_a
 
 const STATE_TEXT: Record<RowState, string> = {
   verified: "Verified",
-  not_verified: "Not yet verified",
+  not_verified: "Not verified",
   expired: "Expired",
   invalidated: "Needs re-check",
   not_applicable: "Not applicable",
@@ -74,7 +74,7 @@ function Row({ label, state, detail, chip, note, stale }: { label: string; state
           <span className="text-sm font-semibold text-ink">{label}</span>
           {chip}
         </div>
-        {detail && <p className="mt-0.5 text-[13px] leading-5 text-ink-soft">{detail}</p>}
+        {detail && <p className="mt-0.5 text-justify text-[13px] leading-5 text-ink-soft">{detail}</p>}
         {/* 28 Dec 2026 (owner): light red so buyers notice an old check; the badge stays. */}
         {stale && (
           <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-danger-soft px-2.5 py-0.5 text-[11px] font-semibold text-danger">
@@ -142,8 +142,6 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
     );
   };
 
-  const names = (ts: string[]) =>
-    ts.length <= 1 ? ts.join("") : `${ts.slice(0, -1).join(", ")} and ${ts[ts.length - 1]}`;
 
   return (
     <section
@@ -198,29 +196,38 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
             }. Nothing to verify until it starts earning.`}
           />
         )}
+        {/* 30 Dec 2026 (owner): checks that aren't verified are rows like the others, not notes below. */}
+        {ownershipOpen && (
+          <Row
+            label="Business ownership"
+            state="not_verified"
+            detail="The seller has not connected an account that shows they control the business, or shared enough proof for Durqo to confirm it. Ownership is still confirmed at handover in the Transfer Room, before the seller is paid."
+          />
+        )}
+        {reported.map((t) => (
+          <Row
+            key={`open-${t}`}
+            label={CHECK_LABELS[t]}
+            state="not_verified"
+            detail={
+              t === "revenue"
+                ? "The seller has not connected an income source or shared enough proof for Durqo to confirm it. The revenue shown is as reported by the seller."
+                : "The seller has not connected Google Analytics or Search Console, or shared enough proof for Durqo to confirm it. The traffic shown is as reported by the seller."
+            }
+          />
+        ))}
+        {!v.identityVerified && (
+          <Row
+            label="Seller identity"
+            state="not_verified"
+            detail="The seller has not verified their government ID with Durqo. They must do it before any deal can start, because the NDA and the purchase agreement are signed with their real legal name, and Durqo does not pay a seller whose ID is not verified."
+          />
+        )}
       </ul>
 
-      {(reported.length > 0 || ownershipOpen || revenueLine || !v.identityVerified) && (
-        <div className="space-y-1.5 border-t border-rule px-5 py-3.5 text-[13px] leading-5 text-ink-soft sm:px-6">
-          {revenueLine && <p>{revenueLine}</p>}
-          {reported.length > 0 && (
-            <p>
-              <span className="font-semibold text-ink">Reported by the seller:</span>{" "}
-              {names(reported.map((t) => CHECK_LABELS[t].toLowerCase()))}. Durqo shows these as the seller gave them.
-            </p>
-          )}
-          {!v.identityVerified && (
-            <p>
-              <span className="font-semibold text-ink">Seller identity</span> is checked by Durqo before the seller is paid,
-              and before any NDA or agreement is signed.
-            </p>
-          )}
-          {ownershipOpen && (
-            <p>
-              <span className="font-semibold text-ink">Ownership</span> is confirmed at handover in the Transfer Room,
-              before the seller is paid.
-            </p>
-          )}
+      {revenueLine && (
+        <div className="border-t border-rule px-5 py-3.5 text-[13px] leading-6 text-ink-soft sm:px-6">
+          <p>{revenueLine}</p>
         </div>
       )}
 

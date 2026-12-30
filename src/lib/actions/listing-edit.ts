@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshGscMatch } from "@/lib/integrations/google-extra.server";
 import { endPreRevenueIfEarning, loadListingConnections, withoutLockedColumns, withoutLockedSeo } from "@/lib/data/listing-connections.server";
 
 import { cleanUrl } from "@/lib/format";
@@ -264,6 +265,10 @@ export async function updateListingFull(listingId: string, fields: ListingFullEd
       if (confirmError) throw new Error(`Confirming the asset list failed: ${confirmError.message}`);
     }
   }
+  // 30 Dec 2026: the website may have changed; re-check the Search Console match
+  // and verify traffic automatically when it now matches.
+  await refreshGscMatch(listingId).catch(() => null);
+
 
   // Monthly income: replace only the months the form actually sent (its 12
   // slots, blank ones included, so a cleared month is removed).

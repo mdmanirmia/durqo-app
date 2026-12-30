@@ -72,7 +72,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
 
   const { data: gaConn } = await admin
     .from("listing_ga_connections")
-    .select("status, ga_property_display_name, ga_account_display_name")
+    .select("status, ga_property_display_name, ga_account_display_name, error_message")
     .eq("listing_id", id)
     .maybeSingle();
   // 26 Dec 2026: the seller's Loom screen recordings for manual checks.
@@ -124,7 +124,8 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
       const d = (ev.data ?? {}) as { checks?: string[]; when?: string };
       return { checks: d.checks ?? [], when: d.when ?? "", at: ev.occurred_at as string };
     }),
-    ga: gaConn ? { status: gaConn.status as string, property: (gaConn.ga_property_display_name as string | null) ?? null } : null,
+    ga: gaConn ? { status: gaConn.status as string, property: (gaConn.ga_property_display_name as string | null) ?? null, error: (gaConn.error_message as string | null) ?? null } : null,
+    trafficVia: ((checkRows ?? []).find((r) => r.check_type === "traffic" && r.status === "verified")?.method as string | undefined) ?? null,
     yt: ytConn
       ? {
           status: ytConn.status as string,
