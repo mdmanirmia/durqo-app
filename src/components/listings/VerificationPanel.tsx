@@ -201,13 +201,13 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
       </ul>
 
       {(reported.length > 0 || ownershipOpen || revenueLine || !v.identityVerified) && (
-        <div className="space-y-1.5 border-t border-rule px-5 py-3.5 text-[13px] leading-5 text-ink-soft sm:px-6">
+        <div className="space-y-2 border-t border-rule px-5 py-3.5 text-justify text-[13px] leading-6 text-ink-soft [hyphens:auto] sm:px-6">
           {revenueLine && <p>{revenueLine}</p>}
           {reported.length > 0 && (
             <p>
-              <span className="font-semibold text-ink">Not verified:</span>{" "}
-              {names(reported.map((t) => CHECK_LABELS[t].toLowerCase()))}. The seller hasn&rsquo;t connected the source or given Durqo
-              enough proof to confirm {reported.length > 1 ? "them" : "it"}, so these numbers are shown as reported by the seller.
+              <span className="font-semibold text-ink">Not verified yet: {names(reported.map((t) => CHECK_LABELS[t].toLowerCase()))}.</span>{" "}
+              The seller has not connected the source or shared enough proof for Durqo to confirm {reported.length > 1 ? "them" : "it"}.
+              These numbers are shown as reported by the seller.
             </p>
           )}
           {!v.identityVerified && (
