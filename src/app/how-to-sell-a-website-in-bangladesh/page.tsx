@@ -188,7 +188,7 @@ const SELLER_STEPS = [
   },
   {
     title: "Answer Buyer Questions",
-    body: "Once published, reply to public questions in your listing's Comments thread and handle private offers from your dashboard inbox.",
+    body: "Once published, reply to public questions in your listing's Comments thread and answer messages and offers from your dashboard (accept, counter or decline). You can also send a buyer you already know a private Close a Deal link.",
   },
   {
     title: "Transfer the Assets and Get Paid",

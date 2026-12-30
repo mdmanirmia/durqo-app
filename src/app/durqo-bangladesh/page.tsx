@@ -268,7 +268,7 @@ const PAYOUT_METHODS = [
 ];
 
 const BUYER_STEPS = [
-  { title: "Choose a business", sub: "Browse listings and ask the seller questions.", icon: Search },
+  { title: "Choose a business", sub: "Ask the seller questions, then Buy Now or Make an Offer.", icon: Search },
   { title: "Pick BDT at checkout", sub: "Select SSLCommerz to pay in Taka.", icon: Wallet },
   { title: "See the exact amount", sub: "Rate and BDT total shown before you confirm.", icon: Eye },
   { title: "Complete the payment", sub: "Durqo verifies it before the next step.", icon: CreditCard },

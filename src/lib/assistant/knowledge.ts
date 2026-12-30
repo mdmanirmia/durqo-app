@@ -251,15 +251,15 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
   },
   {
     id: "ga-verified",
-    q: "What does GA Verified mean?",
-    keys: ["ga verified", "google analytics", "analytics", "traffic proof", "ga"],
-    a: "The seller gave Durqo read-only access to the listing's Google Analytics account and our team reviewed the real traffic numbers shown. It's optional for sellers and helps build buyer trust.",
+    q: "What does Connected Google Analytics mean?",
+    keys: ["ga verified", "google analytics", "analytics", "traffic proof", "ga", "search console"],
+    a: "The seller connected the listing's Google Analytics or Google Search Console to Durqo (read-only). The traffic figures come straight from Google, update automatically and can't be edited by the seller, and they can be used to verify the listing's traffic. It's optional and helps build buyer trust.",
   },
   {
     id: "reviewed-by-durqo",
     q: "Are listings checked by Durqo?",
     keys: ["reviewed by durqo", "checked", "real listing", "fake", "asol", "vua", "genuine", "verified listing"],
-    a: "Every listing is manually reviewed by our team for accuracy and completeness before it's allowed to publish. A Verified seller badge means that seller's identity document was reviewed and approved.",
+    a: "Every listing is reviewed by our team before it's allowed to publish. Each check (ownership, revenue, traffic, seller identity) then shows on the listing and its Business Passport as verified or not yet, with how and when it was checked. A listing gets the Verified listing badge when every check that applies has passed. A Verified seller badge means that seller's identity document was reviewed and approved.",
   },
   {
     id: "ask-seller",
