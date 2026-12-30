@@ -196,8 +196,9 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     ownershipSummary = "The seller connected this YouTube channel (signed in with Google), showing they control it.";
   } else if (input.method === "gsc_connected") {
     // 28 Dec 2026: the seller connected the website's Search Console (listing_gsc_connections).
-    // Traffic is verified automatically; ownership needs the admin to confirm the site.
-    if (input.type !== "ownership") throw new Error("Traffic from Search Console is verified automatically.");
+    // Traffic is verified automatically when the site matches; an admin can also
+    // record it here (30 Dec 2026, owner). Ownership needs a verified site owner.
+    if (input.type !== "ownership" && input.type !== "traffic") throw new Error("Search Console can verify ownership or traffic only.");
     const { data: gsc } = await admin
       .from("listing_gsc_connections")
       .select("status, site_url, permission_level")
@@ -206,10 +207,13 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     if (!gsc || gsc.status !== "active" || !gsc.site_url) {
       throw new Error("This needs an active Search Console connection on this listing. Ask the seller to connect or reconnect it.");
     }
-    if (gsc.permission_level !== "siteOwner") throw new Error("The seller is not an owner of this site in Search Console, so it can't prove ownership.");
+    if (input.type === "ownership" && gsc.permission_level !== "siteOwner") throw new Error("The seller is not an owner of this site in Search Console, so it can't prove ownership.");
     if (!input.gaPropertyMatches) throw new Error("Confirm that the connected Search Console site is this listing's website.");
-    if (!input.rightToSell) throw new Error("Confirm that nothing suggests another owner, licence or platform rule blocks the sale.");
-    ownershipSummary = "The seller connected this website's Google Search Console as its verified owner.";
+    if (input.type === "ownership" && !input.rightToSell) throw new Error("Confirm that nothing suggests another owner, licence or platform rule blocks the sale.");
+    ownershipSummary =
+      input.type === "ownership"
+        ? "The seller connected this website's Google Search Console as its verified owner."
+        : "Clicks and impressions read from the website's Google Search Console, connected by the seller.";
   } else if (input.type === "ownership" || input.type === "traffic") {
     // The seller signed in with Google and connected the property (listing_ga_connections).
     const { data: conn } = await admin

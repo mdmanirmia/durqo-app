@@ -134,7 +134,8 @@ export const METHODS_AVAILABLE_NOW: Record<CheckType, string[]> = {
   ownership: ["ga4_connected", "youtube_connected", "gsc_connected", "durqo_access", "ownership_documents", "video_walkthrough", "live_call"],
   revenue: ["durqo_access", "video_walkthrough", "live_call", "proof_screenshots"], // Stripe connection arrives with Step 13
   profit: [], // removed as a check (owner, 26 Dec 2026)
-  traffic: ["ga4_connected", "durqo_access", "video_walkthrough", "live_call", "proof_screenshots"],
+  // 30 Dec 2026 (owner): Search Console can verify traffic too (one of GA or Search Console is enough).
+  traffic: ["ga4_connected", "gsc_connected", "durqo_access", "video_walkthrough", "live_call", "proof_screenshots"],
 };
 /** Which uploaded proof images belong to each check (listing_images.kind). */
 export const PROOF_KINDS: Partial<Record<CheckType, string[]>> = {
