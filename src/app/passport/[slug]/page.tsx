@@ -122,7 +122,7 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
         <div className="mx-auto max-w-2xl">
           <p className="text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300/90">Business Passport</p>
           <h1 className="mt-3 text-balance text-[1.9rem] font-bold leading-tight tracking-tight md:text-[2.4rem]">{p.listing.title}</h1>
-          <p className="mt-3 text-sm text-white/65">
+          <p className="mt-3 text-center text-sm text-white/65">
             {category} <span className="px-1.5 text-white/30">|</span> Listed {dateLabel(p.listing.createdAt)} <span className="px-1.5 text-white/30">|</span> {statusText}
             {changedHands && (
               <>
