@@ -17,7 +17,9 @@ export type SellerEvidence = {
   docs: { id: string; name: string; doc_type: string; status: string; note: string | null; created_at: string }[];
   videos: { id: string; video_url: string; checks: string[]; status: string; created_at: string }[];
   liveCalls: { checks: string[]; when: string; at: string }[];
-  ga: { status: string; property: string | null } | null;
+  ga: { status: string; property: string | null; error?: string | null } | null;
+  /** 30 Dec 2026: how the current traffic check was done, if traffic is verified. */
+  trafficVia?: string | null;
   yt: { status: string; channel: string | null; handle: string | null; matches: boolean; views: number | null; revenueMonths: number; monetary: boolean } | null;
   /** 28 Dec 2026: Google Search Console connected by the seller. */
   gsc?: { status: string; site: string | null; owner: boolean; matches: boolean; clicks: number | null; impressions: number | null; error: string | null } | null;
@@ -210,12 +212,26 @@ export default function SellerEvidencePanel({ listingId, e }: { listingId: strin
                 YouTube views, last 12 months: {e.yt.views !== null ? e.yt.views.toLocaleString("en-US") : "not read yet"} (verified automatically).
               </Row>
             )}
-            {e.ga && <Row ok={e.ga.status === "active"}>Google Analytics connected: traffic is verified automatically.</Row>}
+            {e.ga && (
+              <Row ok={e.ga.status === "active"}>
+                {e.ga.status === "active"
+                  ? e.trafficVia === "ga4_connected"
+                    ? "Google Analytics connected: traffic verified from it."
+                    : "Google Analytics connected: traffic is verified from it at the next daily read."
+                  : `Google Analytics connection stopped${e.ga.error ? ` (${e.ga.error})` : ""}. Ask the seller to connect again.`}
+              </Row>
+            )}
             {e.gsc && (
               <Row ok={e.gsc.status === "active" && e.gsc.matches}>
                 Search Console, last 12 months:{" "}
                 {e.gsc.clicks !== null ? `${e.gsc.clicks.toLocaleString("en-US")} clicks, ${(e.gsc.impressions ?? 0).toLocaleString("en-US")} impressions` : "not read yet"}
-                {e.gsc.status === "active" && e.gsc.matches ? " (verified automatically)." : e.gsc.error ? ` · ${e.gsc.error}` : "."}
+                {e.gsc.status !== "active"
+                  ? e.gsc.error ? ` · ${e.gsc.error}` : "."
+                  : e.trafficVia === "gsc_connected"
+                    ? " (traffic verified from it)."
+                    : e.gsc.matches
+                      ? " · Not verified yet: record it below with \"Search Console (connected by the seller)\", or it verifies when the seller saves the listing or at the next daily read."
+                      : " · The site doesn't match the listing's website, so it isn't verified automatically."}
               </Row>
             )}
             {e.proofCounts.ga > 0 && (
