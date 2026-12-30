@@ -16,6 +16,7 @@ export default function OwnershipOptions({
   hasSeoData,
   gaConnected,
   youtubeConnected = false,
+  gscConnected = false,
   gscAccessConfirmed,
   setGscAccessConfirmed,
   draftId,
@@ -27,6 +28,8 @@ export default function OwnershipOptions({
   hasSeoData: boolean;
   gaConnected: boolean;
   youtubeConnected?: boolean;
+  /** 30 Dec 2026: Search Console connected in this form (owner = automatic ownership). */
+  gscConnected?: boolean;
   gscAccessConfirmed: boolean;
   setGscAccessConfirmed: (v: boolean) => void;
   draftId: string | null;
@@ -39,7 +42,7 @@ export default function OwnershipOptions({
     <div>
       <p className="text-xs text-ink-faint">Use one option or more. Each option has its own upload or button right under it.</p>
       {g.access && (
-        <OptionBox n={1} title="Give Durqo access" tag="Strongest" active={gaConnected || youtubeConnected || (hasSeoData && gscAccessConfirmed)}>
+        <OptionBox n={1} title="Give Durqo access" tag="Strongest" active={gaConnected || youtubeConnected || gscConnected || (hasSeoData && gscAccessConfirmed)}>
           <p className="mt-1 text-[13px] leading-5 text-ink-soft">{g.access}</p>
           {youtubeConnected && (
             <p className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-brand-strong">
@@ -48,6 +51,15 @@ export default function OwnershipOptions({
           )}
           {hasSeoData ? (
             <>
+              <p className="mt-2 text-[13px] leading-5 text-ink-soft">
+                Connect <b>Google Search Console</b> in the traffic section above: if Google shows you as a verified owner of the website and it
+                matches this listing&rsquo;s website, ownership is verified automatically.
+              </p>
+              {gscConnected && (
+                <p className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-brand-strong">
+                  <Check size={15} aria-hidden /> Google Search Console is connected above
+                </p>
+              )}
               {gaConnected && (
                 <p className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-brand-strong">
                   <Check size={15} aria-hidden /> Google Analytics is connected above

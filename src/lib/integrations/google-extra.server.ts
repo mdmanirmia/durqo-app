@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAccessToken } from "@/lib/google-analytics";
 import { lastTwelveFullMonths, pickGscSite, gscSiteMatches } from "@/lib/google-extra-connect";
 import type { MonthIncome } from "@/lib/integrations/income-math";
+import { notifyCheckVerified } from "@/lib/verification-notify.server";
 
 // 28 Dec 2026 (owner): read-only readers for Google Search Console, Google
 // AdSense and AdMob. Numbers are only what Google reports; nothing is
@@ -362,6 +363,7 @@ export async function autoVerifyOwnershipFromGsc(listingId: string) {
     public_summary: "Google Search Console shows the seller is a verified owner of this website, and the site matches the listing.",
     expires_at: null,
   });
+  await notifyCheckVerified(listingId, "ownership", "gsc_connected", true);
 }
 
 async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {
@@ -392,6 +394,7 @@ async function autoVerifyTrafficFromGsc(listingId: string, totals: GscTotals) {
     public_summary: "Google search clicks and impressions for the last 12 months, up to the latest day (updated daily).",
     expires_at: null,
   });
+  await notifyCheckVerified(listingId, "traffic", "gsc_connected", true);
 }
 
 // ---------------- AdSense and AdMob (income) ----------------

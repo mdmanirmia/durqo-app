@@ -2002,6 +2002,7 @@ export default function AddNewBusinessPage() {
             hasSeoData={category.hasSeoData}
             gaConnected={gaConnectedInForm}
             youtubeConnected={ytConnected}
+            gscConnected={gscConnectedInForm}
             gscAccessConfirmed={gscAccessConfirmed}
             setGscAccessConfirmed={setGscAccessConfirmed}
             draftId={draftId}

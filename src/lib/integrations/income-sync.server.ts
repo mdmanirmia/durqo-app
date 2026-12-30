@@ -6,6 +6,7 @@ import { writeConnectedIncomeToListing } from "@/lib/data/listing-connections.se
 import { lastCompleteMonths, monthlyTotals } from "@/lib/integrations/income-math";
 import { readStripeIncome, readWooIncome } from "@/lib/integrations/income-providers";
 import { freshAccessToken, readAdmobIncome, readAdsenseIncome } from "@/lib/integrations/google-extra.server";
+import { notifyCheckVerified } from "@/lib/verification-notify.server";
 
 // 28 Dec 2026: Google AdSense and AdMob joined (signed in with Google, read-only).
 export type IncomeProvider = "stripe" | "woocommerce" | "adsense" | "admob";
@@ -112,4 +113,5 @@ async function autoVerifyRevenue(listingId: string, provider: IncomeProvider, cu
     public_summary: `Income read automatically from ${PROVIDER_LABEL[provider]}: about ${fmt.format(avg)} a month on average over the last 12 months.`,
     expires_at: null,
   });
+  await notifyCheckVerified(listingId, "revenue", method, true);
 }
