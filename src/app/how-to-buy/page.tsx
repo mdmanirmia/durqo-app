@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
+import WaysToBuy from "@/components/WaysToBuy";
 
 // Sep 13, 2026: expanded Steps 4-5 into an explicit Transfer Room step,
 // now that the Asset Transfer Room system is live for every payment channel
@@ -291,6 +292,8 @@ export default function HowToBuyPage() {
           </Inner>
         </Container>
       </section>
+
+      <WaysToBuy />
 
       {/* STEPS */}
       <section className="border-b border-rule py-14 sm:py-16">

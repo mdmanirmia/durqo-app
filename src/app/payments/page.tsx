@@ -17,6 +17,7 @@ import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import GroupedFaq from "@/components/GroupedFaq";
+import WaysToBuy from "@/components/WaysToBuy";
 
 // Sep 11, 2026: new page explaining, in one place, how money actually moves
 // through Durqo today — both the buyer side (three real Buy Now payment
@@ -295,6 +296,8 @@ export default function PaymentsPage() {
           </Inner>
         </Container>
       </section>
+
+      <WaysToBuy className="border-b border-rule py-14 sm:py-16" intro="How you pay depends on how you buy. Buy Now can use card, Taka or Escrow.com. Offers and private deals are paid by card or Taka after the paperwork is signed." />
 
       {/* HOW YOUR PAYMENT IS HELD */}
       <section className="border-b border-rule bg-paper-sunk py-14 sm:py-16">

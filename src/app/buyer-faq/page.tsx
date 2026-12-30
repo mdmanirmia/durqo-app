@@ -4,6 +4,7 @@ import { ArrowRight, Mail } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import GroupedFaq from "@/components/GroupedFaq";
+import WaysToBuy from "@/components/WaysToBuy";
 
 // Sep 13, 2026: "What happens right after I pay?" and "Is my payment held
 // securely?" now name the real Transfer Room / Approve Transfer mechanism
@@ -265,6 +266,8 @@ export default function BuyerFaqPage() {
           </Inner>
         </Container>
       </section>
+
+      <WaysToBuy />
 
       <section className="border-b border-rule py-14 sm:py-16">
         <Container>

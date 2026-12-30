@@ -4,6 +4,7 @@ import { ArrowRight, FileText, Mail } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import GroupedFaq from "@/components/GroupedFaq";
+import WaysToBuy from "@/components/WaysToBuy";
 
 // Sep 13, 2026: "When can I withdraw my earnings?" now ties payout
 // eligibility to the buyer approving the transfer in the Transfer Room
@@ -248,6 +249,8 @@ export default function SellerFaqPage() {
           </Inner>
         </Container>
       </section>
+
+      <WaysToBuy eyebrow="Three ways your business can sell" intro="A buyer can pay your asking price, send you an offer, or you can send a buyer you already know a private Close a Deal link. Here is what each one needs." />
 
       <section className="border-b border-rule py-14 sm:py-16">
         <Container>

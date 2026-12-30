@@ -1483,6 +1483,14 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
                   priceLabel={fmtUSD(price)}
                 />
                 <WishlistButton listingId={listing.id} variant="full" />
+                {listing.status === "published" && (
+                  <Link
+                    href="/ways-to-buy"
+                    className="mt-1 text-center text-xs font-medium text-ink-soft underline-offset-2 hover:text-brand-strong hover:underline"
+                  >
+                    Buy Now or Make an Offer? See what each one needs
+                  </Link>
+                )}
               </div>
             </div>
 
