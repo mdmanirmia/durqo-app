@@ -98,9 +98,13 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
           : expired ? "Expired" : "Not verified";
     return { t, label: CHECK_LABELS[t], method: checked ? (c?.methodLabel ?? "") : "", meta, text, tone, pill };
   });
+  // 30 Dec 2026 (owner): a Passport exists only for a listing that Durqo
+  // reviewed and published, so "Listing review" is always verified here and
+  // counts as one of the checks.
   const needed = rows.filter((r) => r.tone !== "na");
-  const done = needed.filter((r) => r.tone === "ok").length;
-  const allDone = needed.length > 0 && done === needed.length;
+  const done = needed.filter((r) => r.tone === "ok").length + 1;
+  const total = needed.length + 1;
+  const allDone = needed.length > 0 && done === total;
   const sources = [
     ...(p.ga ? [{ name: "Google Analytics", what: "Traffic", ...p.ga }] : []),
     ...(p.gsc ? [{ name: "Google Search Console", what: "Search traffic", ...p.gsc }] : []),
@@ -136,7 +140,7 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                 allDone ? "bg-emerald-500/15 text-emerald-200 ring-emerald-400/30" : "bg-white/[0.06] text-white/80 ring-white/15"
               }`}
             >
-              <ShieldCheck size={16} /> {allDone ? "Verified listing" : `${done} of ${needed.length} checks verified`}
+              <ShieldCheck size={16} /> {allDone ? "Verified listing" : `${done} of ${total} checks verified`}
             </span>
             {p.listing.slug && p.listing.status === "published" && (
               <Link href={`/listing/${p.listing.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0B1324] transition hover:bg-emerald-50">
@@ -150,6 +154,21 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
       <div className="relative mx-auto -mt-12 max-w-3xl space-y-5 px-4 pb-14">
         <Card title="What Durqo checked" sub={lastChecked ? `Last check ${dateLabel(lastChecked)}` : "How each check was done, when, and the months it covers."}>
           <ul className="divide-y divide-rule">
+            <li className="py-4 first:pt-0 last:pb-0">
+              <div className="flex items-start gap-3">
+                <StatusIcon tone="ok" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <p className="text-[15px] font-semibold text-ink">Listing review</p>
+                    <Pill tone="ok">Verified</Pill>
+                  </div>
+                  <p className="mt-1 text-[13px] font-medium text-ink">Reviewed by the Durqo team</p>
+                  <p className="mt-2 text-justify text-[13.5px] leading-6 text-ink-soft">
+                    Durqo checked the listing&rsquo;s details for completeness, clarity and our listing rules before it went live.
+                  </p>
+                </div>
+              </div>
+            </li>
             {rows.map((r) => (
               <li key={r.t} className="py-4 first:pt-0 last:pb-0">
                 <div className="flex items-start gap-3">
