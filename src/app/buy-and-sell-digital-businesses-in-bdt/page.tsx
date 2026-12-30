@@ -190,7 +190,7 @@ function NumberedFlow({ steps }: { steps: { title: string; body?: string }[] }) 
 const BUYER_PAYMENT_CHANNELS = ["bKash", "Nagad", "Rocket", "Supported Banks", "Credit or Debit Card"];
 
 const BUYER_STEPS = [
-  { title: "Choose a Business", body: "Review the listing, examine the available business information and communicate with the seller if you need clarification." },
+  { title: "Choose a Business", body: "Review the listing, its Verification panel and Business Passport, and message the seller if you need clarification. You can buy at the asking price or make an offer (offers need a verified ID for both sides, the confidentiality terms and a signed purchase agreement)." },
   { title: "Select BDT Payment", body: "Choose SSLCommerz at checkout and select one of the supported payment channels." },
   { title: "Review the Amount", body: "Review the listing price, applicable exchange rate and exact BDT amount before confirming your payment." },
   { title: "Complete the Funding", body: "For a purchase priced at USD 2,000 or less, pay the complete BDT amount through SSLCommerz. For a purchase priced above USD 2,000, pay the initial USD 2,000 equivalent and follow Durqo's emailed instructions for paying the remaining balance." },

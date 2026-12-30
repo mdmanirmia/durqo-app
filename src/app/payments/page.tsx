@@ -17,6 +17,7 @@ import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import GroupedFaq from "@/components/GroupedFaq";
+import WaysToBuy from "@/components/WaysToBuy";
 
 // Sep 11, 2026: new page explaining, in one place, how money actually moves
 // through Durqo today — both the buyer side (three real Buy Now payment
@@ -122,7 +123,7 @@ const BUYER_METHODS = [
   {
     icon: ShieldCheck,
     title: "Escrow.com",
-    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself, not Durqo, and released once you confirm you've received the business.",
+    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself, not Durqo, and released once you confirm you've received the business. Available for Buy Now, accepted offers and Close a Deal.",
   },
 ];
 
@@ -179,7 +180,7 @@ const FAQ_GROUPS = [
       {
         question: "Could I be asked to verify my identity as a buyer?",
         answer:
-          "Yes, for offers and private deals: to accept or pay an offer, open a deal room or accept a Close a Deal link, both the buyer and the seller need a verified ID (the purchase agreement uses legal names). For other purchases, Durqo may ask a buyer to complete identity or funds verification when it's required by the selected payment provider, the size of the transaction, or Durqo's own risk review. If this applies to your order, you'll see a request on your Orders page with instructions to upload documents, and the order's payout to the seller is held until it's reviewed.",
+          "Not when you buy at the asking price. Yes, for offers and private deals: to accept or pay an offer, open a deal room or accept a Close a Deal link, both the buyer and the seller need a verified ID (the purchase agreement uses legal names). For other purchases, Durqo may ask a buyer to complete identity or funds verification when it's required by the selected payment provider, the size of the transaction, or Durqo's own risk review. If this applies to your order, you'll see a request on your Orders page with instructions to upload documents, and the order's payout to the seller is held until it's reviewed.",
       },
     ],
   },
@@ -295,6 +296,8 @@ export default function PaymentsPage() {
           </Inner>
         </Container>
       </section>
+
+      <WaysToBuy className="border-b border-rule py-14 sm:py-16" intro="You can pay in USD or BDT. Durqo uses Stripe (USD), SSLCommerz (BDT, the payment gateway for buyers in Bangladesh) and Escrow.com (USD). All three work for Buy Now, offers and private deals. Offers and private deals are paid after the paperwork is signed." />
 
       {/* HOW YOUR PAYMENT IS HELD */}
       <section className="border-b border-rule bg-paper-sunk py-14 sm:py-16">

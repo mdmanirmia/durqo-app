@@ -22,6 +22,7 @@ import {
   Store,
   ShieldCheck,
   LogOut,
+  Handshake,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
@@ -55,6 +56,7 @@ const SELL_CARDS = [
 
 const RESOURCE_LINKS = [
   { href: "/how-to-buy", icon: BookOpen, title: "How to buy", body: "The buyer's guide, start to finish." },
+  { href: "/ways-to-buy", icon: Handshake, title: "Ways to buy", body: "Buy Now, Make an Offer or Close a Deal." },
   { href: "/verify-before-buying", icon: ClipboardCheck, title: "Verify before buying", body: "What to check on any listing." },
   { href: "/payments", icon: CreditCard, title: "Payments", body: "Card, BDT and Escrow.com options." },
   { href: "/transfer-room", icon: ShieldCheck, title: "Transfer Room", body: "How handovers and approvals work." },

@@ -7,8 +7,8 @@
 //
 // 26 Dec 2026, 23:37 (owner): "nah ami lukate chaina" — Escrow.com stays
 // available in Durqo 2.0, as on the live site. It is on by default; set
-// ESCROW_CONFIRMED=false to hide it again. Accepted offers are still paid
-// by card or BDT only (the Escrow.com flow uses the listing price).
+// ESCROW_CONFIRMED=false to hide it again. 30 Dec 2026 (owner): accepted
+// offers and Close a Deal can be paid through Escrow.com too (offer price).
 export function escrowConfirmed(): boolean {
   return process.env.ESCROW_CONFIRMED !== "false";
 }

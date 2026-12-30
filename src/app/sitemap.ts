@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE_URL}/buy`, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE_URL}/sell`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE_URL}/ways-to-buy`, lastModified: new Date("2026-12-30"), changeFrequency: "monthly", priority: 0.7 },
     {
       url: `${BASE_URL}/buy-and-sell-digital-businesses-in-bdt`,
       // Sep 14, 2026: replaces /pay-in-taka (never itself in this sitemap —

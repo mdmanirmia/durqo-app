@@ -32,17 +32,17 @@ export const metadata: Metadata = {
 };
 
 const FAQS = [
-  { question: "How does Durqo verify a listing?", answer: "We request read-only access to analytics, payment processor exports and hosting records, and cross-check the numbers before a listing is marked Verified." },
+  { question: "How does Durqo verify a listing?", answer: "Every listing is reviewed before it is published. Sellers can connect Google Analytics, Google Search Console, YouTube, Stripe or WooCommerce (read-only), or give Durqo access, documents, a screen recording or a live call. Each check shows how and when it was done, and a listing shows the Verified listing badge when every check that applies has passed." },
   // Sep 6, 2026: corrected — Durqo has no third-party escrow integration
   // (Stripe Checkout pays straight into Durqo's own balance; seller payout
   // is a manual admin step). See src/lib/fees.ts and the /terms rebuild for
   // the full accuracy pass this FAQ answer was caught by.
-  { question: "What happens to my money during a sale?", answer: "Your payment is processed through Durqo's payment provider, Stripe. Durqo holds the funds until the seller has transferred the agreed assets and you've confirmed receipt, then pays the seller their share." },
+  { question: "What happens to my money during a sale?", answer: "You pay in USD with Stripe, in BDT with SSLCommerz (for buyers in Bangladesh), or in USD through Escrow.com. With Stripe and SSLCommerz Durqo holds the money; with Escrow.com, Escrow.com holds it. The seller is paid only after you approve the handover in the Transfer Room." },
   // Sep 6, 2026: aligned with the /sell page's tiered pricing (10% under
   // $50k, 7% $50k–$250k, 5% over $250k) instead of the old vague "5-10%"
   // range, which didn't name the middle tier or the boundaries.
   { question: "What does Durqo charge?", answer: "Buyers pay nothing to browse or make offers. Sellers pay a tiered success fee of 10%, 7% or 5% depending on the final sale price, only when a deal closes." },
-  { question: "Can I sell a business with no revenue yet?", answer: "Yes, domains and early-stage sites are listed regularly, though they won't carry a Verified income badge." },
+  { question: "Can I sell a business with no revenue yet?", answer: "Yes. A pre-revenue business is labelled as such and has no revenue to check, so it can still become a Verified listing once its ownership (and traffic, if it has any) is verified. It leaves pre-revenue by itself as soon as income starts." },
 ];
 
 export default function ContactPage() {

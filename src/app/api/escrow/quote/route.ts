@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { offerCheckoutPrice } from "@/lib/offer-checkout.server";
 
 // Read-only preview for the Escrow.com checkout option (Sep 10, 2026) —
 // mirrors /api/sslcommerz/quote's shape (no orders created, nothing
@@ -47,7 +48,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "You can't buy your own listing." }, { status: 400 });
   }
 
-  const fullPriceUsd = Number(listing.discounted_price ?? listing.price);
+  let fullPriceUsd = Number(listing.discounted_price ?? listing.price);
+  // 30 Dec 2026 (owner): Escrow.com can also pay an accepted offer or a
+  // Close a Deal, with the same checks as Stripe and SSLCommerz.
+  const offerId = searchParams.get("offerId");
+  if (offerId) {
+    const r = await offerCheckoutPrice(userData.user.id, listing.id, offerId);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    fullPriceUsd = r.price;
+  }
 
   return NextResponse.json({
     fullPriceUsd,

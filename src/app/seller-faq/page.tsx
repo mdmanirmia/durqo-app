@@ -4,6 +4,7 @@ import { ArrowRight, FileText, Mail } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import GroupedFaq from "@/components/GroupedFaq";
+import WaysToBuy from "@/components/WaysToBuy";
 
 // Sep 13, 2026: "When can I withdraw my earnings?" now ties payout
 // eligibility to the buyer approving the transfer in the Transfer Room
@@ -179,7 +180,7 @@ const FAQ_GROUPS = [
     items: [
       {
         question: "Can buyers make me an offer?",
-        answer: "Yes. Buyers can press Make an Offer on your listing. You can accept, make a counter-offer or decline, and each offer or counter-offer stays open for 72 hours. If you accept, the buyer has 7 days to pay that price by card or in BDT, and Durqo holds the money until the handover is done. Your offers are under Offers in your seller dashboard.",
+        answer: "Yes. Buyers can press Make an Offer on your listing. You can accept, make a counter-offer or decline, and each offer or counter-offer stays open for 72 hours. You need a verified ID to accept. After you accept, both of you accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement in your legal names; then the buyer has 7 days to pay that price with Stripe (USD), SSLCommerz (BDT) or Escrow.com (USD), and Durqo holds the money until the handover is done. A buyer who pays your asking price directly doesn't need any of this. Your offers are under Offers in your seller dashboard.",
       },
       {
         question: "I already found a buyer myself. Can we still use Durqo?",
@@ -248,6 +249,8 @@ export default function SellerFaqPage() {
           </Inner>
         </Container>
       </section>
+
+      <WaysToBuy eyebrow="Three ways your business can sell" intro="A buyer can pay your asking price, send you an offer, or you can send a buyer you already know a private Close a Deal link. Here is what each one needs." />
 
       <section className="border-b border-rule py-14 sm:py-16">
         <Container>

@@ -100,7 +100,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
             <div className="rounded-3xl border border-rule bg-paper-raised p-6 shadow-[var(--shadow-lift)]">
               <p className="text-xs font-semibold uppercase tracking-wider text-ink-faint">Agreed price</p>
               <p className="mt-1 text-4xl font-semibold tabular-nums text-ink">{usd(amount)}</p>
-              <p className="mt-1 text-xs text-ink-soft">No Durqo fee for the buyer. Pay by card or in BDT.</p>
+              <p className="mt-1 text-xs text-ink-soft">No Durqo fee for the buyer. Pay with Stripe (USD), SSLCommerz (BDT) or Escrow.com (USD).</p>
               <ul className="mt-4 space-y-2 text-sm text-ink">
                 <li className="flex items-center gap-2">
                   {seller?.is_verified ? <BadgeCheck size={16} className="text-[#047857]" /> : <ShieldCheck size={16} className="text-ink-faint" />}

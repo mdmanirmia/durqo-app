@@ -32,7 +32,7 @@ import {
 const STEPS = [
   { icon: Search, url: "durqo.com/buy", title: "Browse reviewed listings", body: "Every listing is reviewed by our team before it goes live. Save favourites and get price-drop alerts." },
   { icon: LineChart, url: "durqo.com/listing", title: "Check the real numbers", body: "Each check shows how and when it was verified. Connected data updates daily, and the Business Passport keeps the record." },
-  { icon: CreditCard, url: "durqo.com/checkout", title: "Buy or make an offer", body: "Buy now or make an offer. Pay by card or in BDT with bKash, Nagad, Rocket, card or bank; Buy Now can also use Escrow.com." },
+  { icon: CreditCard, url: "durqo.com/checkout", title: "Buy or make an offer", body: "Buy now or make an offer. Pay in USD with Stripe or Escrow.com, or in BDT with SSLCommerz.com." },
   { icon: ArrowLeftRight, url: "durqo.com/transfer-room", title: "Transfer Room", body: "Opens once the full payment is received and verified. Each asset is handed over and confirmed." },
   { icon: Wallet, url: "durqo.com/dashboard/payouts", title: "Seller gets paid", body: "The payout becomes eligible when the buyer approves the transfer, and a Certificate of Transfer records the sale." },
 ] as const;

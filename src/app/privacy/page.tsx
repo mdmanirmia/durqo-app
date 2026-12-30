@@ -79,7 +79,7 @@ import PrivacyToc from "./PrivacyToc";
 //    "Payment & transaction" row is updated to mention this too.
 // Same discipline as the Sep 6 rebuild: a row is only marked "In use
 // today" once the integration is actually confirmed live in the codebase.
-const EFFECTIVE_DATE = "September 24, 2026";
+const EFFECTIVE_DATE = "December 30, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Durqo",
@@ -225,14 +225,17 @@ function InfoCategoryTable({ rows }: { rows: InfoCategory[] }) {
 }
 
 const INFO_CATEGORIES: InfoCategory[] = [
-  { category: "Account & identity", examples: "Name, email address, account credentials, and, where required, identity-verification information: for Sellers, before a first withdrawal, and for Buyers, if a specific order is flagged for identity or funds verification (see Section 04)." },
+  { category: "Account & identity", examples: "Name, email address, account credentials, and identity-verification information (a government ID and your legal name): for Sellers before a first withdrawal; for both Buyer and Seller before an offer or a private Close a Deal sale can go ahead; and for Buyers if a specific order is flagged for review." },
   { category: "Business & listing", examples: "Information about the businesses you list, inquire about, or transact on, including business details and supporting documents." },
   { category: "Payment & transaction", examples: "Payment details, transaction records, offers, and payout status, processed by our payment providers; and, if you request a withdrawal as a Seller, the payout account details you provide (such as a bank account number, mobile financial service number, or PayPal/Wise email; see Section 07)." },
   { category: "Asset transfer records", examples: "Once a sale is paid for, records from the Transfer Room used to complete it: messages between the Buyer and Seller in that room, each asset's transfer status, and any evidence a Buyer submits if they report an issue during the inspection window." },
   { category: "Messages & support", examples: "Messages with other users and with our support team, and related records." },
   { category: "Public listing Q&A and comments", examples: "Questions & Answers a Seller writes for their own Listing, and questions and replies posted publicly in a Listing's Comments section, including the poster's name/profile." },
   { category: "Device & usage", examples: "Information about your device, browser, IP address, and how you use the Platform (pages viewed, features used)." },
-  { category: "Connected analytics", examples: "If a Seller connects a Google Analytics 4 property to their own Listing, we access aggregated, read-only performance metrics for that property only (see Section 08)." },
+  { category: "Connected accounts", examples: "If a Seller connects an account to their own Listing (Google Analytics, Google Search Console, YouTube, Google AdSense, AdMob, Stripe or WooCommerce), we read only the figures needed for that Listing, read-only: for example visitors, search clicks, channel views or monthly income (see Section 08)." },
+  { category: "Deal Room & agreements", examples: "For an offer or a Close a Deal sale: each side's acceptance of the confidentiality terms (legal name, date and version), files and questions shared in the Deal Room and a record of who opened or added what, and purchase-agreement signatures (typed legal name, time, IP address, browser and a digital fingerprint of the agreement)." },
+  { category: "Business Passport & certificates", examples: "Public records about a Listing built from Durqo's own records: checks and how they were done, connected accounts, owners shown by number only, and sales on Durqo. A Certificate of Transfer or agreement can be checked at durqo.com/verify with its code." },
+  { category: "Site activity", examples: "For signed-in users: which pages you open and for how long you're active on them, where your visit came from (for example an ad or a referring site) and your device type; plus records of actions such as listings, offers and orders. Used to run, secure and improve the Platform." },
 ];
 
 // Provider table: every row's status reflects what's actually confirmed in
@@ -274,6 +277,11 @@ const PROVIDERS: Provider[] = [
     tone: "live",
   },
   {
+    name: "Meta (Facebook)",
+    purpose: "The Meta Pixel measures visits and sign-ups that come from Durqo's Facebook ads (see Section 08).",
+    tone: "live",
+  },
+  {
     name: "Vercel",
     purpose: "Website hosting and delivery for the Platform.",
     tone: "live",
@@ -281,7 +289,7 @@ const PROVIDERS: Provider[] = [
   {
     name: "Google",
     purpose:
-      "OAuth authorization and read-only Google Analytics 4 metrics, only for a Listing whose Seller has chosen to connect their own GA4 property.",
+      "Read-only access, only when a Seller connects their own account to their Listing: Google Analytics, Google Search Console, YouTube (channel statistics and, if the Seller allows it, estimated revenue), Google AdSense or AdMob. Separately, Google Analytics and Google Tag Manager measure visits to durqo.com (see Section 08).",
     tone: "live",
   },
 ];
@@ -302,15 +310,11 @@ function ProviderTable() {
   );
 }
 
-// Cookie inventory: this is the actual, complete list from a full repo
-// grep for cookie-writing code (`cookies(`, `.cookies.set(`), not a
-// generic four-category template. Today there is exactly one cookie in
-// this app — the Supabase auth session cookie set by @supabase/ssr in
-// src/lib/supabase/server.ts (server components) and src/proxy.ts
-// (middleware, keeps the session refreshed). There is no functional,
-// analytics, or marketing cookie, and no localStorage usage, anywhere in
-// the codebase — the wishlist and cart features are both backed by
-// Supabase database tables tied to the signed-in user, not cookies.
+// Cookie inventory (30 Dec 2026, checked on durqo.com): the Supabase session,
+// durqo_ref (src/proxy.ts, Refer & Earn), Google Analytics via Google Tag
+// Manager (NEXT_PUBLIC_GTM_ID, src/app/layout.tsx) and the Meta Pixel
+// (src/lib/analytics.ts). Browser storage: ActivityTracker visit source,
+// ReferralVisitTracker visitor id, notification "seen" marks.
 function CookieTable() {
   const rows: { name: string; provider: string; purpose: string; category: string; duration: string }[] = [
     {
@@ -320,7 +324,29 @@ function CookieTable() {
       category: "Strictly necessary",
       duration: "Session, refreshed automatically while you're signed in; cleared on sign-out or expiry.",
     },
+    {
+      name: "durqo_ref",
+      provider: "Durqo (first-party)",
+      purpose: "Remembers the referral link you arrived from, so the person who referred you can be credited under Refer & Earn.",
+      category: "Functional",
+      duration: "90 days, or until it is linked to your account.",
+    },
+    {
+      name: "_ga, _ga_*",
+      provider: "Google Analytics (via Google Tag Manager)",
+      purpose: "Counts visits and how people use durqo.com, in aggregate.",
+      category: "Analytics",
+      duration: "Up to 2 years.",
+    },
+    {
+      name: "_fbp, _fbc",
+      provider: "Meta (Facebook) Pixel",
+      purpose: "Measures visits and sign-ups that come from Durqo's Facebook ads.",
+      category: "Marketing",
+      duration: "Up to 90 days.",
+    },
   ];
+
   return (
     <div className="overflow-x-auto rounded-lg border border-rule">
       <table className="w-full min-w-[640px] text-sm">
@@ -357,7 +383,10 @@ const RETENTION_ROWS: { category: string; criteria: string }[] = [
   { category: "Messages", criteria: "For as long as needed to support the transaction or support request they relate to, and afterward where needed for dispute resolution." },
   { category: "Transaction & payment records", criteria: "Retained longer than most other categories where needed to meet accounting, tax, or legal recordkeeping obligations, or to support a dispute." },
   { category: "Asset transfer records", criteria: "For as long as needed to support the sale they relate to, and afterward where needed for dispute resolution or legal requirements." },
-  { category: "Connected GA4 metrics & OAuth tokens", criteria: "Retained only while a Listing's Google Analytics connection is active; deleted when the Seller disconnects it (see Section 08)." },
+  { category: "Connected-account access (tokens and keys)", criteria: "Kept only while the connection is active; deleted when the Seller disconnects it or the business is sold (see Section 08)." },
+  { category: "Figures read from connected accounts", criteria: "Kept with the Listing and its Business Passport as the record of what was read and verified, including after a disconnect or sale." },
+  { category: "Deal Room files", criteria: "Kept for the deal and its records. Proof-of-funds documents are deleted once Durqo has reviewed them; only the result is kept." },
+  { category: "Confidentiality acceptances, agreement signatures and certificates", criteria: "Kept as the record of the deal for as long as needed to prove what was agreed and for legal and accounting purposes." },
   { category: "Support records", criteria: "For as long as reasonably necessary to resolve your request and maintain a record of our support history." },
 ];
 
@@ -482,7 +511,7 @@ export default function PrivacyPage() {
                   &ldquo;In use today&rdquo; once it has actually been implemented and verified in production.
                   See our{" "}
                   <a href="/terms#payment-fees" className="font-semibold text-brand-hover">
-                    Terms, Section 05
+                    Terms, Section 06
                   </a>{" "}
                   for the fuller description of today&rsquo;s real payment flow.
                 </p>
@@ -490,28 +519,39 @@ export default function PrivacyPage() {
 
               <Section id="cookies" num="08" title="Cookies and Analytics">
                 <p>
-                  The Platform currently uses a single cookie, described below, to keep you signed in. We do not
-                  currently set functional, analytics, or marketing cookies of any kind.
+                  durqo.com uses the cookies below. The sign-in cookie is strictly necessary. The others help us credit
+                  referrals, understand how the site is used, and measure our Facebook ads. We do not sell personal
+                  information.
                 </p>
                 <CookieTable />
                 <p>
-                  Because we don&rsquo;t currently set non-essential cookies, there is nothing beyond your
-                  browser&rsquo;s own cookie controls for you to opt out of. If that changes, we will add an
-                  in-page cookie-preference control here before any non-essential cookie is set.
+                  The site also keeps a few small notes in your browser&rsquo;s own storage (not cookies): where your
+                  first visit came from, a random visitor number used to count referral visits once, and which
+                  notifications you have already seen. They stay in your browser and you can clear them at any time.
                 </p>
-                <SubHeading>Google Analytics: two distinct things</SubHeading>
                 <p>
-                  Durqo does not currently run its own site-wide analytics tracking of durqo.com visitors beyond the
-                  session cookie above. Separately, a Seller can optionally connect their own Listing to their own
-                  Google Analytics 4 property:
+                  You can block or delete cookies in your browser settings. You can also opt out of Google Analytics with
+                  Google&rsquo;s browser add-on, and manage Facebook ad tracking in your Facebook ad settings. Blocking the
+                  sign-in cookie will stop you from staying signed in.
+                </p>
+                <SubHeading>Site activity for signed-in users</SubHeading>
+                <p>
+                  When you are signed in, Durqo records which pages you open, how long you are active on them, where your
+                  visit came from and your device type. This is used to run, secure and improve the Platform. Nothing is
+                  recorded this way for visitors who are not signed in.
+                </p>
+                <SubHeading>Accounts a Seller connects to a Listing</SubHeading>
+                <p>
+                  A Seller can connect accounts to their own Listing so its numbers are read straight from the source and
+                  verified:
                 </p>
                 <List
                   items={[
-                    "The connection uses Google's OAuth flow with a single, read-only scope (analytics.readonly), so we never request permission to edit your GA4 property.",
-                    "We store the resulting access and refresh tokens in our database, accessible only through server-side, administrative code paths, and never returned to any browser.",
-                    "We only ever display aggregated, read-only traffic metrics (page views, sessions, bounce rate, and similar) for the connected property, shown publicly on that Listing's page.",
-                    "A Seller can disconnect at any time from their listing dashboard; disconnecting revokes the Google token and deletes both the stored connection and the displayed metrics.",
-                    "A Seller can also revoke Durqo's access directly from their Google Account's third-party access settings at any time, independently of our own disconnect option.",
+                    "Google Analytics, Google Search Console, YouTube, Google AdSense and AdMob are connected through Google's sign-in with read-only permissions. Durqo can never change or post anything in them.",
+                    "Stripe is connected with a read-only restricted key and WooCommerce with a read-only key. Durqo never asks for a secret key and cannot move money.",
+                    "Durqo reads only the figures needed for the Listing (for example visitors, search clicks, channel views or monthly income), shows them on the Listing and the Business Passport, and updates them daily.",
+                    "Access tokens and keys are encrypted or stored so that only Durqo's server can use them; they are never sent to any browser.",
+                    "A Seller can disconnect at any time from the listing's edit page. Disconnecting deletes the stored access and stops all reading; the last figures read stay on the Listing until the Seller changes them. A Seller can also remove Durqo's access from their Google account's third-party access settings at any time. When a business is sold, its connections are ended.",
                   ]}
                 />
               </Section>
@@ -551,7 +591,7 @@ export default function PrivacyPage() {
                   We use administrative, technical, and organizational safeguards appropriate to the sensitivity of
                   the personal information we handle. Traffic to the Platform is encrypted in transit (HTTPS), and
                   our hosting and database providers encrypt stored data at rest as a standard feature of their
-                  infrastructure. Access to sensitive information, such as payment details and connected-analytics
+                  infrastructure. Access to sensitive information, such as payment details and connected-account
                   credentials, is restricted to what is strictly necessary to operate the Platform. However, no
                   method of transmission or storage is completely secure, and we cannot guarantee absolute
                   security.

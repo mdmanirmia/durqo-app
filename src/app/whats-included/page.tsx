@@ -111,8 +111,8 @@ function Inner({ children, className = "" }: { children: React.ReactNode; classN
 const KEY_FACTS = [
   { icon: Package, label: "Every listing must name at least one asset before it can even go live" },
   { icon: PenLine, label: "100% seller-authored - no templates, no AI-generated lists" },
-  { icon: ListChecks, label: "The exact list you see is what freezes into your Transfer Room after you pay" },
-  { icon: HeartHandshake, label: "Post-sale support terms are separate and spelled out in the seller's own words" },
+  { icon: ListChecks, label: "The exact list you see goes into your Transfer Room (and the purchase agreement, for an offer) and onto the Certificate of Transfer" },
+  { icon: HeartHandshake, label: "Post-sale support is in the seller's own words, plus 14 days of help with handover questions" },
 ];
 
 const ASSET_FIELDS = [

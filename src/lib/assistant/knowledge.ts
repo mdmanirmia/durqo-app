@@ -128,7 +128,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "offers",
     q: "Can I make an offer or negotiate the price?",
     keys: ["offer", "make an offer", "negotiate", "dam kom", "price kom", "discount", "counter", "counter offer", "bargain", "dor kosha"],
-    a: "Yes. Click Make an Offer on the listing page and enter a price below the asking price (at least $10). The seller can accept, make a counter-offer or decline, and you can counter back or withdraw. Each offer or counter-offer stays open for 72 hours. If an offer is accepted, the buyer has 7 days to pay at that price by card or in BDT, and both the buyer and the seller need a verified ID before paying. Durqo's fee is worked out on the agreed price, and the money is held by Durqo until the handover is done. Your offers are under Offers in your dashboard.",
+    a: "Yes. Click Make an Offer on the listing page and enter a price below the asking price (at least $10). The seller can accept, make a counter-offer or decline, and you can counter back or withdraw. Each offer or counter-offer stays open for 72 hours. If an offer is accepted, the buyer has 7 days to pay at that price with Stripe (USD), SSLCommerz (BDT) or Escrow.com (USD), and both the buyer and the seller need a verified ID before paying. Durqo's fee is worked out on the agreed price, and the money is held by Durqo until the handover is done. Your offers are under Offers in your dashboard.",
     links: [{ href: "/dashboard/buyer/offers", label: "Your offers" }],
   },
   {
@@ -251,15 +251,15 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
   },
   {
     id: "ga-verified",
-    q: "What does GA Verified mean?",
-    keys: ["ga verified", "google analytics", "analytics", "traffic proof", "ga"],
-    a: "The seller gave Durqo read-only access to the listing's Google Analytics account and our team reviewed the real traffic numbers shown. It's optional for sellers and helps build buyer trust.",
+    q: "What does Connected Google Analytics mean?",
+    keys: ["ga verified", "google analytics", "analytics", "traffic proof", "ga", "search console"],
+    a: "The seller connected the listing's Google Analytics or Google Search Console to Durqo (read-only). The traffic figures come straight from Google, update automatically and can't be edited by the seller, and they can be used to verify the listing's traffic. It's optional and helps build buyer trust.",
   },
   {
     id: "reviewed-by-durqo",
     q: "Are listings checked by Durqo?",
     keys: ["reviewed by durqo", "checked", "real listing", "fake", "asol", "vua", "genuine", "verified listing"],
-    a: "Every listing is manually reviewed by our team for accuracy and completeness before it's allowed to publish. A Verified seller badge means that seller's identity document was reviewed and approved.",
+    a: "Every listing is reviewed by our team before it's allowed to publish. Each check (ownership, revenue, traffic, seller identity) then shows on the listing and its Business Passport as verified or not yet, with how and when it was checked. A listing gets the Verified listing badge when every check that applies has passed. A Verified seller badge means that seller's identity document was reviewed and approved.",
   },
   {
     id: "ask-seller",
@@ -369,6 +369,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     q: "Can I connect Google AdSense or AdMob?",
     keys: ["adsense", "admob", "connect adsense", "connect admob", "ad income", "ad revenue"],
     a: "Yes. Websites can connect Google AdSense, and apps and games can connect AdMob, under Proof of Revenue (Option 2) in the Add New Business form or on your listing's Get verified card. Sign in with the Google account that owns the AdSense or AdMob account. It is read-only: Durqo reads only the estimated monthly earnings for the last 12 complete months, in US dollars as Google reports them. Revenue is verified automatically as soon as the account shows income. You can disconnect at any time.",
+  },
+  {
+    id: "buyer-id-when-needed",
+    q: "Do I need to verify my ID to buy a business?",
+    keys: ["buyer id", "verify id to buy", "kyc buyer", "id to buy", "identity to buy", "buy now id", "nda buy now"],
+    a: "Not when you buy at the asking price: pay by card, Escrow.com or in BDT, and the handover starts in your Transfer Room. No NDA or purchase agreement is needed either. You need a verified ID only for a price agreed through Make an Offer or a seller's private Close a Deal link, because the confidentiality terms (NDA) and the purchase agreement are signed in your legal name. In rare cases Durqo's risk review may ask a buyer to verify a specific order. Sellers always need a verified ID before they can withdraw.",
   },
   {
     id: "connected-data-locked",

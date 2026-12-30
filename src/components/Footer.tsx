@@ -162,6 +162,7 @@ export default function Footer() {
             <ColumnHeading>Resources</ColumnHeading>
             <ul className="flex flex-col gap-2.5 text-sm text-white/65">
               <li><Link href="/how-to-buy" className="hover:text-white">How to Buy</Link></li>
+              <li><Link href="/ways-to-buy" className="hover:text-white">Buy Now, Offer or Deal</Link></li>
               <li><Link href="/how-to-sell" className="hover:text-white">How to Sell</Link></li>
               <li><Link href="/buyer-faq" className="hover:text-white">Buyer&apos;s FAQ</Link></li>
               <li><Link href="/seller-faq" className="hover:text-white">Seller&apos;s FAQ</Link></li>

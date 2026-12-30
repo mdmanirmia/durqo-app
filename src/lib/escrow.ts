@@ -133,7 +133,7 @@ async function escrowFetch<T>(config: EscrowConfig, path: string, init?: Request
     // at Durqo's other payment options instead of the raw API string.
     if (message && /amount paid by the buyer must be at least the amount of the escrow fee/i.test(message)) {
       message =
-        "Escrow.com can't be used for this listing - their own minimum fee is larger than the purchase price. Please use one of the other payment options (Stripe, SSLCommerz, or Pay Later) instead.";
+        "Escrow.com can't be used for this listing - their own minimum fee is larger than the purchase price. Please use one of the other payment options (Stripe or SSLCommerz) instead.";
     }
 
     throw new Error(message || `Escrow.com API returned HTTP ${res.status}`);

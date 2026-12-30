@@ -16,7 +16,7 @@ const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.durqo.com").repla
 
 // Help pages that aren't in the sitemap but are public.
 const EXTRA_ROUTES = [
-  "/how-to-buy", "/how-to-sell", "/payments", "/buyer-faq", "/seller-faq", "/transfer-room", "/report-an-issue",
+  "/how-to-buy", "/ways-to-buy", "/how-to-sell", "/payments", "/buyer-faq", "/seller-faq", "/transfer-room", "/report-an-issue",
   "/verify-before-buying", "/seller-payouts", "/listing-review", "/whats-included", "/after-you-pay", "/earn", "/valuation",
 ];
 const SKIP = [/^\/listing\//, /^\/dashboard/, /^\/seller\//, /^\/api\//, /^\/zz-/];

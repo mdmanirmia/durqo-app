@@ -212,6 +212,10 @@ const FAQ_GROUPS: FaqGroup[] = [
     heading: "Paying and staying protected",
     items: [
       {
+        question: "Can I make an offer instead of paying the asking price?",
+        answer: "Yes. Use Buy Now to pay the asking price, or Make an Offer to suggest your own price; the seller can accept, counter or decline within 72 hours. Sellers can also send a buyer a private Close a Deal link. Offers and private deals need a verified ID for both sides, the confidentiality terms (NDA) and a signed purchase agreement. Every way can be paid with Stripe (USD), SSLCommerz (BDT) or Escrow.com (USD).",
+      },
+      {
         question: "Does Durqo charge buyers a fee?",
         answer: "No. Durqo does not charge buyers a marketplace fee. You pay the agreed purchase price, and any disclosed payment-provider or currency-related charges.",
       },
@@ -230,6 +234,7 @@ const FAQ_JSON_LD = {
     { q: "What kinds of online businesses can I buy on Durqo?", a: "Durqo lists businesses across 15+ categories, including Websites, E-commerce, SaaS, AI Apps & Tools, Android & iOS Apps, Domains, YouTube Channels, Social Media Accounts, Startup Business, Digital Agencies and more." },
     { q: "Does every category show the same information?", a: "No. Each category has its own Quick Statistics: a website shows monthly revenue and traffic figures, a domain shows its age and registrar, an app shows ratings and downloads, for example." },
     { q: "Can I filter listings specifically for Bangladesh?", a: "Durqo doesn't restrict listings to one country, but every listing on the marketplace supports BDT checkout for eligible Bangladesh buyers, alongside card and Escrow.com." },
+    { q: "Can I make an offer instead of paying the asking price?", a: "Yes. Use Buy Now to pay the asking price, or Make an Offer to suggest your own price; the seller can accept, counter or decline within 72 hours. Sellers can also send a buyer a private Close a Deal link. Offers and private deals need a verified ID for both sides, the confidentiality terms (NDA) and a signed purchase agreement. Every way can be paid with Stripe (USD), SSLCommerz (BDT) or Escrow.com (USD)." },
     { q: "Does Durqo charge buyers a fee?", a: "No. Durqo does not charge buyers a marketplace fee. You pay the agreed purchase price, and any disclosed payment-provider or currency-related charges." },
     { q: "How is my payment protected?", a: "Durqo holds your payment (or, for BDT payments, releases it in line with the SSLCommerz process) until the seller transfers the agreed assets and you approve the transfer in your order's Transfer Room. Escrow.com is available as an independent alternative." },
   ].map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),

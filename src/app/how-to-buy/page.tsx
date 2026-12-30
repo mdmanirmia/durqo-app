@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
+import WaysToBuy from "@/components/WaysToBuy";
 
 // Sep 13, 2026: expanded Steps 4-5 into an explicit Transfer Room step,
 // now that the Asset Transfer Room system is live for every payment channel
@@ -138,7 +139,7 @@ const STEPS = [
     n: "03",
     icon: CreditCard,
     title: "Choose how to pay",
-    body: "Pay by card (Stripe), or, if you're in Bangladesh, by bKash, Rocket, Nagad or bank card through SSLCommerz. Want extra protection on a single purchase? Choose Escrow.com instead.",
+    body: "Buying at the asking price needs no ID check: pay in USD with Stripe, in BDT with SSLCommerz if you're in Bangladesh (bKash, Rocket, Nagad, bank or card), or in USD through Escrow.com for extra protection. If you agreed a lower price through Make an Offer, both you and the seller first verify your ID, accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement; then pay the agreed price the same three ways.",
   },
   {
     n: "04",
@@ -217,7 +218,7 @@ const PAYMENT_METHODS = [
   {
     icon: ShieldCheck,
     title: "Escrow.com",
-    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself and released once you confirm you've received the business.",
+    body: "An independent, licensed escrow provider. Your full payment is held by Escrow.com itself and released once you confirm you've received the business. Available for Buy Now, accepted offers and Close a Deal.",
   },
 ];
 
@@ -291,6 +292,8 @@ export default function HowToBuyPage() {
           </Inner>
         </Container>
       </section>
+
+      <WaysToBuy />
 
       {/* STEPS */}
       <section className="border-b border-rule py-14 sm:py-16">

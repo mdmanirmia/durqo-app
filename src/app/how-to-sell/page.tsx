@@ -21,6 +21,7 @@ import {
 import { SUCCESS_FEE_TIERS, fmtRate } from "@/lib/fees";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
+import WaysToBuy from "@/components/WaysToBuy";
 
 // Sep 13, 2026: split Step 6 into an explicit Transfer Room step + a
 // payout-eligibility step, now that the Asset Transfer Room system is live
@@ -146,7 +147,7 @@ const STEPS = [
     n: "05",
     icon: MessageSquare,
     title: "Talk with interested buyers",
-    body: "Once published, your listing is visible to every buyer on Durqo, with its public Business Passport. Reply to public questions from your dashboard's Comments page, handle private messages in your inbox, and accept, counter or decline offers under Offers. Found a buyer yourself? Send them a private Close a Deal link.",
+    body: "Once published, your listing is visible to every buyer on Durqo, with its public Business Passport. Reply to public questions from your dashboard's Comments page, handle private messages in your inbox, and accept, counter or decline offers under Offers. Found a buyer yourself? Send them a private Close a Deal link. For an accepted offer or a Close a Deal sale, both sides verify their ID, accept the confidentiality terms (NDA) and sign a purchase agreement before the buyer pays; a buyer paying your asking price directly goes straight to payment.",
   },
   {
     n: "06",
@@ -304,6 +305,8 @@ export default function HowToSellPage() {
           separate from the numbered steps, because it's the single most
           important mechanism on this page: it's what actually determines
           whether and when a seller gets paid, not the sale itself. */}
+      <WaysToBuy eyebrow="Three ways your business can sell" intro="A buyer can pay your asking price, send you an offer, or you can send a buyer you already know a private Close a Deal link. Here is what each one needs." />
+
       <section className="border-b border-rule bg-brand-soft py-14 sm:py-16">
         <Container>
           <Inner>
