@@ -180,7 +180,7 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                     </p>
                   ) : (
                     <div className="mt-2 text-[13.5px] leading-6 text-ink-soft">
-                      <p>The seller has not shown Durqo their government ID yet.</p>
+                      <p>The seller has not verified their government ID with Durqo yet.</p>
                       <p className="mt-1.5 font-medium text-ink">They must do it before any deal can start, because:</p>
                       <ul className="mt-1 list-disc space-y-0.5 pl-5">
                         <li>the NDA and the purchase agreement are signed with their real legal name, and</li>
