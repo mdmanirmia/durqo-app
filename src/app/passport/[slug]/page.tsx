@@ -186,7 +186,6 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                         <li>the NDA and the purchase agreement are signed with their real legal name, and</li>
                         <li>Durqo does not pay a seller whose ID is not verified.</li>
                       </ul>
-                      <p className="mt-1.5">You can still look at the listing and ask the seller questions.</p>
                     </div>
                   )}
                 </div>
