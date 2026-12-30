@@ -175,7 +175,7 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                     <Pill tone={p.sellerIdVerified ? "ok" : "open"}>{p.sellerIdVerified ? "Verified" : "Not verified"}</Pill>
                   </div>
                   <p className="mt-2 text-justify text-[13.5px] leading-6 text-ink-soft">
-                    {p.sellerIdVerified ? "Government ID reviewed by Durqo. The seller's verified legal name is the one used on the confidentiality terms (NDA) and the purchase agreement." : "The seller has not verified their government ID with Durqo yet. It is required before a deal can start: before accepting an offer, before signing the confidentiality terms (NDA) and the purchase agreement in their legal name, and before any payout."}
+                    {p.sellerIdVerified ? "Government ID reviewed by Durqo. The seller's verified legal name is the one used on the confidentiality terms (NDA) and the purchase agreement." : "The seller hasn\'t verified their ID with Durqo yet. No deal can start until they do: the NDA and the purchase agreement are signed in their verified legal name, and Durqo doesn\'t pay a seller without it."}
                   </p>
                 </div>
               </div>

@@ -212,9 +212,9 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
           )}
           {!v.identityVerified && (
             <p>
-              <span className="font-semibold text-ink">Seller identity not verified yet.</span> The seller must verify their government ID
-              with Durqo before a deal can start: before accepting an offer, before signing the confidentiality terms (NDA) and the purchase
-              agreement in their legal name, and before any payout.
+              <span className="font-semibold text-ink">Seller identity not verified yet.</span> No deal can start until the seller verifies
+              their ID with Durqo: the NDA and the purchase agreement are signed in their verified legal name, and Durqo doesn&rsquo;t pay a
+              seller without it.
             </p>
           )}
           {ownershipOpen && (
