@@ -84,7 +84,7 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
           : expired
             ? `The last check expired${c?.expiresAt ? ` on ${dateLabel(c.expiresAt)}` : ""} and needs renewing.`
             : t === "ownership"
-              ? "Not checked by Durqo yet. Ownership is confirmed at handover in the Transfer Room, before the seller is paid."
+              ? "Durqo could not verify ownership yet. The seller has not connected an account that shows they control the business, or shared enough proof, such as documents in their verified name. Ownership is still confirmed at handover in the Transfer Room, before the seller is paid."
               : t === "revenue"
                 ? "Durqo could not verify the income yet. The seller has not connected an income source or shared enough proof, such as statements or screenshots for each month. The revenue shown is as reported by the seller."
                 : "Durqo could not verify the traffic yet. The seller has not connected Google Analytics or Search Console, or shared enough proof of visitors. The traffic shown is as reported by the seller.";
@@ -95,7 +95,7 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
         ? p.listing.revenueStatus === "pre_revenue" ? "Pre-revenue" : "No revenue"
         : noTraffic
           ? "No traffic"
-          : expired ? "Expired" : t === "ownership" ? "Not checked" : "Not verified";
+          : expired ? "Expired" : "Not verified";
     return { t, label: CHECK_LABELS[t], method: checked ? (c?.methodLabel ?? "") : "", meta, text, tone, pill };
   });
   const needed = rows.filter((r) => r.tone !== "na");

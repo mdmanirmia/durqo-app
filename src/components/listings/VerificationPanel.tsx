@@ -218,8 +218,9 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
           )}
           {ownershipOpen && (
             <p>
-              <span className="font-semibold text-ink">Ownership</span> is confirmed at handover in the Transfer Room,
-              before the seller is paid.
+              <span className="font-semibold text-ink">Ownership not verified yet.</span> The seller has not connected an account that
+              shows they control the business, or shared enough proof for Durqo to confirm it. Ownership is still confirmed at handover in
+              the Transfer Room, before the seller is paid.
             </p>
           )}
         </div>
