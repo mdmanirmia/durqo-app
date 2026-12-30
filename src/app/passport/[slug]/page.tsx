@@ -88,11 +88,16 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
               : t === "revenue"
                 ? "Durqo could not verify the income yet. The seller has not connected an income source or shared enough proof, such as statements or screenshots for each month. The revenue shown is as reported by the seller."
                 : "Durqo could not verify the traffic yet. The seller has not connected Google Analytics or Search Console, or shared enough proof of visitors. The traffic shown is as reported by the seller.";
-    const tone: "ok" | "na" | "open" = checked ? "ok" : noRevenue || noTraffic ? "na" : "open";
+    // 30 Dec 2026 (owner): a pre-revenue status that Durqo confirmed is a
+    // verified fact, so it shows like a verified check (the listing page's
+    // Verification panel already does this). "No revenue reported" was not
+    // confirmed by anyone and stays neutral.
+    const preRevenue = noRevenue && p.listing.revenueStatus === "pre_revenue";
+    const tone: "ok" | "na" | "open" = checked || preRevenue ? "ok" : noRevenue || noTraffic ? "na" : "open";
     const pill = checked
       ? "Verified"
       : noRevenue
-        ? p.listing.revenueStatus === "pre_revenue" ? "Pre-revenue" : "No revenue"
+        ? preRevenue ? "Verified: pre-revenue" : "No revenue"
         : noTraffic
           ? "No traffic"
           : expired ? "Expired" : "Not verified";
