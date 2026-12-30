@@ -12,6 +12,9 @@ export type PassportData = {
   sellerIdVerified: boolean;
   checks: (PassportCheckRow & { public_summary: string | null })[];
   ga: { status: string; connectedAt: string | null; lastSyncedAt: string | null } | null;
+  /** 30 Dec 2026: YouTube and Search Console connections too (status and dates only). */
+  yt: { status: string; connectedAt: string | null; lastSyncedAt: string | null } | null;
+  gsc: { status: string; connectedAt: string | null; lastSyncedAt: string | null } | null;
   income: { provider: string; status: string; connectedAt: string | null; lastSyncedAt: string | null }[];
   soldOnDurqoAt: string | null;
   verification: ListingVerification | null;
@@ -47,7 +50,7 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
   const ownerId = currentOwnerId(owners, l.seller_id as string);
   if (!canViewPassport(visibility, { id: user?.id ?? null, isAdmin: me?.role === "admin" }, ownerId)) return "hidden";
 
-  const [{ data: checks }, { data: ga }, { data: income }, { data: seller }, { data: sale }, verification] = await Promise.all([
+  const [{ data: checks }, { data: ga }, { data: income }, { data: seller }, { data: sale }, verification, { data: yt }, { data: gsc }] = await Promise.all([
     admin
       .from("listing_verifications")
       .select("check_type, status, method, verified_at, expires_at, ended_at, ended_reason, period_start, period_end, public_summary")
@@ -60,6 +63,8 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
       ? admin.from("orders").select("completed_at").eq("listing_id", l.id).eq("status", "completed").order("completed_at", { ascending: false }).limit(1).maybeSingle()
       : Promise.resolve({ data: null }),
     loadListingVerification(l.id as string),
+    admin.from("listing_youtube_connections").select("status, connected_at, last_synced_at").eq("listing_id", l.id).maybeSingle(),
+    admin.from("listing_gsc_connections").select("status, connected_at, last_synced_at").eq("listing_id", l.id).maybeSingle(),
   ]);
   // Step 18: the transfer certificate of a sale on Durqo, if one was issued.
   const [{ data: cert }, { data: certs }, { data: incomePoints }] = await Promise.all([
@@ -87,6 +92,8 @@ export async function loadPassport(slug: string): Promise<PassportData | "hidden
     sellerIdVerified: !!seller?.is_verified,
     checks: (checks ?? []) as PassportData["checks"],
     ga: ga ? { status: ga.status as string, connectedAt: (ga.connected_at as string) ?? null, lastSyncedAt: (ga.last_synced_at as string) ?? null } : null,
+    yt: yt ? { status: yt.status as string, connectedAt: (yt.connected_at as string) ?? null, lastSyncedAt: (yt.last_synced_at as string) ?? null } : null,
+    gsc: gsc ? { status: gsc.status as string, connectedAt: (gsc.connected_at as string) ?? null, lastSyncedAt: (gsc.last_synced_at as string) ?? null } : null,
     income: (income ?? []).map((r) => ({
       provider: r.provider as string,
       status: r.status as string,

@@ -38,7 +38,7 @@ export type PassportCheckRow = {
   public_summary?: string | null;
 };
 
-export type TimelineItem = { at: string; text: string; kind: "listing" | "check" | "connection" | "sale" };
+export type TimelineItem = { at: string; text: string; kind: "listing" | "check" | "connection" | "sale"; detail?: string };
 
 const checkName = (t: string) => CHECK_LABELS[t as CheckType] ?? t;
 
@@ -54,7 +54,7 @@ export function buildTimeline(input: {
   for (const c of input.checks) {
     if (c.verified_at && c.status !== "rejected") {
       const how = methodLabel(c.method);
-      out.push({ at: c.verified_at, text: `${checkName(c.check_type)} checked by Durqo${how ? ` (${how})` : ""}`, kind: "check" });
+      out.push({ at: c.verified_at, text: `${checkName(c.check_type)} verified`, kind: "check", ...(how ? { detail: how } : {}) });
     }
     if (c.ended_at) {
       out.push({ at: c.ended_at, text: `${checkName(c.check_type)} check ended${c.ended_reason ? `: ${c.ended_reason}` : ""}`, kind: "check" });
