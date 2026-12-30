@@ -37,7 +37,7 @@ const FAQS = [
   // (Stripe Checkout pays straight into Durqo's own balance; seller payout
   // is a manual admin step). See src/lib/fees.ts and the /terms rebuild for
   // the full accuracy pass this FAQ answer was caught by.
-  { question: "What happens to my money during a sale?", answer: "You pay by card (Stripe) or in Bangladeshi Taka (SSLCommerz) and Durqo holds the money, or through Escrow.com, which holds it itself. The seller is paid only after you approve the handover in the Transfer Room." },
+  { question: "What happens to my money during a sale?", answer: "You pay in USD with Stripe, in BDT with SSLCommerz (for buyers in Bangladesh), or in USD through Escrow.com. With Stripe and SSLCommerz Durqo holds the money; with Escrow.com, Escrow.com holds it. The seller is paid only after you approve the handover in the Transfer Room." },
   // Sep 6, 2026: aligned with the /sell page's tiered pricing (10% under
   // $50k, 7% $50k–$250k, 5% over $250k) instead of the old vague "5-10%"
   // range, which didn't name the middle tier or the boundaries.

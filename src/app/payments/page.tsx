@@ -297,7 +297,7 @@ export default function PaymentsPage() {
         </Container>
       </section>
 
-      <WaysToBuy className="border-b border-rule py-14 sm:py-16" intro="How you pay depends on how you buy. Buy Now can use card, Taka or Escrow.com. Offers and private deals are paid by card or Taka after the paperwork is signed." />
+      <WaysToBuy className="border-b border-rule py-14 sm:py-16" intro="You can pay in USD or BDT. Durqo uses Stripe (USD), SSLCommerz (BDT, the payment gateway for buyers in Bangladesh) and Escrow.com (USD). Buy Now can use all three. Offers and private deals are paid with Stripe or SSLCommerz after the paperwork is signed." />
 
       {/* HOW YOUR PAYMENT IS HELD */}
       <section className="border-b border-rule bg-paper-sunk py-14 sm:py-16">

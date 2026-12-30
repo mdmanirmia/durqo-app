@@ -68,7 +68,7 @@ const WAYS: Way[] = [
     },
     steps: [
       "Press Buy Now on the listing.",
-      "Pay by card, in Taka (SSLCommerz) or through Escrow.com.",
+      "Pay in USD with Stripe or Escrow.com, or in BDT with SSLCommerz (for buyers in Bangladesh).",
       "The Transfer Room opens and the seller hands over each asset.",
     ],
     needs: {
@@ -78,7 +78,7 @@ const WAYS: Way[] = [
       agreement: { yes: false, text: "Not needed" },
     },
     time: "No waiting. Pay when you are ready.",
-    pay: "Card, Taka or Escrow.com",
+    pay: "Stripe (USD), SSLCommerz (BDT) or Escrow.com (USD)",
   },
   {
     key: "make-an-offer",
@@ -105,7 +105,7 @@ const WAYS: Way[] = [
       agreement: { yes: true, text: "Required" },
     },
     time: "Each offer is open 72 hours. 7 days to pay once agreed.",
-    pay: "Card or Taka",
+    pay: "Stripe (USD) or SSLCommerz (BDT)",
   },
   {
     key: "close-a-deal",
@@ -132,7 +132,7 @@ const WAYS: Way[] = [
       agreement: { yes: true, text: "Required" },
     },
     time: "The link works 14 days. 14 days to pay once accepted.",
-    pay: "Card or Taka",
+    pay: "Stripe (USD) or SSLCommerz (BDT)",
   },
 ];
 
@@ -265,7 +265,7 @@ export default function WaysToBuy({
 
         <p className="mx-auto mt-5 max-w-[80ch] text-center text-xs leading-relaxed text-ink-faint">
           Buy Now: if Durqo&rsquo;s automatic risk check flags a payment, Durqo may ask the buyer to verify their ID
-          before the sale goes ahead. Escrow.com is available only at the asking price.
+          before the sale goes ahead. SSLCommerz is the payment gateway for buyers in Bangladesh. Escrow.com is available only at the asking price.
         </p>
 
         <div className="mt-10 rounded-2xl border border-rule bg-paper-raised p-6 sm:p-8">

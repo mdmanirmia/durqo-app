@@ -139,7 +139,7 @@ const STEPS = [
     n: "03",
     icon: CreditCard,
     title: "Choose how to pay",
-    body: "Buying at the asking price needs no ID check: pay by card (Stripe), or, if you're in Bangladesh, by bKash, Rocket, Nagad or bank card through SSLCommerz, or choose Escrow.com for extra protection. If you agreed a lower price through Make an Offer, both you and the seller first verify your ID, accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement; offers are paid by card or in BDT.",
+    body: "Buying at the asking price needs no ID check: pay in USD with Stripe, in BDT with SSLCommerz if you're in Bangladesh (bKash, Rocket, Nagad, bank or card), or in USD through Escrow.com for extra protection. If you agreed a lower price through Make an Offer, both you and the seller first verify your ID, accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement; offers are paid with Stripe (USD) or SSLCommerz (BDT).",
   },
   {
     n: "04",
