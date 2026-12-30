@@ -253,7 +253,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "ga-verified",
     q: "What does Connected Google Analytics mean?",
     keys: ["ga verified", "google analytics", "analytics", "traffic proof", "ga", "search console"],
-    a: "The seller connected the listing's Google Analytics or Google Search Console to Durqo (read-only). The traffic figures come straight from Google, update automatically and can't be edited by the seller, and they can be used to verify the listing's traffic. It's optional and helps build buyer trust.",
+    a: "The seller connected the listing's Google Analytics or Google Search Console to Durqo (read-only). The traffic figures come straight from Google, update automatically and can't be edited by the seller, and they can be used to verify the listing's traffic. If Search Console shows the seller as a verified owner of the website and the site matches the listing, business ownership is verified automatically too (Google Analytics alone doesn't verify ownership). It's optional and helps build buyer trust.",
   },
   {
     id: "reviewed-by-durqo",
