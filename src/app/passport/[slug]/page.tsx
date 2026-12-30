@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, CircleDashed, Clock, FileCheck2, KeyRound, Link2, Lock, MinusCircle, ShieldCheck, TrendingUp } from "lucide-react";
+import { ArrowRight, BadgeCheck, CircleDashed, Lock, MinusCircle, ShieldCheck } from "lucide-react";
 import PassportSettings from "@/components/dashboard/PassportSettings";
 import type { IncomeSeries } from "@/lib/passport";
 import { loadPassport } from "@/lib/passport.server";
-import { VISIBILITY_LABEL, buildTimeline, currentChecks } from "@/lib/passport";
+import { buildTimeline, currentChecks } from "@/lib/passport";
 import { ACTIVE_CHECKS, CHECK_LABELS, dateLabel, periodLabel } from "@/lib/verification";
 import { CATEGORY_MAP } from "@/lib/categories";
 
@@ -110,97 +110,68 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
   const sourceState = (st: string) =>
     st === "active" ? { text: "Connected", ok: true } : st === "ended" ? { text: "Ended at the sale", ok: false } : st === "disconnected" ? { text: "Ended", ok: false } : { text: "Needs reconnecting", ok: false };
 
+  const lastChecked = rows
+    .map((r) => p.verification?.checks[r.t]?.verifiedAt)
+    .filter((d): d is string => !!d)
+    .sort()
+    .pop();
+
   return (
     <main className="dash-bg min-h-screen">
-      <section className="relative overflow-hidden bg-[radial-gradient(50%_80%_at_50%_0%,rgba(16,185,129,0.26),transparent_65%),linear-gradient(170deg,#0B1324,#0E1A30)] px-4 pb-28 pt-12 text-center text-white md:pt-16">
-        <div className="mx-auto max-w-3xl">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-200 ring-1 ring-white/15">
-            <FileCheck2 size={13} /> Business Passport
+      <section className="bg-[radial-gradient(45%_90%_at_50%_0%,rgba(16,185,129,0.20),transparent_70%),linear-gradient(175deg,#0B1324,#0E1A30)] px-4 pb-24 pt-12 text-center text-white md:pt-14">
+        <div className="mx-auto max-w-2xl">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300/90">Business Passport</p>
+          <h1 className="mt-3 text-balance text-[1.9rem] font-bold leading-tight tracking-tight md:text-[2.4rem]">{p.listing.title}</h1>
+          <p className="mt-3 text-sm text-white/65">
+            {category} <span className="px-1.5 text-white/30">|</span> Listed {dateLabel(p.listing.createdAt)} <span className="px-1.5 text-white/30">|</span> {statusText}
+            {changedHands && (
+              <>
+                <span className="px-1.5 text-white/30">|</span> Owner {p.owners[p.owners.length - 1].no} now
+              </>
+            )}
           </p>
-          <h1 className="mx-auto mt-5 max-w-3xl text-balance text-3xl font-bold leading-tight tracking-tight md:text-[2.75rem]">{p.listing.title}</h1>
-          <div className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-medium">
-            <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">{category}</span>
-            <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">Listed {dateLabel(p.listing.createdAt)}</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">
-              <span className={`h-1.5 w-1.5 rounded-full ${p.listing.status === "published" ? "bg-emerald-400" : "bg-white/50"}`} /> {statusText}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <span
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ring-1 ${
+                allDone ? "bg-emerald-500/15 text-emerald-200 ring-emerald-400/30" : "bg-white/[0.06] text-white/80 ring-white/15"
+              }`}
+            >
+              <ShieldCheck size={16} /> {allDone ? "Verified listing" : `${done} of ${needed.length} checks verified`}
             </span>
-            {changedHands && <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-white/85 ring-1 ring-white/10">Owner {p.owners[p.owners.length - 1].no} now</span>}
+            {p.listing.slug && p.listing.status === "published" && (
+              <Link href={`/listing/${p.listing.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0B1324] transition hover:bg-emerald-50">
+                View the listing <ArrowRight size={14} />
+              </Link>
+            )}
           </div>
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-6 text-white/70">
-            What Durqo checked about this business, how and when, plus a dated timeline. Built only from Durqo&rsquo;s own records.
-          </p>
-
-          <div className="mx-auto mt-7 max-w-2xl rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/15 backdrop-blur sm:p-5">
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <span className={`grid h-10 w-10 place-items-center rounded-xl ${allDone ? "bg-emerald-500 text-white" : "bg-white/10 text-emerald-200"}`}>
-                <ShieldCheck size={20} />
-              </span>
-              <p className="text-lg font-bold">{allDone ? "Verified listing" : `${done} of ${needed.length} checks done`}</p>
-            </div>
-            <div className="mx-auto mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-emerald-400" style={{ width: `${needed.length ? Math.round((done / needed.length) * 100) : 0}%` }} />
-            </div>
-            <ul className="mt-4 flex flex-wrap justify-center gap-2 text-xs">
-              {rows.map((r) => (
-                <li key={r.t} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ring-1 ${r.tone === "ok" ? "bg-emerald-500/15 text-emerald-200 ring-emerald-400/30" : "bg-white/[0.05] text-white/70 ring-white/10"}`}>
-                  {r.tone === "ok" ? <BadgeCheck size={13} /> : r.tone === "na" ? <MinusCircle size={13} /> : <CircleDashed size={13} />}
-                  <span className="font-semibold">{r.label}</span>
-                  <span className="opacity-80">· {r.pill}</span>
-                </li>
-              ))}
-              <li className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ring-1 ${p.sellerIdVerified ? "bg-emerald-500/15 text-emerald-200 ring-emerald-400/30" : "bg-white/[0.05] text-white/70 ring-white/10"}`}>
-                <ShieldCheck size={13} />
-                <span className="font-semibold">Seller identity</span>
-                <span className="opacity-80">· {p.sellerIdVerified ? "Verified" : "Not yet"}</span>
-              </li>
-            </ul>
-          </div>
-
-          {p.listing.slug && p.listing.status === "published" && (
-            <Link href={`/listing/${p.listing.slug}`} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#0B1324] shadow-sm transition hover:bg-emerald-50">
-              View the listing <ArrowRight size={15} />
-            </Link>
-          )}
         </div>
       </section>
 
-      <div className="relative mx-auto -mt-16 max-w-5xl space-y-6 px-4 pb-14">
-        <Card icon={<BadgeCheck size={18} />} title="What Durqo checked" sub="Each check shows how it was done, when, and the months its numbers cover.">
-          <ul className="space-y-3">
+      <div className="relative mx-auto -mt-12 max-w-3xl space-y-5 px-4 pb-14">
+        <Card title="What Durqo checked" sub={lastChecked ? `Last check ${dateLabel(lastChecked)}` : "How each check was done, when, and the months it covers."}>
+          <ul className="divide-y divide-rule">
             {rows.map((r) => (
-              <li key={r.t} className={`rounded-xl border p-4 sm:p-5 ${r.tone === "ok" ? "border-brand/25 bg-brand-soft/30" : "border-rule bg-paper-raised"}`}>
-                <div className="flex items-start gap-3.5">
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${r.tone === "ok" ? "bg-brand text-white" : "bg-paper-sunk text-ink-faint"}`}>
-                    {r.tone === "ok" ? <BadgeCheck size={17} /> : r.tone === "na" ? <MinusCircle size={17} /> : <CircleDashed size={17} />}
-                  </span>
+              <li key={r.t} className="py-4 first:pt-0 last:pb-0">
+                <div className="flex items-start gap-3">
+                  <StatusIcon tone={r.tone} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[15px] font-bold text-ink">{r.label}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <p className="text-[15px] font-semibold text-ink">{r.label}</p>
                       <Pill tone={r.tone}>{r.pill}</Pill>
                     </div>
-                    {(r.method || r.meta.length > 0) && (
-                      <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                        {r.method && <span className="rounded-md bg-ink/[0.06] px-2 py-1 font-semibold text-ink">{r.method}</span>}
-                        {r.meta.map((m) => (
-                          <span key={m} className="inline-flex items-center gap-1 rounded-md bg-paper-sunk px-2 py-1 text-ink-soft">
-                            <Clock size={11} /> {m}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    {r.method && <p className="mt-1 text-[13px] font-medium text-ink">{r.method}</p>}
+                    {r.meta.length > 0 && <p className="mt-0.5 text-xs text-ink-faint">{r.meta.join("  ·  ")}</p>}
                     {r.text && <p className="mt-2 text-justify text-[13.5px] leading-6 text-ink-soft">{r.text}</p>}
                   </div>
                 </div>
               </li>
             ))}
-            <li className={`rounded-xl border p-4 sm:p-5 ${p.sellerIdVerified ? "border-brand/25 bg-brand-soft/30" : "border-rule bg-paper-raised"}`}>
-              <div className="flex items-start gap-3.5">
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${p.sellerIdVerified ? "bg-brand text-white" : "bg-paper-sunk text-ink-faint"}`}>
-                  <ShieldCheck size={17} />
-                </span>
+            <li className="py-4 last:pb-0">
+              <div className="flex items-start gap-3">
+                <StatusIcon tone={p.sellerIdVerified ? "ok" : "open"} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[15px] font-bold text-ink">{changedHands ? "Seller identity at the last sale" : "Seller identity"}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <p className="text-[15px] font-semibold text-ink">{changedHands ? "Seller identity at the last sale" : "Seller identity"}</p>
                     <Pill tone={p.sellerIdVerified ? "ok" : "open"}>{p.sellerIdVerified ? "Verified" : "Not yet"}</Pill>
                   </div>
                   <p className="mt-2 text-justify text-[13.5px] leading-6 text-ink-soft">
@@ -212,24 +183,25 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
           </ul>
         </Card>
 
-        <Card icon={<Link2 size={18} />} title="Connected to Durqo" sub="Read-only connections. Their numbers are read straight from the source and updated every day.">
+        <Card title="Connected to Durqo" sub="Read-only. Numbers come straight from the source and update every day.">
           {sources.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-rule-strong px-4 py-5 text-center text-sm text-ink-soft">No accounts connected yet.</p>
+            <p className="text-sm text-ink-soft">No accounts connected yet.</p>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="divide-y divide-rule">
               {sources.map((x) => {
                 const st = sourceState(x.status);
                 return (
-                  <li key={x.name} className="rounded-xl border border-rule bg-paper-raised p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-ink">{x.name}</p>
-                      <Pill tone={st.ok ? "ok" : "open"}>{st.text}</Pill>
+                  <li key={x.name} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                    <div>
+                      <p className="text-sm font-semibold text-ink">
+                        {x.name} <span className="font-normal text-ink-faint">· {x.what}</span>
+                      </p>
+                      <p className="text-xs text-ink-faint">
+                        {x.connectedAt ? `Connected ${dateLabel(x.connectedAt)}` : ""}
+                        {x.lastSyncedAt ? `${x.connectedAt ? "  ·  " : ""}Last read ${dateLabel(x.lastSyncedAt)}` : ""}
+                      </p>
                     </div>
-                    <p className="mt-1 text-xs text-ink-soft">{x.what}</p>
-                    <p className="mt-2 text-xs text-ink-faint">
-                      {x.connectedAt ? `Connected ${dateLabel(x.connectedAt)}` : ""}
-                      {x.lastSyncedAt ? `${x.connectedAt ? " · " : ""}last read ${dateLabel(x.lastSyncedAt)}` : ""}
-                    </p>
+                    <Pill tone={st.ok ? "ok" : "open"}>{st.text}</Pill>
                   </li>
                 );
               })}
@@ -238,47 +210,47 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
         </Card>
 
         {p.incomeHistory.length > 0 && (
-          <Card icon={<TrendingUp size={18} />} title="Income read from connected accounts" sub="Monthly totals Durqo read directly from the business's own accounts, not typed by the seller.">
+          <Card title="Income read from connected accounts" sub="Monthly totals read directly from the business's own accounts, not typed by the seller.">
             {p.incomeHistory.map((h) => (
               <IncomeChart key={h.currency} h={h} />
             ))}
           </Card>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
-          <Card icon={<KeyRound size={18} />} title="Owners on Durqo" sub="Shown by number only. No owner's name or personal details are ever on the Passport.">
-            <ol className="space-y-2.5">
-              {p.owners.map((o) => (
-                <li key={o.no} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rule bg-paper-raised px-4 py-3 text-sm">
-                  <span className="flex items-center gap-3">
-                    <span className={`grid h-9 w-9 place-items-center rounded-full text-sm font-bold ${o.until ? "bg-paper-sunk text-ink-soft" : "bg-brand text-white"}`}>{o.no}</span>
-                    <span>
-                      <b className="text-ink">Owner {o.no}</b>
-                      <span className="block text-xs text-ink-soft">
-                        {o.via === "bought_on_durqo" ? "Bought on Durqo" : "Listed it on Durqo"} · {dateLabel(o.since)}
-                        {o.until ? ` to ${dateLabel(o.until)}` : " to now"}
-                      </span>
+        <Card title="Owners on Durqo" sub="Shown by number only. No owner's name or personal details are on the Passport.">
+          <ol className="divide-y divide-rule">
+            {p.owners.map((o) => (
+              <li key={o.no} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 text-sm">
+                <span className="flex items-center gap-3">
+                  <span className={`grid h-8 w-8 place-items-center rounded-full text-xs font-bold ${o.until ? "bg-paper-sunk text-ink-soft" : "bg-brand-soft text-brand-strong"}`}>{o.no}</span>
+                  <span>
+                    <span className="font-semibold text-ink">Owner {o.no}</span>
+                    <span className="block text-xs text-ink-faint">
+                      {o.via === "bought_on_durqo" ? "Bought on Durqo" : "Listed it on Durqo"} · {dateLabel(o.since)}
+                      {o.until ? ` to ${dateLabel(o.until)}` : " to now"}
                     </span>
                   </span>
-                  {o.certificateCode ? (
-                    <Link href={`/verify/${o.certificateCode}`} className="text-xs font-semibold text-brand-strong hover:underline">
-                      Certificate {o.certificateCode}
-                    </Link>
-                  ) : !o.until ? (
-                    <Pill tone="ok">Current owner</Pill>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          </Card>
+                </span>
+                {o.certificateCode ? (
+                  <Link href={`/verify/${o.certificateCode}`} className="text-xs font-semibold text-brand-strong hover:underline">
+                    Certificate {o.certificateCode}
+                  </Link>
+                ) : !o.until ? (
+                  <Pill tone="ok">Current owner</Pill>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </Card>
 
-          <Card icon={<Clock size={18} />} title="Timeline" sub="Every check, connection and sale, newest first.">
-            <ol className="relative space-y-4 before:absolute before:bottom-1 before:left-[7px] before:top-1 before:w-px before:bg-rule">
-              {timeline.map((e, i) => (
-                <li key={i} className="relative pl-7">
-                  <span className={`absolute left-0 top-1 h-[15px] w-[15px] rounded-full border-[3px] border-paper-raised ${e.kind === "sale" ? "bg-gold" : e.kind === "check" ? "bg-brand" : e.kind === "connection" ? "bg-sky-500" : "bg-ink-faint"} ring-1 ring-rule`} />
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">{dateLabel(e.at)}</p>
-                  <p className="text-sm font-semibold text-ink">
+        <Card title="Timeline" sub="Every check, connection and sale, newest first.">
+          <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-rule">
+            {timeline.map((e, i) => (
+              <li key={i} className="relative grid gap-x-4 pl-6 sm:grid-cols-[110px_1fr] sm:pl-6">
+                <span className={`absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full ring-[3px] ring-paper-raised ${e.kind === "sale" ? "bg-gold" : e.kind === "check" ? "bg-brand" : "bg-ink-faint"}`} />
+                <p className="text-xs text-ink-faint sm:pt-0.5">{dateLabel(e.at)}</p>
+                <div>
+                  <p className="text-sm font-medium text-ink">
                     {e.text}
                     {e.kind === "sale" && p.certificateCode && (
                       <Link href={`/verify/${p.certificateCode}`} className="ml-2 text-xs font-semibold text-brand-strong hover:underline">
@@ -287,39 +259,37 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                     )}
                   </p>
                   {e.detail && <p className="text-xs leading-5 text-ink-soft">{e.detail}</p>}
-                </li>
-              ))}
-            </ol>
-          </Card>
-        </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Card>
 
-        <div className="flex items-start gap-3 rounded-2xl border border-rule bg-paper-raised px-5 py-4 text-xs leading-5 text-ink-soft">
-          <Lock size={15} className="mt-0.5 shrink-0 text-ink-faint" />
-          <p className="text-justify">
-            Built only from Durqo&rsquo;s own records: checks Durqo made, accounts connected to Durqo and sales completed on Durqo. A check
-            covers what was seen at that time; numbers can change after it. Every Business Passport on Durqo is public; only Durqo can hide one.
-          </p>
-        </div>
+        <p className="px-1 text-justify text-xs leading-5 text-ink-faint">
+          <Lock size={12} className="mr-1 inline -translate-y-px" />
+          Built only from Durqo&rsquo;s own records: checks Durqo made, accounts connected to Durqo and sales completed on Durqo. A check covers
+          what was seen at that time; numbers can change after it. Every Business Passport on Durqo is public; only Durqo can hide one.
+        </p>
         {p.viewerIsOwner && changedHands && <PassportSettings listingId={p.listing.id} slug={p.listing.slug} initial={p.visibility} />}
-        {p.viewerIsOwner && !changedHands && (
-          <p className="text-center text-xs text-ink-soft">
-            Who can see this: <b className="text-ink">{VISIBILITY_LABEL[p.visibility]}</b>
-          </p>
-        )}
       </div>
     </main>
   );
 }
 
-function Card({ icon, title, sub, children }: { icon: React.ReactNode; title: string; sub?: string; children: React.ReactNode }) {
+function StatusIcon({ tone }: { tone: "ok" | "na" | "open" }) {
   return (
-    <section className="rounded-2xl border border-rule bg-paper-raised p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_16px_36px_-22px_rgba(15,23,42,0.30)] sm:p-7">
-      <div className="mb-5 flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">{icon}</span>
-        <div>
-          <h2 className="text-lg font-bold leading-7 text-ink">{title}</h2>
-          {sub && <p className="text-[13px] leading-5 text-ink-soft">{sub}</p>}
-        </div>
+    <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${tone === "ok" ? "bg-brand text-white" : "bg-paper-sunk text-ink-faint"}`}>
+      {tone === "ok" ? <BadgeCheck size={14} /> : tone === "na" ? <MinusCircle size={14} /> : <CircleDashed size={14} />}
+    </span>
+  );
+}
+
+function Card({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-rule bg-paper-raised px-5 py-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-24px_rgba(15,23,42,0.35)] sm:px-7 sm:py-6">
+      <div className="mb-4 border-b border-rule pb-3">
+        <h2 className="text-base font-bold text-ink">{title}</h2>
+        {sub && <p className="mt-0.5 text-xs text-ink-faint">{sub}</p>}
       </div>
       {children}
     </section>
@@ -329,8 +299,8 @@ function Card({ icon, title, sub, children }: { icon: React.ReactNode; title: st
 function Pill({ tone, children }: { tone: "ok" | "na" | "open"; children: React.ReactNode }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
-        tone === "ok" ? "bg-brand text-white" : tone === "na" ? "bg-paper-sunk text-ink-soft" : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+        tone === "ok" ? "bg-brand-soft text-brand-strong" : tone === "na" ? "bg-paper-sunk text-ink-soft" : "bg-amber-50 text-amber-800"
       }`}
     >
       {children}
