@@ -125,7 +125,7 @@ function Inner({ children, className = "" }: { children: React.ReactNode; classN
 const KEY_FACTS = [
   { icon: AlertTriangle, label: "Reporting an issue instantly freezes the transfer - nothing releases until it's resolved" },
   { icon: Clock, label: "Issues can only be reported during your 7-day inspection window" },
-  { icon: ShieldCheck, label: "A Durqo admin reviews every report personally" },
+  { icon: ShieldCheck, label: "The seller is asked to answer within 72 hours, then a Durqo admin reviews and decides" },
   { icon: Mail, label: "You and the seller are both emailed the outcome, whichever way it goes" },
 ];
 

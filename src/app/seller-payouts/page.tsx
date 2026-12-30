@@ -165,7 +165,7 @@ const STATUS_FLOW = [
 
 const STATUS_BRANCHES = [
   { icon: AlertTriangle, label: "Action required", body: "Durqo needs something from you - usually a payout-detail fix. The 3–5 day clock pauses until it's resolved." },
-  { icon: PauseCircle, label: "On hold", body: "A dispute or compliance check paused the request. The clock pauses here too, same as Action required." },
+  { icon: PauseCircle, label: "On hold", body: "A buyer reported an issue, or Durqo's automatic risk check flagged the paid order, so that money waits for a person at Durqo to review it. Your Earnings page shows how much is on hold, and you're emailed when it's released." },
   { icon: XCircle, label: "Rejected", body: "The request didn't go through. Any orders it had claimed are released back into your available balance." },
   { icon: Ban, label: "Cancelled", body: "You can cancel it yourself - but only while it's still Requested or Under review, before Durqo starts processing it." },
 ];

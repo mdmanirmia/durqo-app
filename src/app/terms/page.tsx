@@ -89,7 +89,7 @@ import { fmtUSD } from "@/lib/format";
 // src/lib/payment-terms.ts's own updated comment. The "How payment works
 // today" footnote below was corrected to describe this split by rail
 // instead of lumping Stripe and SSLCommerz together.
-const EFFECTIVE_DATE = "September 13, 2026";
+const EFFECTIVE_DATE = "December 30, 2026";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Durqo",
@@ -115,15 +115,16 @@ const SECTIONS = [
   { id: "definitions", num: "02", title: "Definitions" },
   { id: "eligibility", num: "03", title: "Eligibility & Account Registration" },
   { id: "buying-selling", num: "04", title: "The Buying and Selling Process" },
-  { id: "payment-fees", num: "05", title: "Payment & Success Fee" },
-  { id: "disputes", num: "06", title: "Cancellations, Refunds & Disputes" },
-  { id: "conduct", num: "07", title: "Prohibited Conduct" },
-  { id: "ip", num: "08", title: "Intellectual Property" },
-  { id: "liability", num: "09", title: "Disclaimers & Limitation of Liability" },
-  { id: "indemnification", num: "10", title: "Indemnification" },
-  { id: "termination", num: "11", title: "Suspension & Termination" },
-  { id: "changes", num: "12", title: "Changes to These Terms" },
-  { id: "governing-law", num: "13", title: "Governing Law & Contact" },
+  { id: "verification", num: "05", title: "Verification, Connected Accounts & Business Passport" },
+  { id: "payment-fees", num: "06", title: "Payment & Success Fee" },
+  { id: "disputes", num: "07", title: "Cancellations, Refunds & Disputes" },
+  { id: "conduct", num: "08", title: "Prohibited Conduct" },
+  { id: "ip", num: "09", title: "Intellectual Property" },
+  { id: "liability", num: "10", title: "Disclaimers & Limitation of Liability" },
+  { id: "indemnification", num: "11", title: "Indemnification" },
+  { id: "termination", num: "12", title: "Suspension & Termination" },
+  { id: "changes", num: "13", title: "Changes to These Terms" },
+  { id: "governing-law", num: "14", title: "Governing Law & Contact" },
 ] as const;
 
 function Section({
@@ -435,9 +436,22 @@ export default function TermsPage() {
                       purchases a Listing.
                     </>,
                     <>
-                      <strong className="text-ink">Success Fee:</strong> the commission Durqo charges a Seller
+                      <strong className="text-ink">Offer:</strong> a price below the asking price that a Buyer
+                    proposes through Make an Offer, or a price a Seller and Buyer agreed and set in a private
+                    Close a Deal link.
+                  </>,
+                  <>
+                    <strong className="text-ink">Deal Room:</strong> the private space on the Platform where a Buyer
+                    and Seller share documents and questions about an accepted Offer.
+                  </>,
+                  <>
+                    <strong className="text-ink">Business Passport:</strong> the public page for each Listing that
+                    shows what Durqo checked about the business, how and when, built from Durqo&rsquo;s own records.
+                  </>,
+                  <>
+                    <strong className="text-ink">Success Fee:</strong> the commission Durqo charges a Seller
                       when a Listing successfully sells, calculated as a percentage of the final sale price set
-                      out in Section 5. Buyers are never charged a Durqo commission.
+                      out in Section 6. Buyers are never charged a Durqo commission.
                     </>,
                   ]}
                 />
@@ -479,9 +493,62 @@ export default function TermsPage() {
                     "Buyers acknowledge that acquiring an online business carries inherent risk, and that Durqo does not guarantee the future performance of any business purchased through the Platform.",
                   ]}
                 />
-              </Section>
+                            <SubHeading>4.3 Buying at the asking price</SubHeading>
+              <List
+                items={[
+                  "A Buyer may buy a Listing at its asking price by card (Stripe), in Bangladeshi Taka (SSLCommerz) or through Escrow.com. No identity verification, confidentiality terms or purchase agreement is needed for this, unless Durqo's risk review asks for verification on a specific order.",
+                  "After payment, the handover happens in the Transfer Room described in Section 6.",
+                ]}
+              />
+              <SubHeading>4.4 Offers</SubHeading>
+              <List
+                items={[
+                  "A Buyer may propose a lower price with Make an Offer (at least $10). The Seller may accept, make a counter-offer or decline, and the Buyer may counter or withdraw. Each offer or counter-offer stays open for 72 hours.",
+                  "Before an offer can be accepted or paid, both the Buyer and the Seller must have a verified identity (government ID reviewed by Durqo), because the confidentiality terms and the purchase agreement are signed in their legal names.",
+                  "After an offer is accepted, the Buyer has 7 days to pay the agreed price, only after both sides have signed the purchase agreement (4.6). Offers are paid by card or in Bangladeshi Taka, not through Escrow.com. The Success Fee is calculated on the agreed price.",
+                  "An open or accepted offer closes automatically if the Listing is taken down or sold.",
+                ]}
+              />
+              <SubHeading>4.5 Close a Deal (private deals)</SubHeading>
+              <List
+                items={[
+                  "A Seller who has agreed a price with a Buyer they found themselves may create a private Close a Deal link for a live Listing. The link is valid for 14 days and may be cancelled by the Seller at any time.",
+                  "The Buyer must have a verified identity to accept the link. The deal then follows the same path as an accepted offer: the Deal Room and confidentiality terms, the signed purchase agreement, payment held through Durqo, the Transfer Room and payout. The Success Fee is the same as for any sale on Durqo, and the Buyer pays no Durqo fee.",
+                ]}
+              />
+              <SubHeading>4.6 The Deal Room, confidentiality terms and purchase agreement</SubHeading>
+              <List
+                items={[
+                  "For an accepted offer or a Close a Deal sale, both sides accept Durqo's mutual confidentiality terms (the NDA shown in the Deal Room) under their legal names before the Deal Room opens. Information shared there may be used only to evaluate and complete the deal and must not be disclosed to anyone else.",
+                  "Files in the Deal Room are stored privately and open only through Durqo. Every opening, upload and question is recorded and shown to both sides.",
+                  "Durqo prepares a purchase agreement from the deal itself: both sides' verified legal names, the business and the assets included, the agreed price, Durqo's fee and the handover through the Transfer Room. Both sides sign electronically by typing their legal name; Durqo records the time, IP address and a digital fingerprint (SHA-256) of the agreement. Anyone can check an agreement at durqo.com/verify with its code.",
+                  "The confidentiality terms and the purchase agreement are between the Buyer and the Seller. Durqo runs the Deal Room and keeps the records, but is not a party to the sale.",
+                ]}
+              />
+              <SubHeading>4.7 Completing a sale</SubHeading>
+              <List
+                items={[
+                  "When the Buyer approves the transfer, ownership passes to the Buyer and Durqo issues a Certificate of Transfer. It names the business, both sides and the date, but not the price, and can be checked at durqo.com/verify with its code. The sale is recorded in the Business Passport.",
+                  "Both sides receive an after-sale checklist (passwords, accounts, backups and removing old access). The Seller helps with the Buyer's handover questions for 14 days, in addition to any post-sale support stated in the Listing.",
+                  "After a sale, the Buyer and Seller may each leave a review of the other.",
+                ]}
+              />
+            </Section>
 
-              <Section id="payment-fees" num="05" title="Payment & Success Fee">
+            <Section id="verification" num="05" title="Verification, Connected Accounts & Business Passport">
+              <List
+                items={[
+                  "Every Listing is reviewed by Durqo before it is published. Verification is not mandatory to publish; Buyers see what has and has not been verified, check by check: business ownership, revenue when the business earns income, and traffic when it has traffic.",
+                  "A Listing shows the Verified listing badge only when every check that applies to it has passed. Badges and verification can never be bought, including through any membership or paid placement.",
+                  "A check is done either from an account the Seller connected (read-only, such as Google Analytics, Google Search Console, YouTube, Stripe or WooCommerce) or by Durqo's own review of access given to support@durqo.com, documents, a screen recording or a live video call. Each check shows its method, the date and the period its numbers cover.",
+                  "By connecting an account, a Seller authorises Durqo to read the data needed for the Listing (for example visitors, search clicks, channel views or monthly income), show those numbers on the Listing and the Business Passport, and use them to verify the Listing. Durqo never changes anything in a connected account. While an account is connected, the numbers read from it are updated daily and cannot be edited by hand. A Seller may disconnect at any time; connections end when the business is sold.",
+                  "Verification confirms the evidence seen at the dates shown. It is not a guarantee of future income, traffic or performance, and it does not replace the Buyer's own due diligence. Durqo may ask for stronger proof, record a new check, or end a check if the evidence changes or turns out to be misleading.",
+                  "Every Listing has a public Business Passport built only from Durqo's records: the checks, connected accounts, owners shown by number only, and sales completed on Durqo. Sellers cannot hide it; only Durqo can. After a sale on Durqo, the Passport passes to the new owner.",
+                ]}
+              />
+            </Section>
+
+              <Section id="payment-fees" num="06" title="Payment & Success Fee">
                 <p className="text-left font-medium text-ink">
                   List for free. Pay a {SUCCESS_FEE_RANGE_LABEL} Success Fee only when your business sells.
                   Standard transaction costs included. Buyers pay no Durqo marketplace commission.
@@ -558,7 +625,7 @@ export default function TermsPage() {
                   ))}
                 </ol>
                 <p className="text-left text-xs leading-relaxed text-ink-faint">
-                  This Transfer Room process is what Section 6 refers to when it describes a sale as
+                  This Transfer Room process is what Section 7 refers to when it describes a sale as
                   &ldquo;final&rdquo; and how a dispute raised during the inspection window is handled.
                 </p>
 
@@ -626,14 +693,30 @@ export default function TermsPage() {
                     </div>
                   ))}
                 </div>
-              </Section>
+                            <SubHeading>Optional services for Sellers</SubHeading>
+              <List
+                items={[
+                  "Featured placement: a Seller may pay to show a live Listing in the homepage's Featured listings section for 7 days. It is a promotion only and has no effect on review, verification or badges.",
+                  <>
+                    Refer &amp; Earn: every account can share a referral link. Its rules, including how commissions are earned and
+                    withdrawn, are on the{" "}
+                    <a href="/earn" className="font-semibold text-brand-hover">
+                      Refer &amp; Earn page
+                    </a>
+                    .
+                  </>,
+                ]}
+              />
+            </Section>
 
-              <Section id="disputes" num="06" title="Cancellations, Refunds & Disputes">
+              <Section id="disputes" num="07" title="Cancellations, Refunds & Disputes">
                 <List
                   items={[
                     "Once the Buyer has marked the Seller's assets received in the Transfer Room and approved the transfer, the sale is final.",
                     "During the Transfer Room's inspection window, a Buyer who finds a problem with what was actually transferred should report an issue in the Transfer Room instead of approving it; Durqo reviews reported issues before the sale is treated as final.",
-                    "Refunds are granted only in cases of confirmed fraud, material misrepresentation, or a Seller's breach of the agreed transfer terms.",
+                    "When a Buyer reports an issue in the Transfer Room, the Seller is asked to respond within 72 hours, and the payout stays on hold while Durqo reviews it. Every report, answer, decision and hold is recorded with its date.",
+                  "Durqo runs an automatic risk check on every paid order and may hold a Seller's payout when the risk is high or the payment is flagged, until a person at Durqo reviews it and releases the hold with a written note.",
+                  "Refunds are granted only in cases of confirmed fraud, material misrepresentation, or a Seller's breach of the agreed transfer terms.",
                     "Any dispute relating to a transaction must be reported to Durqo within 7 days of the transaction's completion; disputes reported after this window may not be eligible for resolution through the Platform.",
                     "Where a dispute cannot be resolved directly between the Buyer and Seller, Durqo may, at its discretion and without obligation to do so, review the available evidence and help mediate a resolution, including through Stripe's own payment-dispute process where applicable.",
                   ]}
@@ -645,7 +728,7 @@ export default function TermsPage() {
                 </p>
                 <SubHeading>Transactions completed through Escrow.com</SubHeading>
                 <p className="text-left text-sm text-ink-soft">
-                  Section 5 describes Escrow.com, an independent third-party escrow option. Before Escrow.com
+                  Section 6 describes Escrow.com, an independent third-party escrow option. Before Escrow.com
                   releases funds, a Buyer with concerns about the assets should raise them during Escrow.com&rsquo;s
                   own inspection period, since it is Escrow.com, not Durqo, that controls release of the funds it holds
                   during that window. Once Escrow.com has released funds to the Seller, the sale is final in the
@@ -656,7 +739,7 @@ export default function TermsPage() {
                 </p>
               </Section>
 
-              <Section id="conduct" num="07" title="Prohibited Conduct">
+              <Section id="conduct" num="08" title="Prohibited Conduct">
                 <p>When using the Platform, you must not:</p>
                 <List
                   items={[
@@ -670,7 +753,7 @@ export default function TermsPage() {
                 />
               </Section>
 
-              <Section id="ip" num="08" title="Intellectual Property">
+              <Section id="ip" num="09" title="Intellectual Property">
                 <p>
                   All content on the Platform, including the Durqo name, logo, trademarks, design, text, and
                   underlying software, is the property of Durqo or its licensors, and is protected by
@@ -685,7 +768,7 @@ export default function TermsPage() {
                 </p>
               </Section>
 
-              <Section id="liability" num="09" title="Disclaimers & Limitation of Liability">
+              <Section id="liability" num="10" title="Disclaimers & Limitation of Liability">
                 <p>
                   The Platform is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis. To the
                   fullest extent permitted by law:
@@ -704,7 +787,7 @@ export default function TermsPage() {
                 </p>
               </Section>
 
-              <Section id="indemnification" num="10" title="Indemnification">
+              <Section id="indemnification" num="11" title="Indemnification">
                 <p>
                   You agree to indemnify and hold Durqo, its officers, employees, and affiliates harmless from
                   any claim, loss, liability, or expense (including reasonable legal fees) arising out of your
@@ -713,7 +796,7 @@ export default function TermsPage() {
                 </p>
               </Section>
 
-              <Section id="termination" num="11" title="Suspension & Termination">
+              <Section id="termination" num="12" title="Suspension & Termination">
                 <p>
                   We reserve the right to suspend or terminate any account that violates these Terms, including
                   for fraudulent activity, repeated misrepresentation in a Listing, or abuse of other users or
@@ -724,7 +807,7 @@ export default function TermsPage() {
                 <p>You may close your own account at any time by contacting us, subject to any obligations from transactions already in progress.</p>
               </Section>
 
-              <Section id="changes" num="12" title="Changes to These Terms">
+              <Section id="changes" num="13" title="Changes to These Terms">
                 <p>
                   We may update these Terms from time to time to reflect changes to the Platform or applicable
                   law. When we make material changes, we will update the effective date at the top of this page.
@@ -733,7 +816,7 @@ export default function TermsPage() {
                 </p>
               </Section>
 
-              <Section id="governing-law" num="13" title="Governing Law & Contact">
+              <Section id="governing-law" num="14" title="Governing Law & Contact">
                 <p>
                   These Terms are governed by the laws of Newfoundland and Labrador and the applicable federal
                   laws of Canada, without regard to conflict-of-law principles, except where mandatory local

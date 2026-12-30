@@ -262,7 +262,7 @@ const FAQ_PAIRS: { q: string; a: string }[] = [
   },
   {
     q: "Can buyers submit offers I can negotiate?",
-    a: "Durqo currently uses a direct-purchase model rather than a formal offer and counter-offer system. Buyers can review the listing and contact the seller with relevant questions before deciding whether to purchase at the displayed price.",
+    a: "Yes. Buyers can buy at your asking price, or press Make an Offer to propose a lower one. You can accept, counter or decline, and each offer stays open for 72 hours. To accept, you need a verified ID; then you and the buyer accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement, and the buyer has 7 days to pay. If you found a buyer yourself, you can send them a private Close a Deal link.",
   },
   {
     q: "What happens during listing review?",
@@ -624,18 +624,17 @@ type SellingStep = {
   link?: { href: string; label: string };
 };
 
-// Every step is phrased against the direct-purchase model Durqo actually
-// runs today - no "offer," "counter-offer" or negotiation language, since
-// no such feature exists in the checkout/listing code.
+// 30 Dec 2026: buyers can buy at the asking price or make an offer (Step 12),
+// and sellers can send a private Close a Deal link (Step 16).
 const SELLING_STEPS: SellingStep[] = [
   { n: "01", icon: UserPlus, title: "Create your seller account", body: "Register with your email address and confirm your account. Creating an account and submitting a listing does not require an upfront fee." },
   { n: "02", icon: DollarSign, title: "Estimate your business value", body: "Use Durqo's free valuation tool as a starting reference, then choose an asking price you can explain using the business's revenue, profit, traffic and transferable assets.", link: { href: "/valuation", label: "Get a free valuation" } },
-  { n: "03", icon: FileText, title: "Build your listing", body: "Add the business description, category, financial information, traffic data, operating requirements, asking price and everything included in the sale." },
+  { n: "03", icon: FileText, title: "Build your listing", body: "Add the business description, category, financial information, traffic data, operating requirements, asking price and everything included in the sale. Save a draft any time and preview it as buyers will see it. Connect Google Analytics, Search Console, YouTube, Stripe or WooCommerce to have your numbers verified automatically." },
   { n: "04", icon: ClipboardCheck, title: "Submit it for review", body: "Durqo reviews the listing for completeness, clarity and compliance with its current listing requirements, and may request corrections before publishing.", link: { href: "/listing-review", label: "How listings are reviewed" } },
-  { n: "05", icon: Globe, title: "Reach potential buyers", body: "Once approved, the listing becomes visible to buyers in Bangladesh and other countries. Interested buyers can review it and message you before deciding to purchase." },
-  { n: "06", icon: ShoppingCart, title: "Buyer completes the purchase", body: "The buyer pays the listed price through one of Durqo's supported payment methods. The required payment must be received and verified before the asset-transfer stage begins.", link: { href: "/payments", label: "View payment & withdrawal details" } },
+  { n: "05", icon: Globe, title: "Reach potential buyers", body: "Once approved, the listing and its public Business Passport become visible to buyers in Bangladesh and other countries. Interested buyers can message you, ask questions, or make an offer you can accept, counter or decline." },
+  { n: "06", icon: ShoppingCart, title: "Buyer completes the purchase", body: "The buyer pays your asking price, or the price agreed through an offer (after both of you verify your ID, accept the confidentiality terms and sign the purchase agreement). The required payment must be received and verified before the asset-transfer stage begins.", link: { href: "/payments", label: "View payment & withdrawal details" } },
   { n: "07", icon: Handshake, title: "Transfer the agreed assets", body: "The Transfer Room opens only after the required full payment has been received and verified. A partial or initial payment does not unlock asset transfer. Submit each agreed asset separately so the buyer can inspect and confirm what they have received.", link: { href: "#transfer-room", label: "How the Transfer Room works" } },
-  { n: "08", icon: Wallet, title: "Complete the sale and request payout", body: "After the buyer approves the completed transfer and any required review is finished, eligible earnings become available. Complete identity verification before your first withdrawal, then request payment." },
+  { n: "08", icon: Wallet, title: "Complete the sale and request payout", body: "After the buyer approves the completed transfer and any required review is finished, a Certificate of Transfer is issued and eligible earnings become available. Complete identity verification before your first withdrawal, then request payment." },
 ];
 
 const LISTING_REVIEW_OUTCOMES = [
@@ -773,7 +772,7 @@ const FAQ_GROUPS: FaqGroup[] = [
     heading: "Buyer communication and listing review",
     items: [
       { question: "Will international buyers actually see my listing?", answer: "A published listing is visible to buyers browsing Durqo from any country, alongside buyers in Bangladesh. Visibility does not guarantee buyer interest or a sale." },
-      { question: "Can buyers submit offers I can negotiate?", answer: "Durqo currently uses a direct-purchase model rather than a formal offer and counter-offer system. Buyers can review the listing and contact the seller with relevant questions before deciding whether to purchase at the displayed price." },
+      { question: "Can buyers submit offers I can negotiate?", answer: "Yes. Buyers can buy at your asking price, or press Make an Offer to propose a lower one. You can accept, counter or decline, and each offer stays open for 72 hours. To accept, you need a verified ID; then you and the buyer accept the confidentiality terms (NDA) in a private deal room and sign a purchase agreement, and the buyer has 7 days to pay. If you found a buyer yourself, you can send them a private Close a Deal link." },
       { question: "What happens during listing review?", answer: "Durqo checks a submitted listing for completeness, internal consistency and compliance with current requirements before publishing, and may request corrections or additional information first." },
       { question: "What does due diligence involve?", answer: "A buyer may review relevant financial, traffic, operational, ownership and asset information before completing a purchase. Share only what is accurate, relevant and lawful to disclose." },
     ],

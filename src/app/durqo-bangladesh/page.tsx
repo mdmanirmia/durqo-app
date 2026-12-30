@@ -277,8 +277,8 @@ const BUYER_STEPS = [
 
 const LISTING_REVIEW = [
   { title: "Submit your listing", sub: "Add your business data, numbers and assets.", icon: Send },
-  { title: "Checked by hand", sub: "Our team manually reviews and verifies your data.", icon: ClipboardCheck },
-  { title: "Goes live", sub: "Published only after verification.", icon: CheckCircle2 },
+  { title: "Reviewed by Durqo", sub: "Our team reviews every listing; connect your data or send proof to get verified.", icon: ClipboardCheck },
+  { title: "Goes live", sub: "Published after review; buyers see what has been verified, check by check.", icon: CheckCircle2 },
 ];
 
 const SELLER_STATS = [
@@ -330,7 +330,7 @@ const ASSET_STATUS = {
 
 const PROBLEMS: { audience: "For Buyers" | "For Sellers"; title: string; problem: string; solution: string }[] = [
   { audience: "For Buyers", title: "Paying in Taka", problem: "Global marketplaces only take USD cards or wires.", solution: "Pay in BDT with Bank Transfer, bKash, Nagad, Rocket, or card, along with USD." },
-  { audience: "For Buyers", title: "Trusting the numbers", problem: "Can the listing numbers be trusted?", solution: "Every listing is checked by hand, and its business data is verified before it goes live." },
+  { audience: "For Buyers", title: "Trusting the numbers", problem: "Can the listing numbers be trusted?", solution: "Every listing is reviewed before it goes live, and each check shows how and when it was verified. Connected numbers come straight from the source." },
   { audience: "For Buyers", title: "Receiving every asset", problem: "You've paid, but will every asset arrive?", solution: "The Transfer Room tracks every asset, with 7 days to inspect." },
   { audience: "For Buyers", title: "If something is wrong", problem: "Assets are missing or not as promised.", solution: "Report an issue. Payment stays on hold and the seller is not paid until Durqo reviews it." },
   { audience: "For Sellers", title: "Reaching buyers abroad", problem: "It's hard to reach buyers outside Bangladesh.", solution: "Your listing is seen by buyers in Bangladesh and other countries, across 16 categories." },
