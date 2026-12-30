@@ -18,6 +18,7 @@ import {
   type CheckType,
   type RevenueStatus,
 } from "@/lib/verification";
+import { notifyCheckVerified } from "@/lib/verification-notify.server";
 
 // Listing verification framework: admin-only actions (Dec 26, 2026).
 // Every decision is a new history row (listing_verifications) plus an
@@ -296,6 +297,7 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
     expires_at: expiresAt,
   });
   if (error) throw new Error(error.message);
+  await notifyCheckVerified(listing.id, input.type, input.method, false);
   await resolveDoneRequests(admin, listing.id);
   if (acceptedDocIds.length) {
     await admin

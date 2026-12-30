@@ -16,6 +16,7 @@ import YouTubeConnectInForm from "@/components/listings/form/YouTubeConnectInFor
 const NO_MONTHS: string[] = [];
 const NOOP = () => {};
 import { connectNames } from "@/lib/income-sources";
+import { CATEGORIES } from "@/lib/categories";
 
 // Seller's "Get your listing verified" card on the listing edit page.
 // 28 Dec 2026 (owner): one tab per check (Ownership, Revenue, Traffic). Each
@@ -156,6 +157,11 @@ export default function GetVerifiedCard({
   const [tab, setTab] = useState<CheckType>(tabs[0] ?? "ownership");
   const [openCheck, setOpenCheck] = useState<CheckType | null>(null);
   const g = ownershipGuide(category);
+  // 30 Dec 2026 (owner: "all category wise toh all option dekhabe"): every
+  // category whose listing form has Google Analytics and Search Console
+  // (hasSeoData) gets those connections as verification options too, for
+  // ownership as well as traffic, not only websites and e-commerce.
+  const seo = CATEGORIES.find((c) => c.id === category)?.hasSeoData ?? false;
   const gaConnected = gaStatus === "active";
   const waiting = (t: CheckType) =>
     videos.some((v) => v.status === "pending" && v.checks.includes(t)) || (t === "ownership" && ownershipDocs.some((d) => d.status === "pending"));
@@ -170,6 +176,7 @@ export default function GetVerifiedCard({
       <Mail size={14} /> I&rsquo;ve added Durqo: email support@durqo.com
     </a>
   );
+  const emailDoneNote = <p className="mt-2 text-xs text-ink-faint">Durqo&rsquo;s team then checks it and emails you when it&rsquo;s verified.</p>;
   const call = (t: CheckType) => (
     <Method key={`call-${t}`} n={0} icon={<Video size={16} />} title="Live video call with Durqo">
       <p>{t === "ownership" ? g.liveCall : t === "revenue" ? "Open where the money arrives (bank, bKash, AdSense, store) and show the months you list." : "Open your analytics or platform statistics and show visitors for the months you list."} About 15 minutes; Durqo emails you to choose a time.</p>
@@ -183,10 +190,29 @@ export default function GetVerifiedCard({
 
   const panels: Record<string, ReactNode[]> = {
     ownership: [
+      seo ? (
+        <Method key="m0" n={0} icon={<Plug size={16} />} title="Connect Google Search Console" tag="Automatic">
+          <p className="mb-2">
+            If Google shows you as a verified owner of the website and it matches your listing&rsquo;s website, business ownership is
+            verified automatically, straight away.
+          </p>
+          <GscConnectInForm draftId={listingId} ensureDraft={async () => listingId} compact />
+        </Method>
+      ) : null,
+      seo ? (
+        <Method key="m0b" n={0} icon={<Plug size={16} />} title="Connect Google Analytics">
+          <p>
+            Status: <b className={gaConnected ? "text-brand-strong" : "text-ink"}>{gaConnected ? "connected" : gaStatus ? "needs reconnecting" : "not connected"}</b>.
+            Durqo&rsquo;s team then checks ownership in it (traffic is verified automatically).
+          </p>
+          {gaLink}
+        </Method>
+      ) : null,
       g.access ? (
-        <Method key="m1" n={0} icon={<KeyRound size={16} />} title="Give Durqo access" tag="Strongest">
+        <Method key="m1" n={0} icon={<KeyRound size={16} />} title="Give Durqo access" tag={seo ? undefined : "Strongest"}>
           <p>{g.access}</p>
-          {category === "websites" ? gaLink : emailDone("Access added for ownership check")}
+          {emailDone("Access added for ownership check")}
+          {emailDoneNote}
         </Method>
       ) : null,
       <Method key="m2" n={0} icon={<FileText size={16} />} title="Documents or screenshots">
@@ -200,13 +226,14 @@ export default function GetVerifiedCard({
       call("ownership"),
     ],
     revenue: [
-      <Method key="m4" n={0} icon={<Plug size={16} />} title="Connect where your money arrives" tag="Strongest">
-        <p>{connectNames(category) || "Stripe"}: income is then read automatically and kept up to date.</p>
+      <Method key="m4" n={0} icon={<Plug size={16} />} title="Connect where your money arrives" tag="Automatic">
+        <p>{connectNames(category) || "Stripe"}: income is then read and verified automatically, straight away, and kept up to date.</p>
         <IncomeConnectSection listingId={listingId} conns={incomeConns} bare category={category} />
       </Method>,
       <Method key="m5" n={0} icon={<KeyRound size={16} />} title="Give Durqo view access">
         <p>Add <b>support@durqo.com</b> as a viewer in AdSense, your store or payment dashboard. Durqo checks the income there.</p>
         {emailDone("Access added for revenue check")}
+        {emailDoneNote}
       </Method>,
       <Method key="m6" n={0} icon={<Video size={16} />} title="Screen recording (Loom)">
         <p className="mb-1">Best for income paid to a bank, bKash or Nagad.</p>
@@ -216,22 +243,23 @@ export default function GetVerifiedCard({
       call("revenue"),
     ],
     traffic: [
-      <Method key="m7" n={0} icon={<Plug size={16} />} title="Connect Google Analytics" tag="Strongest">
+      <Method key="m7" n={0} icon={<Plug size={16} />} title="Connect Google Analytics" tag="Automatic">
         <p>
-          Visitors are then read automatically. Status:{" "}
+          Visitors are then read and traffic is verified automatically, straight away. Status:{" "}
           <b className={gaConnected ? "text-brand-strong" : "text-ink"}>{gaConnected ? "connected" : gaStatus ? "needs reconnecting" : "not connected"}</b>
         </p>
         {gaLink}
       </Method>,
       // 28 Dec 2026 (owner): Search Console can be connected too (websites and other SEO categories).
-      category === "websites" || category === "e-commerce" ? (
-        <Method key="m7b" n={0} icon={<Plug size={16} />} title="Connect Google Search Console">
+      seo ? (
+        <Method key="m7b" n={0} icon={<Plug size={16} />} title="Connect Google Search Console" tag="Automatic">
           <GscConnectInForm draftId={listingId} ensureDraft={async () => listingId} compact />
         </Method>
       ) : null,
       <Method key="m8" n={0} icon={<KeyRound size={16} />} title="Give Durqo view access">
         <p>Add <b>support@durqo.com</b> as a viewer in Google Analytics or Google Search Console.</p>
         {emailDone("Access added for traffic check")}
+        {emailDoneNote}
       </Method>,
       <Method key="m9" n={0} icon={<Video size={16} />} title="Screen recording (Loom)">
         <RecordingForm listingId={listingId} check="traffic" />
@@ -326,6 +354,22 @@ export default function GetVerifiedCard({
         {state(t) === "verified" && (
           <p className="flex items-center gap-2 rounded-xl border border-brand/30 bg-brand-soft/50 px-4 py-3 text-sm text-ink">
             <CheckCircle2 size={16} className="text-brand-strong" /> {CHECK_LABELS[t]} is verified. You can send newer proof any time.
+          </p>
+        )}
+        {/* 30 Dec 2026 (owner): say plainly what is instant and what waits for Durqo's review. */}
+        {state(t) !== "verified" && waiting(t) && (
+          <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-ink">
+            <Clock3 size={16} className="mt-0.5 shrink-0 text-[#B45309]" />
+            <span>
+              <b>In review.</b> Durqo&rsquo;s team is checking what you sent. You&rsquo;ll get an email as soon as it&rsquo;s verified, or if
+              Durqo needs something else. Your listing stays live in the meantime.
+            </span>
+          </p>
+        )}
+        {state(t) !== "verified" && !waiting(t) && !(t !== "ownership" && connected[t as "revenue" | "traffic"]) && (
+          <p className="rounded-xl border border-rule bg-paper px-4 py-3 text-[13px] leading-5 text-ink-soft">
+            <b className="text-ink">How long it takes:</b> options marked <b className="text-ink">Automatic</b> verify straight away when you
+            connect. Everything else is reviewed by Durqo&rsquo;s team, and you&rsquo;ll get an email as soon as it&rsquo;s verified.
           </p>
         )}
         {reqs.length > 0 && (

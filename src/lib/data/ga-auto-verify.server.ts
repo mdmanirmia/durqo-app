@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyCheckVerified } from "@/lib/verification-notify.server";
 
 // 26 Dec 2026 (owner): connecting Google Analytics verifies traffic
 // automatically, with no admin step. Runs after every successful GA sync
@@ -41,4 +42,5 @@ export async function autoVerifyTrafficFromGa(listingId: string, now: Date = new
     public_summary: "Visitors and page views for the last 90 days, up to the latest day (updated daily).",
     expires_at: null,
   });
+  await notifyCheckVerified(listingId, "traffic", "ga4_connected", true);
 }

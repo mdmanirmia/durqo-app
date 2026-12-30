@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAccessToken } from "@/lib/google-analytics";
 import { writeConnectedIncomeToListing, writeConnectedTopVideos } from "@/lib/data/listing-connections.server";
 import { channelMatchesUrl, fetchMyChannel, fetchYtTotals, publicChannelUrl, ytRevenueVerifiable, type YtTotals } from "@/lib/youtube-connect";
+import { notifyCheckVerified } from "@/lib/verification-notify.server";
 
 // 28 Dec 2026 (owner): a connected YouTube channel verifies traffic (views)
 // and, for monetized channels where the seller allowed it, revenue,
@@ -41,6 +42,7 @@ async function autoVerify(listingId: string, type: "traffic" | "revenue", t: YtT
     public_summary: summary,
     expires_at: null,
   });
+  await notifyCheckVerified(listingId, type, "youtube_connected", true);
 }
 
 export async function syncYouTubeConnection(listingId: string): Promise<YtTotals | null> {
