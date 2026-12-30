@@ -106,14 +106,16 @@ export default async function PassportPage({ params }: { params: Promise<{ slug:
                       ? `The last check expired${c?.expiresAt ? ` on ${dateLabel(c.expiresAt)}` : ""} and needs renewing.`
                       : t === "ownership"
                         ? "Not checked by Durqo yet. Ownership is confirmed at handover in the Transfer Room, before the seller is paid."
-                        : "Not checked by Durqo yet. Numbers on the listing are reported by the seller.";
+                        : t === "revenue"
+                          ? "Not verified. The seller hasn't connected an income source or given Durqo enough proof (such as statements or screenshots for each month) to confirm the income, so the revenue shown is as reported by the seller."
+                          : "Not verified. The seller hasn't connected Google Analytics or Search Console or given Durqo enough proof to confirm the visitors, so the traffic shown is as reported by the seller.";
               const badge = checked
                 ? { text: "Checked", on: true }
                 : noRevenue
                   ? { text: p.listing.revenueStatus === "pre_revenue" ? "Pre-revenue" : "No revenue", on: false }
                   : noTraffic
                     ? { text: "No traffic", on: false }
-                    : { text: expired ? "Expired" : "Not checked", on: false };
+                    : { text: expired ? "Expired" : t === "ownership" ? "Not checked" : "Not verified", on: false };
               return (
                 <li key={t} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
                   <div className="min-w-0 flex-1">

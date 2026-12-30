@@ -205,8 +205,9 @@ export default function VerificationPanel({ v }: { v: ListingVerification }) {
           {revenueLine && <p>{revenueLine}</p>}
           {reported.length > 0 && (
             <p>
-              <span className="font-semibold text-ink">Reported by the seller:</span>{" "}
-              {names(reported.map((t) => CHECK_LABELS[t].toLowerCase()))}. Durqo shows these as the seller gave them.
+              <span className="font-semibold text-ink">Not verified:</span>{" "}
+              {names(reported.map((t) => CHECK_LABELS[t].toLowerCase()))}. The seller hasn&rsquo;t connected the source or given Durqo
+              enough proof to confirm {reported.length > 1 ? "them" : "it"}, so these numbers are shown as reported by the seller.
             </p>
           )}
           {!v.identityVerified && (
