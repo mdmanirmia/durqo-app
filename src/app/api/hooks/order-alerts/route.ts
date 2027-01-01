@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendOrderAlerts } from "@/lib/order-alerts";
 import { sendBuyerCheckoutReminders } from "@/lib/buyer-checkout-reminders";
+import { expireUnpaidOrders } from "@/lib/unpaid-order-expiry";
 import { sendValuationFollowups } from "@/lib/valuation-followups";
 import { syncReferralCommissions } from "@/lib/referrals";
 import { sendListingShareGuides } from "@/lib/listing-share-guide";
@@ -36,6 +37,13 @@ export async function POST() {
     await sendBuyerCheckoutReminders(admin);
   } catch (err) {
     console.error("[hooks/order-alerts] buyer reminders failed:", err);
+  }
+  // 31 Dec 2026: unpaid checkouts close automatically after 3 days
+  // (10 for Escrow.com) - src/lib/unpaid-order-expiry.ts, migration 137.
+  try {
+    await expireUnpaidOrders(admin);
+  } catch (err) {
+    console.error("[hooks/order-alerts] unpaid expiry failed:", err);
   }
   // Dec 21, 2026: follow-up to Free Valuation leads after about 2 days
   // (src/lib/valuation-followups.ts).

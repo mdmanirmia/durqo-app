@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { CANCEL_REASON_LABEL, cancelReasonLabel } from "@/lib/cancel-reasons";
 
-describe("order cancel reasons (migration 099)", () => {
-  const sql = readFileSync("supabase/migrations/099_order_cancel_reasons.sql", "utf8");
-  const block = sql.slice(sql.indexOf("cancel_reason in ("), sql.indexOf(")),"));
+describe("order cancel reasons (migrations 099 and 137)", () => {
+  // 137 replaced the check constraint with the current list (adds unpaid_expired).
+  const sql = readFileSync("supabase/migrations/137_order_paid_at_and_unpaid_expiry.sql", "utf8");
+  const start = sql.indexOf("add constraint orders_cancel_reason_check");
+  const block = sql.slice(start, sql.indexOf("));", start));
   const allowed = [...block.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
 
   it("has a label for every reason the database accepts", () => {

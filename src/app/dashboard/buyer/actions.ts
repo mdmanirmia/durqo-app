@@ -5,7 +5,6 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
-import { getUserEmails } from "@/lib/notifications";
 import { COUNTRY_MAP } from "@/lib/countries";
 
 // 2026-09-12 dashboard audit fix: this page's form previously had no
@@ -144,31 +143,9 @@ export async function cancelOrder(orderId: string) {
   revalidatePath("/dashboard/seller/orders");
   revalidatePath("/dashboard/seller");
 
-  // Best-effort: let the seller know, same as every other order-affecting
-  // event in this app (admin decisions, transfer disputes) already does.
-  try {
-    const admin = createAdminClient();
-    if (admin) {
-      const { data: listing } = await admin.from("listings").select("title, slug").eq("id", order.listing_id).maybeSingle();
-      const title = listing?.title ?? "your listing";
-      const listingSlug = listing?.slug ?? (order.listing_id as string);
-      const emails = await getUserEmails(admin, [order.seller_id as string]);
-      const sellerEmail = emails[order.seller_id as string];
-      if (sellerEmail) {
-        const hdrs = await headers();
-        const host = hdrs.get("host");
-        const origin = host ? `${host.includes("localhost") ? "http" : "https"}://${host}` : "https://www.durqo.com";
-        await sendEmail(
-          sellerEmail,
-          `An order for "${title}" was cancelled`,
-          `<p>The buyer cancelled their order for "${title}" before paying - no action needed on your end.</p>
-           <p><a href="${origin}/listing/${listingSlug}">View your listing</a></p>`
-        );
-      }
-    }
-  } catch (err) {
-    console.error("[buyer] cancelOrder seller notification failed:", err);
-  }
+  // 31 Dec 2026 (owner): the seller is no longer emailed here. Sellers only
+  // hear about an order once it is paid (paid_at, migration 137), so an
+  // unpaid checkout being cancelled is not news to them.
 
   return { ok: true };
 }

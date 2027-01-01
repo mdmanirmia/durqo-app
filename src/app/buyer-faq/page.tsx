@@ -236,7 +236,8 @@ const FAQ_GROUPS = [
       },
       {
         question: "Can I cancel an order before I pay?",
-        answer: "Yes. Nothing is charged until you complete checkout, so you can simply leave the payment page without confirming.",
+        answer:
+          "Yes. Nothing is charged until you complete checkout, so you can simply leave the payment page or press Cancel order in your Orders page. A checkout that isn't paid is closed automatically after 3 days (10 days for Escrow.com, because bank wires take longer), and the business stays available, so you can start again any time.",
       },
     ],
   },

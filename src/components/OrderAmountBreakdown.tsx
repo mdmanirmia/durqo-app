@@ -44,6 +44,7 @@ export default function OrderAmountBreakdown({
   sslcommerzBdtAmount,
   sslcommerzRate,
   orderStatus,
+  paidAt,
 }: {
   paymentChannel: string | null;
   onlineChargeUsd: number | undefined;
@@ -51,12 +52,30 @@ export default function OrderAmountBreakdown({
   sslcommerzBdtAmount: number | undefined;
   sslcommerzRate: number | undefined;
   orderStatus?: string;
+  /** paid_at (migration 137); undefined when the caller doesn't know it. */
+  paidAt?: string | null;
 }) {
   const isSslcommerz = paymentChannel === "bangladesh_gateway";
   const hasRemainder = typeof remainderUsd === "number" && remainderUsd > 0;
   const hasBdt = isSslcommerz && typeof sslcommerzBdtAmount === "number" && typeof sslcommerzRate === "number";
 
   if (!hasRemainder && !hasBdt) return null;
+
+  // 31 Dec 2026 (owner): an unpaid checkout must never read as "Charged".
+  if (orderStatus === "requested" || orderStatus === "awaiting_payment" || (orderStatus === "cancelled" && paidAt === null)) {
+    return (
+      <div className="mt-1 flex flex-col gap-0.5 text-xs font-normal normal-case text-ink-faint">
+        <span className="font-semibold text-[#B45309]">Not paid - no money has been received for this order.</span>
+        {hasBdt && (
+          <span>
+            Checkout was for {fmtBDT(sslcommerzBdtAmount)}
+            {typeof onlineChargeUsd === "number" ? ` (≈ ${fmtUSD(onlineChargeUsd)})` : ""}
+            {hasRemainder ? `, with ${fmtUSD(remainderUsd!)} more to pay later` : ""}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="mt-1 flex flex-col gap-0.5 text-xs font-normal normal-case text-ink-faint">

@@ -371,6 +371,12 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     a: "Yes. Websites can connect Google AdSense, and apps and games can connect AdMob, under Proof of Revenue (Option 2) in the Add New Business form or on your listing's Get verified card. Sign in with the Google account that owns the AdSense or AdMob account. It is read-only: Durqo reads only the estimated monthly earnings for the last 12 complete months, in US dollars as Google reports them. Revenue is verified automatically as soon as the account shows income. You can disconnect at any time.",
   },
   {
+    id: "unpaid-orders",
+    q: "A buyer started checkout but the order isn't paid. What happens?",
+    keys: ["awaiting payment", "not paid", "unpaid", "did the buyer pay", "checkout", "order status", "charged"],
+    a: "A seller sees an order only once the buyer's payment has been received and confirmed: then the seller is emailed that the listing sold and the Transfer Room opens. An unpaid checkout never shows to the seller and closes automatically after 3 days (10 days for Escrow.com). Never hand anything over to someone who says they've paid outside Durqo.",
+  },
+  {
     id: "buyer-id-when-needed",
     q: "Do I need to verify my ID to buy a business?",
     keys: ["buyer id", "verify id to buy", "kyc buyer", "id to buy", "identity to buy", "buy now id", "nda buy now"],
