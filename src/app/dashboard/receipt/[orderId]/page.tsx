@@ -26,6 +26,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ orderI
   if (!order) notFound();
 
   const viewerSide: "buyer" | "seller" = order.buyer_id === user.id ? "buyer" : "seller";
+  // 31 Dec 2026: a seller has no receipt for an order that was never paid.
+  if (viewerSide === "seller" && !order.paid_at) notFound();
 
   const [{ data: listing }, { data: buyerProfile }, { data: sellerProfile }, { data: balanceRow }] = await Promise.all([
     supabase.from("listings").select("title").eq("id", order.listing_id).maybeSingle(),

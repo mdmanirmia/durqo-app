@@ -140,6 +140,11 @@ const FAQ_GROUPS = [
         ),
       },
       {
+        question: "How do I know a buyer has really paid?",
+        answer:
+          "An order appears in your Orders page only once the buyer's payment has been received and confirmed by Durqo. At that moment you get an email that your listing has sold and the Transfer Room opens. A buyer who only started checkout, or who tells you outside Durqo that they have paid, is not a paid order: never hand anything over until the order shows in your dashboard and the Transfer Room is open.",
+      },
+      {
         question: "What exactly is the Transfer Room?",
         answer: (
           <>

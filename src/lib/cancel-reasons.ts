@@ -6,7 +6,8 @@ export type CancelReason =
   | "bdt_payment_cancelled"
   | "buyer_cancelled"
   | "admin_cancelled"
-  | "not_recorded";
+  | "not_recorded"
+  | "unpaid_expired";
 
 export const CANCEL_REASON_LABEL: Record<CancelReason, string> = {
   card_checkout_expired: "Card checkout expired without payment",
@@ -15,6 +16,7 @@ export const CANCEL_REASON_LABEL: Record<CancelReason, string> = {
   buyer_cancelled: "Buyer cancelled the order",
   admin_cancelled: "Cancelled by admin",
   not_recorded: "Reason not recorded (older order)",
+  unpaid_expired: "Not paid within 3 days, closed automatically",
 };
 
 export const PAYMENT_ERROR_LABEL: Record<string, string> = {

@@ -65,11 +65,12 @@ async function fetchOrders(side: "buyer" | "seller"): Promise<OrderRow[]> {
   const myIdColumn = side === "buyer" ? "buyer_id" : "seller_id";
   const counterpartyColumn = side === "buyer" ? "seller_id" : "buyer_id";
 
-  const { data: rows, error } = await supabase
-    .from("orders")
-    .select("*")
-    .eq(myIdColumn, userData.user.id)
-    .order("created_at", { ascending: false });
+  // 31 Dec 2026 (owner): a seller sees an order only once it has been paid
+  // (paid_at, migration 137). Unpaid checkouts, and unpaid checkouts that
+  // were later cancelled, stay between the buyer and Durqo.
+  let q = supabase.from("orders").select("*").eq(myIdColumn, userData.user.id);
+  if (side === "seller") q = q.not("paid_at", "is", null);
+  const { data: rows, error } = await q.order("created_at", { ascending: false });
   if (error || !rows || rows.length === 0) return [];
 
   const listingIds = [...new Set(rows.map((r) => r.listing_id))];
@@ -150,11 +151,13 @@ async function fetchOpenOrdersCount(side: "buyer" | "seller"): Promise<number> {
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) return 0;
   const myIdColumn = side === "buyer" ? "buyer_id" : "seller_id";
-  const { count, error } = await supabase
+  let q = supabase
     .from("orders")
     .select("id", { count: "exact", head: true })
     .eq(myIdColumn, userData.user.id)
     .in("status", OPEN_ORDER_STATUSES);
+  if (side === "seller") q = q.not("paid_at", "is", null);
+  const { count, error } = await q;
   if (error || count === null) return 0;
   return count;
 }
