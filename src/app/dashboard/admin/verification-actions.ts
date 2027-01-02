@@ -328,6 +328,20 @@ async function recordListingCheckImpl(input: RecordCheckInput) {
   refresh(listing.slug, listing.id);
 }
 
+// 2 Jan 2027 (owner: "admin verify korbe oi gulo jonno seller er kache
+// notification o jabe"): a rejected ownership document and a revoked check
+// now email the seller too, like a verified check (verification-notify).
+async function emailSeller(admin: NonNullable<ReturnType<typeof createAdminClient>>, sellerId: string | null, subject: string, html: string) {
+  if (!sellerId) return;
+  try {
+    const { data } = await admin.auth.admin.getUserById(sellerId);
+    const to = data?.user?.email;
+    if (to) await sendEmail(to, subject, html);
+  } catch (e) {
+    console.warn("[verification] seller email failed:", e);
+  }
+}
+
 async function endListingCheckImpl(listingId: string, verificationId: string, reason: string) {
   const { actor, admin, listing } = await context(listingId);
   const why = reason.trim();
@@ -354,6 +368,16 @@ async function endListingCheckImpl(listingId: string, verificationId: string, re
     details: why,
     link: `/dashboard/admin/listings/${listing.id}/edit`,
   });
+  const label = CHECK_LABELS[row.check_type as CheckType];
+  await emailSeller(
+    admin,
+    listing.seller_id as string | null,
+    `${label} is no longer verified: ${listing.title}`,
+    `<p>Durqo's team ended the <b>${esc(label)}</b> check on <b>${esc(String(listing.title))}</b>, so it now shows as not verified.</p>
+     <p>Reason: ${esc(why)}</p>
+     <p>You can verify it again from your listing's <b>Get your listing verified</b> card.</p>
+     <p><a href="https://www.durqo.com/dashboard/seller/listings/${listing.id}/edit">Open your listing</a></p><p>- Durqo</p>`
+  );
   refresh(listing.slug, listing.id);
 }
 
@@ -552,6 +576,15 @@ async function rejectOwnershipDocImpl(listingId: string, docId: string, reason: 
     .eq("listing_id", listing.id)
     .eq("status", "pending");
   if (error) throw new Error(error.message);
+  await emailSeller(
+    admin,
+    listing.seller_id as string | null,
+    `Ownership document not accepted: ${listing.title}`,
+    `<p>Durqo's team couldn't accept an ownership document you uploaded for <b>${esc(String(listing.title))}</b>.</p>
+     <p>Reason: ${esc(r)}</p>
+     <p>You can upload another document, connect your account, give Durqo access or ask for a live call from the <b>Business ownership</b> options on your listing.</p>
+     <p><a href="https://www.durqo.com/dashboard/seller/listings/${listing.id}/edit">Open your listing</a></p><p>- Durqo</p>`
+  );
   revalidatePath(`/dashboard/admin/listings/${listing.id}/edit`);
 }
 
