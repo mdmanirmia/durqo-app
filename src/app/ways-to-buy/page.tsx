@@ -23,13 +23,13 @@ import WaysToBuy from "@/components/WaysToBuy";
 export const metadata: Metadata = {
   title: "Buy Now, Make an Offer or Close a Deal: How to Buy on Durqo | Durqo",
   description:
-    "The three ways to buy a digital business on Durqo, side by side: Buy Now at the asking price, Make an Offer, or Close a Deal with a private link. What each needs and how long it takes.",
+    "The three ways to buy an online business on Durqo, side by side: Buy Now at the asking price, Make an Offer, or Close a Deal with a private link. What each needs and how long it takes.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "Buy Now, Make an Offer or Close a Deal on Durqo",
-    description: "The three ways to buy a digital business on Durqo, and what each one needs.",
+    description: "The three ways to buy an online business on Durqo, and what each one needs.",
     url: "https://www.durqo.com/ways-to-buy",
   },
   alternates: { canonical: "https://www.durqo.com/ways-to-buy" },

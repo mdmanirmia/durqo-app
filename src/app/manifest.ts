@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Durqo",
     short_name: "Durqo",
-    description: "Buy and sell digital businesses on Durqo.",
+    description: "Buy and sell online businesses on Durqo.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

@@ -171,7 +171,7 @@ const FAQ_GROUPS = [
             bKash/Rocket/Nagad/Bank option through SSLCommerz is specifically for buyers paying in Bangladeshi Taka -
             see{" "}
             <Link href="/buy-and-sell-digital-businesses-in-bdt" className="font-semibold text-brand-strong hover:underline">
-              Buy and Sell Digital Businesses in BDT
+              Buy and Sell Online Businesses in BDT
             </Link>{" "}
             for the full walkthrough.
           </>

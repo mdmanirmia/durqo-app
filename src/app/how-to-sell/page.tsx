@@ -76,19 +76,19 @@ import WaysToBuy from "@/components/WaysToBuy";
 // never described as instant or automatic.
 export const metadata: Metadata = {
   title: "How to Sell a Business | Durqo",
-  description: "A step-by-step guide to listing, selling and getting paid for your digital business on Durqo, from your first listing to your withdrawal.",
+  description: "A step-by-step guide to listing, selling and getting paid for your online business on Durqo, from your first listing to your withdrawal.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "How to Sell a Business | Durqo",
-    description: "A step-by-step guide to listing, selling and getting paid for your digital business on Durqo.",
+    description: "A step-by-step guide to listing, selling and getting paid for your online business on Durqo.",
     url: "https://www.durqo.com/how-to-sell",
   },
   twitter: {
     card: "summary_large_image",
     title: "How to Sell a Business | Durqo",
-    description: "A step-by-step guide to listing, selling and getting paid for your digital business on Durqo.",
+    description: "A step-by-step guide to listing, selling and getting paid for your online business on Durqo.",
   },
   alternates: { canonical: "https://www.durqo.com/how-to-sell" },
 };
@@ -240,7 +240,7 @@ export default function HowToSellPage() {
                 From listing to <span className="text-brand">payout</span>, step by step.
               </h1>
               <p className="mx-auto mt-5 max-w-[52ch] text-lg leading-relaxed text-white/70">
-                Here&rsquo;s exactly what happens when you sell a digital business on Durqo: how listings are
+                Here&rsquo;s exactly what happens when you sell an online business on Durqo: how listings are
                 reviewed, how a sale closes, and how you get paid.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -421,7 +421,7 @@ export default function HowToSellPage() {
                   request. bKash, Rocket and Nagad withdrawals are each capped at ৳50,000 per day and ৳300,000 per
                   month, based on that day&rsquo;s exchange rate. See{" "}
                   <Link href="/buy-and-sell-digital-businesses-in-bdt" className="font-semibold text-brand-strong hover:underline">
-                    Buy and Sell Digital Businesses in BDT
+                    Buy and Sell Online Businesses in BDT
                   </Link>{" "}
                   for the exact conversion rate applied to BDT payouts.
                 </p>

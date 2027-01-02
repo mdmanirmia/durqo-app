@@ -11,19 +11,19 @@ import ValuationForm from "./ValuationForm";
 // the methodology, and 058_valuation_leads.sql for where submissions land.
 export const metadata: Metadata = {
   title: "Free Online Business Valuation | Durqo",
-  description: "Get a free, instant estimate of what your digital business could sell for on Durqo, based on your revenue, profit and business type.",
+  description: "Get a free, instant estimate of what your online business could sell for on Durqo, based on your revenue, profit and business type.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "Free Online Business Valuation | Durqo",
-    description: "Get a free, instant estimate of what your digital business could sell for on Durqo.",
+    description: "Get a free, instant estimate of what your online business could sell for on Durqo.",
     url: "https://www.durqo.com/valuation",
   },
   twitter: {
     card: "summary_large_image",
     title: "Free Online Business Valuation | Durqo",
-    description: "Get a free, instant estimate of what your digital business could sell for on Durqo.",
+    description: "Get a free, instant estimate of what your online business could sell for on Durqo.",
   },
   alternates: { canonical: "https://www.durqo.com/valuation" },
 };

@@ -37,19 +37,19 @@ import WaysToBuy from "@/components/WaysToBuy";
 // dispute process.
 export const metadata: Metadata = {
   title: "Buyer FAQ | Durqo",
-  description: "Answers to common questions about browsing, buying and paying for a digital business on Durqo.",
+  description: "Answers to common questions about browsing, buying and paying for an online business on Durqo.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "Buyer FAQ | Durqo",
-    description: "Answers to common questions about browsing, buying and paying for a digital business on Durqo.",
+    description: "Answers to common questions about browsing, buying and paying for an online business on Durqo.",
     url: "https://www.durqo.com/buyer-faq",
   },
   twitter: {
     card: "summary_large_image",
     title: "Buyer FAQ | Durqo",
-    description: "Answers to common questions about browsing, buying and paying for a digital business on Durqo.",
+    description: "Answers to common questions about browsing, buying and paying for an online business on Durqo.",
   },
   alternates: { canonical: "https://www.durqo.com/buyer-faq" },
 };
@@ -94,7 +94,7 @@ const FAQ_GROUPS = [
             </Link>{" "}
             page for details, or{" "}
             <Link href="/buy-and-sell-digital-businesses-in-bdt" className="font-semibold text-brand-strong hover:underline">
-              Buy and Sell Digital Businesses in BDT
+              Buy and Sell Online Businesses in BDT
             </Link>{" "}
             for the full BDT walkthrough.
           </>

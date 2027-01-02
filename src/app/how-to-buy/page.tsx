@@ -80,19 +80,19 @@ import WaysToBuy from "@/components/WaysToBuy";
 // buyers). The PAYMENT_METHODS footnote below was corrected accordingly.
 export const metadata: Metadata = {
   title: "How to Buy a Business | Durqo",
-  description: "A step-by-step guide to browsing, reviewing and buying a digital business on Durqo, including how payments are held until your purchase is complete.",
+  description: "A step-by-step guide to browsing, reviewing and buying an online business on Durqo, including how payments are held until your purchase is complete.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "How to Buy a Business | Durqo",
-    description: "A step-by-step guide to browsing, reviewing and buying a digital business on Durqo.",
+    description: "A step-by-step guide to browsing, reviewing and buying an online business on Durqo.",
     url: "https://www.durqo.com/how-to-buy",
   },
   twitter: {
     card: "summary_large_image",
     title: "How to Buy a Business | Durqo",
-    description: "A step-by-step guide to browsing, reviewing and buying a digital business on Durqo.",
+    description: "A step-by-step guide to browsing, reviewing and buying an online business on Durqo.",
   },
   alternates: { canonical: "https://www.durqo.com/how-to-buy" },
 };
@@ -245,7 +245,7 @@ export default function HowToBuyPage() {
                 How to buy
               </DashEyebrow>
               <h1 className="text-4xl leading-[1.1] text-white sm:text-5xl">
-                Buy a digital business, <span className="text-brand">step by step.</span>
+                Buy an online business, <span className="text-brand">step by step.</span>
               </h1>
               <p className="mx-auto mt-5 max-w-[52ch] text-lg leading-relaxed text-white/70">
                 From browsing your first listing to holding the keys, here&rsquo;s exactly how a purchase works on
@@ -425,7 +425,7 @@ export default function HowToBuyPage() {
               </Link>{" "}
               for the full breakdown, or{" "}
               <Link href="/buy-and-sell-digital-businesses-in-bdt" className="font-semibold text-brand-strong hover:underline">
-                Buy and Sell Digital Businesses in BDT
+                Buy and Sell Online Businesses in BDT
               </Link>{" "}
               for the Bangladesh-specific walkthrough.
             </p>

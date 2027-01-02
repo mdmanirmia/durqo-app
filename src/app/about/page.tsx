@@ -38,21 +38,21 @@ import Button from "@/components/ui/Button";
 export const metadata: Metadata = {
   title: "About Durqo | Online Business Marketplace",
   description:
-    "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other digital businesses.",
+    "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other online businesses.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "About Durqo | Online Business Marketplace",
     description:
-      "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other digital businesses.",
+      "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other online businesses.",
     url: "https://www.durqo.com/about",
   },
   twitter: {
     card: "summary_large_image",
     title: "About Durqo | Online Business Marketplace",
     description:
-      "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other digital businesses.",
+      "Learn about Durqo, a marketplace connecting buyers and sellers of websites, SaaS products, apps and other online businesses.",
   },
   alternates: { canonical: "https://www.durqo.com/about" },
 };
@@ -177,7 +177,7 @@ export default function AboutPage() {
               <div>
                 <DashEyebrow onDark>About Durqo</DashEyebrow>
                 <h1 className="max-w-[20ch] text-4xl leading-[1.1] text-white sm:text-5xl">
-                  A clearer way to buy and sell digital businesses.
+                  A clearer way to buy and sell online businesses.
                 </h1>
                 <p className="mt-5 max-w-[52ch] text-left text-lg leading-relaxed text-white/70">
                   Durqo is a focused marketplace designed to bring greater clarity, structure and confidence to
@@ -239,7 +239,7 @@ export default function AboutPage() {
                   </div>
 
                   <p className="mt-6 text-center text-xs leading-relaxed text-white/50">
-                    A single focused marketplace connecting sellers and buyers of digital businesses.
+                    A single focused marketplace connecting sellers and buyers of online businesses.
                   </p>
                 </div>
               </div>
@@ -258,7 +258,7 @@ export default function AboutPage() {
                 <h2 className="text-2xl sm:text-3xl">Digital acquisitions should be easier to understand.</h2>
                 <div className="mt-4 flex flex-col gap-4 text-left text-[0.95rem] leading-relaxed text-ink-soft">
                   <p className="text-left">
-                    Buying or selling a digital business can involve scattered information, unclear expectations and
+                    Buying or selling an online business can involve scattered information, unclear expectations and
                     multiple disconnected conversations. This can make opportunities difficult to compare and the
                     next step difficult to understand.
                   </p>
@@ -404,7 +404,7 @@ export default function AboutPage() {
                 <DashEyebrow>For buyers</DashEyebrow>
                 <h2 className="text-2xl sm:text-3xl">Explore opportunities with greater clarity.</h2>
                 <p className="mt-3 text-left text-[0.95rem] leading-relaxed text-ink-soft">
-                  Discover digital businesses, review the available information and connect with sellers when an
+                  Discover online businesses, review the available information and connect with sellers when an
                   opportunity interests you.
                 </p>
                 <div className="mt-5 flex flex-col gap-2.5">
@@ -455,7 +455,7 @@ export default function AboutPage() {
                 <p className="mono mb-2 text-left text-xs font-semibold uppercase tracking-wider text-white/60">Get started</p>
                 <h2 className="text-2xl text-white sm:text-3xl">Ready to explore Durqo?</h2>
                 <p className="mt-2 max-w-[46ch] text-left text-[0.95rem] leading-relaxed text-white/65">
-                  Find your next opportunity or present your digital business to potential buyers.
+                  Find your next opportunity or present your online business to potential buyers.
                 </p>
               </div>
               <div className="flex flex-col gap-3 min-[431px]:flex-row sm:shrink-0">

@@ -31,7 +31,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "what-is-durqo",
     q: "What is Durqo?",
     keys: ["what is durqo", "durqo ki", "about durqo", "marketplace", "who are you", "tumi ke", "ki kore"],
-    a: "Durqo is a marketplace to buy and sell digital businesses: websites, SaaS, apps, YouTube channels, social media accounts, e-commerce stores, domains and more. Every listing is reviewed by our team before it goes live, and the seller is paid only after the buyer approves the handover. You can buy and sell in both USD and BDT.",
+    a: "Durqo is a marketplace to buy and sell online businesses: websites, SaaS, apps, YouTube channels, social media accounts, e-commerce stores, domains and more. Every listing is reviewed by our team before it goes live, and the seller is paid only after the buyer approves the handover. You can buy and sell in both USD and BDT.",
     links: [{ href: "/buy", label: "Browse listings" }, { href: "/about", label: "About Durqo" }],
   },
   {

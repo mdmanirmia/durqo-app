@@ -19,7 +19,7 @@ import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 
 // Sep 17, 2026: new standalone explainer page, "What Happens After You Pay
-// for a Digital Business on Durqo?" — built the same way as /transfer-room
+// for an Online Business on Durqo?" — built the same way as /transfer-room
 // and /listing-review: matches the existing guide-page visual system
 // exactly (DashEyebrow/Inner helpers, section rhythm, page-scoped
 // duplication per the established "no shared-component churn" convention).

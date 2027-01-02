@@ -49,28 +49,28 @@ import { stripOverviewMarkup } from "@/lib/overview-format";
 export const metadata: Metadata = {
   title: "Durqo – Marketplace to Buy and Sell Online Businesses",
   description:
-    "Discover reviewed websites, SaaS products, apps, e-commerce stores and other digital businesses for sale. Buy confidently or list your business on Durqo.",
+    "Discover reviewed websites, SaaS products, apps, e-commerce stores and other online businesses for sale. Buy confidently or list your business on Durqo.",
   alternates: { canonical: "https://www.durqo.com/" },
   robots: { index: true, follow: true, "max-image-preview": "large" },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "Durqo – Marketplace to Buy and Sell Online Businesses",
-    description: "Discover reviewed websites, SaaS products, apps, e-commerce stores and other digital businesses for sale.",
+    description: "Discover reviewed websites, SaaS products, apps, e-commerce stores and other online businesses for sale.",
     url: "https://www.durqo.com/",
     images: [
       {
         url: "/og/durqo-home.jpg",
         width: 1200,
         height: 630,
-        alt: "Durqo marketplace for buying and selling digital businesses",
+        alt: "Durqo marketplace for buying and selling online businesses",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Durqo – Marketplace to Buy and Sell Online Businesses",
-    description: "Discover reviewed digital businesses or list your business for sale on Durqo.",
+    description: "Discover reviewed online businesses or list your business for sale on Durqo.",
     images: ["/og/durqo-home.jpg"],
   },
 };
@@ -868,7 +868,7 @@ export default async function Home() {
                 <DashEyebrow>For sellers</DashEyebrow>
                 <h3 className="text-3xl text-ink">Turn your business into an opportunity.</h3>
                 <p className="mt-3 max-w-[42ch] text-ink-soft">
-                  Reach qualified buyers and get a fair valuation for your digital business.
+                  Reach qualified buyers and get a fair valuation for your online business.
                 </p>
                 <Button href="/valuation" size="lg" className="mt-6">
                   Get a free valuation
@@ -908,7 +908,7 @@ export default async function Home() {
             <DashEyebrow center>How it works</DashEyebrow>
             <h2 className="text-2xl sm:text-3xl">One deal, from discovery to payout</h2>
             <p className="mx-auto mt-3 max-w-[56ch] text-[0.95rem] leading-relaxed text-ink-soft">
-              See how buying and selling a digital business works on Durqo, step by step.
+              See how buying and selling an online business works on Durqo, step by step.
             </p>
           </div>
           <div data-reveal>
