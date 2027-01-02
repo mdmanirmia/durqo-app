@@ -133,7 +133,7 @@ const STEPS = [
     n: "02",
     icon: FileSearch,
     title: "Review the details",
-    body: "Check the financial summary, traffic and audience data, and the Verification panel: each check shows how it was done, when, and the months covered. Numbers marked Connected come straight from Google Analytics, Search Console, YouTube, Stripe or WooCommerce and update daily. Open the Business Passport for the full record, read the seller's Questions & Answers, post a question in Comments, message the seller, or make an offer.",
+    body: "Check the financial summary, traffic and audience data, and the Verification panel: each check shows how it was done, when, and the months covered. Numbers marked Connected come straight from Google Analytics, Search Console, YouTube, Stripe, Paddle, Lemon Squeezy, Gumroad, Envato or WooCommerce and update daily. Open the Business Passport for the full record, read the seller's Questions & Answers, post a question in Comments, message the seller, or make an offer.",
   },
   {
     n: "03",

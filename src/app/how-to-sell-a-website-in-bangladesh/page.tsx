@@ -180,7 +180,7 @@ const SELLER_STEPS = [
   },
   {
     title: "Verify What You Can",
-    body: "Connect Google Analytics or Google Search Console for traffic, and Stripe or WooCommerce for income: the numbers are read automatically, updated daily and verified. You can also submit revenue evidence and SEMrush or Ahrefs data, or give support@durqo.com access. Verifying your identity adds a public Verified Seller badge, and this same identity check (KYC) is required before your very first withdrawal, so it's worth doing early.",
+    body: "Connect Google Analytics or Google Search Console for traffic, and Stripe, Paddle, Lemon Squeezy, Gumroad, Envato or WooCommerce for income: the numbers are read automatically, updated daily and verified. You can also submit revenue evidence and SEMrush or Ahrefs data, or give support@durqo.com access. Verifying your identity adds a public Verified Seller badge, and this same identity check (KYC) is required before your very first withdrawal, so it's worth doing early.",
   },
   {
     title: "Submit for Listing Review",

@@ -135,7 +135,7 @@ const STEPS = [
     n: "03",
     icon: FileText,
     title: "Build your listing",
-    body: "Add your business details, financials and story, then write a Questions & Answers section to answer common buyer questions upfront. Press Save Draft to finish later and Preview to see it as buyers will. Connect Google Analytics, Search Console, YouTube, Stripe or WooCommerce and your numbers are read automatically, updated daily and verified; or prove them with access for support@durqo.com, documents, a Loom recording or a live call.",
+    body: "Add your business details, financials and story, then write a Questions & Answers section to answer common buyer questions upfront. Press Save Draft to finish later and Preview to see it as buyers will. Connect Google Analytics, Search Console, YouTube, Stripe, Paddle, Lemon Squeezy, Gumroad, Envato or WooCommerce and your numbers are read automatically, updated daily and verified; or prove them with access for support@durqo.com, documents, a Loom recording or a live call.",
   },
   {
     n: "04",
