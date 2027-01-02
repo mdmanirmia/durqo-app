@@ -106,14 +106,14 @@ export default async function CertificateSheet({
             </p>
             <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.22em] opacity-70">Marketplace for online businesses</p>
           </div>
-          <div className="text-right text-[10px] leading-4">
+          <div className="text-right text-[10px] leading-4 [&_p]:!text-right">
             <p className="font-semibold uppercase tracking-[0.18em] opacity-70">Certificate no.</p>
             <p className="text-[14px] font-bold tracking-[0.12em]">{verifyCode}</p>
           </div>
         </header>
 
         {/* title */}
-        <div className="mt-[2.2%] text-center">
+        <div className="mt-[2.2%] text-center [&_p]:!text-center">
           <p className="text-[10px] font-semibold uppercase tracking-[0.35em]" style={{ color: GOLD }}>
             Ownership of an online business
           </p>
@@ -138,7 +138,7 @@ export default async function CertificateSheet({
         </div>
 
         {/* parties */}
-        <div className="mx-auto mt-[2%] grid w-[82%] grid-cols-[1fr_auto_1fr] items-end gap-6 text-center">
+        <div className="mx-auto mt-[2%] grid w-[82%] grid-cols-[1fr_auto_1fr] items-end gap-6 text-center [&_p]:!text-center">
           {[
             ["From (seller)", input.sellerName],
             null,
@@ -156,13 +156,13 @@ export default async function CertificateSheet({
           )}
         </div>
         {input.namesVerified && (
-          <p className="mt-1.5 text-center text-[9.5px] font-semibold" style={{ color: "#047857" }}>
+          <p className="mt-1.5 !text-center text-[9.5px] font-semibold" style={{ color: "#047857" }}>
             ✓ Both names verified by Durqo from government ID
           </p>
         )}
 
         {/* details */}
-        <div className="mx-auto mt-[2%] grid w-[88%] grid-cols-4 border-y py-2 text-center" style={{ borderColor: `${GOLD}99` }}>
+        <div className="mx-auto mt-[2%] grid w-[88%] grid-cols-4 border-y py-2 text-center [&_p]:!text-center" style={{ borderColor: `${GOLD}99` }}>
           {details.map(([k, v]) => (
             <div key={k} className="px-2">
               <p className="text-[8.5px] font-semibold uppercase tracking-[0.18em] opacity-60">{k}</p>
@@ -173,7 +173,7 @@ export default async function CertificateSheet({
 
         {/* certified statement + seal + verification */}
         <div className="mt-[2%] grid flex-1 grid-cols-[1fr_auto_auto] items-end gap-6">
-          <div className="text-[8.6px] leading-[1.45] opacity-85">
+          <div className="text-[8.6px] leading-[1.45] opacity-85 [&_p]:!text-left">
             <p className="mb-1 text-[8.5px] font-bold uppercase tracking-[0.18em] opacity-70">Certified statement</p>
             {lines.map((l) => (
               <p key={l} className="mb-0.5">{l}</p>
@@ -187,15 +187,15 @@ export default async function CertificateSheet({
           <div className="pb-1">
             <Seal year={year} />
           </div>
-          <div className="w-[120px] pb-1 text-center">
+          <div className="w-[120px] pb-1 text-center [&_p]:!text-center">
             <div className="mx-auto h-[84px] w-[84px] rounded bg-white p-1.5 shadow-[0_0_0_1px_rgba(176,141,87,0.6)]" dangerouslySetInnerHTML={{ __html: qr }} />
             <p className="mt-1.5 text-[8px] font-semibold uppercase tracking-[0.14em] opacity-70">Scan to verify</p>
             <p className="text-[8.5px] font-bold">durqo.com/verify/{verifyCode}</p>
           </div>
         </div>
 
-        {!intact && <p className="mt-1 text-center text-[10px] font-bold text-red-700">Warning: this certificate&rsquo;s text does not match its record.</p>}
-        <p className="mt-2 break-all text-center text-[7px] leading-3 opacity-55">
+        {!intact && <p className="mt-1 !text-center text-[10px] font-bold text-red-700">Warning: this certificate&rsquo;s text does not match its record.</p>}
+        <p className="mt-2 break-all !text-center text-[7px] leading-3 opacity-55">
           Fingerprint (SHA-256) {textHash} · Template {version} · If the fingerprint matches the record at durqo.com/verify, this certificate has not been changed.
         </p>
       </div>
