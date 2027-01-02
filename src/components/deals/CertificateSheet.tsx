@@ -3,12 +3,14 @@ import type { CertificateInput } from "@/lib/certificate";
 
 // 2 Jan 2027 (owner: "design sundor korte hobe sale or purchase certificate
 // er"): a formal, printable certificate (A4 landscape). Only the look
-// changed: the certified statements (buildCertificate lines) are shown
+// changed (2 Jan: no tick marks, owner): the certified statements (buildCertificate lines) are shown
 // unchanged, since the fingerprint is taken from that text.
 
 const NAVY = "#0B1324";
 const GREEN = "#10B981";
 const GOLD = "#B08D57";
+
+const stamp = (iso: string) => new Date(iso).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
@@ -54,6 +56,9 @@ export default async function CertificateSheet({
   issuedAt,
   version,
   intact,
+  origin = "https://www.durqo.com",
+  signedBySeller = null,
+  signedByBuyer,
 }: {
   input: CertificateInput;
   lines: string[];
@@ -62,8 +67,15 @@ export default async function CertificateSheet({
   issuedAt: string;
   version: string;
   intact: boolean;
+  /** Site the QR code opens (the test site's certificates are only in the test database). */
+  origin?: string;
+  /** When the seller handed over the assets (last item submitted in the Transfer Room). */
+  signedBySeller?: string | null;
+  /** When the buyer approved the handover. */
+  signedByBuyer: string;
 }) {
-  const verifyUrl = `https://www.durqo.com/verify/${verifyCode}`;
+  const verifyUrl = `${origin}/verify/${verifyCode}`;
+  const verifyLabel = `${origin.replace(/^https?:\/\/(www\.)?/, "")}/verify/${verifyCode}`;
   const qr = await QRCode.toString(verifyUrl, { type: "svg", margin: 0, color: { dark: NAVY, light: "#0000" } });
   const year = new Date(input.completedAt).getUTCFullYear().toString();
   const details: [string, string][] = [
@@ -149,6 +161,13 @@ export default async function CertificateSheet({
                 <p className="text-[19px] font-semibold leading-tight" style={{ fontFamily: "Georgia, serif" }}>{p[1]}</p>
                 <div className="mx-auto mt-1.5 h-px w-full" style={{ background: NAVY, opacity: 0.35 }} />
                 <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] opacity-70">{p[0]}</p>
+                <p className="mt-0.5 text-[8.5px] italic opacity-75" style={{ fontFamily: "Georgia, serif" }}>
+                  {i === 0
+                    ? signedBySeller
+                      ? `Signed electronically by handing over the assets, ${stamp(signedBySeller)}`
+                      : "Signed electronically by handing over the assets in the Durqo Transfer Room"
+                    : `Signed electronically by approving the handover, ${stamp(signedByBuyer)}`}
+                </p>
               </div>
             ) : (
               <div key={i} className="pb-5 text-[20px]" style={{ color: GOLD }}>→</div>
@@ -190,7 +209,7 @@ export default async function CertificateSheet({
           <div className="w-[120px] pb-1 text-center [&_p]:!text-center">
             <div className="mx-auto h-[84px] w-[84px] rounded bg-white p-1.5 shadow-[0_0_0_1px_rgba(176,141,87,0.6)]" dangerouslySetInnerHTML={{ __html: qr }} />
             <p className="mt-1.5 text-[8px] font-semibold uppercase tracking-[0.14em] opacity-70">Scan to verify</p>
-            <p className="text-[8.5px] font-bold">durqo.com/verify/{verifyCode}</p>
+            <p className="break-all text-[8.5px] font-bold">{verifyLabel}</p>
           </div>
         </div>
 

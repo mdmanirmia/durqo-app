@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { requireSession } from "@/lib/auth/require-session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -37,6 +38,15 @@ export default async function CertificatePage({ params }: { params: Promise<{ or
     );
   }
   const { lines } = buildCertificate(cert.input);
+  // E-signature record for the two parties (display only, not part of the
+  // fingerprinted text): the seller signs by handing over the assets, the
+  // buyer by approving the handover.
+  const { data: room } = await admin.from("asset_transfer_rooms").select("id").eq("order_id", orderId).maybeSingle();
+  const { data: lastItem } = room
+    ? await admin.from("asset_transfer_items").select("submitted_at").eq("room_id", room.id).not("submitted_at", "is", null).order("submitted_at", { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  const host = (await headers()).get("host");
+  const origin = host ? `${host.includes("localhost") ? "http" : "https"}://${host}` : "https://www.durqo.com";
 
   return (
     <main className="min-h-screen bg-paper-sunk py-8 print:bg-white print:py-0">
@@ -55,6 +65,9 @@ export default async function CertificatePage({ params }: { params: Promise<{ or
             issuedAt={cert.issuedAt}
             version={CERT_VERSION}
             intact={cert.intact}
+            origin={origin}
+            signedBySeller={(lastItem?.submitted_at as string | undefined) ?? null}
+            signedByBuyer={cert.input.completedAt}
           />
         </div>
         <p className="mt-3 text-center text-xs text-ink-faint print:hidden">Tip: in the print window choose Landscape and turn on Background graphics.</p>
