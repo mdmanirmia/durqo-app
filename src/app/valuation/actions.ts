@@ -76,7 +76,7 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
     result.basis === "durqo_sales"
       ? basisLine
       : result.basis === "profit"
-        ? "The range is based on what similar online businesses sold for on major marketplaces."
+        ? "The range is based on what similar online businesses sold for on Durqo and major marketplaces such as Flippa, Empire Flippers, Acquire.com and FE International."
         : "This is an illustrative estimate based on typical multiples for similar businesses.";
 
   // Best-effort: attach the submitter's user id when they happen to be

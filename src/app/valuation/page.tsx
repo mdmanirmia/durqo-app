@@ -65,7 +65,7 @@ const ESTIMATE_STEPS = [
   {
     icon: BarChart3,
     title: "We compare with real sales",
-    body: "We compare your numbers with what similar online businesses actually sold for, on Durqo and on major marketplaces.",
+    body: "We compare your numbers with what similar online businesses actually sold for, on Durqo and major marketplaces such as Flippa, Empire Flippers, Acquire.com and FE International.",
   },
   {
     icon: Gauge,
@@ -128,7 +128,7 @@ export default function ValuationPage() {
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-[0.68rem] text-white/40">Yearly profit multiples of similar businesses sold on major marketplaces, 2025 to 2026</p>
+                <p className="mt-2 text-[0.68rem] text-white/40">Yearly profit multiples of similar businesses sold on Durqo, Flippa, Empire Flippers, Acquire.com and FE International, 2025 to 2026</p>
               </div>
 
               <ValuationForm />
