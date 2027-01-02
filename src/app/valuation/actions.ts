@@ -70,6 +70,14 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
       : result.basis === "profit" && result.source
         ? `The range comes from what similar businesses sold for (${result.source}).`
         : "This is an illustrative estimate based on typical multiples for similar businesses.";
+  // 1 Jan 2027 (owner: other marketplaces are never named to users). The
+  // admin email keeps the source; the seller's email says it generally.
+  const publicBasisLine =
+    result.basis === "durqo_sales"
+      ? basisLine
+      : result.basis === "profit"
+        ? "The range comes from what similar online businesses have sold for."
+        : "This is an illustrative estimate based on typical multiples for similar businesses.";
 
   // Best-effort: attach the submitter's user id when they happen to be
   // signed in, purely for cross-reference on the admin side — never
@@ -155,9 +163,9 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
     email,
     "Your free valuation estimate - Durqo",
     `<p>Hi ${name},</p>
-     <p>Thanks for using Durqo's free valuation tool. Based on the numbers you shared for your ${category.name.toLowerCase()} business, here's your estimated range:</p>
+     <p>Thanks for using Durqo's free valuation tool. Based on the numbers you shared for your ${/business$/i.test(category.name) ? category.name.toLowerCase() : `${category.name.toLowerCase()} business`}, here's your estimated range:</p>
      <p style="font-size:1.25rem;font-weight:700;">${rangeLabel}</p>
-     <p>${basisLine} It is an estimate, not an appraisal or a guarantee of your final sale price. A member of the Durqo team may reach out to help you understand your options.</p>
+     <p>${publicBasisLine} It is an estimate, not an appraisal or a guarantee of your final sale price. A member of the Durqo team may reach out to help you understand your options.</p>
      <p>Ready to see real offers? <a href="https://www.durqo.com/register?as=seller">Create your listing</a> and start reaching buyers today.</p>
      <p>- Durqo</p>`
   );
