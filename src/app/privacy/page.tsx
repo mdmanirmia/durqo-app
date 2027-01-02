@@ -79,7 +79,7 @@ import PrivacyToc from "./PrivacyToc";
 //    "Payment & transaction" row is updated to mention this too.
 // Same discipline as the Sep 6 rebuild: a row is only marked "In use
 // today" once the integration is actually confirmed live in the codebase.
-const EFFECTIVE_DATE = "December 30, 2026";
+const EFFECTIVE_DATE = "January 2, 2027";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Durqo",
@@ -232,7 +232,7 @@ const INFO_CATEGORIES: InfoCategory[] = [
   { category: "Messages & support", examples: "Messages with other users and with our support team, and related records." },
   { category: "Public listing Q&A and comments", examples: "Questions & Answers a Seller writes for their own Listing, and questions and replies posted publicly in a Listing's Comments section, including the poster's name/profile." },
   { category: "Device & usage", examples: "Information about your device, browser, IP address, and how you use the Platform (pages viewed, features used)." },
-  { category: "Connected accounts", examples: "If a Seller connects an account to their own Listing (Google Analytics, Google Search Console, YouTube, Google AdSense, AdMob, Stripe or WooCommerce), we read only the figures needed for that Listing, read-only: for example visitors, search clicks, channel views or monthly income (see Section 08)." },
+  { category: "Connected accounts", examples: "If a Seller connects an account to their own Listing (Google Analytics, Google Search Console, YouTube, Google AdSense, AdMob, Stripe, WooCommerce, Paddle, Lemon Squeezy, Gumroad or Envato), we read only the figures needed for that Listing, read-only: for example visitors, search clicks, channel views or monthly income (see Section 08)." },
   { category: "Deal Room & agreements", examples: "For an offer or a Close a Deal sale: each side's acceptance of the confidentiality terms (legal name, date and version), files and questions shared in the Deal Room and a record of who opened or added what, and purchase-agreement signatures (typed legal name, time, IP address, browser and a digital fingerprint of the agreement)." },
   { category: "Business Passport & certificates", examples: "Public records about a Listing built from Durqo's own records: checks and how they were done, connected accounts, owners shown by number only, and sales on Durqo. A Certificate of Transfer or agreement can be checked at durqo.com/verify with its code." },
   { category: "Site activity", examples: "For signed-in users: which pages you open and for how long you're active on them, where your visit came from (for example an ad or a referring site) and your device type; plus records of actions such as listings, offers and orders. Used to run, secure and improve the Platform." },
@@ -549,6 +549,7 @@ export default function PrivacyPage() {
                   items={[
                     "Google Analytics, Google Search Console, YouTube, Google AdSense and AdMob are connected through Google's sign-in with read-only permissions. Durqo can never change or post anything in them.",
                     "Stripe is connected with a read-only restricted key and WooCommerce with a read-only key. Durqo never asks for a secret key and cannot move money.",
+                    "Paddle and Envato are connected with a key or token the Seller limits to reading, and Lemon Squeezy and Gumroad with a key or token the Seller creates for Durqo. Durqo only reads sales and earnings with them, never changes, refunds or moves anything, and the Seller can delete the key at the provider at any time.",
                     "Durqo reads only the figures needed for the Listing (for example visitors, search clicks, channel views or monthly income), shows them on the Listing and the Business Passport, and updates them daily.",
                     "Access tokens and keys are encrypted or stored so that only Durqo's server can use them; they are never sent to any browser.",
                     "A Seller can disconnect at any time from the listing's edit page. Disconnecting deletes the stored access and stops all reading; the last figures read stay on the Listing until the Seller changes them. A Seller can also remove Durqo's access from their Google account's third-party access settings at any time. When a business is sold, its connections are ended.",
