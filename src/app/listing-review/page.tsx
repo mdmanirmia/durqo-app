@@ -118,7 +118,7 @@ const SUBMISSION_ITEMS = [
   {
     icon: FileCheck,
     title: "Proof of Revenue",
-    body: "12 months of revenue, read automatically from a connected Stripe, WooCommerce or YouTube account, or entered by the seller with month-by-month images (bank statements, payment dashboards and similar) shown on the listing.",
+    body: "12 months of revenue, read automatically from a connected Stripe, Paddle, Lemon Squeezy, Gumroad, Envato, WooCommerce or YouTube account, or entered by the seller with month-by-month images (bank statements, payment dashboards and similar) shown on the listing.",
   },
   {
     icon: BarChart3,

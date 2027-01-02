@@ -89,7 +89,7 @@ import { fmtUSD } from "@/lib/format";
 // src/lib/payment-terms.ts's own updated comment. The "How payment works
 // today" footnote below was corrected to describe this split by rail
 // instead of lumping Stripe and SSLCommerz together.
-const EFFECTIVE_DATE = "December 30, 2026";
+const EFFECTIVE_DATE = "January 2, 2027";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Durqo",
@@ -540,7 +540,7 @@ export default function TermsPage() {
                 items={[
                   "Every Listing is reviewed by Durqo before it is published. Verification is not mandatory to publish; Buyers see what has and has not been verified, check by check: business ownership, revenue when the business earns income, and traffic when it has traffic.",
                   "A Listing shows the Verified listing badge only when every check that applies to it has passed. Badges and verification can never be bought, including through any membership or paid placement.",
-                  "A check is done either from an account the Seller connected (read-only, such as Google Analytics, Google Search Console, YouTube, Stripe or WooCommerce) or by Durqo's own review of access given to support@durqo.com, documents, a screen recording or a live video call. Each check shows its method, the date and the period its numbers cover.",
+                  "A check is done either from an account the Seller connected (read-only, such as Google Analytics, Google Search Console, YouTube, Stripe, Paddle, Lemon Squeezy, Gumroad, Envato or WooCommerce) or by Durqo's own review of access given to support@durqo.com, documents, a screen recording or a live video call. Each check shows its method, the date and the period its numbers cover.",
                   "By connecting an account, a Seller authorises Durqo to read the data needed for the Listing (for example visitors, search clicks, channel views or monthly income), show those numbers on the Listing and the Business Passport, and use them to verify the Listing. Durqo never changes anything in a connected account. While an account is connected, the numbers read from it are updated daily and cannot be edited by hand. A Seller may disconnect at any time; connections end when the business is sold.",
                   "Verification confirms the evidence seen at the dates shown. It is not a guarantee of future income, traffic or performance, and it does not replace the Buyer's own due diligence. Durqo may ask for stronger proof, record a new check, or end a check if the evidence changes or turns out to be misleading.",
                   "Every Listing has a public Business Passport built only from Durqo's records: the checks, connected accounts, owners shown by number only, and sales completed on Durqo. Sellers cannot hide it; only Durqo can. After a sale on Durqo, the Passport passes to the new owner.",
@@ -712,6 +712,7 @@ export default function TermsPage() {
               <Section id="disputes" num="07" title="Cancellations, Refunds & Disputes">
                 <List
                   items={[
+                    "An order that has not been paid is not a sale. If payment is not received within 3 days of the order being placed (10 days for an Escrow.com purchase), the order is cancelled automatically, no money changes hands, and the listing stays available. The Seller is shown an order only once the Buyer's payment has been received.",
                     "Once the Buyer has marked the Seller's assets received in the Transfer Room and approved the transfer, the sale is final.",
                     "During the Transfer Room's inspection window, a Buyer who finds a problem with what was actually transferred should report an issue in the Transfer Room instead of approving it; Durqo reviews reported issues before the sale is treated as final.",
                     "When a Buyer reports an issue in the Transfer Room, the Seller is asked to respond within 72 hours, and the payout stays on hold while Durqo reviews it. Every report, answer, decision and hold is recorded with its date.",

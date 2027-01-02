@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 const FAQS = [
-  { question: "How does Durqo verify a listing?", answer: "Every listing is reviewed before it is published. Sellers can connect Google Analytics, Google Search Console, YouTube, Stripe or WooCommerce (read-only), or give Durqo access, documents, a screen recording or a live call. Each check shows how and when it was done, and a listing shows the Verified listing badge when every check that applies has passed." },
+  { question: "How does Durqo verify a listing?", answer: "Every listing is reviewed before it is published. Sellers can connect Google Analytics, Google Search Console, YouTube, Stripe, Paddle, Lemon Squeezy, Gumroad, Envato or WooCommerce (read-only), or give Durqo access, documents, a screen recording or a live call. Each check shows how and when it was done, and a listing shows the Verified listing badge when every check that applies has passed." },
   // Sep 6, 2026: corrected — Durqo has no third-party escrow integration
   // (Stripe Checkout pays straight into Durqo's own balance; seller payout
   // is a manual admin step). See src/lib/fees.ts and the /terms rebuild for

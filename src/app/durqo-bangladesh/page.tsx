@@ -441,7 +441,7 @@ const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         question: "What does a “Verified listing” badge mean?",
-        answer: "Every check that applies to that business has passed: business ownership, revenue when it earns income, and traffic when it has traffic (always for websites). Each check shows how it was done, such as a connected Google Analytics, Search Console, YouTube, Stripe or WooCommerce account, or Durqo's own review, plus the date and the months covered.",
+        answer: "Every check that applies to that business has passed: business ownership, revenue when it earns income, and traffic when it has traffic (always for websites). Each check shows how it was done, such as a connected Google Analytics, Search Console, YouTube, Stripe, Paddle, Lemon Squeezy, Gumroad, Envato or WooCommerce account, or Durqo's own review, plus the date and the months covered.",
       },
       {
         question: "What does a “Verified” seller badge mean?",
@@ -552,7 +552,7 @@ const FAQ_JSON_LD = {
     { q: "How much does it cost to buy or sell on Durqo?", a: "Durqo does not charge buyers a marketplace fee. Sellers are charged a tiered success fee, deducted only after a successful sale." },
     { q: "Is a seller's business data checked before the listing goes live?", a: "Yes. Every listing is manually reviewed by Durqo's team, and the seller's business data is verified before the listing is published." },
     { q: "What does “Reviewed by Durqo” mean?", a: "Every listing is manually reviewed by our team for accuracy and completeness before it's allowed to publish." },
-    { q: "What does a “Verified listing” badge mean?", a: "Every check that applies to that business has passed: business ownership, revenue when it earns income, and traffic when it has traffic (always for websites). Each check shows how it was done, such as a connected Google Analytics, Search Console, YouTube, Stripe or WooCommerce account, or Durqo's own review, plus the date and the months covered." },
+    { q: "What does a “Verified listing” badge mean?", a: "Every check that applies to that business has passed: business ownership, revenue when it earns income, and traffic when it has traffic (always for websites). Each check shows how it was done, such as a connected Google Analytics, Search Console, YouTube, Stripe, Paddle, Lemon Squeezy, Gumroad, Envato or WooCommerce account, or Durqo's own review, plus the date and the months covered." },
     { q: "What does a “Verified” seller badge mean?", a: "That seller submitted an identity document which Durqo's team reviewed and approved." },
     { q: "What is seller identity verification (KYC)?", a: "An optional step where a seller uploads an ID document from their dashboard. Once Durqo's team reviews and approves it, the seller's profile shows a Verified badge. The public badge itself is optional, but completing this same identity verification is required before a seller's very first withdrawal." },
     { q: "Can I ask the seller questions before buying?", a: "Yes, three ways. Many listings already answer common questions in their own Questions & Answers section, written by the seller. You can also post a question in the Comments section on the listing page, and the seller is notified and replies there publicly. Or message the seller directly for a private conversation, which stays in your dashboard inbox." },
