@@ -85,7 +85,11 @@ export async function readPaddleIncome(key: string): Promise<{ items: IncomeItem
     const res: Response = await fetch(url, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (res.status === 401) throw new Error("Paddle refused the key. Check that you pasted the whole API key.");
+      // 2 Jan 2027: Paddle answers 403 both for a wrong key (code
+      // authentication_*) and for a key without permission (forbidden).
+      const code = String(body?.error?.code ?? "");
+      if (res.status === 401 || code.startsWith("authentication") || code === "invalid_token")
+        throw new Error("Paddle refused the key. Check that you pasted the whole API key, from the live (not sandbox) account.");
       if (res.status === 403) throw new Error("This key can't read transactions. Give it the Transactions: Read permission.");
       throw new Error(body?.error?.detail ?? `Paddle answered ${res.status}`);
     }
