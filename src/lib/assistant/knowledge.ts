@@ -177,7 +177,7 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: "transfer-certificate",
     q: "What do I get when the sale is complete?",
     keys: ["certificate", "transfer certificate", "proof of ownership", "after sale", "sale complete", "malikana proman"],
-    a: "When the buyer approves the handover, ownership passes to the buyer and Durqo issues a Certificate of Transfer (open it from the Transfer Room; print or save as PDF). It names the business, both sides and the date ownership passed, but not the price, and anyone can check it at durqo.com/verify with its code. Both sides also get an after-sale checklist (passwords, accounts, backups, removing old access), the seller helps with questions for 14 days, and both can leave a review.",
+    a: "When the buyer approves the handover, ownership passes to the buyer and Durqo issues a Certificate of Transfer (open it from the Transfer Room; print or save as PDF). It names the business, both sides by their full legal names (a buyer or seller with no legal name on file is asked to confirm it, exactly as on their government ID, before the certificate is issued; it can't be changed afterwards), the date ownership passed and when each side signed electronically in the Transfer Room, but not the price. Anyone can check it at durqo.com/verify with its code or by scanning its QR code. Both sides also get an after-sale checklist (passwords, accounts, backups, removing old access), the seller helps with questions for 14 days, and both can leave a review.",
   },
   {
     id: "purchase-agreement",

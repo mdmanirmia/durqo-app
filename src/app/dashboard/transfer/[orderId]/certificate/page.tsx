@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { requireSession } from "@/lib/auth/require-session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ensureCertificate } from "@/lib/certificate.server";
+import { ensureCertificate, missingCertificateNames } from "@/lib/certificate.server";
+import NameForm from "./NameForm";
 import { buildCertificate, CERT_VERSION } from "@/lib/certificate";
 import PrintButton from "@/components/deals/PrintButton";
 import CertificateSheet from "@/components/deals/CertificateSheet";
@@ -31,6 +32,40 @@ export default async function CertificatePage({ params }: { params: Promise<{ or
   if (!allowed) notFound();
   const cert = await ensureCertificate(admin, orderId);
   if (!cert) {
+    const missing = await missingCertificateNames(admin, orderId);
+    if (missing && (missing.buyer || missing.seller)) {
+      const role = user.id === missing.buyerId ? "buyer" : user.id === missing.sellerId ? "seller" : null;
+      const mine = role ? missing[role] : false;
+      const other = role === "buyer" ? "seller" : role === "seller" ? "buyer" : null;
+      const { data: me } = await admin.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+      return (
+        <main className="mx-auto max-w-xl px-4 py-16">
+          <div className="rounded-2xl border border-rule bg-paper-raised p-6 shadow-[var(--shadow-card)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-strong">Certificate of Transfer</p>
+            {mine ? (
+              <>
+                <h1 className="mt-2 text-xl font-semibold text-ink">Confirm your legal name</h1>
+                <p className="mt-2 text-sm leading-6 text-ink-soft">
+                  The certificate shows the full legal names of the buyer and the seller. Enter yours exactly as on your government ID.
+                  {other && missing[other] ? ` The ${other} confirms theirs too, and the certificate is issued once both names are in.` : " The certificate is issued right after."}
+                </p>
+                <NameForm orderId={orderId} suggestion={(me?.full_name as string | null) ?? ""} />
+              </>
+            ) : (
+              <>
+                <h1 className="mt-2 text-xl font-semibold text-ink">Waiting for a legal name</h1>
+                <p className="mt-2 text-sm leading-6 text-ink-soft">
+                  {role
+                    ? `Your name is in. The certificate is issued as soon as the ${other} confirms their legal name.`
+                    : `Waiting for ${missing.buyer && missing.seller ? "the buyer and the seller" : missing.buyer ? "the buyer" : "the seller"} to confirm their legal name.`}
+                </p>
+              </>
+            )}
+            <Link href={`/dashboard/transfer/${orderId}`} className="mt-4 inline-block text-sm font-semibold text-brand-strong hover:underline">Back to the Transfer Room</Link>
+          </div>
+        </main>
+      );
+    }
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center text-sm text-ink-soft">
         The certificate is issued once the buyer has approved the handover. <Link href={`/dashboard/transfer/${orderId}`} className="font-semibold text-brand-strong">Back to the Transfer Room</Link>

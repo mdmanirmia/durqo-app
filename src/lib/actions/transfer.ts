@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { missingCertificateNames } from "@/lib/certificate.server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
@@ -94,12 +95,19 @@ export async function approveTransfer(orderId: string, roomId: string) {
         const host = hdrs.get("host");
         const origin = host ? `${host.includes("localhost") ? "http" : "https"}://${host}` : "https://www.durqo.com";
         const cta = transferRoomEmailCta(origin, orderId);
+        // 2 Jan 2027 (owner): the certificate carries legal names only, so a
+        // party with no legal name on file is asked to confirm it now.
+        const missing = await missingCertificateNames(admin, orderId).catch(() => null);
+        const nameNote = (who: "buyer" | "seller") =>
+          missing?.[who]
+            ? `<p><b>One step for your Certificate of Transfer:</b> confirm your full legal name, exactly as on your government ID. <a href="${origin}/dashboard/transfer/${orderId}/certificate">Confirm your name</a></p>`
+            : `<p><a href="${origin}/dashboard/transfer/${orderId}/certificate">See your Certificate of Transfer</a></p>`;
 
         if (buyerEmail) {
           await sendEmail(
             buyerEmail,
             `You confirmed receipt - "${title}"`,
-            `<p>You've confirmed receipt of the assets for "${title}". Thanks for using Durqo!</p>${cta}`
+            `<p>You've confirmed receipt of the assets for "${title}". Thanks for using Durqo!</p>${nameNote("buyer")}${cta}`
           );
         }
         if (sellerEmail) {
@@ -107,7 +115,7 @@ export async function approveTransfer(orderId: string, roomId: string) {
             sellerEmail,
             `Transfer approved - "${title}" is ready for payout`,
             `<p>The buyer has confirmed receipt of the assets for "${title}". Your payout is now eligible - head to your Earnings page to request a withdrawal.</p>
-             <p><a href="${origin}/dashboard/seller/earnings">Go to Earnings</a></p>`
+             <p><a href="${origin}/dashboard/seller/earnings">Go to Earnings</a></p>${nameNote("seller")}`
           );
         }
         await sendEmail(

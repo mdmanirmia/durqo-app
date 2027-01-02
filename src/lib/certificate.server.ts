@@ -44,16 +44,30 @@ export async function ensureCertificate(admin: AdminClient, orderId: string): Pr
     const x = p.get(id);
     return x?.is_verified && x.legal_name ? (x.legal_name as string) : null;
   };
+  const sellerVerified = !!(sellerName ?? verifiedName(o.seller_id as string));
+  const buyerVerified = !!(buyerName ?? verifiedName(o.buyer_id as string));
   sellerName = sellerName ?? verifiedName(o.seller_id as string);
   buyerName = buyerName ?? verifiedName(o.buyer_id as string);
-  const namesVerified = !!sellerName && !!buyerName;
+  // 2 Jan 2027 (owner: "buyer and seller er original name thakbe, mane legal
+  // name"): the certificate carries legal names only. After the names above
+  // (confidentiality terms, verified ID) comes the name the person confirmed
+  // for this certificate, then a legal name entered with an ID that Durqo
+  // hasn't reviewed yet. With no legal name for a party, nothing is issued.
+  const { data: entered } = await admin.from("transfer_certificate_names").select("user_id, legal_name").eq("order_id", o.id);
+  const enteredName = (id: string) => ((entered ?? []).find((e) => e.user_id === id)?.legal_name as string | undefined)?.trim() || null;
+  const profileLegal = (id: string) => ((p.get(id)?.legal_name as string | null) || "").trim() || null;
+  sellerName = sellerName ?? enteredName(o.seller_id as string) ?? profileLegal(o.seller_id as string);
+  buyerName = buyerName ?? enteredName(o.buyer_id as string) ?? profileLegal(o.buyer_id as string);
+  if (!sellerName || !buyerName) return null;
+  // "Both names verified from government ID" only when both came from ID or signed terms.
+  const namesVerified = sellerVerified && buyerVerified;
   const input: CertificateInput = {
     reference: (o.id as string).slice(0, 8).toUpperCase(),
     businessTitle: (listing?.title as string) ?? "Business",
     businessUrl: (listing?.business_url as string) ?? null,
     category: CATEGORY_MAP[(listing?.category_id as string) ?? ""]?.name ?? ((listing?.category_id as string) ?? ""),
-    sellerName: sellerName ?? ((p.get(o.seller_id as string)?.full_name as string) || "Seller"),
-    buyerName: buyerName ?? ((p.get(o.buyer_id as string)?.full_name as string) || "Buyer"),
+    sellerName,
+    buyerName,
     namesVerified,
     completedAt: ((o.completed_at as string) ?? (room?.payout_eligible_at as string) ?? new Date().toISOString()) as string,
     items: (items ?? []).filter((i) => i.status === "accepted" || i.status === "received").map((i) => i.name as string),
@@ -87,4 +101,31 @@ export async function loadCertificate(admin: AdminClient, orderId: string): Prom
     input,
     intact: sha256(c.text as string) === c.text_hash && buildCertificate(input).text === c.text,
   };
+}
+
+/**
+ * Who still has to confirm a legal name before the certificate can be issued
+ * (2 Jan 2027). Mirrors the name order in ensureCertificate.
+ */
+export async function missingCertificateNames(admin: AdminClient, orderId: string): Promise<{ buyer: boolean; seller: boolean; buyerId: string; sellerId: string } | null> {
+  const { data: o } = await admin.from("orders").select("id, buyer_id, seller_id, offer_id, status").eq("id", orderId).maybeSingle();
+  if (!o || o.status !== "completed") return null;
+  const ids = [o.buyer_id as string, o.seller_id as string];
+  const [{ data: people }, { data: entered }] = await Promise.all([
+    admin.from("profiles").select("id, legal_name").in("id", ids),
+    admin.from("transfer_certificate_names").select("user_id").eq("order_id", orderId),
+  ]);
+  let ndaIds: string[] = [];
+  if (o.offer_id) {
+    const { data: dr } = await admin.from("deal_rooms").select("id").eq("offer_id", o.offer_id).maybeSingle();
+    if (dr) {
+      const { data: ndas } = await admin.from("deal_room_ndas").select("user_id, legal_name").eq("room_id", dr.id);
+      ndaIds = (ndas ?? []).filter((n) => ((n.legal_name as string | null) ?? "").trim()).map((n) => n.user_id as string);
+    }
+  }
+  const has = (id: string) =>
+    ndaIds.includes(id) ||
+    (entered ?? []).some((e) => e.user_id === id) ||
+    !!((people ?? []).find((x) => x.id === id)?.legal_name as string | null)?.trim();
+  return { buyer: !has(o.buyer_id as string), seller: !has(o.seller_id as string), buyerId: o.buyer_id as string, sellerId: o.seller_id as string };
 }
