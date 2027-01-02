@@ -143,7 +143,7 @@ function RecordForm({ listingId, type, onDone, ga, yt = null, videos, proofs, do
     return (
       <div className="mt-3 rounded-xl border border-rule bg-paper p-4 text-xs leading-relaxed text-ink">
         {type === "revenue"
-          ? "Income is verified only from a connected income source. Stripe arrives with Step 13, then YouTube, AdSense and Shopify. Until then buyers see it as reported by the seller."
+          ? "Income is verified automatically when the seller connects an income source (Stripe, WooCommerce, YouTube, AdSense or AdMob, depending on the category). Until then buyers see it as reported by the seller."
           : "Profit is shown to buyers as reported by the seller, because expenses cannot be connected. Buyers examine it in the document room."}
       </div>
     );
