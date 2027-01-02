@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { gscSiteMatches } from "@/lib/google-extra-connect";
+import { INCOME_PROVIDER_NAME } from "@/lib/income-sources";
 
 // 28 Dec 2026 (owner: "connected hole image ar loom deyar dorkar nei"):
 // which numbers of a listing are read from a working connection, so forms
@@ -14,7 +15,7 @@ export type ListingConnections = {
   youtube: boolean;
 };
 
-const NAME: Record<string, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+const NAME: Record<string, string> = (INCOME_PROVIDER_NAME as Record<string, string>);
 
 export async function loadListingConnections(listingId: string): Promise<ListingConnections> {
   const admin = createAdminClient();

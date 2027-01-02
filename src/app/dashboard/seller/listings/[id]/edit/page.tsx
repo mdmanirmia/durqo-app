@@ -107,7 +107,7 @@ export default async function SellerEditListingPage({ params }: { params: Promis
       proofSigner.from("listing_connected_income").select("provider").eq("listing_id", id),
     ]);
     incomeConns = (ic ?? []).map((c) => ({
-      provider: c.provider as "stripe" | "woocommerce",
+      provider: c.provider as SellerIncomeConn["provider"],
       status: c.status as string,
       error: (c.error_message as string | null) ?? null,
       lastSynced: (c.last_synced_at as string | null) ?? null,

@@ -83,6 +83,7 @@ import Container from "@/components/ui/Container";
 import { Badge, statusLabel } from "@/components/ui/Badge";
 import { OverviewText } from "@/components/listings/OverviewText";
 import { stripOverviewMarkup } from "@/lib/overview-format";
+import { INCOME_PROVIDER_NAME } from "@/lib/income-sources";
 
 // Listings are now real, changing data from Supabase (with a mock-data
 // fallback baked into getListingById) rather than a fixed set known at
@@ -413,7 +414,7 @@ export default async function ListingDetail({ params }: { params: Promise<{ slug
         incAdmin.from("listing_connected_income").select("provider, month, amount, currency").eq("listing_id", listing.id),
       ])
     : [{ data: null }, { data: null }, { data: null }];
-  const PROVIDER_NAME: Record<string, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+  const PROVIDER_NAME: Record<string, string> = (INCOME_PROVIDER_NAME as Record<string, string>);
   const connectedByMonth = new Map<string, number>();
   const connectedSources: string[] = [];
   let connectedSyncedAt: string | null = null;

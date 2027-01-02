@@ -4,13 +4,14 @@ import { useEffect, useState, useTransition } from "react";
 import { incomeSources } from "@/lib/income-sources";
 import { Plug } from "lucide-react";
 import { GX_POPUP_MESSAGE } from "@/lib/google-extra-connect";
-import { connectStripeIncome, connectWooIncome, disconnectIncome } from "@/app/dashboard/seller/listings/income-connect-actions";
+import { connectStripeIncome, connectTokenIncome, connectWooIncome, disconnectIncome } from "@/app/dashboard/seller/listings/income-connect-actions";
+import { TOKEN_PROVIDERS, TOKEN_PROVIDER_IDS, type TokenProvider } from "@/lib/integrations/token-income";
 
 // Step 13 (26 Dec 2026): income is verified best by connecting where the
 // money arrives. Recommended first; recordings, screenshots and live calls
 // remain for income that can't be connected (bank, bKash, Facebook sales ...).
 
-export type SellerIncomeConn = { provider: "stripe" | "woocommerce" | "adsense" | "admob"; status: string; error: string | null; lastSynced: string | null; months: number; currency: string | null; label: string | null };
+export type SellerIncomeConn = { provider: "stripe" | "woocommerce" | "adsense" | "admob" | TokenProvider; status: string; error: string | null; lastSynced: string | null; months: number; currency: string | null; label: string | null };
 
 const field = "w-full rounded-lg border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none";
 
@@ -65,6 +66,8 @@ export default function IncomeConnectSection({
   const showWoo = src.connect.includes("woocommerce") || conns.some((c) => c.provider === "woocommerce");
   // 28 Dec 2026: Google AdSense / AdMob, signed in with Google in a small window.
   const googleAds = (["adsense", "admob"] as const).filter((p) => src.connect.includes(p) || conns.some((c) => c.provider === p));
+  const tokenProviders = TOKEN_PROVIDER_IDS.filter((p) => src.connect.includes(p) || conns.some((c) => c.provider === p));
+  const [tokens, setTokens] = useState<Record<string, string>>({});
   const stripe = conns.find((c) => c.provider === "stripe");
   const woo = conns.find((c) => c.provider === "woocommerce");
   const [key, setKey] = useState("");
@@ -104,7 +107,7 @@ export default function IncomeConnectSection({
         Read-only: Durqo can only read your income, never move money or change anything.{bare ? "" : " Revenue is then verified automatically and kept up to date."}
       </p>
 
-      <div className={`mt-3 grid gap-4 ${googleAds.length + (showStripe ? 1 : 0) + (showWoo ? 1 : 0) > 1 ? "md:grid-cols-2" : ""}`}>
+      <div className={`mt-3 grid gap-4 ${googleAds.length + tokenProviders.length + (showStripe ? 1 : 0) + (showWoo ? 1 : 0) > 1 ? "md:grid-cols-2" : ""}`}>
         {googleAds.map((p) => {
           const c = conns.find((x) => x.provider === p);
           const name = p === "adsense" ? "Google AdSense" : "AdMob";
@@ -180,6 +183,39 @@ export default function IncomeConnectSection({
           )}
         </div>
         )}
+        {/* 1 Jan 2027: Paddle, Lemon Squeezy, Gumroad, Envato - one pasted key each. */}
+        {tokenProviders.map((p) => {
+          const meta = TOKEN_PROVIDERS[p];
+          const c = conns.find((x) => x.provider === p);
+          return (
+            <div key={p} className="rounded-lg border border-rule bg-paper p-3">
+              <p className="text-sm font-semibold text-ink">{meta.name}</p>
+              {c ? (
+                <Status c={c} listingId={listingId} onChanged={onChanged} />
+              ) : (
+                <>
+                  <p className="mt-1 text-[12.5px] leading-5 text-ink-soft">{meta.steps}</p>
+                  {meta.note && <p className="mt-1 text-[12px] leading-5 text-ink-faint">{meta.note}</p>}
+                  <input
+                    className={`${field} mt-2`}
+                    value={tokens[p] ?? ""}
+                    onChange={(e) => setTokens((t) => ({ ...t, [p]: e.target.value }))}
+                    placeholder={meta.placeholder}
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => start(async () => done(await connectTokenIncome(listingId, p, tokens[p] ?? "")))}
+                    className="mt-2 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                  >
+                    {pending ? "Connecting…" : `Connect ${meta.name}`}
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
       {msg && <p className={`mt-2 text-sm ${msg.ok ? "text-brand-strong" : "text-danger"}`}>{msg.text}</p>}
       <p className="mt-3 text-xs text-ink-faint">
