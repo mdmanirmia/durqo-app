@@ -30,8 +30,8 @@ function Seal({ year }: { year: string }) {
       <text fill="#F5EBDD" fontSize="12.5" fontWeight="700" letterSpacing="2.4" fontFamily="Roboto, Helvetica, sans-serif">
         <textPath href="#seal-circle">{text}</textPath>
       </text>
-      <circle cx="100" cy="100" r="40" fill={GREEN} />
-      <path d="M82 101 l12 12 l24 -26" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="94" y="117" textAnchor="middle" fill="#F5EBDD" fontSize="50" fontWeight="800" fontFamily="Roboto, Helvetica, sans-serif">d</text>
+      <circle cx="122" cy="113" r="5.5" fill={GREEN} />
     </svg>
   );
 }
@@ -157,7 +157,7 @@ export default async function CertificateSheet({
         </div>
         {input.namesVerified && (
           <p className="mt-1.5 !text-center text-[9.5px] font-semibold" style={{ color: "#047857" }}>
-            ✓ Both names verified by Durqo from government ID
+            Both names verified by Durqo from government ID
           </p>
         )}
 
