@@ -76,7 +76,7 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
     result.basis === "durqo_sales"
       ? basisLine
       : result.basis === "profit"
-        ? "The range comes from what similar online businesses have sold for."
+        ? "The range is based on what similar online businesses sold for on major marketplaces."
         : "This is an illustrative estimate based on typical multiples for similar businesses.";
 
   // Best-effort: attach the submitter's user id when they happen to be
