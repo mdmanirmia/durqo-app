@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck } from "lucide-react";
 import { requireSession } from "@/lib/auth/require-session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureCertificate } from "@/lib/certificate.server";
 import { buildCertificate, CERT_VERSION } from "@/lib/certificate";
 import PrintButton from "@/components/deals/PrintButton";
+import CertificateSheet from "@/components/deals/CertificateSheet";
 
 // Step 18 (Dec 26, 2026): transfer certificate for a completed sale. For the
 // buyer, the seller and Durqo admins; print or save as PDF.
@@ -36,31 +36,28 @@ export default async function CertificatePage({ params }: { params: Promise<{ or
       </main>
     );
   }
-  const { title, lines } = buildCertificate(cert.input);
+  const { lines } = buildCertificate(cert.input);
 
   return (
-    <main className="min-h-screen bg-paper py-8 print:bg-white print:py-0">
-      <div className="mx-auto max-w-3xl px-4">
+    <main className="min-h-screen bg-paper-sunk py-8 print:bg-white print:py-0">
+      <style>{"@page { size: A4 landscape; margin: 0; } @media print { html, body { background: #fff; } .cert-sheet { width: 297mm; height: 210mm; } }"}</style>
+      <div className="mx-auto max-w-[1100px] px-4 print:max-w-none print:px-0">
         <div className="mb-4 flex items-center justify-between print:hidden">
           <Link href={`/dashboard/transfer/${orderId}`} className="text-sm font-semibold text-brand-strong hover:underline">Back to the Transfer Room</Link>
           <PrintButton />
         </div>
-        <article className="rounded-2xl border-4 border-double border-brand/40 bg-paper-raised p-10 text-center text-ink print:border-brand">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">Durqo · durqo.com</p>
-          <h1 className="mt-3 font-serif text-3xl">{title}</h1>
-          <BadgeCheck className="mx-auto mt-3 text-brand-strong" size={34} />
-          <div className="mx-auto mt-5 max-w-xl space-y-3 text-left text-[15px] leading-7">
-            {lines.map((l) => (
-              <p key={l}>{l}</p>
-            ))}
-          </div>
-          {!cert.intact && <p className="mt-4 font-semibold text-danger">Warning: this certificate&rsquo;s text does not match its record.</p>}
-          <div className="mx-auto mt-8 max-w-xl border-t border-rule pt-4 text-left text-xs leading-5 text-ink-soft">
-            <p>Certificate code <b className="text-ink">{cert.verifyCode}</b> · Reference {cert.input.reference} · Issued {new Date(cert.issuedAt).toISOString().slice(0, 10)} · Template {CERT_VERSION}</p>
-            <p className="break-all">Fingerprint (SHA-256): {cert.textHash}</p>
-            <p>Check it at durqo.com/verify/{cert.verifyCode}. If the fingerprint matches, this certificate has not been changed.</p>
-          </div>
-        </article>
+        <div className="shadow-[0_20px_60px_-20px_rgba(11,19,36,0.35)] print:shadow-none">
+          <CertificateSheet
+            input={cert.input}
+            lines={lines}
+            verifyCode={cert.verifyCode}
+            textHash={cert.textHash}
+            issuedAt={cert.issuedAt}
+            version={CERT_VERSION}
+            intact={cert.intact}
+          />
+        </div>
+        <p className="mt-3 text-center text-xs text-ink-faint print:hidden">Tip: in the print window choose Landscape and turn on Background graphics.</p>
       </div>
     </main>
   );
