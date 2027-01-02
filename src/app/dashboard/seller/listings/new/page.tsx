@@ -1294,6 +1294,7 @@ export default function AddNewBusinessPage() {
 
         {categoryId === "youtube-channels" && (
           <Section title="Connect Your YouTube Channel" hint="The quickest way to verify: one connection covers ownership, views and (for monetized channels) revenue.">
+            <div id="connect-youtube" className="scroll-mt-48" />
             <YouTubeConnectInForm draftId={draftId} ensureDraft={ensureDraft} monthKeys={MONTH_KEYS} onState={onYtState} />
           </Section>
         )}
@@ -1831,6 +1832,7 @@ export default function AddNewBusinessPage() {
         {category.hasSeoData && (
           <>
             <Section invalid={bad("ga_images") || bad("ga_access")} title="Google Analytics Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+              <div id="connect-ga" className="scroll-mt-48" />
               <GaConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGaTotals} onConnectedChange={setGaConnectedInForm} />
               <div className="mb-5 grid gap-4 sm:grid-cols-3">
                 <Field label="Total Users"><input value={gaTotalUsers} onChange={(e) => setGaTotalUsers(e.target.value)} readOnly={gaConnectedInForm} className={`${inputCls} ${gaConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>
@@ -1867,6 +1869,7 @@ export default function AddNewBusinessPage() {
             </Section>
 
             <Section invalid={bad("gsc_images") || bad("gsc_access")} title="Google Search Console Data" hint="Engagement statistics, last 12 months. If you enter any data here, upload at least one screenshot.">
+              <div id="connect-gsc" className="scroll-mt-48" />
               <GscConnectInForm draftId={draftId} ensureDraft={ensureDraft} onTotals={onGscTotals} onConnectedChange={setGscConnectedInForm} />
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Total Clicks"><input value={gscClicks} onChange={(e) => setGscClicks(e.target.value)} readOnly={gscConnectedInForm} className={`${inputCls} ${gscConnectedInForm ? "cursor-not-allowed bg-emerald-50/60 text-ink-soft" : ""}`} /></Field>

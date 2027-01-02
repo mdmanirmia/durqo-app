@@ -1,3 +1,4 @@
+import { notifyAdminGaOwnership } from "@/lib/data/ga-auto-verify.server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
     .eq("seller_id", userData.user.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  await notifyAdminGaOwnership(listingId).catch(() => {});
   try {
     await syncListingGaStats(listingId);
   } catch (err) {
