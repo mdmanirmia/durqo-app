@@ -51,7 +51,15 @@ export interface ValuationMultiple {
 //     $500k EBITDA usually 2.5x to 3.5x on SDE.
 // Categories with no published data keep Durqo's earlier typical range and
 // say so.
-export const MARKET_SOURCES_SHORT = "Flippa, Empire Flippers, Acquire.com and FE International sale data, 2025 to 2026";
+// 1 Jan 2027 (owner: the years must follow the data). The years shown on
+// the valuation page come from here, so they change whenever the market
+// figures above are refreshed (a yearly scheduled task does that each
+// January). Durqo's own sales are always the last 24 months, counted live.
+export const MARKET_DATA_YEARS = { from: 2025, to: 2026 };
+export const MARKET_DATA_PERIOD = `${MARKET_DATA_YEARS.from} to ${MARKET_DATA_YEARS.to}`;
+export const MARKET_SOURCES_SHORT = `Flippa, Empire Flippers, Acquire.com and FE International sale data, ${MARKET_DATA_PERIOD}`;
+// 1 Jan 2027: sanity limits for the free valuation form (and its server action).
+export const VALUATION_MAX_MONTHLY_USD = 5_000_000;
 const NO_MARKET_DATA = "Durqo's typical range (no public sale data for this category)";
 const FLIPPA = "Flippa sold deals Jan to Jun 2026";
 const EF = "Empire Flippers 2025 sales";

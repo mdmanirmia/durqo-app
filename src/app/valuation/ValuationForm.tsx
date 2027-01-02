@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, TrendingUp } from "lucide-react";
 import Button from "@/components/ui/Button";
-import { valuationCategoryOptions, getCategoryMetricConfig, BUSINESS_AGE_OPTIONS, type ValuationBasis } from "@/lib/valuation";
+import { valuationCategoryOptions, getCategoryMetricConfig, BUSINESS_AGE_OPTIONS, VALUATION_MAX_MONTHLY_USD, type ValuationBasis } from "@/lib/valuation";
 import { submitValuationLead, type ValuationLeadOutcome } from "./actions";
 import { trackValuationSubmitted } from "@/lib/analytics";
 
@@ -44,8 +44,31 @@ export default function ValuationForm() {
     setCategoryMetricValue("");
   }
 
+  // 1 Jan 2027 (owner): profit can never be higher than revenue. A lead with
+  // $0 revenue and $50,000 profit got a $1.6M-$2.7M estimate.
+  const profitTooHigh = (Number(monthlyProfit) || 0) > (Number(monthlyRevenue) || 0);
+
   function handleBusinessSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const rev = Number(monthlyRevenue) || 0;
+    const prof = Number(monthlyProfit) || 0;
+    if (rev < 0 || prof < 0) {
+      setError("Revenue and profit can't be negative. Leave them at 0 if the business hasn't made money yet.");
+      return;
+    }
+    if (profitTooHigh) {
+      setError(
+        rev === 0
+          ? "Profit can't be more than $0 when revenue is $0. Profit is what's left from revenue after costs, so enter your revenue too."
+          : "Monthly profit can't be more than monthly revenue. Profit is what's left from revenue after costs."
+      );
+      return;
+    }
+    if (rev > VALUATION_MAX_MONTHLY_USD) {
+      setError("Please check your monthly revenue: it looks too high for this tool. Contact Durqo for a valuation of a larger business.");
+      return;
+    }
+    setError(null);
     setStep("contact");
   }
 
@@ -113,9 +136,9 @@ export default function ValuationForm() {
         ) : (
           <>
             <p className="mt-4 text-sm leading-relaxed text-ink-soft">{BASIS_NOTE[result.basis]}</p>
-            {result.basis === "profit" && result.source && (
+            {result.basis === "profit" && (
               <p className="mt-1 text-xs leading-relaxed text-ink-faint">
-                Where the range comes from: {result.source}. Weaker businesses can sell for less.
+                Where the range comes from: what similar online businesses sold for on Durqo and major marketplaces such as Flippa, Empire Flippers, Acquire.com and FE International. Weaker businesses can sell for less.
               </p>
             )}
           </>
@@ -243,6 +266,7 @@ export default function ValuationForm() {
             Leave revenue and profit at 0 if your business hasn&rsquo;t made money yet (e.g. a domain or a brand-new
             project) - you&rsquo;ll still get a rough starting range.
           </p>
+          {error && <p className="text-sm font-medium text-danger">{error}</p>}
           <Button type="submit" size="lg" className="mt-1">
             Continue
             <ArrowRight size={16} />
