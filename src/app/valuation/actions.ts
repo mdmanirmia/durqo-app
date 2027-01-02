@@ -40,6 +40,8 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
   if (!name || !email) throw new Error("Please share your name and email.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Please enter a valid email address.");
   if (!category) throw new Error("Please choose a business category.");
+  // 1 Jan 2027 (owner): profit is part of revenue, so it can't be higher.
+  if (monthlyProfit > monthlyRevenue) throw new Error("Monthly profit can't be more than monthly revenue.");
 
   // Only trust a category-metric value for the category it was actually
   // configured for — guards against a stale value left over from a

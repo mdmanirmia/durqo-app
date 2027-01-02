@@ -44,8 +44,17 @@ export default function ValuationForm() {
     setCategoryMetricValue("");
   }
 
+  // 1 Jan 2027 (owner): profit can never be higher than revenue. A lead with
+  // $0 revenue and $50,000 profit got a $1.6M-$2.7M estimate.
+  const profitTooHigh = (Number(monthlyProfit) || 0) > (Number(monthlyRevenue) || 0);
+
   function handleBusinessSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (profitTooHigh) {
+      setError("Monthly profit can't be more than monthly revenue. Profit is what's left from revenue after costs.");
+      return;
+    }
+    setError(null);
     setStep("contact");
   }
 
@@ -243,6 +252,7 @@ export default function ValuationForm() {
             Leave revenue and profit at 0 if your business hasn&rsquo;t made money yet (e.g. a domain or a brand-new
             project) - you&rsquo;ll still get a rough starting range.
           </p>
+          {error && <p className="text-sm font-medium text-danger">{error}</p>}
           <Button type="submit" size="lg" className="mt-1">
             Continue
             <ArrowRight size={16} />

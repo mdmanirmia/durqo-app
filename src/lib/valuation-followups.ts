@@ -21,11 +21,16 @@ export async function sendValuationFollowups(admin: AdminClient) {
   const now = Date.now();
   const { data: leads, error } = await admin
     .from("valuation_leads")
-    .select("id, created_at, name, email, category_id, estimated_low, estimated_high")
+    .select("id, created_at, name, email, category_id, estimated_low, estimated_high, monthly_revenue, monthly_profit")
     .gte("created_at", new Date(now - STOP_AFTER).toISOString())
     .lte("created_at", new Date(now - SEND_AFTER).toISOString())
     .order("created_at", { ascending: false });
   if (error || !leads?.length) return { sent: 0, error: error?.message };
+  // 1 Jan 2027: no follow-up for a valuation made with profit above revenue
+  // (entered before the form checked it); that estimate isn't meaningful.
+  for (let i = leads.length - 1; i >= 0; i--) {
+    if (Number(leads[i].monthly_profit ?? 0) > Number(leads[i].monthly_revenue ?? 0)) leads.splice(i, 1);
+  }
 
   // Latest valuation per address.
   const byEmail = new Map<string, (typeof leads)[number]>();
