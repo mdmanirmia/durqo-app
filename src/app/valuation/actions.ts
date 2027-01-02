@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, ADMIN_EMAIL } from "@/lib/email";
 import { CATEGORY_MAP } from "@/lib/categories";
-import { estimateValuation, getCategoryMetricConfig, type ValuationResult } from "@/lib/valuation";
+import { estimateValuation, getCategoryMetricConfig, VALUATION_MAX_MONTHLY_USD, type ValuationResult } from "@/lib/valuation";
 import { appendValuationLeadToSheet } from "@/lib/google-sheets";
 import { valuationFromSales } from "@/lib/sales-valuation.server";
 
@@ -42,6 +42,7 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
   if (!category) throw new Error("Please choose a business category.");
   // 1 Jan 2027 (owner): profit is part of revenue, so it can't be higher.
   if (monthlyProfit > monthlyRevenue) throw new Error("Monthly profit can't be more than monthly revenue.");
+  if (monthlyRevenue > VALUATION_MAX_MONTHLY_USD) throw new Error("Please check your monthly revenue: it looks too high for this tool. Contact Durqo for a valuation of a larger business.");
 
   // Only trust a category-metric value for the category it was actually
   // configured for — guards against a stale value left over from a

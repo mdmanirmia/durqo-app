@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, TrendingUp } from "lucide-react";
 import Button from "@/components/ui/Button";
-import { valuationCategoryOptions, getCategoryMetricConfig, BUSINESS_AGE_OPTIONS, type ValuationBasis } from "@/lib/valuation";
+import { valuationCategoryOptions, getCategoryMetricConfig, BUSINESS_AGE_OPTIONS, VALUATION_MAX_MONTHLY_USD, type ValuationBasis } from "@/lib/valuation";
 import { submitValuationLead, type ValuationLeadOutcome } from "./actions";
 import { trackValuationSubmitted } from "@/lib/analytics";
 
@@ -50,8 +50,22 @@ export default function ValuationForm() {
 
   function handleBusinessSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const rev = Number(monthlyRevenue) || 0;
+    const prof = Number(monthlyProfit) || 0;
+    if (rev < 0 || prof < 0) {
+      setError("Revenue and profit can't be negative. Leave them at 0 if the business hasn't made money yet.");
+      return;
+    }
     if (profitTooHigh) {
-      setError("Monthly profit can't be more than monthly revenue. Profit is what's left from revenue after costs.");
+      setError(
+        rev === 0
+          ? "Profit can't be more than $0 when revenue is $0. Profit is what's left from revenue after costs, so enter your revenue too."
+          : "Monthly profit can't be more than monthly revenue. Profit is what's left from revenue after costs."
+      );
+      return;
+    }
+    if (rev > VALUATION_MAX_MONTHLY_USD) {
+      setError("Please check your monthly revenue: it looks too high for this tool. Contact Durqo for a valuation of a larger business.");
       return;
     }
     setError(null);

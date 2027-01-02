@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CATEGORY_MULTIPLES } from "@/lib/valuation";
+import { CATEGORY_MULTIPLES, MARKET_DATA_PERIOD } from "@/lib/valuation";
 import { Ban, BarChart3, CheckCircle2, ClipboardList, Coins, Gauge, ShieldCheck, TrendingUp } from "lucide-react";
 import Container from "@/components/ui/Container";
 import ValuationForm from "./ValuationForm";
@@ -106,7 +106,7 @@ export default function ValuationPage() {
                 </h1>
                 <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-white/70">
                   Share a few numbers and get an instant estimate of your business&rsquo;s value, based on what similar online
-                  businesses actually sold for.
+                  businesses actually sold for on Durqo and major marketplaces.
                 </p>
 
                 <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-white/10 pt-6">
@@ -128,7 +128,7 @@ export default function ValuationPage() {
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-[0.68rem] text-white/40">Yearly profit multiples of similar businesses sold on Durqo, Flippa, Empire Flippers, Acquire.com and FE International, 2025 to 2026</p>
+                <p className="mt-2 text-[0.68rem] text-white/40">Yearly profit multiples of similar businesses sold on Durqo, Flippa, Empire Flippers, Acquire.com and FE International, {MARKET_DATA_PERIOD}</p>
               </div>
 
               <ValuationForm />
