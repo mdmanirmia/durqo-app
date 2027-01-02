@@ -68,7 +68,7 @@ export async function submitValuationLead(fields: ValuationLeadFields): Promise<
     result.basis === "durqo_sales"
       ? `This range is based on ${result.salesCount} businesses in this category that sold on Durqo in the last 24 months, at ${result.multipleLow}x to ${result.multipleHigh}x yearly ${result.measure}.`
       : result.basis === "profit" && result.source
-        ? `The range comes from what similar businesses sold for (${result.source}).`
+        ? `Market data used (admin only): ${result.source}.`
         : "This is an illustrative estimate based on typical multiples for similar businesses.";
   // 1 Jan 2027 (owner: other marketplaces are never named to users). The
   // admin email keeps the source; the seller's email says it generally.
