@@ -7,6 +7,7 @@ import { loadPassport } from "@/lib/passport.server";
 import { buildTimeline, currentChecks } from "@/lib/passport";
 import { ACTIVE_CHECKS, CHECK_LABELS, dateLabel, periodLabel } from "@/lib/verification";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { INCOME_PROVIDER_NAME } from "@/lib/income-sources";
 
 // Step 8 (26 Dec 2026): Business Passport (basic). What Durqo checked about
 // a business, how and when, from Durqo's own records only. Private by
@@ -18,7 +19,7 @@ function requestNow() {
   return Date.now();
 }
 
-const PROVIDER: Record<string, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+const PROVIDER: Record<string, string> = (INCOME_PROVIDER_NAME as Record<string, string>);
 
 export default async function PassportPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

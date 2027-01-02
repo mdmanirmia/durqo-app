@@ -6,6 +6,7 @@ import IncomeConnectSection, { type SellerIncomeConn } from "@/components/dashbo
 import LiveCallRequest from "@/components/dashboard/LiveCallRequest";
 import DraftGate from "@/components/listings/form/DraftGate";
 import { incomeSources } from "@/lib/income-sources";
+import { INCOME_PROVIDER_NAME } from "@/lib/income-sources";
 
 export function OptionBox({ n, title, tag, active, children }: { n: number; title: string; tag?: string; active?: boolean; children: ReactNode }) {
   return (
@@ -68,7 +69,7 @@ export default function RevenueVerifyOptions({
 }) {
   const src = incomeSources(categoryId);
   const webConnect = src.connect.filter((c) => c !== "youtube");
-  const NAME: Record<string, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+  const NAME: Record<string, string> = (INCOME_PROVIDER_NAME as Record<string, string>);
   const webNames = webConnect.map((c) => NAME[c] ?? c).join(" or ");
   const savedFor = (key: string | null) => savedImages.filter((i) => i.month === key);
   const filled = months.filter((m) => (monthFiles[m.key]?.length ?? 0) + savedFor(m.key).length > 0).length;

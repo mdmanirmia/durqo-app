@@ -67,3 +67,147 @@ export async function readWooIncome(storeUrl: string, ck: string, cs: string): P
   }
   return { items, label: new URL(origin).hostname };
 }
+
+// ---------------------------------------------------------------------------
+// 1 Jan 2027: token-based income sources (token-income.ts). Every reader
+// only lists sales; nothing is ever created, changed or refunded.
+
+const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "HUF", "TWD", "UGX", "XOF", "XAF", "PYG", "RWF"]);
+const minorToMajor = (v: unknown, cur: string) => Number(v ?? 0) / (ZERO_DECIMAL.has(cur) ? 1 : 100);
+
+/** Paddle Billing: completed and paid transactions, grand total after adjustments (refunds, credits). */
+export async function readPaddleIncome(key: string): Promise<{ items: IncomeItem[]; label: string | null }> {
+  const base = key.startsWith("pdl_sdbx_") ? "https://sandbox-api.paddle.com" : "https://api.paddle.com";
+  const since = new Date(SINCE() * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  let url: string | null = `${base}/transactions?status=completed,paid&per_page=30&order_by=created_at[ASC]&created_at[GTE]=${encodeURIComponent(since)}`;
+  const items: IncomeItem[] = [];
+  for (let page = 0; page < 200 && url; page++) {
+    const res: Response = await fetch(url, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401) throw new Error("Paddle refused the key. Check that you pasted the whole API key.");
+      if (res.status === 403) throw new Error("This key can't read transactions. Give it the Transactions: Read permission.");
+      throw new Error(body?.error?.detail ?? `Paddle answered ${res.status}`);
+    }
+    for (const t of body.data ?? []) {
+      const totals = t?.details?.adjusted_totals ?? t?.details?.totals;
+      const cur = String(totals?.currency_code ?? t?.currency_code ?? "USD").toUpperCase();
+      const amount = minorToMajor(totals?.grand_total ?? totals?.total, cur);
+      const at = Math.floor(new Date(t.billed_at ?? t.created_at).getTime() / 1000);
+      if (amount > 0 && Number.isFinite(at)) items.push({ at, amount, currency: cur });
+    }
+    const p = body?.meta?.pagination;
+    url = p?.has_more && p?.next ? String(p.next) : null;
+  }
+  return { items, label: null };
+}
+
+/** Lemon Squeezy: paid and partly refunded orders, total minus the refunded amount. */
+export async function readLemonSqueezyIncome(key: string): Promise<{ items: IncomeItem[]; label: string | null }> {
+  const since = SINCE();
+  const headers = { Authorization: `Bearer ${key}`, Accept: "application/vnd.api+json" };
+  let url: string | null = "https://api.lemonsqueezy.com/v1/orders?sort=-createdAt&page%5Bsize%5D=100";
+  const items: IncomeItem[] = [];
+  let label: string | null = null;
+  for (let page = 0; page < 200 && url; page++) {
+    const res: Response = await fetch(url, { headers, cache: "no-store" });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401) throw new Error("Lemon Squeezy refused the key. Check that you pasted the whole API key.");
+      throw new Error(body?.errors?.[0]?.detail ?? `Lemon Squeezy answered ${res.status}`);
+    }
+    let older = false;
+    for (const o of body.data ?? []) {
+      const a = o?.attributes ?? {};
+      const at = Math.floor(new Date(a.created_at).getTime() / 1000);
+      if (at < since) {
+        older = true;
+        continue;
+      }
+      if (a.status !== "paid" && a.status !== "partial_refund") continue;
+      const cur = String(a.currency ?? "USD").toUpperCase();
+      const amount = minorToMajor(Number(a.total ?? 0) - Number(a.refunded_amount ?? 0), cur);
+      if (amount > 0) items.push({ at, amount, currency: cur });
+    }
+    if (older) break;
+    url = body?.links?.next ? String(body.links.next) : null;
+  }
+  try {
+    const s = await fetch("https://api.lemonsqueezy.com/v1/stores", { headers, cache: "no-store" });
+    if (s.ok) label = (await s.json())?.data?.[0]?.attributes?.name ?? null;
+  } catch {
+    /* the store name is optional */
+  }
+  return { items, label };
+}
+
+const GUMROAD_SYMBOL: Record<string, string> = { $: "USD", "US$": "USD", "€": "EUR", "£": "GBP", "₹": "INR", "¥": "JPY", A$: "AUD", C$: "CAD", "₱": "PHP" };
+
+/** Gumroad: sales that weren't fully refunded or charged back. Prices are in cents. */
+export async function readGumroadIncome(token: string): Promise<{ items: IncomeItem[]; label: string | null }> {
+  const after = new Date(SINCE() * 1000).toISOString().slice(0, 10);
+  const headers = { Authorization: `Bearer ${token}` };
+  let pageKey: string | null = null;
+  const items: IncomeItem[] = [];
+  for (let page = 0; page < 400; page++) {
+    const qs = new URLSearchParams({ after });
+    if (pageKey) qs.set("page_key", pageKey);
+    const res = await fetch(`https://api.gumroad.com/v2/sales?${qs}`, { headers, cache: "no-store" });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body?.success === false) {
+      if (res.status === 401) throw new Error("Gumroad refused the token. Generate a new access token and paste it again.");
+      if (res.status === 403) throw new Error("This token can't read sales (it needs the view_sales scope).");
+      throw new Error(body?.message ?? `Gumroad answered ${res.status}`);
+    }
+    for (const s of body.sales ?? []) {
+      if (s.refunded || s.chargedback) continue;
+      const cur = GUMROAD_SYMBOL[String(s.currency_symbol ?? "$").trim()] ?? "USD";
+      const amount = minorToMajor(s.price, cur);
+      const at = Math.floor(new Date(s.created_at).getTime() / 1000);
+      if (amount > 0 && Number.isFinite(at)) items.push({ at, amount, currency: cur });
+    }
+    pageKey = body.next_page_key ? String(body.next_page_key) : null;
+    if (!pageKey) break;
+  }
+  let label: string | null = null;
+  try {
+    const u = await fetch("https://api.gumroad.com/v2/user", { headers, cache: "no-store" });
+    if (u.ok) {
+      const j = await u.json();
+      label = j?.user?.name || j?.user?.url || null;
+    }
+  } catch {
+    /* the account name is optional */
+  }
+  return { items, label };
+}
+
+/** Envato Market: the author's earnings per month (USD), as Envato reports them. */
+export async function readEnvatoIncome(token: string): Promise<{ items: IncomeItem[]; label: string | null }> {
+  const headers = { Authorization: `Bearer ${token}` };
+  const res = await fetch("https://api.envato.com/v1/market/private/user/earnings-and-sales-by-month.json", { headers, cache: "no-store" });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) throw new Error("Envato refused the token. Check that you pasted the whole personal token.");
+    if (res.status === 403) throw new Error("This token can't read earnings. Tick View your account financial history when you create it.");
+    throw new Error(body?.error ?? `Envato answered ${res.status}`);
+  }
+  const since = SINCE();
+  const items: IncomeItem[] = [];
+  for (const m of body["earnings-and-sales-by-month"] ?? []) {
+    const d = new Date(String(m.month));
+    if (Number.isNaN(d.getTime())) continue;
+    // One item per month, dated mid-month so it lands in that month in UTC.
+    const at = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), 15) / 1000);
+    const amount = Number(m.earnings ?? 0);
+    if (at >= since && amount > 0) items.push({ at, amount, currency: "USD" });
+  }
+  let label: string | null = null;
+  try {
+    const u = await fetch("https://api.envato.com/v1/market/private/user/username.json", { headers, cache: "no-store" });
+    if (u.ok) label = (await u.json())?.username ?? null;
+  } catch {
+    /* the username is optional */
+  }
+  return { items, label };
+}

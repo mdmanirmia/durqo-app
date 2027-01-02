@@ -3,6 +3,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { esc } from "@/lib/listing-action-email";
 import { getUserEmails } from "@/lib/notifications";
+import { INCOME_PROVIDER_NAME } from "@/lib/income-sources";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 const SITE = "https://www.durqo.com";
@@ -18,7 +19,7 @@ const SOURCES: { table: string; label: (row: Record<string, unknown>) => string;
   { table: "listing_gsc_connections", label: () => "Google Search Console" },
   {
     table: "listing_income_connections",
-    label: (r) => ({ stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" })[String(r.provider)] ?? "income source",
+    label: (r) => ((INCOME_PROVIDER_NAME as Record<string, string>))[String(r.provider)] ?? "income source",
     extraKey: "provider",
   },
 ];

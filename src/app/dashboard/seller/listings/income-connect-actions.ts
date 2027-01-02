@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptSecret } from "@/lib/integrations/crypto";
 import { isStripeRestrictedKey, isWooKeyPair, normaliseStoreUrl } from "@/lib/integrations/income-math";
 import { syncIncomeConnection, type IncomeProvider } from "@/lib/integrations/income-sync.server";
+import { TOKEN_PROVIDERS, isTokenProvider } from "@/lib/integrations/token-income";
 
 // Step 13 (26 Dec 2026): seller connects an income source to a listing.
 // Read-only keys only; encrypted before they are stored; never sent back to the browser.
@@ -57,6 +58,18 @@ export async function connectWooIncome(listingId: string, storeUrl: string, ck: 
     if (!origin) return { ok: false as const, error: "Enter the store address, starting with https://" };
     if (!isWooKeyPair(ck, cs)) return { ok: false as const, error: "Paste the Consumer key (ck_...) and Consumer secret (cs_...) of a Read key." };
     return await save(listingId, "woocommerce", { ck: ck.trim(), cs: cs.trim() }, origin);
+  } catch (e) {
+    return { ok: false as const, error: e instanceof Error ? e.message : "Couldn't connect." };
+  }
+}
+
+// 1 Jan 2027: Paddle, Lemon Squeezy, Gumroad and Envato - one pasted key each.
+export async function connectTokenIncome(listingId: string, provider: string, token: string) {
+  try {
+    if (!isTokenProvider(provider)) return { ok: false as const, error: "This connection isn't available." };
+    const t = token.trim();
+    if (!TOKEN_PROVIDERS[provider].pattern.test(t)) return { ok: false as const, error: TOKEN_PROVIDERS[provider].formatError };
+    return await save(listingId, provider, { key: t }, null);
   } catch (e) {
     return { ok: false as const, error: e instanceof Error ? e.message : "Couldn't connect." };
   }

@@ -4,18 +4,32 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { decryptSecret } from "@/lib/integrations/crypto";
 import { writeConnectedIncomeToListing } from "@/lib/data/listing-connections.server";
 import { lastCompleteMonths, monthlyTotals } from "@/lib/integrations/income-math";
-import { readStripeIncome, readWooIncome } from "@/lib/integrations/income-providers";
+import { readEnvatoIncome, readGumroadIncome, readLemonSqueezyIncome, readPaddleIncome, readStripeIncome, readWooIncome } from "@/lib/integrations/income-providers";
 import { freshAccessToken, readAdmobIncome, readAdsenseIncome } from "@/lib/integrations/google-extra.server";
 import { notifyCheckVerified } from "@/lib/verification-notify.server";
 
 // 28 Dec 2026: Google AdSense and AdMob joined (signed in with Google, read-only).
-export type IncomeProvider = "stripe" | "woocommerce" | "adsense" | "admob";
-export const PROVIDER_LABEL: Record<IncomeProvider, string> = { stripe: "Stripe", woocommerce: "WooCommerce", adsense: "Google AdSense", admob: "AdMob" };
+// 1 Jan 2027: Paddle, Lemon Squeezy, Gumroad and Envato joined (one pasted key each).
+export type IncomeProvider = "stripe" | "woocommerce" | "adsense" | "admob" | "paddle" | "lemonsqueezy" | "gumroad" | "envato";
+export const PROVIDER_LABEL: Record<IncomeProvider, string> = {
+  stripe: "Stripe",
+  woocommerce: "WooCommerce",
+  adsense: "Google AdSense",
+  admob: "AdMob",
+  paddle: "Paddle",
+  lemonsqueezy: "Lemon Squeezy",
+  gumroad: "Gumroad",
+  envato: "Envato",
+};
 const METHOD: Record<IncomeProvider, string> = {
   stripe: "stripe_connected",
   woocommerce: "woocommerce_connected",
   adsense: "adsense_connected",
   admob: "admob_connected",
+  paddle: "paddle_connected",
+  lemonsqueezy: "lemonsqueezy_connected",
+  gumroad: "gumroad_connected",
+  envato: "envato_connected",
 };
 const RENEW_WHEN_DAYS_LEFT = 20;
 
@@ -44,8 +58,19 @@ export async function syncIncomeConnection(listingId: string, provider: IncomePr
       const r = provider === "adsense" ? await readAdsenseIncome(accessToken) : await readAdmobIncome(accessToken);
       ({ currency, months, label } = r);
     } else {
+      const k = creds.key ?? "";
       const read =
-        provider === "stripe" ? await readStripeIncome(creds.key ?? "") : await readWooIncome(String(conn.store_url ?? ""), creds.ck ?? "", creds.cs ?? "");
+        provider === "stripe"
+          ? await readStripeIncome(k)
+          : provider === "paddle"
+            ? await readPaddleIncome(k)
+            : provider === "lemonsqueezy"
+              ? await readLemonSqueezyIncome(k)
+              : provider === "gumroad"
+                ? await readGumroadIncome(k)
+                : provider === "envato"
+                  ? await readEnvatoIncome(k)
+                  : await readWooIncome(String(conn.store_url ?? ""), creds.ck ?? "", creds.cs ?? "");
       ({ currency, months } = monthlyTotals(read.items));
       label = read.label;
     }

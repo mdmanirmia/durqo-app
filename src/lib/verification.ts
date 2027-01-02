@@ -85,6 +85,10 @@ export const METHOD_LABELS: Record<string, string> = {
   gsc_connected: "Read from the website's Google Search Console (connected by the seller)",
   adsense_connected: "Income read automatically from Google AdSense (read-only)",
   admob_connected: "Income read automatically from AdMob (read-only)",
+  paddle_connected: "Income read automatically from Paddle (read-only)",
+  lemonsqueezy_connected: "Income read automatically from Lemon Squeezy",
+  gumroad_connected: "Income read automatically from Gumroad",
+  envato_connected: "Earnings read automatically from Envato (read-only)",
   analytics_access: "Analytics access reviewed by Durqo",
   video_walkthrough: "Screen recording reviewed by Durqo",
   proof_screenshots: "Seller's screenshots and records reviewed by Durqo",
@@ -102,7 +106,7 @@ export const METHOD_LABELS: Record<string, string> = {
 // no longer accepted. Profit stays "reported by the seller" (expenses cannot
 // be connected). Traffic comes from the connected Google Analytics.
 export const OWNERSHIP_METHODS = ["ga4_connected", "stripe_connected", "youtube_connected", "gsc_connected"];
-export const REVENUE_METHODS = ["stripe_connected", "youtube_connected", "adsense_connected", "admob_connected"];
+export const REVENUE_METHODS = ["stripe_connected", "youtube_connected", "adsense_connected", "admob_connected", "paddle_connected", "lemonsqueezy_connected", "gumroad_connected", "envato_connected"];
 export const PROFIT_METHODS: string[] = [];
 export const TRAFFIC_METHODS = ["ga4_connected", "youtube_connected", "gsc_connected"];
 /** @deprecated kept so old imports compile; income is connection-only now. */
