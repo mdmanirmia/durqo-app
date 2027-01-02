@@ -26,6 +26,7 @@ async function ownListing(listingId: string) {
 
 async function save(listingId: string, provider: IncomeProvider, creds: object, storeUrl: string | null) {
   const { admin, user } = await ownListing(listingId);
+  const { data: before } = await admin.from("listing_income_connections").select("listing_id").eq("listing_id", listingId).eq("provider", provider).maybeSingle();
   const { error } = await admin.from("listing_income_connections").upsert(
     { listing_id: listingId, provider, seller_id: user.id, credentials_enc: encryptSecret(JSON.stringify(creds)), store_url: storeUrl, status: "active", error_message: null, connected_at: new Date().toISOString() },
     { onConflict: "listing_id,provider" }
@@ -36,6 +37,9 @@ async function save(listingId: string, provider: IncomeProvider, creds: object, 
     revalidatePath(`/dashboard/seller/listings/${listingId}/edit`);
     return { ok: true as const, months: r.months.length, currency: r.currency };
   } catch (e) {
+    // 1 Jan 2027: a first try with a wrong key leaves nothing behind, so the
+    // seller just sees the reason and can paste the right key.
+    if (!before) await admin.from("listing_income_connections").delete().eq("listing_id", listingId).eq("provider", provider);
     revalidatePath(`/dashboard/seller/listings/${listingId}/edit`);
     return { ok: false as const, error: e instanceof Error ? e.message : "Couldn't read income." };
   }
