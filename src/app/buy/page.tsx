@@ -20,7 +20,7 @@ const DESCRIPTION =
 // only a few of those are worth letting Google index as separate pages:
 //
 //  - The bare marketplace (no filters, or only the default page=1) is the
-//    one canonical, indexable "Digital Businesses for Sale" page.
+//    one canonical, indexable "Online Businesses for Sale" page.
 //  - A genuine later page of the *unfiltered* list (?page=2, ?page=3, ...)
 //    is a real, distinct set of results, so it gets its own indexable,
 //    self-referencing canonical rather than being folded into page 1.

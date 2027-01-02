@@ -16,7 +16,7 @@ import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 
 // Sep 17, 2026: new standalone explainer page, "What Is Included When You
-// Buy a Digital Business in Durqo Marketplace?" — built the same way as
+// Buy an Online Business in Durqo Marketplace?" — built the same way as
 // /transfer-room, /listing-review, /after-you-pay and /report-an-issue:
 // matches the existing guide-page visual system exactly (DashEyebrow/Inner
 // helpers, section rhythm, page-scoped duplication per the established "no

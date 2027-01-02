@@ -61,7 +61,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.durqo.com"),
   title: "Durqo – Marketplace to Buy and Sell Online Businesses",
   description:
-    "Discover reviewed websites, SaaS products, apps, e-commerce brands and other digital businesses for sale, or list your business on Durqo.",
+    "Discover reviewed websites, SaaS products, apps, e-commerce brands and other online businesses for sale, or list your business on Durqo.",
   robots: { index: true, follow: true },
   icons: {
     icon: [
@@ -83,20 +83,20 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Durqo",
     title: "Buy What's Already Working | Durqo",
-    description: "Explore reviewed digital businesses with clear performance data, or list your own business for sale.",
+    description: "Explore reviewed online businesses with clear performance data, or list your own business for sale.",
     images: [
       {
         url: "/og/durqo-home.jpg",
         width: 1200,
         height: 630,
-        alt: "Durqo marketplace for buying and selling digital businesses",
+        alt: "Durqo marketplace for buying and selling online businesses",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Buy What's Already Working | Durqo",
-    description: "Explore reviewed digital businesses with clear performance data, or list your own business for sale.",
+    description: "Explore reviewed online businesses with clear performance data, or list your own business for sale.",
     images: ["/og/durqo-home.jpg"],
   },
 };

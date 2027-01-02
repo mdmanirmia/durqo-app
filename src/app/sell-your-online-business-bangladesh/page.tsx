@@ -183,10 +183,10 @@ import TrackedCta, { ArticleViewTracker } from "./CtaTracking";
 // section of the page was touched.
 const META_TITLE = "How to Sell an Online Business from Bangladesh | Durqo";
 const META_DESCRIPTION =
-  "Learn how to sell a website or digital business from Bangladesh, reach potential buyers in Bangladesh and other countries, transfer assets through a structured process and receive eligible sale proceeds in BDT.";
+  "Learn how to sell a website or online business from Bangladesh, reach potential buyers in Bangladesh and other countries, transfer assets through a structured process and receive eligible sale proceeds in BDT.";
 const OG_TITLE = "How to Sell an Online Business from Bangladesh";
 const OG_DESCRIPTION =
-  "A practical guide to preparing, listing, transferring and selling your digital business through Durqo—with buyer reach in Bangladesh and other countries and supported BDT payouts.";
+  "A practical guide to preparing, listing, transferring and selling your online business through Durqo—with buyer reach in Bangladesh and other countries and supported BDT payouts.";
 
 export const metadata: Metadata = {
   title: META_TITLE,
@@ -245,7 +245,7 @@ const FAQ_PAIRS: { q: string; a: string }[] = [
     a: "Yes. Once a listing is reviewed and published, it can be discovered by buyers browsing Durqo from Bangladesh or elsewhere. Being listed does not guarantee a specific buyer, price or timeframe.",
   },
   {
-    q: "What types of digital businesses can I sell?",
+    q: "What types of online businesses can I sell?",
     a: "Websites, e-commerce stores, SaaS products, AI apps and tools, Android and iOS apps, YouTube channels, social media accounts, domains, plugins, themes and extensions, Amazon stores and KDP businesses, service businesses, digital agencies, games, newsletters, startup businesses, and crypto or blockchain projects.",
   },
   {
@@ -286,7 +286,7 @@ const FAQ_PAIRS: { q: string; a: string }[] = [
   },
   {
     q: "How can I receive my sale proceeds in Bangladesh?",
-    a: "Once the buyer approves the completed transfer and any required review is finished, eligible earnings appear in your Earnings & Withdrawals dashboard. You can request a withdrawal via Bank Transfer, bKash, Nagad or Rocket, alongside PayPal and Wise. See Buy and Sell Digital Businesses in BDT for the current conversion and limit details.",
+    a: "Once the buyer approves the completed transfer and any required review is finished, eligible earnings appear in your Earnings & Withdrawals dashboard. You can request a withdrawal via Bank Transfer, bKash, Nagad or Rocket, alongside PayPal and Wise. See Buy and Sell Online Businesses in BDT for the current conversion and limit details.",
   },
   {
     q: "Is KYC required for sellers?",
@@ -763,7 +763,7 @@ const FAQ_GROUPS: FaqGroup[] = [
     heading: "Listing and eligibility",
     items: [
       { question: "Can I sell a website from Bangladesh to an international buyer?", answer: "Yes. Once a listing is reviewed and published, it can be discovered by buyers browsing Durqo from Bangladesh or elsewhere. Being listed does not guarantee a specific buyer, price or timeframe." },
-      { question: "What types of digital businesses can I sell?", answer: "Websites, e-commerce stores, SaaS products, AI apps and tools, Android and iOS apps, YouTube channels, social media accounts, domains, plugins, themes and extensions, Amazon stores and KDP businesses, service businesses, digital agencies, games, newsletters, startup businesses, and crypto or blockchain projects." },
+      { question: "What types of online businesses can I sell?", answer: "Websites, e-commerce stores, SaaS products, AI apps and tools, Android and iOS apps, YouTube channels, social media accounts, domains, plugins, themes and extensions, Amazon stores and KDP businesses, service businesses, digital agencies, games, newsletters, startup businesses, and crypto or blockchain projects." },
       { question: "Does my business need to generate revenue?", answer: "Follow the category and information requirements shown when you create a listing. If a business does not yet generate revenue, explain its assets, audience, product and growth stage clearly so buyers can still evaluate it." },
       { question: "Is it free to create a listing?", answer: "Yes. There's no upfront listing fee and no monthly subscription. Durqo only charges a success fee, and only once your business actually sells." },
     ],
@@ -823,7 +823,7 @@ const FAQ_GROUPS: FaqGroup[] = [
             appear in your Earnings &amp; Withdrawals dashboard. You can request a withdrawal via Bank Transfer,
             bKash, Nagad or Rocket, alongside PayPal and Wise. See{" "}
             <Link href="/buy-and-sell-digital-businesses-in-bdt" className="font-semibold text-brand-strong hover:underline">
-              Buy and Sell Digital Businesses in BDT
+              Buy and Sell Online Businesses in BDT
             </Link>{" "}
             for the current conversion and limit details.
           </>
@@ -857,7 +857,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
                 </h1>
                 <div className="mt-5 flex flex-col gap-4 text-lg leading-relaxed text-ink-soft">
                   <p>
-                    Selling a digital business from Bangladesh can be challenging when you need to reach serious
+                    Selling an online business from Bangladesh can be challenging when you need to reach serious
                     buyers, present reliable business information, transfer digital assets and receive your sale
                     proceeds securely.
                   </p>
@@ -959,7 +959,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
               {/* Right: fixed-white description + benefit cards - 64% on desktop */}
               <div className="bg-white p-7 sm:p-10 md:flex md:w-[64%] md:flex-1 md:flex-col md:justify-center lg:p-12">
                 <p className="text-base leading-relaxed text-[#64748B] sm:text-[1.05rem]">
-                  Durqo is built to support founders selling a digital business from Bangladesh and to help them
+                  Durqo is built to support founders selling an online business from Bangladesh and to help them
                   reach potential buyers in Bangladesh and other countries. This guide explains the challenges
                   sellers often face and how Durqo&rsquo;s marketplace, review process, Transfer Room and local
                   payout options support each stage&mdash;from preparation and listing to transfer and payout.
@@ -1044,7 +1044,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
           <Inner>
             <SectionIntro eyebrow="Where to start" title="Is your online business ready to sell?">
               <p>
-                A digital business may be sellable when you have the legal right and practical ability to transfer
+                An online business may be sellable when you have the legal right and practical ability to transfer
                 its essential assets to a new owner. The business does not need to be large, but a potential buyer
                 must be able to understand what is being sold, how it operates and what ownership will include.
               </p>
@@ -1072,7 +1072,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
           <Inner>
             <SectionIntro eyebrow="What you can list" title="Sell different types of online businesses.">
               <p>
-                You can list a digital business when you have the legal right and practical ability to transfer the
+                You can list an online business when you have the legal right and practical ability to transfer the
                 included assets to a buyer. Durqo supports:
               </p>
             </SectionIntro>
@@ -1100,7 +1100,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
           <Inner>
             <SectionIntro eyebrow="Why founders sell" title="Selling does not mean the business failed.">
               <p>
-                Founders sell digital businesses for many legitimate reasons. Some want to fund a new project, reduce
+                Founders sell online businesses for many legitimate reasons. Some want to fund a new project, reduce
                 their workload or realize part of the value they have created. Others may no longer have enough time
                 to operate the business, or believe a new owner can take it to its next stage.
               </p>
@@ -1158,7 +1158,7 @@ export default function SellYourOnlineBusinessBangladeshPage() {
           <Inner className="max-w-[880px]">
             <SectionIntro eyebrow="Valuation" title="What could your online business be worth?">
               <p>
-                There is no single price formula that applies to every digital business. Buyers usually consider
+                There is no single price formula that applies to every online business. Buyers usually consider
                 profit, revenue quality, growth, risk, transferability and the amount of work required from the
                 owner.
               </p>

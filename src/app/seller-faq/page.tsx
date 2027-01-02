@@ -34,19 +34,19 @@ import WaysToBuy from "@/components/WaysToBuy";
 // as instant or automatic.
 export const metadata: Metadata = {
   title: "Seller FAQ | Durqo",
-  description: "Answers to common questions about listing, selling and getting paid for a digital business on Durqo.",
+  description: "Answers to common questions about listing, selling and getting paid for an online business on Durqo.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "Seller FAQ | Durqo",
-    description: "Answers to common questions about listing, selling and getting paid for a digital business on Durqo.",
+    description: "Answers to common questions about listing, selling and getting paid for an online business on Durqo.",
     url: "https://www.durqo.com/seller-faq",
   },
   twitter: {
     card: "summary_large_image",
     title: "Seller FAQ | Durqo",
-    description: "Answers to common questions about listing, selling and getting paid for a digital business on Durqo.",
+    description: "Answers to common questions about listing, selling and getting paid for an online business on Durqo.",
   },
   alternates: { canonical: "https://www.durqo.com/seller-faq" },
 };
@@ -167,7 +167,7 @@ const FAQ_GROUPS = [
             Bank Transfer, bKash, Rocket, Nagad, PayPal or Wise. bKash, Rocket and Nagad each have their own
             independent limit of ৳50,000 per day and ৳300,000 per month; the other methods have no such cap. See{" "}
             <Link href="/buy-and-sell-digital-businesses-in-bdt" className="font-semibold text-brand-strong hover:underline">
-              Buy and Sell Digital Businesses in BDT
+              Buy and Sell Online Businesses in BDT
             </Link>{" "}
             for the exact BDT conversion rate applied to payouts.
           </>

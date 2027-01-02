@@ -53,19 +53,19 @@ function revealDelay(ms: number): CSSProperties {
 
 export const metadata: Metadata = {
   title: "Sell Your Online Business | Free Valuation | Durqo",
-  description: "List your website, SaaS product, app, e-commerce store or other digital business for sale on Durqo.",
+  description: "List your website, SaaS product, app, e-commerce store or other online business for sale on Durqo.",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Durqo",
     title: "Sell Your Online Business | Free Valuation | Durqo",
-    description: "List your website, SaaS product, app, e-commerce store or other digital business for sale on Durqo.",
+    description: "List your website, SaaS product, app, e-commerce store or other online business for sale on Durqo.",
     url: "https://www.durqo.com/sell",
   },
   twitter: {
     card: "summary_large_image",
     title: "Sell Your Online Business | Free Valuation | Durqo",
-    description: "List your website, SaaS product, app, e-commerce store or other digital business for sale on Durqo.",
+    description: "List your website, SaaS product, app, e-commerce store or other online business for sale on Durqo.",
   },
   alternates: { canonical: "https://www.durqo.com/sell" },
 };
@@ -529,7 +529,7 @@ export default async function SellPage() {
             <h2 className="text-2xl sm:text-3xl">Sell any type of online business.</h2>
             </div>
             <p data-reveal className="mb-8 mt-2 max-w-[60ch] text-[0.95rem] leading-relaxed text-ink-soft">
-              Explore all the digital business categories you can list and sell on Durqo.
+              Explore all the online business categories you can list and sell on Durqo.
             </p>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
               {CATEGORIES.map((category, i) => {
