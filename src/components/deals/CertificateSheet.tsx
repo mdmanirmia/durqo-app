@@ -15,25 +15,65 @@ const stamp = (iso: string) => new Date(iso).toISOString().replace("T", " ").sli
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
+// 2 Jan 2027 (owner: "goal seal ta fake lagse"): a gold foil seal like a
+// printed certificate's: scalloped rim, engraved rings, embossed lettering
+// and two ribbon tails.
 function Seal({ year }: { year: string }) {
-  const text = `DURQO · VERIFIED TRANSFER · ${year} · `;
+  const points = 64;
+  const rim = Array.from({ length: points * 2 }, (_, i) => {
+    const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 === 0 ? 94 : 86;
+    return `${(110 + Math.cos(a) * r).toFixed(2)},${(110 + Math.sin(a) * r).toFixed(2)}`;
+  }).join(" ");
+  const ticks = Array.from({ length: 90 }, (_, i) => {
+    const a = (i / 90) * Math.PI * 2;
+    return <line key={i} x1={110 + Math.cos(a) * 50} y1={110 + Math.sin(a) * 50} x2={110 + Math.cos(a) * 53} y2={110 + Math.sin(a) * 53} stroke="#7A5A22" strokeWidth="0.8" opacity="0.7" />;
+  });
   return (
-    <svg viewBox="0 0 200 200" width="132" height="132" aria-label="Durqo seal">
+    <svg viewBox="0 0 220 270" width="128" height="157" aria-label="Durqo seal">
       <defs>
-        <path id="seal-circle" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0" />
+        <radialGradient id="seal-gold" cx="38%" cy="32%" r="75%">
+          <stop offset="0%" stopColor="#FBEFC8" />
+          <stop offset="35%" stopColor="#E2C27A" />
+          <stop offset="70%" stopColor="#B8923F" />
+          <stop offset="100%" stopColor="#8A6526" />
+        </radialGradient>
+        <linearGradient id="seal-face" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#F4DFA6" />
+          <stop offset="50%" stopColor="#D4B062" />
+          <stop offset="100%" stopColor="#A47C34" />
+        </linearGradient>
+        <linearGradient id="seal-ribbon" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#13213D" />
+          <stop offset="100%" stopColor="#0B1324" />
+        </linearGradient>
+        <filter id="seal-shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#3B2A0A" floodOpacity="0.35" />
+        </filter>
+        <path id="seal-text" d="M110,110 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0" />
       </defs>
-      <circle cx="100" cy="100" r="96" fill={NAVY} />
-      <circle cx="100" cy="100" r="90" fill="none" stroke={GOLD} strokeWidth="1.5" />
-      <circle cx="100" cy="100" r="56" fill="none" stroke={GOLD} strokeWidth="1.5" />
-      {Array.from({ length: 48 }).map((_, i) => {
-        const a = (i / 48) * Math.PI * 2;
-        return <line key={i} x1={100 + Math.cos(a) * 86} y1={100 + Math.sin(a) * 86} x2={100 + Math.cos(a) * 89} y2={100 + Math.sin(a) * 89} stroke={GOLD} strokeWidth="1" />;
-      })}
-      <text fill="#F5EBDD" fontSize="12.5" fontWeight="700" letterSpacing="2.4" fontFamily="Roboto, Helvetica, sans-serif">
-        <textPath href="#seal-circle">{text}</textPath>
+      {/* ribbon tails */}
+      <path d="M78 170 L60 262 L80 248 L96 266 L108 178 Z" fill="url(#seal-ribbon)" />
+      <path d="M142 170 L160 262 L140 248 L124 266 L112 178 Z" fill="url(#seal-ribbon)" />
+      <path d="M86 176 L72 250" stroke="#10B981" strokeWidth="3" opacity="0.9" />
+      <path d="M134 176 L148 250" stroke="#10B981" strokeWidth="3" opacity="0.9" />
+      {/* foil body */}
+      <g filter="url(#seal-shadow)">
+        <polygon points={rim} fill="url(#seal-gold)" stroke="#8A6526" strokeWidth="0.8" />
+        <circle cx="110" cy="110" r="80" fill="url(#seal-face)" stroke="#8A6526" strokeWidth="1" />
+      </g>
+      <circle cx="110" cy="110" r="76" fill="none" stroke="#FFF6DA" strokeWidth="0.8" opacity="0.7" />
+      <circle cx="110" cy="110" r="55" fill="none" stroke="#7A5A22" strokeWidth="1.2" />
+      <circle cx="110" cy="110" r="47" fill="none" stroke="#7A5A22" strokeWidth="0.8" />
+      {ticks}
+      <text fill="#5E4415" fontSize="12" fontWeight="700" letterSpacing="3" fontFamily="Georgia, 'Times New Roman', serif">
+        <textPath href="#seal-text" startOffset="0">DURQO MARKETPLACE ★ CERTIFIED TRANSFER ★</textPath>
       </text>
-      <text x="94" y="117" textAnchor="middle" fill="#F5EBDD" fontSize="50" fontWeight="800" fontFamily="Roboto, Helvetica, sans-serif">d</text>
-      <circle cx="122" cy="113" r="5.5" fill={GREEN} />
+      {/* embossed centre */}
+      <text x="110" y="108" textAnchor="middle" fill="#FFF6DA" fontSize="24" fontWeight="700" letterSpacing="2" fontFamily="Georgia, serif" opacity="0.6" transform="translate(0.8 0.8)">DURQO</text>
+      <text x="110" y="108" textAnchor="middle" fill="#5E4415" fontSize="24" fontWeight="700" letterSpacing="2" fontFamily="Georgia, serif">DURQO</text>
+      <line x1="84" y1="116" x2="136" y2="116" stroke="#7A5A22" strokeWidth="0.8" />
+      <text x="110" y="132" textAnchor="middle" fill="#5E4415" fontSize="12" fontWeight="700" letterSpacing="3" fontFamily="Georgia, serif">{year}</text>
     </svg>
   );
 }
